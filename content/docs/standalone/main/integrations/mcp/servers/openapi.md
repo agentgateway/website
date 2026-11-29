@@ -181,6 +181,8 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 Agentgateway generates one MCP tool for each operation in your OpenAPI spec. Each tool is named after the operation's `operationId` field. For example, an operation with `operationId: addPet` becomes an MCP tool named `addPet`. Make sure each operation in your spec defines a unique `operationId` so that the generated tool names are predictable and do not collide.
 
+When you load or reload the configuration, agentgateway builds the tool list. If the schema cannot be parsed into MCP tools, the configuration fails to load. The error message includes the OpenAPI target, such as `openapi MCP target '<target-name>'`. After the configuration loads, client sessions use that parsed tool list until the next configuration reload.
+
 ## Tool response content {#tool-response-content}
 
 Agentgateway converts OpenAPI responses into MCP tool results or errors based on HTTP status. The `Content-Type` header and body determine the result content.
