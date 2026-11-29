@@ -72,6 +72,8 @@ In this guide, you route `tools/call` and `tools/list` requests through a sample
    | `failureMode: failClosed` | Deny requests if the policy server is unreachable or returns an error. To allow requests instead, set `failOpen`. |
    | `methods` | MCP methods and phases to send to the policy server. `tools/call: request` checks tool calls before forwarding them. `tools/list: response` filters or annotates tool lists after the backend responds. See [Methods and phases]({{< link-hextra path="/documentation/mcp/guardrails/processors/#methods" >}}). |
 
+   To inspect task lifecycle requests, add a method wildcard such as `tasks/*: request` to the `methods` map. This entry runs request-phase guardrails for `tasks/get`, `tasks/update`, and `tasks/cancel` before the MCP backend handles the task request. For `tasks/get`, completed tool results can be present in the guardrail request body. An ExtMCP server that connects tool IDs to task IDs must keep that mapping itself.
+
 3. Run agentgateway with the configuration file.
    ```sh
    agentgateway -f config.yaml
