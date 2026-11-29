@@ -79,6 +79,10 @@ The **CEL Playground**, under **Tools**, lets you evaluate Common Expression Lan
 ### Models {#models}
 
 The **Models** page, under **LLM**, lists the models that the proxy serves from your {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources. Each row shows the model name, whether the model is concrete or virtual, its visibility, its target, and its listener. The list includes internal models. To view the YAML for a model, click the view (eye) icon in its row. For more information about models, see [About models]({{< link-hextra path="/documentation/llm/models/about/" >}}).
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+For a custom provider, the UI uses `custom.providerOverride`, the referenced provider name, and `custom`, in that order.
+{{< /version >}}
 {{% /version %}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
@@ -91,6 +95,10 @@ Use the **LLM** > **Client Setup** page to generate connection settings and snip
 3. Select a model. The list includes public concrete models and virtual models from the proxy's configuration. Internal models are not listed, because clients cannot request them directly. If the model that you want is not listed, type its name. If you select a wildcard model, such as `gpt-*`, type the rest of the model name that the client requests.
 4. Enter the API key that the client sends. The UI keeps the key in the browser and does not read it from a Kubernetes Secret.
 5. Select the client from the **Integration** dropdown and copy the generated settings or snippet.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+For custom providers, Client Setup uses `custom.providerOverride` as the provider key for the model catalog when the field is set. If the field is omitted, Client Setup uses the referenced provider name or `custom`.
+{{< /version >}}
 
 For client-specific prerequisites, see [LLM clients]({{< link-hextra path="/integrations/llm/clients/" >}}).
 {{% /version %}}
