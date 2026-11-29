@@ -127,6 +127,9 @@ To estimate the size of a request before you send it, use the `:countTokens` suf
 ## Step 4: Stream a response
 
 Streaming uses the `:streamGenerateContent` suffix, and requires the `alt=sse` query parameter.
+{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}
+To receive server-sent events, include the `alt=sse` query parameter.
+{{< /version >}}
 
 {{< tabs >}}
 {{% tab name="Cloud Provider LoadBalancer" %}}
@@ -164,6 +167,11 @@ Without `alt=sse`, the Gemini API streams a JSON array instead of server-sent ev
   }
 }
 ```
+{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}
+Without `alt=sse`, the native Gemini API streams a JSON array instead of server-sent events.
+
+For requests that omit `alt=sse`, usage tracking and guardrails can process the stream because the upstream request is still sent as server-sent events. The client still receives the response as a JSON array.
+{{< /version >}}
 
 ## Cleanup
 
