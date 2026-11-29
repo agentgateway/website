@@ -25,7 +25,7 @@ Request policies, such as transformation, rate limit, and authorization policies
 
 * The policy runs after route selection. Policies with `traffic.phase: PreRouting` run before route selection and never see `mcp`.
 * The selected backend is an MCP backend.
-* The request is an MCP JSON-RPC `POST` request. The `mcp` variable isn't set for `/sse`, well-known OAuth metadata, or client registration requests.
+* The request is an MCP JSON-RPC `POST` request. The `mcp` variable is not set for well-known OAuth metadata or client registration requests.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} Legacy SSE client `POST` requests to `/sse` can set `mcp`, but the legacy SSE `GET` stream cannot.{{< /version >}}
 
 At request time, `mcp.methodName` is always set, and `mcp.sessionId` is set when the client sends a session ID. The field for the method's target depends on the method.
 

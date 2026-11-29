@@ -145,7 +145,7 @@ Policies can read request-time `mcp` fields only when all of the following are t
 
 * The policy runs in the route phase, after route selection. Policies with `phase: gateway` run before route selection and never see `mcp`.
 * The selected backend is an MCP backend.
-* The request is an MCP JSON-RPC `POST` request. The `mcp` variable isn't set for `/sse`, well-known OAuth metadata, or client registration requests.
+* The request is an MCP JSON-RPC `POST` request. The `mcp` variable is not set for well-known OAuth metadata or client registration requests. Legacy SSE client `POST` requests to `/sse` can set `mcp`, but the legacy SSE `GET` stream cannot.
 
 At request time, `mcp.methodName` is always set, and `mcp.sessionId` is set when the client sends a session ID. The field for the method's target depends on the method.
 
