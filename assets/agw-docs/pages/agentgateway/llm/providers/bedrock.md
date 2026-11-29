@@ -290,6 +290,16 @@ When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Man
 > Requests to the Mantle endpoint are signed for the `bedrock-mantle` service rather than `bedrock`. If you scope an IAM policy by service name, grant both before you switch a route to Mantle.
 {{% /version %}}
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
+Bedrock rejects Claude requests that contain unknown `anthropic-beta` values. For requests to a Bedrock Claude model, the proxy maps `advanced-tool-use-2025-11-20` to the Bedrock beta values `tool-search-tool-2025-10-19` and `tool-examples-2025-10-29`. The proxy removes duplicate beta values and `oauth-*` values. For Converse requests, the proxy also removes beta values that Converse rejects. Examples include `compact-2026-01-12`, `compact-2026-09-04`, and `tool-search-tool-2025-10-19`.
+
+Native Anthropic Messages requests use the built-in beta allowlist only when you set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable. Without the environment variable, other beta values still pass through after mapping and deduplication, and Bedrock might reject the request.
+
+To filter native Anthropic Messages requests, set `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` to a comma-separated list of beta values on the proxy. The list replaces the built-in allowlist. Include `default` to keep the built-in allowlist and add your values to that allowlist.
+
+For example, a native request might include `anthropic-beta: advanced-tool-use-2025-11-20,thinking-display-updates-2026-08-18,extended-cache-ttl-2025-04-11`. With the environment variable set, the request reaches Bedrock with `anthropic-beta: tool-search-tool-2025-10-19,tool-examples-2025-10-29,thinking-display-updates-2026-08-18`.
+{{% /version %}}
+
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 ## Tool choice
 
