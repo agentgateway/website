@@ -271,6 +271,8 @@ When you set `streaming: Enabled` and configure at least one response guard, age
 
 This behavior applies to SSE responses and to the text deltas of OpenAI Realtime WebSocket traffic.
 
+The response guard evaluates server-sent events that use LF, CR, or CRLF line endings. This evaluation works even when a CRLF boundary is split across network reads. If one event is too large for the streaming guardrails buffer, the proxy forwards that event without evaluating it. The response guard still evaluates the next complete event.
+
 Response guards change how a streamed response reaches the client in the following ways:
 
 - **A short response arrives as one chunk.** If the response has less than 1024 bytes of text, the client receives the full response at once when the response ends. This is expected behavior, not a bug.
