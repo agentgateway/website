@@ -114,6 +114,9 @@ The check has the following scope:
 
 * **Checks run after DNS resolution.** Hostnames resolving to blocked addresses, such as `localhost`, are also blocked. The check covers IPv4-mapped forms of blocked addresses, such as `::ffff:127.0.0.1`.
 * **Pod and Service addresses remain reachable.** For example, requests to `httpbin.httpbin.svc.cluster.local:8000` still work.
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+* **HTTP CONNECT tunnels are checked when they route to a Dynamic Forward Proxy.** A `CONNECT` request that resolves to a blocked address fails before the upstream tunnel opens.
+{{< /version >}}
 * **Only the Dynamic Forward Proxy is checked.** Other backends, such as a Service or a static {{< reuse "agw-docs/snippets/backend.md" >}}, are not affected.
 
 A refused request fails with a `503` response and the body `backend not allowed`.
