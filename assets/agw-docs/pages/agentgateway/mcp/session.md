@@ -24,6 +24,10 @@ A `GET` request that opens the notification stream of a stateful session also de
 A client can reuse a session ID on a different route to the same MCP backend. The request then uses the MCP authorization and MCP guardrail policies of the route that it arrives on, not the route that created the session.
 {{< /version >}}
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+Requests on an existing session rebuild backend targets, upstream clients, and MCP policies from the current request. Only upstream connection state continues between requests. Examples include a `stdio` process, SSE stream, upstream session ID, or pinned endpoint.
+{{< /version >}}
+
 
 ## Stateless
 
