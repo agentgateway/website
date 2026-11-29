@@ -24,14 +24,20 @@ A model that sets `passthrough` now always passes requests through, even on a kn
 
 - **Stdio MCP request timeout**: Requests to a `stdio` MCP target now time out after 10 seconds by default, and the client receives a `504` response. In 1.7, `stdio` requests had no deadline. To give long-running tools more time, set `mcp.policies.timeout.backendRequestTimeout`. In a routing-based configuration, set `routes[].policies.timeout.backendRequestTimeout` instead. For more information, see [stdio]({{< link-hextra path="/integrations/mcp/servers/stdio/" >}}).
 
+### Strict validation for backend authentication fields {#v18-strict-validation-for-backend-authentication-fields}
+
+Standalone configurations with unknown or misspelled fields under `backendAuth` now fail at startup instead of loading with those fields ignored. A short-form `backendAuth.key`, such as `key: main-key`, can also include sibling `credentials` entries. For more information, see [Static keys and passthrough]({{< link-hextra path="/documentation/configuration/security/backend-authn/key/" >}}).
+
 ## 🌟 New features {#v18-new-features}
 
 ### LLM {#v18-llm}
 
 - **Anthropic fast mode uses fast pricing**: Anthropic Messages responses that report `usage.speed: "fast"` now set `llm.serviceTier` to `fast`, so model catalogs can apply Anthropic fast-mode rates instead of standard rates. For more information, see [Service tiers]({{< link-hextra path="/documentation/llm/cost-controls/costs/#service-tiers" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4363 -->
+- **Azure AI Content Safety prompt guards**: You can configure `azureContentSafety` prompt guards to check LLM requests and responses with Azure AI Content Safety. Use `analyzeText` for harmful content categories and blocklists, and use `detectJailbreak` on request guards for Azure Prompt Shields. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4205 -->
 - **Model discovery advertises preferred endpoints**: The `/v1/models` response now includes `preferred_endpoints` for models whose served client paths are known. Catalog entries can use `endpoints` to mark non-chat models, such as embedding or image models, so clients can pick compatible API paths. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4272 -->
 - **Nebius Token Factory provider**: Set `provider: nebius` to route requests to Nebius Token Factory at `https://api.tokenfactory.nebius.com/v1`. The preset supports Chat Completions and Embeddings, and the built-in model catalog includes Nebius pricing. For more information, see [Nebius Token Factory]({{< link-hextra path="/integrations/llm/providers/nebius/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4225 -->
 - **Original client model**: CEL expressions can read `llm.originalModel`, the model name that the client sent before virtual model routing, aliases, provider overrides, or request body rewrites. Cost lookup now also falls back to `llm.originalModel` when the catalog has no price for the response or request model, so requests whose model was rewritten are still priced. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4215 -->
+- **Responses media reaches Chat Completions providers**: Responses requests that are converted to Chat Completions now keep user-message images and files instead of dropping them. Images become `image_url` parts, files become inline `file` parts where supported, and unsupported media forms return conversion errors. For more information, see [Custom providers]({{< link-hextra path="/integrations/llm/providers/custom/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4529 -->
 - **Ultrafast service-tier pricing**: OpenAI and Amazon Bedrock responses that report the `ultrafast` service tier are now priced with matching model catalog tiers and exposed to CEL as `llm.serviceTier`. Add `serviceTier: "ultrafast"` to catalog tiers to set separate rates for this tier. For more information, see [Service tiers]({{< link-hextra path="/documentation/llm/cost-controls/costs/#service-tiers" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4259 -->
 - **Virtual model targets can point to other virtual models**: Weighted, conditional, and callout virtual model targets can now route through another virtual model before they resolve to a concrete model. `/v1/models` now includes target-derived metadata for failover virtual models. For more information, see [Virtual models]({{< link-hextra path="/documentation/llm/virtual-models/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4216 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4313 -->
 
@@ -52,6 +58,10 @@ Bedrock Runtime chat requests now use native OpenAI and Anthropic endpoints wher
 - **File-backed backend mTLS and CEL actor-chain recursion**: Backend mTLS can now load the client certificate, private key, and CA bundle from files on the proxy pod, and `config.fileAccess` restricts which file prefixes the proxy can read. CEL expressions can also use `recurse("act")` to validate every actor in a nested JWT actor chain. For more information, see [Backend TLS]({{< link-hextra path="/documentation/security/backendtls/#client-cert-files" >}}) and [CEL example expressions]({{< link-hextra path="/reference/cel/yaml-and-examples/#authorization" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/3872 -->
 - **GCP tokens in backend credential lists**: Backend authentication credential lists can now fetch a Google Cloud access token or ID token with `credentials[].gcp`. Use this field to send the generated Google token in a header such as `Proxy-Authorization` while another backend authentication method preserves the client's `Authorization` header. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4279 -->
 
+### Default user identity prefers JWT email {#v18-default-user-identity-prefers-jwt-email}
+
+The default `agentgateway.user` expression now evaluates `jwt.email`, then `jwt.sub`, then API key owner metadata, and no longer uses `apiKey.name`. Set `config.standardAttributes.user` to the previous expression to keep existing request-log, analytics, and virtual-key owner grouping behavior.
+
 ### Traffic management {#v18-traffic-management}
 
 - **Normalize request paths before matching**: Set `frontendPolicies.http.normalize` to normalize request paths before route matching, policy evaluation, and forwarding. Normalization rules can merge repeated slashes, resolve dot segments, decode unreserved characters, and reject or unescape escaped slashes. For more information, see [Normalize paths before matching]({{< link-hextra path="/documentation/configuration/traffic-management/matching/#normalize-paths" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4253 -->
@@ -59,6 +69,7 @@ Bedrock Runtime chat requests now use native OpenAI and Anthropic endpoints wher
 ### MCP {#v18-mcp}
 
 - **MCP Skills extension support**: MCP clients can use Skills extension methods, including `skills/list`, `skills/get`, and `resources/directory/read`, through a single-target MCP backend. The Skills extension is not advertised for multiplexed MCP backends. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4214 -->
+- **Standalone config resources include generated schemas and MCP endpoint scopes**: The standalone config resource API now documents the JSON schema for each resource kind and supports endpoint-scoped MCP targets, policies, and settings by using IDs such as `/sales/mcp:crm`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4167 -->
 
 ### LLM APIs and providers {#v18-llm-apis-and-providers}
 
@@ -70,6 +81,7 @@ Bedrock Runtime chat requests now use native OpenAI and Anthropic endpoints wher
 
 ### Traffic management and operations {#v18-traffic-management-and-operations}
 
+- **Config resources include stable UIDs**: The config resource API now returns a server-managed `uid` for stored resources. The UID stays the same across updates and renames, and a resource recreated after deletion gets a different UID. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4464 -->
 - **LLM response IDs and finish reasons in telemetry**: LLM spans and CEL expressions can now use `gen_ai.response.id`, `gen_ai.response.finish_reasons`, `llm.responseId`, and `llm.finishReasons` to correlate provider responses and inspect why generation stopped. For more information, see [Generative AI attributes]({{< link-hextra path="/documentation/observability/traces/attribute-reference/#generative-ai-attributes-llm" >}}) and [Variables and functions]({{< link-hextra path="/reference/cel/variables/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4483 -->
 
 <!-- Held for the 1.8 release cut, triaged as no entry. Restore or delete then:
@@ -86,10 +98,14 @@ Bedrock Runtime chat requests now use native OpenAI and Anthropic endpoints wher
 **Traffic management**
 
 - Buffer policies now use the same policy hierarchy as other traffic policies, so override inheritance controls which buffer settings win. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4491 -->
+- Client disconnects no longer reduce backend health, and TCP connection health is based on backend connection failures instead of HTTP response status. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4441 -->
 - Direct responses now keep the reason from the component that produced them. MCP backend external authorization denials return the authorization service's status and response instead of `500`. An inference routing `ImmediateResponse` in the response phase is now returned to the client instead of being ignored. Requests and responses that exceed the buffer limit now return `413` and `502` responses with a short body instead of an empty body. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4250 -->
 - External processors preserve trailers-only gRPC response status, so upstream errors such as `PermissionDenied` reach clients instead of a generic stream-closed error. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4381 -->
 - gRPC clients now receive `UNAVAILABLE` for missing services, invalid backend types, and missing backends, so retryable backend-routing errors no longer fall back to `UNKNOWN`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4226 -->
 - HBONE connection pooling no longer deadlocks when concurrent requests wait on the same workload tunnel. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4436 -->
+- HBONE gateway CONNECT requests can now target a Kubernetes Service hostname on a listener port, while unresolved hosts still return HTTP `400`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4516 -->
+- HTTP proxying now strips h2c and HTTP/2 upgrade requests, so clients continue over HTTP/1.1 instead of tunneling around routing and policies. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4533 -->
+- HTTP requests that arrive through an outer TLS CONNECT tunnel now keep the inner listener's `http` scheme, so dynamic backends use port `80` when the Host header omits a port. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4546 -->
 - HTTP/2 connection handoff avoids a deadlock when a waiting request is canceled as the pool delivers a connection. Previously, the deadlock could make the proxy hang. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4323 --> <!-- ref: https://github.com/agentgateway/agentgateway/issues/4317 -->
 - Requests with malformed `Host` headers return HTTP 400 instead of failing as an internal processing error. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4439 -->
 - Requests with more than one `Host` header line now return HTTP `400`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4401 -->
@@ -102,12 +118,16 @@ Bedrock Runtime chat requests now use native OpenAI and Anthropic endpoints wher
 
 - Applying an `llm.policy` config resource in `hybrid` mode now succeeds when the baseline file has no `llm` section or `llm.settings` resource. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4492 -->
 - Base catalog loading now drops pricing tiers with unrecognized `serviceTier` values and uses the rest of the catalog, while catalog files that you load yourself still reject those tiers. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4447 -->
+- Bedrock Claude requests map `advanced-tool-use-2025-11-20` to Bedrock beta headers and use the refreshed beta-header allowlist, so Claude Code requests avoid Bedrock 400 responses for the mapped and allowlisted beta values. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4420 -->
 - Bedrock conversion now sends inline OpenAI file content and base64 Anthropic document content as Bedrock document blocks. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4199 -->
+- Bedrock count-tokens responses now use the Anthropic `input_tokens` shape that clients expect, while LLM usage still records the token count. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4555 -->
 - Bedrock Invoke streaming responses contribute input, output, cache-write, and cache-read token counts from `amazon-bedrock-invocationMetrics` to LLM usage metrics and cost calculations. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4297 -->
 - Bedrock requests now pass any Anthropic `thinking.display` value to Claude models, so values such as `updates` are no longer limited to `summarized` and `omitted`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4459 -->
 - Chat Completions responses that omit the top-level `model` field now keep the request model during parsing and format conversion. Streamed chunks that omit `model` are accepted, so usage from the final chunk is still reported. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4181 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4265 -->
 - Chat Completions clients now receive an OpenAI-style stream error when an Anthropic stream sends an error event after partial content. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4270 -->
 - Copilot requests now include the integration ID header required by providers such as Gemini. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4499 -->
+- Custom provider model-catalog lookups in the UI use `custom.providerOverride`, then the referenced provider name, and finally `custom`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4406 -->
+- Gemini `:streamGenerateContent` requests without `alt=sse` now return the native JSON-array stream instead of failing with `400`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4554 -->
 - GitHub Copilot embeddings requests with a string `input` no longer fail with `400`. Chat routes now reject Copilot embedding models instead of sending them to `/chat/completions`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4240 -->
 - Messages `document` blocks sent to Responses backends now become file or text input parts in user messages and tool results instead of being dropped. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4127 -->
 - Messages replay to Bedrock drops assistant `thinking` blocks whose `signature` is empty, so Bedrock does not receive invalid reasoning content. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4115 -->
@@ -115,11 +135,15 @@ Bedrock Runtime chat requests now use native OpenAI and Anthropic endpoints wher
 - Gemini and Vertex AI Chat Completions requests use `thinkingLevel` for Gemini 4 and Gemma 4 models, so `reasoning_effort` no longer returns Google thinking-budget errors. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4151 -->
 - Mistral reasoning responses that send `message.content` or `delta.content` as `thinking` and `text` parts pass through Chat Completions unchanged. Converted Messages and Responses replies keep only the text parts. Previously, non-streaming responses failed with `502`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/3729 -->
 - PostgreSQL budget schema setup uses migrations with an advisory lock, so multiple proxies can start against the same budget database without schema conflicts. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4368 -->
+- Provider failover now keeps provider and endpoint health separate when Service or InferencePool endpoint selection fails, including fail-open inference routing outcomes. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4469 -->
+- Realtime WebSocket traffic now uses the configured response buffer limit when parsing frames for token tracking and guardrail evaluation. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4535 -->
 - Streaming LLM response transformations can read request-side CEL fields such as `llm.provider`, `llm.requestModel`, and `llm.streaming`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4241 -->
+- Streaming response guards continue to evaluate later server-sent events after an oversized event, and split CRLF, LF, and CR line endings no longer prevent those events from being checked. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4502 -->
 - Structured-output requests to Gemini and Vertex AI preserve standard JSON Schema keywords such as `$defs`, `$ref`, `anyOf`, and `additionalProperties` by using Gemini `responseJsonSchema`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4261 -->
 - The model catalog now includes service-tier pricing data and removes local overrides that are available from the source catalog. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4457 -->
 - Vertex AI requests in Anthropic Messages and token-count formats now drop `anthropic-beta` values that Vertex does not accept, and `AGENTGATEWAY_VERTEX_ANTHROPIC_BETA_HEADERS` replaces the allow list. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4416 -->
 - Webhook guardrail masks that keep the same message count and roles now update text in place, so the proxy preserves tool calls, images, IDs, names, and metadata such as `cache_control`, while masks that add, drop, or change message roles still rebuild the request. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4341 -->
+- When you change a per-key budget's rolling window, late usage writes from older non-overlapping windows do not replace the stored budget window. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4503 -->
 
 **Operations**
 
@@ -129,8 +153,14 @@ Bedrock Runtime chat requests now use native OpenAI and Anthropic endpoints wher
 
 **MCP**
 
+- Legacy SSE `POST` requests to `/sse` can now populate MCP CEL variables for request-phase policies, while rate-limit failures on that endpoint still return HTTP errors. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4534 -->
 - Legacy Streamable HTTP `GET /mcp` event streams now resume stateful MCP sessions from the encoded session ID, so any replica with the same session key can serve the stream. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4437 -->
+- Local OpenAPI MCP targets now fail config validation when an operation is missing `operationId` or uses cookie parameters, instead of failing when a client initializes tools. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4511 -->
 - MCP authentication with a configured `clientId` now advertises the gateway registration endpoint for every provider value, including Auth0 and providers without an adapter. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4477 -->
+- MCP guardrails now inspect, reject, or mutate `tasks/get`, `tasks/update`, and `tasks/cancel` requests before the MCP backend handles them. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4493 -->
+- OpenAPI MCP targets now build their tool list when configuration loads, and invalid schemas fail config loading before client sessions use the target. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4551 -->
+- Stateful MCP session requests now rebuild backend targets, upstream clients, and MCP policies from the current request while keeping only upstream connection state between requests. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4532 -->
+- The `mcp.settings` config resource list includes file-backed settings from `mcp.endpoints`, with each endpoint path as the resource ID. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4527 -->
 
 **Security**
 
