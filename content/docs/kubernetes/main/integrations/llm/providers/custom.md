@@ -202,6 +202,26 @@ In the reply, the reasoning output of the model is dropped, so the reply has no
 Responses format does not return them. File citations and `logprobs` are
 dropped. A streamed reply has no citations.
 
+### OpenAI Responses to the Completions format {#openai-responses-to-completions}
+
+The conversion changes an OpenAI Responses request to Chat Completions when the
+provider declares `Completions` and omits `Responses`. The conversion sends user
+message media as Chat Completions content parts.
+
+| Responses input | Chat Completions output |
+|-----------------|-------------------------|
+| `input_image` with `image_url` | `image_url` part. The conversion keeps `detail` and `prompt_cache_breakpoint`. |
+| `input_file` with `file_data`, `file_id`, or a data URL in `file_url` | `file` part. The conversion keeps `filename` and `prompt_cache_breakpoint`. |
+
+The conversion rejects an `input_image` without `image_url`, an `input_file`
+with a remote `file_url`, and images or files in system, developer, or assistant
+messages.
+
+For Gemini and Vertex AI providers, the conversion sends files from data URLs as
+`image_url` parts because those providers do not accept Chat Completions `file`
+parts. For Vertex AI, the conversion changes `detail: "original"` to image
+detail `high`.
+
 ### Reasoning carryover between formats
 
 Extended-thinking history is carried between the `Messages` and `Completions`

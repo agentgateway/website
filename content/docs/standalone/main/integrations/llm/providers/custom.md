@@ -32,6 +32,10 @@ The `formats` list controls request conversion. The Responses conversion drops e
 
 Declare only the formats that the upstream server supports. For example, include `responses` only if the server supports `/v1/responses`. Include `decisions` only if the server supports `/v1/decisions`. For the conversion that each `formats` combination uses, see [Provider format conversion]({{< link-hextra path="/documentation/llm/api-types/messages/#provider-format-conversion" >}}).
 
+When a Responses request reaches a provider that declares only `completions`, the conversion sends user message media as Chat Completions content parts. An `input_image` part becomes an `image_url` part and keeps `detail` and `prompt_cache_breakpoint`. An `input_file` part becomes a `file` part when the request sets `file_data`, `file_id`, or a data URL in `file_url`.
+
+The conversion rejects a remote `file_url`, an `input_image` without `image_url`, or an image or file in a system, developer, or assistant message.
+
 Use `systemOne` for a TypeSafe SystemOne upstream that serves `/v1/systemone`. With `systemOne`, OpenAI Decisions requests from `/v1/decisions` go to `/v1/systemone` on the upstream. The conversion returns the upstream response in the Decisions format. The conversion also works in the other direction: SystemOne requests from `/v1/systemone` can go to a `decisions` upstream. When a provider declares both formats, agentgateway prefers `systemOne` for SystemOne requests and `decisions` for Decisions requests.
 
 An error such as `failed to parse Messages request` names the route type that parsed the client request before provider conversion. Check that the request path maps to the expected route type and that the body matches that format.
