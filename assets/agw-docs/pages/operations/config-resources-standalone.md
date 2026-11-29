@@ -87,6 +87,29 @@ In `hybrid` mode, a settings field that the config file sets is file-owned. A wr
 
 The conflict can also happen in the other order. If you save a field through the UI or API and later add the same field to the config file, agentgateway reports `config resource mcp.settings/default field <field> conflicts with file-owned configuration` when it combines the file and the stored resources. To resolve the conflict, remove the field from either the config file or the stored resource.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+### Config resource schema {#config-resource-schema}
+
+To find the JSON shape that each resource kind accepts, use the generated `Config resources` section in the [Configuration schema]({{< link-hextra path="/reference/configuration/" >}}#config-resources). The schema uses the resource kind as the `$defs` name, such as `config.json#/$defs/mcp.target`. For policy resources, choose the schema option whose title matches the resource ID, such as `cors` or `mcpAuthorization`.
+
+### MCP endpoint resources {#mcp-endpoint-resources}
+
+When `mcp.endpoints` serves MCP targets on multiple paths, you can manage endpoint-scoped targets, policies, and settings through the config resource API. Use the top-level ID for the default `/mcp` endpoint. Use `<endpoint-path>:<name>` for an endpoint target or policy. Use the endpoint path as the ID for `mcp.settings`.
+
+| Resource | ID | Value |
+| -- | -- | -- |
+| Top-level MCP target | `<name>` | The target under `mcp.targets[]`. |
+| Endpoint MCP target | `<endpoint-path>:<name>` | The target under `mcp.endpoints[].targets[]`. The value can include `endpoint: <endpoint-path>`. |
+| Top-level MCP policy | `<policy-name>` | The policy under `mcp.policies`. |
+| Endpoint MCP policy | `<endpoint-path>:<policy-name>` | The policy under `mcp.endpoints[].policies`. |
+| Top-level MCP settings | `default` | The `mcp.gateways`, `mcp.port`, `mcp.statefulMode`, `mcp.prefixMode`, `mcp.failureMode`, `mcp.sseKeepAlive`, `mcp.dnsRebindingProtection`, and `mcp.server` fields. |
+| Endpoint MCP settings | `<endpoint-path>` | The endpoint `statefulMode`, `prefixMode`, `failureMode`, `sseKeepAlive`, `dnsRebindingProtection`, and `server` fields. The endpoint uses the top-level `mcp.gateways` binding. |
+
+For example, `mcp.target` with the ID `/sales/mcp:crm` writes a target named `crm` into the `/sales/mcp` endpoint. An endpoint path must start with `/`, must not contain `?` or `#`, and must not overlap another MCP endpoint, `/.well-known`, `/sse`, or the UI and LLM paths on the same listener.
+
+A write that creates endpoint-scoped resources also creates the matching `mcp.endpoints[]` entry when needed.
+{{< /version >}}
+
 ## Manage resources with agctl {#agctl}
 
 Use `agctl standalone` to list, apply, and delete resources from the command line. The CLI calls the same config resource API as the `curl` examples in [Manage API keys](#manage-api-keys). Before you begin, [install agctl]({{< link-hextra path="/documentation/operations/agctl/" >}}) at the same version as your gateway.
