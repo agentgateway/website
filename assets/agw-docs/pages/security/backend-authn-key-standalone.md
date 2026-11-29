@@ -172,6 +172,20 @@ backendAuth:
 
 The policy in the example sends three credentials on every request: the `Authorization` header from `key`, an `x-tenant-key` header, and a `subscription` query parameter.
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
+If you use the short form of `key`, add `credentials` in the same `backendAuth` block. Configuration validation rejects unknown fields under `backendAuth`. For example, validation rejects a misspelled field such as `credentails`.
+
+```yaml
+backendAuth:
+  key: main-key
+  credentials:
+  - location:
+      header:
+        name: x-extra-credential
+    key: extra-key
+```
+{{% /version %}}
+
 {{< reuse "agw-docs/snippets/review-table.md" >}}
 
 | Field | Description |
