@@ -8,11 +8,11 @@ The Anthropic token-count API (`/v1/messages/count_tokens`) estimates the number
 
 ## About
 
-Agentgateway supports the Anthropic Messages token-count endpoint with the `anthropicTokenCount` route type. Use this endpoint when clients need to estimate request size before calling `/v1/messages`, such as to enforce budgets, avoid context-window limits, or show usage estimates.
+With the `anthropicTokenCount` route type, you can use the Anthropic Messages token-count endpoint. Use this endpoint when clients need to estimate request size before calling `/v1/messages`, such as to enforce budgets, avoid context-window limits, or show usage estimates. Claude token-count requests on Vertex AI use the provider path `/{version}/projects/{project}/locations/{location}/publishers/anthropic/models/count-tokens:rawPredict`. In that provider format, `count-tokens` identifies the endpoint and the request body supplies the model.
 
 ## Route type configuration
 
-In the simplified `llm` configuration, agentgateway automatically maps `/v1/messages/count_tokens` requests to the `anthropicTokenCount` route type, so no explicit route configuration is required.
+In the simplified `llm` configuration, requests to `/v1/messages/count_tokens` and Vertex AI Claude token-count requests map automatically to the `anthropicTokenCount` route type. No explicit route configuration is required.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}

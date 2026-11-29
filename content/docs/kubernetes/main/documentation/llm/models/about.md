@@ -21,6 +21,7 @@ Every model that attaches to the same parent is aggregated into a single model t
 
 - Model extraction from the request body.
 - The standard LLM API paths, such as `/v1/chat/completions`, `/v1/decisions`, `/v1/systemone`, `/v1/audio/transcriptions`, `/v1/audio/translations`, and `/v1/audio/speech`. Transcription and translation requests record the audio duration and cost. For more information, see [Audio models]({{< link-hextra path="/integrations/llm/providers/audio/#usage-and-cost" >}}).
+- Claude token-count requests on Vertex AI at `/{version}/projects/{project}/locations/{location}/publishers/anthropic/models/count-tokens:rawPredict`. The request body supplies the model.
 - Model discovery on `/v1/models`.
 - Per-model provider routing.
 - OpenAI-compatible error responses for unknown models.
@@ -450,7 +451,7 @@ For examples of each strategy, see [Virtual models]({{< link-hextra path="/docum
 
 ## Model resolution order {#agentgatewaymodel-resolution}
 
-The model value is resolved before provider-specific routing, request conversion, token-count behavior, and response conversion. First, the request model selects an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} from `spec.match.model`. A virtual model can then select a concrete target model, and `spec.policies.transformations` on the concrete model can rewrite the `model` field. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, the transformation rewrites the model ID in the path. The final resolved model is used for provider-specific behavior, such as Azure Foundry Claude routing, Bedrock endpoint selection, and Vertex Gemini path selection.
+The model value is resolved before provider-specific routing, request conversion, token-count behavior, and response conversion. First, the request model selects an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} from `spec.match.model`. A virtual model can then select a concrete target model, and `spec.policies.transformations` on the concrete model can rewrite the `model` field. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, the transformation rewrites the model ID in the path. For Vertex AI Claude token counting, the `count-tokens:rawPredict` path identifies the token-count endpoint. The request body supplies the model. The final resolved model is used for provider-specific behavior, such as Azure Foundry Claude routing, Bedrock endpoint selection, and Vertex Gemini path selection.
 
 The following diagram shows how the request model resolves to the model that the provider receives.
 
