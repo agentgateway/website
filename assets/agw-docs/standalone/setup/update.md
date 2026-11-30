@@ -47,7 +47,7 @@ The `configReload` field of the `/api/runtime` endpoint shows the same result, w
 To check whether the running configuration matches the file, read the `agentgateway_config_synchronized` metric.
 {{< /version >}}
 
-Agentgateway serves the metric on the metrics port, which is `15020` by default. The value is `0` after a rejected reload, and `1` again after the next successful reload. In a Docker container or a Kubernetes pod, publish or port-forward the metrics port first.
+Agentgateway serves the metric on the metrics port, which is `15020` by default. The value is `0` after a rejected reload and `1` again after the next successful reload. In a Docker container or a Kubernetes pod, publish or port-forward the metrics port first.
 
 ```sh
 curl -s http://localhost:15020/metrics | grep ^agentgateway_config_synchronized
