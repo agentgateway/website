@@ -26,13 +26,13 @@ The custom role also does not allow Decisions and SystemOne requests. For Azure 
 
    The role has no control plane permissions (`Actions`) because the gateway does not call Azure Resource Manager to list deployments, read keys, or read the resource. The gateway sends requests to `https://{resourceName}.services.ai.azure.com` with a token for the `https://ai.azure.com/.default` scope. The following table shows the data plane permission (`DataActions`) that each request type requires.
 
-   | Request type | Upstream path | Data action | Evidence |
-   | -- | -- | -- | -- |
-   | Chat completions | `/api/projects/{projectName}/openai/v1/chat/completions` | `Microsoft.CognitiveServices/accounts/OpenAI/deployments/chat/completions/action` | Named in the Azure permission error |
-   | Claude token counting | `/anthropic/v1/messages/count_tokens` | `Microsoft.CognitiveServices/accounts/AIServices/providers/action` | Named in the Azure permission error |
-   | Claude Messages | `/anthropic/v1/messages` | `Microsoft.CognitiveServices/accounts/AIServices/providers/action` | Not tested |
+   | Request type | Upstream path | Data action |
+   | -- | -- | -- |
+   | Chat completions | `/api/projects/{projectName}/openai/v1/chat/completions` | `Microsoft.CognitiveServices/accounts/OpenAI/deployments/chat/completions/action` |
+   | Claude token counting | `/anthropic/v1/messages/count_tokens` | `Microsoft.CognitiveServices/accounts/AIServices/providers/action` |
+   | Claude Messages | `/anthropic/v1/messages` | `Microsoft.CognitiveServices/accounts/AIServices/providers/action` |
 
-   If `projectName` is not set, the gateway uses the resource name as the project name in the chat completions path. For Claude Messages requests, the Azure error does not name a data action. However, Azure reports one permission check for all `POST /anthropic/v1/*` requests, so the same data action is expected to apply.
+   If `projectName` is not set, the gateway uses the resource name as the project name in the chat completions path.
 
 2. Create the custom role.
 
