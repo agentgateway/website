@@ -50,7 +50,7 @@ spec:
         - name: mcp-server-everything
           image: node:22-alpine
           command: ["npx"]
-          args: ["-y", "@modelcontextprotocol/server-everything", "streamableHttp"]
+          args: ["-y", "@modelcontextprotocol/server-everything@2026.8.31", "streamableHttp"]
           ports:
             - containerPort: 3001
           readinessProbe:
