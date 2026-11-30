@@ -85,7 +85,7 @@ Edit the file that you passed to `agentgateway -f`, or the generated file in you
      - host: httpbin.org:80
    ```
 
-3. Save the file. Agentgateway reloads it and logs the reload. If the file has an error, the log shows a `Failed to reload config` error instead, and the previous configuration stays in place. For more information, see [If a change has an error](#invalid-change).
+3. Save the file. Agentgateway reloads it and logs the reload. If the file has an error, the log shows a `Failed to reload config` error instead and the previous configuration stays in place. For more information, see [If a change has an error](#invalid-change).
 
    ```txt
    INFO state_manager  loaded config from File("/home/example/.config/agentgateway/config.yaml")
