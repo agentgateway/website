@@ -249,13 +249,13 @@ extAuthz:
 
 ## Failure mode {#failure-mode}
 
-If the authorization service does not return a decision, the request is denied by default with a `403` response. For example, the service might be unreachable, or the call might time out. To change this behavior, set the `failureMode` field. The field applies to both the gRPC and the HTTP protocols.
+If the authorization service does not return a decision, agentgateway denies the request with a `403` response by default. For example, the service might be unreachable, or the call might time out. To change this behavior, set the `failureMode` field. The field applies to both the gRPC and the HTTP protocols.
 
 | `failureMode` | What happens to a request when no decision arrives |
 | --- | --- |
-| `deny` | The request is denied with a `403` response. This value is the default. |
-| `allow` | The request is sent on to the backend as if the authorization service allowed it. |
-| `denyWithStatus: <code>` | The request is denied with the HTTP status code that you set, such as `503`. |
+| `deny` | Agentgateway denies the request with a `403` response. This value is the default. |
+| `allow` | Agentgateway sends the request on to the backend, as if the authorization service allowed it. |
+| `denyWithStatus: <code>` | Agentgateway denies the request with the HTTP status code that you set, such as `503`. |
 
 ```yaml
 extAuthz:
@@ -267,9 +267,12 @@ extAuthz:
       path: '"/authorize"'
 ```
 
-The failure mode covers only the cases where no decision arrives. Any response from the authorization service is a decision. For example, with the HTTP protocol, a `500` response from the authorization service denies the request, even when `failureMode` is set to `allow`. The client gets the `500` response, and the request does not reach the backend.
+The failure mode covers only the cases where no decision arrives. What counts as a decision depends on the protocol.
 
-An authorization service that accepts the connection but does not respond is handled as a failure after the call times out. The default timeout is 2 seconds. To change the timeout, set `policies.http.requestTimeout` on the `extAuthz` policy, as described in [Backend connection policies](#backend-connection-policies).
+* **HTTP**: Any HTTP response from the authorization service is a decision, including an error status. For example, a `500` response from the authorization service denies the request, even when `failureMode` is set to `allow`. The client gets the `500` response, and the request does not reach the backend.
+* **gRPC**: A `CheckResponse` message is a decision. A call that ends with a gRPC error status instead, such as `UNAVAILABLE`, is a failure, and the failure mode applies.
+
+An authorization service that accepts the connection but does not respond counts as a failure after the call times out. The default timeout is 2 seconds. To change the timeout, set `policies.http.requestTimeout` on the `extAuthz` policy, as described in [Backend connection policies](#backend-connection-policies).
 
 ## Backend-level external authorization
 

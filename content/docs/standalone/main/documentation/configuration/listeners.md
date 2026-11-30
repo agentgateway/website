@@ -160,19 +160,15 @@ gateways:
 routes: []
 ```
 
-To send a request with a client certificate, pass the certificate and its key to your client, such as with the `--cert` and `--key` options of `curl`.
+To send a request with a client certificate, pass the certificate and its key to your client. For example, with `curl`, use the `--cert` and `--key` options.
+
+```sh
+curl --cacert ./certs/ca.pem --cert ./certs/client.pem --key ./certs/client.key https://localhost:3443/
+```
 
 ### Restrict TLS versions and cipher suites {#tls-versions}
 
-By default, an HTTPS listener accepts TLS 1.2 and TLS 1.3 connections with any of the default cipher suites. To narrow these settings for one listener, set the following fields in the listener's `tls` section. Agentgateway supports only TLS 1.2 and TLS 1.3, so a listener that sets `TLS_V1_0` or `TLS_V1_1` fails validation with the `unsupported TLS version` error.
-
-| Field | Values | Description |
-| --- | --- | --- |
-| `minTLSVersion` | `TLS_V1_2` or `TLS_V1_3` | The lowest TLS version that the listener accepts. |
-| `maxTLSVersion` | `TLS_V1_2` or `TLS_V1_3` | The highest TLS version that the listener accepts. |
-| `cipherSuites` | A list of cipher suite names, such as `TLS_AES_256_GCM_SHA384` or `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` | The only cipher suites that the listener accepts. |
-
-The following example accepts only TLS 1.3 connections that use the `TLS_AES_256_GCM_SHA384` cipher suite.
+By default, an HTTPS listener accepts TLS 1.2 and TLS 1.3 connections with any of the default cipher suites. To narrow these settings for one listener, set the `minTLSVersion`, `maxTLSVersion`, and `cipherSuites` fields in the listener's `tls` section. The following example accepts only TLS 1.3 connections that use the `TLS_AES_256_GCM_SHA384` cipher suite.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -187,6 +183,12 @@ gateways:
       - TLS_AES_256_GCM_SHA384
 routes: []
 ```
+
+| Field | Description |
+| --- | --- |
+| `minTLSVersion` | The lowest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. Agentgateway supports only TLS 1.2 and TLS 1.3. The schema also lists `TLS_V1_0` and `TLS_V1_1`, but a listener that sets either value fails validation with the `unsupported TLS version` error. |
+| `maxTLSVersion` | The highest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. |
+| `cipherSuites` | The only cipher suites that the listener accepts. For TLS 1.3, the possible values are `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256`, and `TLS_CHACHA20_POLY1305_SHA256`. For TLS 1.2, the possible values are `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`, `TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256`, `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`, and `TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256`. A list with only TLS 1.3 suites blocks every TLS 1.2 client. |
 
 A client that cannot meet these restrictions fails the TLS handshake. For example, a TLS 1.2 client gets a `protocol version` alert, and a TLS 1.3 client that offers only `TLS_AES_128_GCM_SHA256` gets a `handshake failure` alert.
 

@@ -53,7 +53,7 @@ Evaluation order:
 
 Some CEL variables are unset for some connections. A rule that references an unset variable never matches. A `require` rule then rejects the connection, and a `deny` rule lets the connection through. For when each variable is set, see [CEL context](#cel-context).
 
-A rule that fails to evaluate, such as because of a type error, also never matches. A `deny` rule with an error therefore denies nothing. Configuration validation does not catch these errors, because a rule is evaluated only when a connection arrives. Test a new rule against real traffic before you rely on it.
+A rule that fails to evaluate, such as because of a type error, also never matches. A `deny` rule with an error therefore denies nothing, and a `require` rule with an error rejects every connection. Configuration validation catches syntax errors, but not evaluation errors, because agentgateway evaluates a rule only when a connection arrives. Test a new rule against real traffic before you rely on it.
 
 ## CEL context
 
@@ -63,7 +63,7 @@ The following CEL variables are available in network authorization rules. For ev
 |----------|------|-------------|
 | `source.address` | `string` | IP address of the downstream connection. |
 | `source.port` | `uint` | Port of the downstream connection. |
-| `source.spiffeId` | `string` | SPIFFE ID of the client certificate, which is the certificate's first `spiffe://` URI Subject Alternative Name (SAN). Set only when the gateway verifies client certificates. |
+| `source.spiffeId` | `string` | SPIFFE ID of the client certificate, which is the certificate's first `spiffe://` URI Subject Alternative Name (SAN). Set only when the gateway [verifies client certificates]({{< link-hextra path="/documentation/configuration/listeners/#mtls" >}}). |
 | `source.identity` | `object` | Istio-format identity of the client certificate, with the `trustDomain`, `namespace`, and `serviceAccount` fields. Set only when the SPIFFE ID has the `spiffe://<trust-domain>/ns/<namespace>/sa/<service-account>` format. Compare its fields, not the whole object, with a string. |
 | `source.subjectAltNames` | `list(string)` | Subject Alternative Names from the client certificate. |
 | `source.subject`, `source.subjectCn`, `source.issuer` | `string` | Subject, subject common name (CN), and issuer of the client certificate. |

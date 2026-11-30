@@ -34,24 +34,31 @@ agentgateway --validate-only -f config.yaml
 
 ### If a change has an error {#invalid-change}
 
-If the new file does not load, such as because of a syntax error or an unknown field, the whole change is rejected. Agentgateway keeps serving the previous configuration and logs the reason in a `Failed to reload config` error.
+If the new file does not load, such as because of a syntax error or an unknown field, agentgateway rejects the whole change. Agentgateway keeps serving the previous configuration and logs the reason in a `Failed to reload config` error.
 
 ```txt
 ERROR state_manager  Failed to reload config: ...
 ```
 
-To check whether the running configuration matches the file, read the `agentgateway_config_synchronized` metric on the metrics port, which is `15020` by default. The metric is `0` after a rejected reload, and `1` again after the next successful reload.
+{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+The `configReload` field of the `/api/runtime` endpoint shows the same result, with the reason in its `lastError` field. You can also read the `agentgateway_config_synchronized` metric, such as from a monitoring system.
+{{< /version >}}
+{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+To check whether the running configuration matches the file, read the `agentgateway_config_synchronized` metric.
+{{< /version >}}
+
+Agentgateway serves the metric on the metrics port, which is `15020` by default. The value is `0` after a rejected reload, and `1` again after the next successful reload. In a Docker container or a Kubernetes pod, publish or port-forward the metrics port first.
 
 ```sh
 curl -s http://localhost:15020/metrics | grep ^agentgateway_config_synchronized
 ```
 
-Fix the error, and save the file again.
+Fix the error, and apply the file again in the same way as the original change.
 
-A gateway port that another process already uses is handled differently.
+A gateway port that another process already uses behaves differently from other errors.
 
 * **At startup**, agentgateway exits with a `failed to start bind listener(s)` error that names the port. Free the port, or change the gateway's port, and start agentgateway again.
-* **During a reload**, a change that adds a gateway on a port in use is reported as failed with the same error, and the metric is `0`. However, the rest of the change is applied. After you free the port, restart agentgateway to open it. Saving the file again does not open the port.
+* **During a reload**, a change that adds a gateway on a port in use fails with the same error, and the metric is `0`. However, agentgateway applies the rest of the change. Freeing the port and saving the file again sets the metric back to `1`, but does not open the port. To open the port, restart agentgateway.
 
 ## Binary {#binary}
 
