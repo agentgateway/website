@@ -15,16 +15,19 @@ Configure Amazon Bedrock as an LLM provider in agentgateway.
 > Agentgateway translates between these formats and Bedrock formats internally using Bedrock's [Converse API](https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference-call.html).
 > Directly sending `Converse` or `Invoke` request shapes are not directly supported; see [passthrough](#passthrough) for more information if you need these APIs.
 
-Bedrock conversion turns the prompt-cache markers in `/v1/messages` and `/v1/chat/completions` requests into Bedrock cache points, including markers on content that the conversion does not send. The marker that the conversion reads depends on the request format as shown in the following table.
+When agentgateway converts a request for Bedrock, it turns the prompt-cache markers in the request into Bedrock cache points, including markers on content that the conversion does not send. The marker that the conversion reads depends on the request format as shown in the following table.
 
 | Request format | Marker on a content part or block | Cache point TTL |
 |---|---|---|
-| `/v1/chat/completions` | OpenAI `prompt_cache_breakpoint`, such as `"prompt_cache_breakpoint": {"mode": "explicit"}` | The Bedrock default TTL |
-| `/v1/messages` | Anthropic `cache_control`, such as `"cache_control": {"type": "ephemeral"}` | The `cache_control.ttl` value, or the Bedrock default TTL if you omit `ttl` |
+| `/v1/chat/completions` | OpenAI `prompt_cache_breakpoint`, such as `"prompt_cache_breakpoint": {"mode": "explicit"}` | 5 minutes, the Bedrock default |
+| `/v1/responses` | OpenAI `prompt_cache_breakpoint`, such as `"prompt_cache_breakpoint": {"mode": "explicit"}` | 5 minutes, the Bedrock default |
+| `/v1/messages` | Anthropic `cache_control`, such as `"cache_control": {"type": "ephemeral"}` | The `cache_control.ttl` value, or 5 minutes if you omit `ttl` |
+
+Agentgateway converts every request to Bedrock Runtime, and every `/v1/chat/completions` request to an `anthropic.claude*` model. When a request goes to Bedrock Mantle in a native format that the model accepts, such as a `/v1/chat/completions` request to an `openai.*` model, agentgateway forwards the request body unchanged, including any `cache_control` or `prompt_cache_breakpoint` markers. Bedrock then applies the markers that the model accepts. For more information about which endpoint a request uses, see [Bedrock Mantle](#bedrock-mantle).
 
 For where a marker on dropped content goes, see [Converting to the Bedrock Converse format]({{< link-hextra path="/documentation/llm/api-types/messages/#converting-to-the-bedrock-converse-format" >}}). In `/v1/chat/completions` requests, a text part that contains only whitespace is not sent, and the marker on that text part moves to the end of the content before the text part in the same message.
 
-Do not send Anthropic-style `cache_control` markers in `/v1/chat/completions` requests. The Chat Completions conversion ignores `cache_control`, so no cache point reaches Bedrock and Bedrock does not cache the prompt. The request still succeeds, and agentgateway does not return an error or log a warning. To check that caching is active, send the same request twice and compare the `gen_ai.usage.cache_creation.input_tokens` and `gen_ai.usage.cache_read.input_tokens` fields in the agentgateway request log. The second request reports cache read tokens when Bedrock reuses the cached prompt.
+Do not send Anthropic-style `cache_control` markers in `/v1/chat/completions` requests that agentgateway converts, such as requests to Claude models. The Chat Completions conversion ignores `cache_control`, so no cache marker reaches Bedrock and Bedrock does not cache the prompt. The request still succeeds, and agentgateway does not return an error or log a warning. To check that caching is active, send the same request twice and compare the `gen_ai.usage.cache_creation.input_tokens` and `gen_ai.usage.cache_read.input_tokens` fields in the agentgateway request log. The second request reports cache read tokens when Bedrock reuses the cached prompt.
 
 If a request already has prompt-cache markers, the `promptCaching` policy adds no cache points. For more information, see [Prompt caching]({{< link-hextra path="/documentation/configuration/traffic-management/llm/#prompt-caching" >}}).
 
