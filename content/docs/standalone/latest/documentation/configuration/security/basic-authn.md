@@ -25,7 +25,7 @@ Additionally, authentication can run in two different modes:
   *Warning*: This allows requests without a username/password pair!
 
 > [!WARNING]
-> Agentgateway expands environment variables in the whole configuration file before it parses the file, including in comments. In an inline `htpasswd` value, write each `$` of a hash as `$$`, as in the following examples. A single `$` makes the configuration fail to load, with an error about an environment variable that is not found. A file that you reference with `htpasswd.file` is read as is, so do not escape the `$` characters in that file.
+> Agentgateway expands environment variables in the whole configuration file before parsing the file, including in comments. In an inline `htpasswd` value, write each `$` of a hash as `$$`, as in the following examples. A single `$` makes the configuration fail to load, with an error about an environment variable that is not found. A file that you reference with `htpasswd.file` is read as is, so do not escape the `$` characters in that file.
 
 {{< tabs >}}
 {{< tab name="Simplified (LLM)" >}}

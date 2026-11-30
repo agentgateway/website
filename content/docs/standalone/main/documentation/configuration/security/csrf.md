@@ -60,7 +60,7 @@ Allowed requests are as follows.
 
 The policy checks a request with a state-changing method in the following order.
 
-1. If the request has a `Sec-Fetch-Site` header, that header decides. The `same-origin` and `none` values are allowed. Any other value, such as `cross-site` or `same-site`, is allowed only when the `Origin` header is in `additionalOrigins`. In this case, the policy does not compare `Origin` with `Host`, so a `same-site` request from another subdomain is blocked unless you add that origin to `additionalOrigins`.
+1. If the request has a `Sec-Fetch-Site` header, the `Sec-Fetch-Site` header decides. The `same-origin` and `none` values are allowed. Any other value, such as `cross-site` or `same-site`, is allowed only when the `Origin` header is in `additionalOrigins`. For these other values, the policy does not compare `Origin` with `Host`, so a `same-site` request from another subdomain is blocked unless you add the origin of the subdomain to `additionalOrigins`.
 2. If the request has no `Sec-Fetch-Site` header and no `Origin` header, the request is allowed.
 3. If the host and port in `Origin` match `Host`, the request is allowed.
 4. If `Origin` is in `additionalOrigins`, the request is allowed. Otherwise, the request is blocked.

@@ -234,9 +234,9 @@ By default, agentgateway reads the token from the `Authorization` header, and re
 | `header` | Read the token from the header that `name` sets. To remove a prefix from the header value, such as `Bearer `, set `prefix`. The prefix comparison is case-insensitive. If the header value does not start with the prefix, agentgateway treats the request as a request without a token. Without `prefix`, the whole header value is the token. |
 | `queryParameter` | Read the token from the query parameter that `name` sets. |
 | `cookie` | Read the token from the cookie that `name` sets. |
-| `expression` | Read the token from the result of a CEL expression. Agentgateway does not remove a token that it reads this way, as described in [Remove a token that a CEL expression reads](#expression-location). |
+| `expression` | Read the token from the result of a CEL expression. Agentgateway does not remove a token that a CEL expression returns, as described in [Remove a token that a CEL expression reads](#expression-location). |
 
-When you set `location`, agentgateway reads the token only from that location, and ignores a token in the `Authorization` header. In `strict` mode, a request that sends the token only in the `Authorization` header is rejected with a `401` response. After it validates the token, agentgateway removes the token from that location before it forwards the request, unless you set `preserveToken: true`. The following example reads the token from the `x-jwt-token` header.
+When you set `location`, agentgateway reads the token only from the configured location, and ignores a token in the `Authorization` header. In `strict` mode, a request that sends the token only in the `Authorization` header is rejected with a `401` response. After validating the token, agentgateway removes the token from the configured location before forwarding the request, unless you set `preserveToken: true`. The following example reads the token from the `x-jwt-token` header.
 
 ```yaml
 jwtAuth:

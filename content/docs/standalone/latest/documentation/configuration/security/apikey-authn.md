@@ -183,7 +183,7 @@ apiKey:
       role: admin
 ```
 
-Agentgateway rejects a `keyHash` value in another format, such as a digest without the `sha256:` prefix, when it loads the configuration. To find the error before you apply a change, run `agentgateway --validate-only -f config.yaml`.
+When agentgateway loads the configuration, agentgateway rejects a `keyHash` value in another format, such as a digest without the `sha256:` prefix. To find the error before you apply a change, run `agentgateway --validate-only -f config.yaml`.
 
 ## Read the key from another location {#location}
 
@@ -194,9 +194,9 @@ By default, agentgateway reads the API key from the `Authorization` header, and 
 | `header` | Read the key from the header that `name` sets. To remove a prefix from the header value, such as `Bearer `, set `prefix`. The prefix comparison is case-insensitive. If the header value does not start with the prefix, agentgateway treats the request as a request without a key. Without `prefix`, the whole header value is the key. |
 | `queryParameter` | Read the key from the query parameter that `name` sets. |
 | `cookie` | Read the key from the cookie that `name` sets. |
-| `expression` | Read the key from the result of a CEL expression. Agentgateway does not remove a key that it reads this way, as described in [Remove a key that a CEL expression reads](#expression-location). |
+| `expression` | Read the key from the result of a CEL expression. Agentgateway does not remove a key that a CEL expression returns, as described in [Remove a key that a CEL expression reads](#expression-location). |
 
-When you set `location`, agentgateway reads the key only from that location, and ignores a key in the `Authorization` header. After it validates the key, agentgateway removes the key from that location before it forwards the request. The following example reads the key from the `x-api-key` header.
+When you set `location`, agentgateway reads the key only from the configured location, and ignores a key in the `Authorization` header. After validating the key, agentgateway removes the key from the configured location before forwarding the request. The following example reads the key from the `x-api-key` header.
 
 ```yaml
 apiKey:

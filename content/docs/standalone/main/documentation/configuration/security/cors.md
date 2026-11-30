@@ -178,9 +178,9 @@ routes:
 
 ## CORS and authentication {#authentication}
 
-A `cors` policy runs before the authentication and authorization policies at the same level, such as `jwtAuth`, `apiKey`, `basicAuth`, `extAuthz`, and `authorization`. Because of this order, the following behavior applies.
+A `cors` policy runs before the authentication and authorization policies at the same level, such as `jwtAuth`, `apiKey`, `basicAuth`, `extAuthz`, and `authorization`. Because the `cors` policy runs first, the following behavior applies.
 
 * A preflight request does not need credentials. The `cors` policy answers the preflight request before authentication runs.
 * When an authentication or authorization policy rejects the actual request, the error response, such as a `401` response, still has the CORS headers. The browser can read the error response instead of reporting a CORS error.
 
-Gateway policies run before route policies. If you attach a strict authentication policy to the gateway, such as `gateways.default.jwtAuth`, and the `cors` policy to a route, the authentication policy rejects the preflight request with a `401` response that has no CORS headers. In this setup, attach the `cors` policy to the gateway too, in the `gateways.<name>.cors` field.
+Gateway policies run before route policies. If you attach a strict authentication policy to the gateway, such as `gateways.default.jwtAuth`, and the `cors` policy to a route, the authentication policy rejects the preflight request with a `401` response that has no CORS headers. To let the preflight request through, also attach the `cors` policy to the gateway, in the `gateways.<name>.cors` field.

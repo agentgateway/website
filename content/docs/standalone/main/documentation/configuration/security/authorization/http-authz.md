@@ -171,7 +171,7 @@ Unlike `allow` rules (where any one match permits the request), all `require` ru
 
 ## Authorize after backend selection {#backend}
 
-You can also attach an `authorization` policy to a backend, in the `policies` field of a backend in a route. The backend policy runs after agentgateway selects that backend, so the backends of one route can have different rules. A route-level `authorization` policy runs before backend selection. If you set both, a request must pass both policies.
+You can also attach an `authorization` policy to a backend, in the `policies` field of a backend in a route. The backend policy runs after agentgateway selects the backend, so the backends of one route can have different rules. A route-level `authorization` policy runs before backend selection. If you set both, a request must pass both policies.
 
 ```yaml
 routes:
