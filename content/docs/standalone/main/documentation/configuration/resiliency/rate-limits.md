@@ -177,7 +177,7 @@ Local rate limiting uses a [Token bucket](https://en.wikipedia.org/wiki/Token_bu
 |`type`|The type of rate limiting. Choose between `requests` for request-based rate limits, and `tokens` for token-based rate limits. |
 |`key`|Optional CEL expression that selects the bucket a request counts against, such as the `jwt.sub` claim for a limit per user. Each distinct value gets its own bucket with the limits above. When unset, all requests that the rule matches share one bucket. For more information, see [Per-key limits](#per-key).|
 
-The following example rate limit configuration allows 5,000 LLM tokens per hour, and 60 requests per second. Token limits apply only to LLM routes, so the MCP and routing-based examples limit requests only.
+The following example rate limit configuration allows 5,000 LLM tokens per hour, and 60 requests per second. A `tokens` entry counts and refuses only requests on a route whose backend is an LLM provider, so the MCP and routing-based examples have only the `requests` entry.
 
 {{< tabs >}}
 {{< tab name="Simplified (LLM)" >}}
@@ -249,7 +249,7 @@ When `localRateLimit` lists more than one entry, a request must fit in every ent
 
 As a result, a request that a `tokens` entry refuses still counts against every `requests` entry.
 
-A `tokens` entry counts LLM tokens, so it limits only routes whose backend is an LLM provider. On other routes, such as a route to an HTTP or MCP backend, a `tokens` entry admits every request. For this reason, the **Simplified (MCP)** and **Routing-based** examples have only the `requests` entry.
+Agentgateway checks a `tokens` entry only for requests on a route whose backend is an LLM provider, because only those requests have an LLM token count. On a route to an HTTP or MCP backend, agentgateway skips the `tokens` entry, so the entry never counts or refuses requests on that route. Use `type: requests` for those routes.
 
 > [!NOTE]
 > The term "tokens" is used for two distinct meanings. In `maxTokens` and `tokensPerFill`, it indicates the "token" in the token bucket counter. Each token can allow either 1 LLM token, or 1 HTTP request, based on the `type`.
@@ -549,7 +549,7 @@ routes:
 
 Each descriptor value is a [CEL expression]({{< link-hextra path="/documentation/configuration/traffic-management/transformations" >}}).
 
-A `tokens` descriptor counts LLM tokens, so it applies only to routes whose backend is an LLM provider. On other routes, such as a route to an HTTP or MCP backend, a `tokens` descriptor is never sent to the rate limit server. As a result, the route is not limited. Use `type: requests` for those routes.
+Agentgateway sends a `tokens` descriptor to the rate limit server only for requests on a route whose backend is an LLM provider, because only those requests have an LLM token count. On a route to an HTTP or MCP backend, agentgateway never sends a `tokens` descriptor, so the rate limit server never counts or refuses requests on that route. Use `type: requests` for those routes.
 
 > [!WARNING]
 > Agentgateway sends a descriptor only when every one of its entries can be evaluated. If an entry reads a header, claim, or metadata field that the request does not have, the whole descriptor is skipped. When no descriptor is left, agentgateway does not call the rate limit server at all, so no limit applies to that request. This behavior differs from a local rate limit `key`, which counts such requests against one shared bucket.
@@ -736,7 +736,7 @@ When a rate limit refuses a request, agentgateway returns a `429 Too Many Reques
 | `x-ratelimit-limit` | The limit of the bucket or descriptor that applied. When more than one limit applies, the headers describe the limit with the fewest requests remaining. |
 | `x-ratelimit-remaining` | How much of that limit is left. |
 | `x-ratelimit-reset` | The number of seconds until the limit resets. |
-| `retry-after` | On a `429` response only. The number of seconds until the client can retry. For a remote rate limit, this value is the longest wait among the descriptors that are over their limit, so it can describe a different descriptor than the `x-ratelimit-*` headers. |
+| `retry-after` | On a `429` response only. The number of seconds until the client can retry. For a remote rate limit, this value is the longest wait among all the descriptors that are over their limit. The `x-ratelimit-*` headers describe only the descriptor with the fewest requests remaining. When more than one descriptor is over its limit, `retry-after` can therefore be longer than `x-ratelimit-reset`. |
 
 A local rate limit returns the body `rate limit exceeded`. A remote rate limit returns the body that the rate limit server sends, which is empty for the Envoy reference `ratelimit` server.
 
