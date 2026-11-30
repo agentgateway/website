@@ -215,13 +215,13 @@ For a worked example, see [Regex filters]({{< link-hextra path="/documentation/l
 
 A webhook always receives the request messages or response choices. You cannot change this content with `scope`. See [Webhooks]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/" >}}).
 
-> [!NOTE]
-> For a buffered response, each choice that a webhook receives includes only the message text. Unlike the other response guards, a webhook does not receive the model's reasoning, such as `reasoning_content` or an Anthropic `thinking` block. When streaming guardrails are enabled, a webhook does receive the reasoning of a streamed response. To check reasoning in buffered responses, add a `regex` guard, or another guard that reads `messages`, next to the webhook.
-
 - **Request webhook:** Omit `scope`, or set it to exactly `[systemPrompt, messages]` or `[systemPrompt, messages, toolOutput]`. Either value is accepted, and the webhook receives the same content.
 - **Response webhook:** Omit `scope` or set only `[messages]`.
 
 Other values prevent the configuration from loading.
+
+> [!NOTE]
+> For a buffered response, each choice that a webhook receives includes only the message text. Unlike the other response guards, a webhook does not receive the model's reasoning, such as `reasoning_content` or an Anthropic `thinking` block. When streaming guardrails are enabled, a webhook does receive the reasoning of a streamed response. To check reasoning in buffered responses, add a `regex` guard, or another guard that reads `messages`, next to the webhook.
 
 ## Shared and model-specific guardrails
 

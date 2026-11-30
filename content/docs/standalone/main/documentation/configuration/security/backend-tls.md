@@ -26,6 +26,8 @@ mcp:
       cert: ./certs/cert.pem
       # For mutual TLS, the client certificate key to use.
       key: ./certs/key.pem
+      # The server name to use for SNI and certificate verification.
+      # hostname: backend.internal.example.com
       # If set, hostname verification is disabled
       # insecureHost: true
       # If set, all TLS verification is disabled
@@ -55,6 +57,8 @@ routes:
         cert: ./certs/cert.pem
         # For mutual TLS, the client certificate key to use.
         key: ./certs/key.pem
+        # The server name to use for SNI and certificate verification.
+        # hostname: backend.internal.example.com
         # If set, hostname verification is disabled
         # insecureHost: true
         # If set, all TLS verification is disabled
@@ -63,10 +67,21 @@ routes:
 {{< /tab >}}
 {{< /tabs >}}
 
+The `backendTLS` policy supports the following fields.
+
+| Field | Description |
+|-------|-------------|
+| `root` | The path to a file with the root certificate that verifies the backend certificate. If unset, agentgateway uses the system trust bundle. |
+| `cert` | The path to the client certificate for mutual TLS. |
+| `key` | The path to the private key of the client certificate for mutual TLS. |
+| `hostname` | The server name that agentgateway sends as Server Name Indication (SNI) and verifies the backend certificate against. If unset, agentgateway uses the host that it connects to. |
+| `insecureHost` | If set to `true`, agentgateway disables hostname verification. |
+| `insecure` | If set to `true`, agentgateway disables all TLS verification. |
+
+By default, agentgateway verifies the backend certificate against the host that it connects to. Set `hostname` when the certificate is issued for a different name.
+
 > [!NOTE]
 > To use TLS for a custom prompt guard webhook, set `target.policies.backendTLS` on the webhook target instead. For more information, see [Configure webhook backend policies]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/#configure-webhook-backend-policies" >}}).
-
-By default, agentgateway verifies the backend certificate against the host that it connects to. Set `hostname` when the certificate is issued for a different name. Agentgateway sends the configured name as Server Name Indication (SNI) and verifies the certificate against it.
 
 ## Mutual TLS and certificate rotation {#mtls-files}
 
