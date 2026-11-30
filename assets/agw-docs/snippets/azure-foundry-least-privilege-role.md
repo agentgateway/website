@@ -24,7 +24,7 @@ The custom role also does not allow Decisions and SystemOne requests. For Azure 
    }
    ```
 
-   The role has no control plane permissions (`Actions`), because the gateway does not call Azure Resource Manager to list deployments, read keys, or read the resource. The gateway sends requests to `https://{resourceName}.services.ai.azure.com` with a token for the `https://ai.azure.com/.default` scope. The following table shows the data plane permission (`DataActions`) that each request type requires.
+   The role has no control plane permissions (`Actions`) because the gateway does not call Azure Resource Manager to list deployments, read keys, or read the resource. The gateway sends requests to `https://{resourceName}.services.ai.azure.com` with a token for the `https://ai.azure.com/.default` scope. The following table shows the data plane permission (`DataActions`) that each request type requires.
 
    | Request type | Upstream path | Data action | Evidence |
    | -- | -- | -- | -- |
