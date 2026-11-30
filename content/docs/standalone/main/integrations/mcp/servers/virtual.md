@@ -258,8 +258,8 @@ Configure your MCP client to send `x-include-time: true` on its requests, includ
 
 Conditions run on every request. Keep these behaviors in mind:
 
-* **Stateful sessions (default)**: Each request evaluates target conditions from the current request. Only upstream connection state continues between requests. Examples include a `stdio` process, SSE stream, upstream session ID, or pinned endpoint. If the selected targets cannot reuse that state, the proxy returns `404` with `session not found`.
-* **Session recovery**: After a session `404`, the MCP specification requires the client to start a new session. The new session's requests determine the target selection.
+* **Stateful sessions (default)**: Each request must select the same targets as at initialization. A change, such as dropping the `x-include-time` header, returns `404` with `session not found`.
+* **Session recovery**: After a session `404`, the MCP specification requires the client to start a new session. Its requests determine the new target selection.
 * **Stateless sessions**: In stateless mode, each request uses the targets its conditions select.
 * **Stable names**: Tool and prompt names keep their target-name prefix even when only one target remains.
 * **Excluded targets**: Their tools are absent from lists. Calls to those tools fail because the target is not part of the session.
