@@ -181,7 +181,7 @@ routes:
         - require: 'request.method != "POST"'
 ```
 
-In this example, a `POST` request to the route is denied with a `403 Forbidden` response. Other requests are forwarded to the backend. The example uses a `require` rule instead of a `deny` rule, because a `deny` rule whose expression fails to evaluate does not deny the request.
+In this example, a `POST` request to the route is denied with a `403 Forbidden` response. Other requests are forwarded to the backend. The example uses a `require` rule instead of a `deny` rule because a `deny` rule whose expression fails to evaluate does not deny the request.
 
 ## LLM authorization
 

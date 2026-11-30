@@ -17,7 +17,14 @@ Attaches to: {{< badge content="Listener" path="/documentation/configuration/lis
 The **htpasswd** field specifies the username/password pairs. See the [htpasswd](https://httpd.apache.org/docs/current/programs/htpasswd.html) documentation. If you set it to `{file: <path>}`, agentgateway watches the file and reloads the configuration when the file changes, so you can add users or rotate passwords without a restart.
 The **realm** field, optionally, specifies the [realm name](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication#www-authenticate_and_proxy-authenticate_headers) returned in error responses. The realm defaults to `Restricted`. A request that fails authentication gets a `401 Unauthorized` response with a `WWW-Authenticate: Basic realm="<realm>"` header, which makes a browser prompt for credentials.
 
-The htpasswd entries can use bcrypt hashes (`htpasswd -B`, with the `$2y$`, `$2a$`, or `$2b$` prefix), Apache MD5 hashes (`htpasswd -m`, with the `$apr1$` prefix), SHA-1 hashes (`htpasswd -s`, with the `{SHA}` prefix), or crypt hashes (`htpasswd -d`). Plaintext passwords are not supported.
+The htpasswd entries can use the following hash formats. Plaintext passwords are not supported.
+
+| Hash format | `htpasswd` option | Hash prefix |
+| --- | --- | --- |
+| bcrypt | `-B` | `$2y$`, `$2a$`, or `$2b$` |
+| Apache MD5 | `-m` | `$apr1$` |
+| SHA-1 | `-s` | `{SHA}` |
+| crypt | `-d` | None |
 
 Additionally, authentication can run in two different modes:
 * **Strict**: A valid username/password pair must be present.

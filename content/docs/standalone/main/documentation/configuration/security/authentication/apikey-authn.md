@@ -165,7 +165,7 @@ routes:
 
 ## Store a hash of the key {#key-hash}
 
-To keep API keys out of the configuration file, list the SHA-256 digest of a key in the `keyHash` field instead of the key in the `key` field. Write the digest as `sha256:` followed by the 64 hexadecimal characters of the digest. Clients still send the key itself. Agentgateway hashes the key that the client sends and compares the two digests, so a client that sends the digest as the key is rejected.
+Use the `keyHash` field to keep API keys out of the configuration file. The `keyHash` field takes the SHA-256 digest of a key instead of the key itself. Write the digest as `sha256:` followed by the 64 hexadecimal characters of the digest. Clients still send the key itself. Agentgateway hashes the key that the client sends and compares the two digests, so a client that sends the digest as the key is rejected.
 
 To compute the `keyHash` value of a key, run the following command. The command prints the digest with the `sha256:` prefix. On Linux, you can use `sha256sum` instead of `shasum -a 256`.
 
