@@ -360,7 +360,7 @@ Do not send Anthropic-style `cache_control` markers in `/v1/chat/completions` re
 
 Client cache markers take precedence over `backend.ai.promptCaching`. If the converted Bedrock request already contains a cache point, the policy adds no cache points. For Nova models, the policy ignores `cacheTools`, because Nova does not accept cache points on tool definitions. The `minTokens` value applies only to system prompt caching.
 
-The conversion drops some content before sending the request to Bedrock. When dropped content has a cache marker, the marker moves to nearby content that the conversion keeps:
+When agentgateway converts a request to the Bedrock Converse format, the conversion drops some content before sending the request to Bedrock. When dropped content has a cache marker, the marker moves to nearby content that the conversion keeps:
 
 - **Dropped Messages blocks:** Bedrock Converse has no equivalent for the `document`, `search_result`, `server_tool_use`, and `web_search_tool_result` block types, so the conversion drops these blocks. A marker on a dropped block moves to the nearest earlier content that the conversion keeps:
 
@@ -371,7 +371,7 @@ The conversion drops some content before sending the request to Bedrock. When dr
   If that content already ends with a cache point, no cache point is added.
 - **Dropped server tools:** Server tools, such as web search, are dropped from the `tools` list. A marker on a dropped server tool moves to the closest earlier tool definition that the conversion keeps, unless that tool definition already has a marker. When no kept tool definition comes before the server tool, the marker is dropped.
 - **Tool results:** Bedrock accepts cache points only between top-level content blocks. A marker on any part inside a tool result moves to after the whole tool result.
-- **Blank Chat Completions text:** In `/v1/chat/completions` requests, a text part that contains only whitespace is not sent. The marker on that text part moves to the end of the content before the text part in the same message. When the text part is the first content of the message, the marker is dropped.
+- **Blank Chat Completions text:** In `/v1/chat/completions` requests, a text part that contains only whitespace is not sent. The marker on that text part moves to the end of the content before the text part in the same message. When the text part is the first content of the message, the marker is dropped. When agentgateway converts the request to the Anthropic Messages format instead, the blank text part is also not sent, and its marker is always dropped.
 
 Messages that are left empty after the conversion drops unsupported blocks are not sent to Bedrock. The conversion adds at most four cache points to a request, so a marker is dropped when four cache points are already set.
 
