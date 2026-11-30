@@ -225,7 +225,7 @@ routes:
 
 ## Read the token from another location {#location}
 
-By default, agentgateway reads the token from the `Authorization` header, and removes the `Bearer ` prefix. To read the token from another place, set the `location` field of the `jwtAuth` policy to exactly one of the following options.
+By default, agentgateway reads the token from the `Authorization` header and removes the `Bearer ` prefix. To read the token from another place, set the `location` field of the `jwtAuth` policy to exactly one of the following options.
 
 | Option | Description |
 | --- | --- |
@@ -234,7 +234,7 @@ By default, agentgateway reads the token from the `Authorization` header, and re
 | `cookie` | Read the token from the cookie that `name` sets. |
 | `expression` | Read the token from the result of a CEL expression. Agentgateway does not remove a token that a CEL expression returns, as described in [Remove a token that a CEL expression reads](#expression-location). |
 
-When you set `location`, agentgateway reads the token only from the configured location, and ignores a token in the `Authorization` header. In `strict` mode, a request that sends the token only in the `Authorization` header is rejected with a `401` response. After validating the token, agentgateway removes the token from the configured location before forwarding the request, unless you set `preserveToken: true`. The following example reads the token from the `x-jwt-token` header.
+When you set `location`, agentgateway reads the token only from the configured location and ignores a token in the `Authorization` header. In `strict` mode, a request that sends the token only in the `Authorization` header is rejected with a `401` response. After validating the token, agentgateway removes the token from the configured location before forwarding the request, unless you set `preserveToken: true`. The following example reads the token from the `x-jwt-token` header.
 
 ```yaml
 jwtAuth:

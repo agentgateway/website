@@ -189,7 +189,7 @@ When agentgateway loads the configuration, agentgateway rejects a `keyHash` valu
 
 ## Read the key from another location {#location}
 
-By default, agentgateway reads the API key from the `Authorization` header, and removes the `Bearer ` prefix. To read the key from another place, set the `location` field of the `apiKey` policy to exactly one of the following options.
+By default, agentgateway reads the API key from the `Authorization` header and removes the `Bearer ` prefix. To read the key from another place, set the `location` field of the `apiKey` policy to exactly one of the following options.
 
 | Option | Description |
 | --- | --- |
@@ -198,7 +198,7 @@ By default, agentgateway reads the API key from the `Authorization` header, and 
 | `cookie` | Read the key from the cookie that `name` sets. |
 | `expression` | Read the key from the result of a CEL expression. Agentgateway does not remove a key that a CEL expression returns, as described in [Remove a key that a CEL expression reads](#expression-location). |
 
-When you set `location`, agentgateway reads the key only from the configured location, and ignores a key in the `Authorization` header. After validating the key, agentgateway removes the key from the configured location before forwarding the request. The following example reads the key from the `x-api-key` header.
+When you set `location`, agentgateway reads the key only from the configured location and ignores a key in the `Authorization` header. After validating the key, agentgateway removes the key from the configured location before forwarding the request. The following example reads the key from the `x-api-key` header.
 
 ```yaml
 apiKey:
