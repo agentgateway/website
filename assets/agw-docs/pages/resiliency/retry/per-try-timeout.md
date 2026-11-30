@@ -1,7 +1,7 @@
 Set separate timeouts for retries. 
 
-> [!WARNING]
-> {{< reuse "agw-docs/versions/warn-experimental.md" >}}
+> [!NOTE]
+> HTTPRoute retries are in the standard channel of Gateway API version 1.7 and later. In earlier versions, retries are experimental and subject to change.
 
 ## About per-try timeouts
 
@@ -18,7 +18,7 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
 
 ## Set up per-try timeouts
 
-1. Install the experimental Kubernetes Gateway API CRDs.
+1. If you use Gateway API version 1.6 or earlier, install the experimental Kubernetes Gateway API CRDs. In version 1.7 and later, the standard channel includes retries, so you can skip this step.
    
    ```sh
    kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v{{< reuse "agw-docs/versions/k8s-gw-version-exp.md" >}}/experimental-install.yaml
