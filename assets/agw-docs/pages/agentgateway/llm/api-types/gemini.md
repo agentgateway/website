@@ -155,7 +155,7 @@ curl -N "localhost:8080/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt
 
 Without `alt=sse`, the Gemini API streams a JSON array instead of server-sent events.
 
-{{< version exclude-if="main" >}}
+{{< version include-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 Because a JSON array cannot be parsed incrementally, {{< reuse "agw-docs/snippets/agentgateway.md" >}} rejects the request before it reaches the provider instead of failing partway through a response.
 
 ```json
