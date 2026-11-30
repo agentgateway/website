@@ -367,7 +367,7 @@ llm:
           name: alice
           agentgateway.dev/id: 584c5773-fec2-4f63-b016-0382e47c8270
           agentgateway.dev/createdAt: 1792785908
-          agentgateway.dev/owner: alice@example.com
+          agentgateway.dev/owner: {{< version include-if="1.6.x,1.7.x" >}}1ed4bac1-9a81-4867-a81f-04cfc58bf0b2{{< /version >}}{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}alice@example.com{{< /version >}}
 ```
 
 Owners work in the following ways:
@@ -533,7 +533,7 @@ Budget windows are aligned to the Unix epoch, not to the time that you create th
    team-a             2         1       19      $0.000007  -         -      0.0%
    ```
 
-   Agentgateway attributes each request to the [owner](#key-owners) of the key. If the key has no owner, agentgateway uses the `user` or `name` metadata of the key. For more groupings, see [CLI analytics]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/#cli" >}}).
+   Agentgateway attributes each request to the [owner](#key-owners) of the key. If the key has no owner, agentgateway uses the `user`{{< version include-if="1.6.x,1.7.x" >}} or `name`{{< /version >}} metadata of the key. For more groupings, see [CLI analytics]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/#cli" >}}).
 
 3. List the requests that agentgateway recorded.
 
