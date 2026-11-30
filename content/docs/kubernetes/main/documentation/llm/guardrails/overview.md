@@ -93,7 +93,7 @@ The values that `action` takes depend on the guard, because a regex guard can ma
 | `webhook` | `Reject`, `Audit` | `Reject` |
 | `bedrockGuardrails` | `Reject`, `Audit` | `Reject` |
 | `googleModelArmor` | `Reject`, `Audit` | `Reject` |
-| `azureContentSafety` | `Reject`, `Audit` | `Reject` |
+| [`azureContentSafety`](../azure-content-safety/) | `Reject`, `Audit` | `Reject` |
 
 ## Customize rejection responses
 
@@ -164,51 +164,6 @@ The proxy also counts guardrail checks in the `agentgateway_guardrail_checks_tot
 
 > [!NOTE]
 > Audit mode changes only whether the gateway acts on the verdict. The guard still calls its provider, so an external guard in audit mode adds the same latency and the same provider cost as an enforcing guard.
-
-## Azure AI Content Safety {#azure-ai-content-safety}
-
-Use `azureContentSafety` to check LLM request or response text with Azure AI Content Safety. The guard can run the Analyze Text API to detect harmful content categories and blocklist matches. Request guards can also run the Detect Text Jailbreak API.
-
-```yaml
-kubectl apply -f - <<EOF
-apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
-kind: {{< reuse "agw-docs/snippets/policy.md" >}}
-metadata:
-  name: azure-content-safety
-  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
-spec:
-  targetRefs:
-  - group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: openai
-  backend:
-    ai:
-      promptGuard:
-        request:
-        - azureContentSafety:
-            endpoint: my-resource.cognitiveservices.azure.com
-            analyzeText:
-              severityThreshold: 2
-            detectJailbreak: {}
-          policies:
-            auth:
-              azure: {}
-        response:
-        - azureContentSafety:
-            endpoint: my-resource.cognitiveservices.azure.com
-            analyzeText: {}
-EOF
-```
-
-| Field | Description |
-| -- | -- |
-| `azureContentSafety.endpoint` | The Azure AI Content Safety endpoint hostname, such as `my-resource.cognitiveservices.azure.com`. An `https://` prefix is accepted and ignored. |
-| `azureContentSafety.analyzeText` | Checks content for hate, self-harm, sexual, and violence categories, and for blocklist matches. Set either `analyzeText` or `detectJailbreak`. |
-| `azureContentSafety.analyzeText.severityThreshold` | The severity level from `0` to `6`. Content at or above this level is flagged. Defaults to `2`. |
-| `azureContentSafety.analyzeText.blocklistNames` | Optional list of custom blocklists to check. If you set this field, the list must contain 1 to 64 names. |
-| `azureContentSafety.analyzeText.haltOnBlocklistHit` | When you set this field to `true`, analysis stops after a blocklist match. |
-| `azureContentSafety.detectJailbreak` | Checks prompts with Azure Prompt Shields. This field is valid only on request guards. |
-| `policies.auth.azure` | Uses Azure authentication, such as workload identity or managed identity. For other authentication methods, use `key` or `secretRef`. Key auth without an explicit `location` uses the `Ocp-Apim-Subscription-Key` header. |
 
 ## Provider failures
 
@@ -380,6 +335,7 @@ Check out the following guides to build your guardrail system.
   {{< card link="../moderation" title="OpenAI moderation" description="Use the OpenAI Moderation API to detect harmful content across categories including hate, harassment, and violence." >}}
   {{< card link="../bedrock-guardrails" title="AWS Bedrock Guardrails" description="Apply AWS Bedrock Guardrails to filter LLM requests and responses for policy-violating content." >}}
   {{< card link="../google-model-armor" title="Google Model Armor" description="Apply Google Cloud Model Armor templates to sanitize LLM requests and responses." >}}
+  {{< card link="../azure-content-safety" title="Azure AI Content Safety" description="Apply Azure AI Content Safety to detect harmful content and jailbreak attempts in LLM requests and responses." >}}
   {{< card path="/documentation/llm/guardrails/webhook/" title="Custom webhooks" description="Integrate your own content safety logic by forwarding requests and responses to a custom webhook." >}}
   {{< card link="../multi-layer" title="Multi-layered guardrails" description="Run prompt guards in sequence, creating defense-in-depth protection." >}}
 {{< /cards >}}
