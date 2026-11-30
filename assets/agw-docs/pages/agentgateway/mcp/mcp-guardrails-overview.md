@@ -77,7 +77,7 @@ Both examples require an authenticated request with claims in the `jwt` variable
 When a client sends a request to a virtual MCP server, agentgateway applies the options in the following order.
 
 1. **Authentication**: If you configure MCP authentication or JWT authentication, agentgateway validates the client's token first. The resulting claims are available to all three options as `jwt`.
-2. **Target conditions**: Agentgateway includes only targets whose condition returns `true`. Evaluation errors exclude the target. Conditions run once at initialization for stateful sessions (the default), or on every request in stateless mode.
+2. **Target conditions**: Agentgateway includes only targets whose condition returns `true`. Evaluation errors exclude the target. Conditions run on every request. In a stateful session (the default), each request must select the same targets as at initialization, or agentgateway returns `404` with `session not found`.
 3. **Request-phase guardrail processors**: Agentgateway runs the processors for the request's method in order. The first processor that rejects the request stops the chain, and agentgateway does not contact any target. For a fanout method such as `tools/list`, the processors run once for the whole request.
 4. **Authorization of calls**: For a call to a single tool, prompt, or resource, such as `tools/call`, MCP authorization checks the item. If the item is not allowed, agentgateway rejects the call.
 5. **Upstream request**: Agentgateway forwards the request to the selected target, or fans it out to every selected target.
