@@ -13,10 +13,6 @@ When you set `sessionRouting: Stateless`, `initialize` omits these capabilities,
 
 Clients using `server/discover` get the same merged capabilities, regardless of `sessionRouting`. They receive notifications through `subscriptions/listen`.
 
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
-The merged response also includes MCP extensions from all session targets. For the skills extension, the merged response advertises `directoryRead: true` when at least one target supports directory reads.
-{{< /version >}}
-
 Agentgateway skips targets that do not support `subscriptions/listen` without failing the stream.
 
 If no target offers a capability, the result omits it. For example, a backend whose targets offer none of these capabilities returns `"tools": {}`, `"prompts": {}`, and `"resources": {}`.

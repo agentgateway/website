@@ -331,8 +331,6 @@ When you set `statefulMode: stateless`, `initialize` omits these capabilities, e
 
 Clients using `server/discover` get the same merged capabilities, regardless of `statefulMode`. They receive notifications through `subscriptions/listen`.
 
-The merged response also includes MCP extensions from all session targets. For the skills extension, the merged response advertises `directoryRead: true` when at least one target supports directory reads.
-
 Agentgateway skips targets that do not support `subscriptions/listen` without failing the stream.
 
 If no target offers a capability, the result omits it. For example, a backend whose targets offer none of these capabilities returns `"tools": {}`, `"prompts": {}`, and `"resources": {}`.
