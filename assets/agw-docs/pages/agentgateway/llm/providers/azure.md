@@ -181,9 +181,7 @@ Before you begin, install `jq` and the Azure CLI, and set your `kubectl` context
    ```
    api://AzureADTokenExchange
    ```
-{{< /version >}}
 
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.1.x,2.2.x,2.3.x" >}}
 ### Use a least-privilege role for Azure AI Foundry {#foundry-least-privilege-role}
 
 {{< reuse "agw-docs/snippets/azure-foundry-least-privilege-role.md" >}}
