@@ -177,7 +177,7 @@ Local rate limiting uses a [Token bucket](https://en.wikipedia.org/wiki/Token_bu
 |`type`|The type of rate limiting. Choose between `requests` for request-based rate limits, and `tokens` for token-based rate limits. |
 |`key`|Optional CEL expression that selects the bucket a request counts against, such as the `jwt.sub` claim for a limit per user. Each distinct value gets its own bucket with the limits above. When unset, all requests that the rule matches share one bucket. For more information, see [Per-key limits](#per-key).|
 
-Below shows an example rate limit configuration that allows 5,000 tokens per hour, and 60 requests per second.
+The following example rate limit configuration allows 5,000 LLM tokens per hour, and 60 requests per second. Token limits apply only to LLM routes, so the MCP and routing-based examples limit requests only.
 
 {{< tabs >}}
 {{< tab name="Simplified (LLM)" >}}
@@ -210,11 +210,6 @@ mcp:
   port: 3000
   policies:
     localRateLimit:
-    - maxTokens: 5000
-      # Every hour, refill 5000 tokens
-      tokensPerFill: 5000
-      fillInterval: 1h
-      type: tokens
     - maxTokens: 60
       # Every second, refill 1 token
       tokensPerFill: 1
@@ -236,11 +231,6 @@ gateways:
 routes:
 - policies:
     localRateLimit:
-    - maxTokens: 5000
-      # Every hour, refill 5000 tokens
-      tokensPerFill: 5000
-      fillInterval: 1h
-      type: tokens
     - maxTokens: 60
       # Every second, refill 1 token
       tokensPerFill: 1
@@ -252,9 +242,14 @@ routes:
 {{< /tab >}}
 {{< /tabs >}}
 
-When `localRateLimit` lists more than one entry, a request must fit in every entry. The first entry that is empty refuses the request with a `429`, and the order of the entries does not matter. A `requests` entry takes its token when the request arrives. Unless `tokenize` is enabled, a `tokens` entry checks only that its bucket is not empty when the request arrives. The entry is then charged the tokens that the model reports when the response completes. A refused request does not use up the entries that admitted it, so each entry is charged only for the requests that every entry admitted.
+When `localRateLimit` lists more than one entry, a request must fit in every entry. Any entry that cannot admit the request refuses it with a `429`. Agentgateway checks the entries in two passes, so a refusal gives back only some of what the request already took.
 
-A `tokens` entry counts LLM tokens, so it limits only routes whose backend is an LLM provider. On other routes, such as a route to an HTTP or MCP backend, a `tokens` entry admits every request. Use `type: requests` for those routes.
+* **`requests` entries**: When the request arrives, each `requests` entry takes one token. If any of them is empty, the request is refused, and the `requests` entries that admitted it get their token back.
+* **`tokens` entries**: On an LLM route, the `tokens` entries are checked next. Without `tokenize`, a `tokens` entry refuses the request only when its bucket is empty, and the entry is charged the tokens that the model reports when the response completes. With `tokenize`, the entry refuses the request when the estimated input tokens are more than the bucket has left. If a `tokens` entry refuses the request, the other `tokens` entries get their charge back, but the `requests` entries keep theirs.
+
+As a result, a request that a `tokens` entry refuses still counts against every `requests` entry.
+
+A `tokens` entry counts LLM tokens, so it limits only routes whose backend is an LLM provider. On other routes, such as a route to an HTTP or MCP backend, a `tokens` entry admits every request. For this reason, the **Simplified (MCP)** and **Routing-based** examples have only the `requests` entry.
 
 > [!NOTE]
 > The term "tokens" is used for two distinct meanings. In `maxTokens` and `tokensPerFill`, it indicates the "token" in the token bucket counter. Each token can allow either 1 LLM token, or 1 HTTP request, based on the `type`.
@@ -627,7 +622,7 @@ routes:
 
 #### Limit MCP tool calls {#mcp-tools}
 
-Every MCP message, such as `initialize`, `tools/list`, or `tools/call`, is a separate HTTP request, so a rate limit on an MCP route counts each of these messages. To limit only tool calls, and each tool separately, send the tool name as a descriptor entry. On an MCP route, a descriptor can read the parsed MCP request through the `mcp` variable.
+Every MCP message, such as `initialize`, `tools/list`, or `tools/call`, is a separate HTTP request, so a rate limit on an MCP route counts each of these messages. To limit only tool calls, and each tool separately, send the tool's target and name as a descriptor entry. Include the target so that tools with the same name on different targets get separate limits. On an MCP route, a descriptor can read the parsed MCP request through the `mcp` variable.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -641,9 +636,9 @@ routes:
       domain: mcp-tools
       descriptors:
       - entries:
-        # The tool name for a tools/call request, and "none" for every other MCP request.
-        - key: tool_name
-          value: 'mcp.methodName == "tools/call" ? mcp.tool.name : "none"'
+        # "<target>/<tool>" for a tools/call request, and "none" for other MCP methods.
+        - key: tool
+          value: 'mcp.methodName == "tools/call" ? mcp.tool.target + "/" + mcp.tool.name : "none"'
         type: requests
   backends:
   - mcp:
@@ -654,14 +649,14 @@ routes:
           args: ["@modelcontextprotocol/server-everything"]
 ```
 
-On the rate limit server, define a limit for each tool that you want to limit. The following configuration allows one `echo` call per minute. Other tools, and every request that is sent with the `none` value, match no rule and are not limited.
+On the rate limit server, define a limit for each tool that you want to limit. The following configuration allows one call per minute to the `echo` tool on the `everything` target. Other tools, and every request that is sent with the `none` value, match no rule and are not limited. A request that agentgateway cannot read as an MCP message, or a call to a tool that does not exist, sends no descriptor and is not limited either.
 
 ```yaml
 # ratelimit-config/mcp-tools.yaml
 domain: mcp-tools
 descriptors:
-  - key: tool_name
-    value: echo
+  - key: tool
+    value: everything/echo
     rate_limit:
       unit: minute
       requests_per_unit: 1
@@ -730,18 +725,18 @@ remoteRateLimit:
 | `policies.backendAuth` | Credentials to authenticate to the rate limit service. Supports `key` (API key from file or inline), `gcp`, `aws`, and `azure` auth. |
 | `policies.backendTLS` | TLS settings for the connection to the rate limit service. Use `root` to specify a CA cert, `insecure: true` to skip certificate verification (not recommended for production). |
 | `policies.tcp.connectTimeout` | Connection timeout as a duration string, such as `3s`. |
-| `policies.http.requestTimeout` | Request-level timeout as a duration string (for example, `"5s"`). If unset, calls to the rate limit service time out after 10 seconds. |
+| `policies.http.requestTimeout` | Timeout for each call to the rate limit service, as a duration string such as `"1s"`. If unset, calls to the rate limit service time out after 10 seconds. The route's own `timeout.requestTimeout` does not limit this wait. |
 
 ## Responses when a request is limited {#limited-responses}
 
-When a rate limit refuses a request, agentgateway returns a `429 Too Many Requests` response. Responses also carry headers that describe the limit that applied, so that a client can slow down before the client is refused.
+When a rate limit refuses a request, agentgateway returns a `429 Too Many Requests` response. Responses also carry headers that describe the limit that applied, so that clients can slow down before they are refused. A local rate limit always adds these headers. A remote rate limit adds them only when the rate limit server returns the current limit for a descriptor, as the Envoy reference `ratelimit` server does.
 
 | Header | Description |
 |--------|-------------|
 | `x-ratelimit-limit` | The limit of the bucket or descriptor that applied. When more than one limit applies, the headers describe the limit with the fewest requests remaining. |
 | `x-ratelimit-remaining` | How much of that limit is left. |
 | `x-ratelimit-reset` | The number of seconds until the limit resets. |
-| `retry-after` | On a `429` response only. The number of seconds until the client can retry. |
+| `retry-after` | On a `429` response only. The number of seconds until the client can retry. For a remote rate limit, this value is the longest wait among the descriptors that are over their limit, so it can describe a different descriptor than the `x-ratelimit-*` headers. |
 
 A local rate limit returns the body `rate limit exceeded`. A remote rate limit returns the body that the rate limit server sends, which is empty for the Envoy reference `ratelimit` server.
 
@@ -750,6 +745,7 @@ For MCP requests, the refusal takes the form that MCP clients expect.
 * A refused `tools/call` request gets a tool result with `isError: true` and a text such as `rate limit exceeded (retry after 12s; limit 1, remaining 0)`.
 * Other requests that carry a JSON-RPC `id`, such as `initialize`, get an HTTP `200` response with a JSON-RPC error with code `-32003`.
 * A notification, which has no `id`, gets a plain `429` response.
+* A request over the legacy SSE transport (`/sse`) gets a plain `429` response.
 
 For more information, see [Tool-call error results]({{< link-hextra path="/documentation/mcp/spec-compatibility/#tool-call-error-results" >}}).
 
