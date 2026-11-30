@@ -413,7 +413,7 @@ routes:
 
 When more than one route matches a request, agentgateway picks the most specific match, comparing in the following order.
 
-1. The hostname. A route with an exact hostname match comes before a route with a wildcard hostname match, such as `*.example.com`. A wildcard hostname match comes before a route without `hostnames`.
+1. The hostname. A route with an exact hostname match comes before a route with a wildcard hostname match, such as `*.example.com`. A longer wildcard, such as `*.api.example.com`, comes before a shorter wildcard, such as `*.example.com`. A wildcard hostname match comes before a route without `hostnames`.
 2. The path match type. An `exact` match comes before a `pathPrefix` match, and a `pathPrefix` match comes before a `regex` match.
 3. The path length. A longer path comes before a shorter path.
 4. The method. A match with a `method` comes before a match without one.

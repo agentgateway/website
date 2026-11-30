@@ -60,10 +60,10 @@ Each part of the redirect is optional. The redirect keeps every part of the requ
 | --- | --- |
 | `scheme` | Replaces the scheme. If you set `scheme` to `http` or `https` without `authority`, the redirect drops the port of the request, so the client uses the default port of the new scheme. |
 | `authority.full` | Replaces the host and the port. |
-| `authority.host` | Replaces the host. The redirect keeps the port of the request, unless you also set `scheme`. |
+| `authority.host` | Replaces the host. The redirect keeps the port of the request, unless you also set `scheme` or the port is the default port of the scheme. |
 | `authority.port` | Replaces the port. If the port is the default port of the scheme, such as `443` for `https`, the `location` header leaves out the port. |
 | `path.full` | Replaces the path, and keeps the query string. |
-| `path.prefix` | Replaces the part of the path that the route's `pathPrefix` match matched, and keeps the rest of the path and the query string. |
+| `path.prefix` | Replaces the part of the path that the route's `pathPrefix` match matched, and keeps the rest of the path and the query string. Use `path.prefix` only in a route with a `pathPrefix` match. In a route with an `exact` or `regex` path match, the redirect fails. |
 | `status` | Sets the status code of the redirect response. Defaults to `302`. |
 
 The following table shows the `location` header for a few redirect settings.

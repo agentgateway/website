@@ -167,10 +167,10 @@ routes:
 
 To keep API keys out of the configuration file, list the SHA-256 digest of a key in the `keyHash` field instead of the key in the `key` field. Write the digest as `sha256:` followed by the 64 hexadecimal characters of the digest. Clients still send the key itself. Agentgateway hashes the key that the client sends and compares the two digests, so a client that sends the digest as the key is rejected.
 
-To compute the digest of a key, run the following command.
+To compute the `keyHash` value of a key, run the following command. The command prints the digest with the `sha256:` prefix. On Linux, you can use `sha256sum` instead of `shasum -a 256`.
 
 ```sh
-printf '%s' 'sk-testkey-1' | shasum -a 256
+printf '%s' 'sk-testkey-1' | shasum -a 256 | awk '{print "sha256:" $1}'
 ```
 
 Then, replace the `key` entry with a `keyHash` entry. A `keyHash` entry takes the same `metadata` as a `key` entry.
@@ -193,7 +193,7 @@ By default, agentgateway reads the API key from the `Authorization` header, and 
 
 | Option | Description |
 | --- | --- |
-| `header` | Read the key from the header that `name` sets. To remove a prefix from the header value, such as `Bearer `, set `prefix`. The prefix comparison is case-insensitive. Without `prefix`, the whole header value is the key. |
+| `header` | Read the key from the header that `name` sets. To remove a prefix from the header value, such as `Bearer `, set `prefix`. The prefix comparison is case-insensitive. If the header value does not start with the prefix, agentgateway treats the request as a request without a key. Without `prefix`, the whole header value is the key. |
 | `queryParameter` | Read the key from the query parameter that `name` sets. |
 | `cookie` | Read the key from the cookie that `name` sets. |
 | `expression` | Read the key from the result of a CEL expression. Agentgateway does not remove a key that it reads this way, as described in [Remove a key that a CEL expression reads](#expression-location). |
