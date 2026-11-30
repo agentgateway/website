@@ -34,7 +34,7 @@ agentgateway --validate-only -f config.yaml
 
 ### If a change has an error {#invalid-change}
 
-If the new file does not load, such as because of a syntax error or an unknown field, agentgateway rejects the whole change. Agentgateway keeps serving the previous configuration and logs the reason in a `Failed to reload config` error.
+If the new file does not load because of a syntax error or an unknown field, agentgateway rejects the whole change. Agentgateway keeps serving the previous configuration and logs the reason in a `Failed to reload config` error.
 
 ```txt
 ERROR state_manager  Failed to reload config: ...
