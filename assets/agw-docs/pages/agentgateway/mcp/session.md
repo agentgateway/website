@@ -25,7 +25,7 @@ A client can reuse a session ID on a different route to the same MCP backend. Th
 {{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
-Requests on an existing session rebuild backend targets, upstream clients, and MCP policies from the current request. Only upstream connection state continues between requests. Examples include a `stdio` process, SSE stream, upstream session ID, or pinned endpoint.
+Each request on an existing session also uses the current backend configuration and backend policies. If you change a policy for the MCP backend, or a client reuses the session ID on a route that applies different backend policies, the change reaches sessions that are already open. The connection to the upstream MCP server, including its upstream session ID, stays the same.
 {{< /version >}}
 
 
