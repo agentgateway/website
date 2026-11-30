@@ -177,7 +177,7 @@ Local rate limiting uses a [Token bucket](https://en.wikipedia.org/wiki/Token_bu
 |`type`|The type of rate limiting. Choose between `requests` for request-based rate limits, and `tokens` for token-based rate limits. |
 |`key`|Optional CEL expression that selects the bucket a request counts against, such as the `jwt.sub` claim for a limit per user. Each distinct value gets its own bucket with the limits above. When unset, all requests that the rule matches share one bucket. For more information, see [Per-key limits](#per-key).|
 
-The following example rate limit configuration allows 5,000 LLM tokens per hour, and 60 requests per second. A `tokens` entry counts and refuses only requests on a route whose backend is an LLM provider, so the MCP and routing-based examples have only the `requests` entry.
+The following example rate limit configuration allows 5,000 LLM tokens per hour, and 60 requests per second. A `tokens` limit counts and rejects only requests on a route whose backend is an LLM provider, so the MCP and routing-based examples have only the `requests` limit. For more information, see [Multiple limits](#multiple-limits).
 
 {{< tabs >}}
 {{< tab name="Simplified (LLM)" >}}
@@ -242,17 +242,28 @@ routes:
 {{< /tab >}}
 {{< /tabs >}}
 
-When `localRateLimit` lists more than one entry, a request must fit in every entry. Any entry that cannot admit the request refuses it with a `429`. Agentgateway checks the entries in two passes, so a refusal gives back only some of what the request already took.
-
-* **`requests` entries**: When the request arrives, each `requests` entry takes one token. If any of them is empty, the request is refused, and the `requests` entries that admitted it get their token back.
-* **`tokens` entries**: On an LLM route, the `tokens` entries are checked next. Without `tokenize`, a `tokens` entry refuses the request only when its bucket is empty, and the entry is charged the tokens that the model reports when the response completes. With `tokenize`, the entry refuses the request when the estimated input tokens are more than the bucket has left. If a `tokens` entry refuses the request, the other `tokens` entries get their charge back, but the `requests` entries keep theirs.
-
-As a result, a request that a `tokens` entry refuses still counts against every `requests` entry.
-
-Agentgateway checks a `tokens` entry only for requests on a route whose backend is an LLM provider, because only those requests have an LLM token count. On a route to an HTTP or MCP backend, agentgateway skips the `tokens` entry, so the entry never counts or refuses requests on that route. Use `type: requests` for those routes.
-
 > [!NOTE]
 > The term "tokens" is used for two distinct meanings. In `maxTokens` and `tokensPerFill`, it indicates the "token" in the token bucket counter. Each token can allow either 1 LLM token, or 1 HTTP request, based on the `type`.
+
+#### Multiple limits {#multiple-limits}
+
+The `localRateLimit` field takes a list, so you can set more than one limit on the same route, such as a `requests` limit and a `tokens` limit. Each limit has its own bucket. Agentgateway allows a request only when every limit that applies to the request has room in its bucket. If any limit has no room, agentgateway rejects the request with a `429` response.
+
+The limits that apply depend on the backend of the route.
+
+* `requests` limits apply to every request.
+* `tokens` limits apply only to requests on a route whose backend is an LLM provider, because only those requests have an LLM token count. On a route to an HTTP or MCP backend, agentgateway skips `tokens` limits, so these limits never count or reject requests on that route. Use `type: requests` for those routes.
+
+Agentgateway checks the limits in the following order.
+
+1. When the request arrives, agentgateway takes one token from the bucket of each `requests` limit. If a bucket is empty, agentgateway rejects the request. Agentgateway then puts the token back in each bucket that it already took a token from, so the rejected request does not count against any `requests` limit.
+2. On an LLM route, agentgateway then checks each `tokens` limit.
+   * Without `tokenize`, a `tokens` limit rejects the request only when its bucket is empty. After the response completes, agentgateway takes the number of tokens that the model reports from the bucket.
+   * With `tokenize`, agentgateway takes the estimated number of input tokens from the bucket. If the bucket has fewer tokens left than the estimate, the limit rejects the request.
+
+   If a `tokens` limit rejects the request, agentgateway puts back the tokens that it already took from the buckets of the other `tokens` limits. Agentgateway does not put back the tokens from step 1. The rejected request still counts against every `requests` limit.
+
+For example, a route has a limit of 60 requests per minute and a limit of 5,000 LLM tokens per hour. When the LLM token budget runs out, agentgateway rejects each later request. Each rejected request still uses one of the 60 requests for that minute.
 
 #### Per-key limits {#per-key}
 
