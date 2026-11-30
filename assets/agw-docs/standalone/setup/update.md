@@ -53,7 +53,7 @@ Agentgateway serves the metric on the metrics port, which is `15020` by default.
 curl -s http://localhost:15020/metrics | grep ^agentgateway_config_synchronized
 ```
 
-Fix the error, and apply the file again in the same way as the original change.
+Fix the error and apply the file again in the same way as the original change.
 
 A gateway port that another process already uses behaves differently from other errors.
 
@@ -85,7 +85,7 @@ Edit the file that you passed to `agentgateway -f`, or the generated file in you
      - host: httpbin.org:80
    ```
 
-3. Save the file. Agentgateway reloads it, and logs the reload. If the file has an error, the log shows a `Failed to reload config` error instead, and the previous configuration stays in place. For more information, see [If a change has an error](#invalid-change).
+3. Save the file. Agentgateway reloads it and logs the reload. If the file has an error, the log shows a `Failed to reload config` error instead, and the previous configuration stays in place. For more information, see [If a change has an error](#invalid-change).
 
    ```txt
    INFO state_manager  loaded config from File("/home/example/.config/agentgateway/config.yaml")
