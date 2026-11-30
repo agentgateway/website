@@ -71,7 +71,7 @@ Agentgateway uses the first of these formats that the provider supports.
 
 The first three rows are values that a `custom` provider declares in its `formats` list. Built-in providers support a fixed set of formats. The `openAI`, `ollama`, `groq`, `huggingface`, and `xai` providers support both `responses` and `completions`. The `azure` provider also supports both formats for models other than Claude.
 
-Bedrock Converse is not a `formats` value. A [`bedrock` provider]({{< link-hextra path="/integrations/llm/providers/bedrock/" >}}) handles Messages requests based on the Bedrock endpoint. On Mantle, Claude models receive the native Anthropic Messages format. On Runtime, agentgateway converts Messages requests to Bedrock Converse.
+Bedrock Converse is not a `formats` value. A [`bedrock` provider]({{< link-hextra path="/integrations/llm/providers/bedrock/" >}}) handles Messages requests based on the Bedrock endpoint. On Mantle, Claude models receive the native Anthropic Messages format. On Runtime, Claude models receive the native Anthropic Messages format when native support is available. Requests fall back to Bedrock Converse when native support is not available.
 
 When a provider supports both `responses` and `completions`, agentgateway always converts Messages requests to Responses. This rule is fixed, regardless of the `formats` list order.
 
@@ -148,6 +148,8 @@ Three cases do not round-trip.
 | A request that takes the Responses conversion instead | The thinking history is dropped from the converted request, with no error and no warning, so the model loses its prior reasoning. See [Converting to the Responses format](#converting-to-the-responses-format). |
 
 Function tools keep their `strict` setting. A tool that omits `strict` is sent without it.
+
+When a Gemini model returns a tool call, agentgateway adds a `thinking` block with empty text before the `tool_use` block. The `signature` field of that block holds the Gemini thought signature. Keep that block in the message history of the next request. Agentgateway sends the signature back to Gemini with the tool call. Gemini requires the signature to accept the tool result.
 
 The `stop_sequences` field is sent to the provider as `stop`. The reply reports which stop sequence ended generation only when the engine names it. When the Chat Completions reply has `finish_reason: "stop"` and a string in the vLLM `stop_reason` field or the SGLang `matched_stop` field, the Messages reply has `stop_reason: "stop_sequence"` and that string in `stop_sequence`. A numeric stop-token ID is ignored, so a natural end of turn still returns `stop_reason: "end_turn"`. This applies to buffered and streamed replies.
 
