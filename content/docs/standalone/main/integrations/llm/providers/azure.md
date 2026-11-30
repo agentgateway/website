@@ -22,7 +22,7 @@ Before you can use Azure as an LLM provider, you must authenticate by using one 
 
 Azure supports two endpoint types:
 
-- **Azure AI Foundry** (`foundry`): Connect to Azure AI Foundry project endpoints at `{resourceName}-resource.services.ai.azure.com`.
+- **Azure AI Foundry** (`foundry`): Connect to Azure AI Foundry project endpoints at `{resourceName}.services.ai.azure.com`.
 - **Azure OpenAI** (`openAI`): Connect directly to Azure OpenAI Service deployments at `{resourceName}.openai.azure.com`.
 
 You can add the model in the UI or in your configuration file.
@@ -322,7 +322,7 @@ On AKS, complete the following steps to prepare the cluster.
 
 1. [Enable Microsoft Entra Workload ID on the cluster](https://learn.microsoft.com/azure/aks/workload-identity-deploy-cluster).
 
-2. Create a user-assigned managed identity. Then, grant that identity the least-privilege role that the Azure AI resource requires. For Azure AI Foundry, you can use a custom role that allows only the inference requests that the gateway sends. For more information, see [Use a least-privilege role for Azure AI Foundry](#foundry-least-privilege-role).
+2. Create a user-assigned managed identity. Then, grant that identity a role on the Azure AI resource. For Azure AI Foundry, the built-in `Foundry User` role works but grants every data action on the resource. To allow only the inference requests that the gateway sends, use a custom role instead. For more information, see [Use a least-privilege role for Azure AI Foundry](#foundry-least-privilege-role).
 
 3. Create a federated credential that trusts the service account that agentgateway uses. By default, the standalone Helm chart names the service account after the Helm release. For a release named `agentgateway` in the `agentgateway` namespace, use the following subject. The subject must match the namespace and the service account name exactly.
 
