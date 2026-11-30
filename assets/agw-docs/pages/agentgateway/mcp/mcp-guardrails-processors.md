@@ -1,4 +1,4 @@
-Use guardrail processors (`mcpGuardrails`) to inspect, rewrite, or reject Model Context Protocol (MCP) requests and responses. Write processors as Common Expression Language (CEL) expressions that run inside agentgateway, or use an external gRPC server that implements ExtMCP.
+Use guardrail processors ({{< conditional-text include-if="kubernetes" >}}`backend.mcp.guardrails`{{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}`mcpGuardrails`{{< /conditional-text >}}) to inspect, rewrite, or reject Model Context Protocol (MCP) requests and responses. Write processors as Common Expression Language (CEL) expressions that run inside agentgateway, or use an external gRPC server that implements ExtMCP.
 
 Guardrail processors are one of three ways to filter MCP traffic. To compare them with target conditions and MCP authorization, see [About MCP guardrails]({{< link-hextra path="/documentation/mcp/guardrails/about" >}}).
 
@@ -179,6 +179,10 @@ A remote processor calls an external gRPC server that implements the [ExtMCP pro
 The `methods` map keys are the JSON-RPC method names from the [MCP specification](https://modelcontextprotocol.io/specification), such as `tools/call`, `tools/list`, `prompts/get`, and `resources/read`. Each key maps to the phase in which agentgateway runs the processor for that method.
 
 Method keys can be exact (`tools/call`), a prefix wildcard (`tools/*`), a suffix wildcard (`*/list`), or `*` for all methods. The most specific match wins. Methods that match no key, including unknown methods, bypass the processor.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+Request-phase processors also run for the task methods `tasks/get`, `tasks/update`, and `tasks/cancel`. Use the prefix wildcard `tasks/*` to match all three. For example, a request-phase processor for `tasks/*` can screen the input that a client sends to a running task in a `tasks/update` request. The processor receives the task ID without the target-name prefix.
+{{< /version >}}
 
 ### Phases
 
