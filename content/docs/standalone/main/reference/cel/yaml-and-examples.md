@@ -136,4 +136,4 @@ remoteRateLimit:
         value: 'has(jwt.sub)'
 ```
 
-If any entry of a descriptor fails to evaluate, such as when the request does not have the header, the whole descriptor is skipped. If no descriptor is left, the request is not limited. For more information, see [Remote rate limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#connect-agentgateway-to-the-rate-limit-server" >}}).
+If any entry of a descriptor fails to evaluate, such as when the request does not have the header, the whole descriptor is skipped. If no descriptor is left, the request is not limited. For more information, see [Count requests that are missing a field]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#descriptor-fallbacks" >}}).

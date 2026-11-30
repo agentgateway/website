@@ -263,7 +263,7 @@ Agentgateway checks the limits in the following order.
 
    If a `tokens` limit rejects the request, agentgateway puts back the tokens that it already took from the buckets of the other `tokens` limits. Agentgateway does not put back the tokens from step 1. The rejected request still counts against every `requests` limit.
 
-For example, a route has a limit of 60 requests per minute and a limit of 5,000 LLM tokens per hour. When the LLM token budget runs out, agentgateway rejects each later request. Each rejected request still uses one of the 60 requests for that minute.
+For example, the Simplified (LLM) configuration in [Local](#local) has a `tokens` limit of 5,000 LLM tokens per hour and a `requests` limit of 60 requests. When the 5,000 LLM tokens run out, agentgateway rejects each later request until the next hourly refill. Each rejected request still takes a token from the bucket of the `requests` limit.
 
 #### Per-key limits {#per-key}
 
@@ -560,12 +560,23 @@ routes:
 
 Each descriptor value is a [CEL expression]({{< link-hextra path="/documentation/configuration/traffic-management/transformations" >}}).
 
-Agentgateway sends a `tokens` descriptor to the rate limit server only for requests on a route whose backend is an LLM provider, because only those requests have an LLM token count. On a route to an HTTP or MCP backend, agentgateway never sends a `tokens` descriptor, so the rate limit server never counts or refuses requests on that route. Use `type: requests` for those routes.
+Agentgateway sends a `tokens` descriptor to the rate limit server only for requests on a route whose backend is an LLM provider, because only those requests have an LLM token count. On a route to an HTTP or MCP backend, agentgateway never sends a `tokens` descriptor, so the rate limit server never counts or rejects requests on that route. Use `type: requests` for those routes.
 
-> [!WARNING]
-> Agentgateway sends a descriptor only when every one of its entries can be evaluated. If an entry reads a header, claim, or metadata field that the request does not have, the whole descriptor is skipped. When no descriptor is left, agentgateway does not call the rate limit server at all, so no limit applies to that request. This behavior differs from a local rate limit `key`, which counts such requests against one shared bucket.
+For a complete runnable setup, including the Envoy rate limit service configuration and the Docker commands to run it with Redis, see the [`traffic-ratelimiting-global` example](https://github.com/agentgateway/agentgateway/tree/main/examples/traffic-ratelimiting-global) in the agentgateway repository.
 
-To make sure that every request is counted, give each entry a fallback value for requests that do not have the field. In the following example, requests without an `x-organization` header count against one shared `unknown` organization.
+{{% details title="Configuration from the traffic-ratelimiting-global example" closed="true" %}}
+{{% github-yaml url="https://agentgateway.dev/examples/traffic-ratelimiting-global/config.yaml" %}}
+
+The example also defines the limits on the rate limit server side:
+
+{{% github-yaml url="https://agentgateway.dev/examples/traffic-ratelimiting-global/ratelimit-config.yaml" %}}
+{{% /details %}}
+
+#### Count requests that are missing a field {#descriptor-fallbacks}
+
+Agentgateway sends a descriptor only when every one of its entries can be evaluated. If an entry reads a header, claim, or metadata field that the request does not have, agentgateway skips the whole descriptor. When no descriptor is left, agentgateway does not call the rate limit server at all, so no limit applies to that request. A local rate limit `key` works differently. A local rate limit counts such requests against one shared bucket.
+
+To count every request, give each entry a fallback value for requests that do not have the field. In the following example, requests without an `x-organization` header count against one shared `unknown` organization.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -586,16 +597,6 @@ routes:
   backends:
   - host: localhost:8080
 ```
-
-For a complete runnable setup, including the Envoy rate limit service configuration and the Docker commands to run it with Redis, see the [`traffic-ratelimiting-global` example](https://github.com/agentgateway/agentgateway/tree/main/examples/traffic-ratelimiting-global) in the agentgateway repository.
-
-{{% details title="Configuration from the traffic-ratelimiting-global example" closed="true" %}}
-{{% github-yaml url="https://agentgateway.dev/examples/traffic-ratelimiting-global/config.yaml" %}}
-
-The example also defines the limits on the rate limit server side:
-
-{{% github-yaml url="https://agentgateway.dev/examples/traffic-ratelimiting-global/ratelimit-config.yaml" %}}
-{{% /details %}}
 
 #### Compute a limit per request {#limit-override}
 
@@ -628,8 +629,11 @@ routes:
 |-------|-------------|
 | `descriptors[].limitOverride` | Optional CEL expression that returns the limit for this descriptor, as an object with `unit` and `requestsPerUnit`, such as `{"unit": "minute", "requestsPerUnit": 5}`. Valid `unit` values are `second`, `minute`, `hour`, `day`, `month`, and `year`. The rate limit server applies this limit in place of its own limit for the descriptor. The field sets the limit, not the cost of a request. To set the cost, use `cost`. |
 
-> [!WARNING]
-> If the `limitOverride` expression fails for a request, such as when the expression reads a header that the request does not have, the whole descriptor is skipped. No limit applies to that request for this descriptor, not even the rate limit server's own rule. Guard any value that might be absent, as the example does with `in`. An expression that is not valid CEL is rejected when the configuration loads. However, a valid expression that returns an unusable limit, such as a misspelled `unit`, is not caught at load time. In that case, the descriptor is skipped for every request.
+When the `limitOverride` expression cannot return a usable limit, agentgateway skips the whole descriptor. No limit applies to the request for this descriptor, not even the rate limit server's own rule. The time when you find the problem depends on the type of error.
+
+* **Invalid CEL**: Agentgateway rejects the configuration when the configuration loads.
+* **A field that the request does not have**, such as a missing header: Agentgateway skips the descriptor for that request only. To prevent this, guard any value that might be absent, as the example does with `in`.
+* **A valid expression that returns an unusable limit**, such as a misspelled `unit`: Agentgateway does not catch the error when the configuration loads. Instead, agentgateway skips the descriptor for every request.
 
 #### Limit MCP tool calls {#mcp-tools}
 
@@ -740,20 +744,22 @@ remoteRateLimit:
 
 ## Responses when a request is limited {#limited-responses}
 
-When a rate limit refuses a request, agentgateway returns a `429 Too Many Requests` response. Responses also carry headers that describe the limit that applied, so that clients can slow down before they are refused. A local rate limit always adds these headers. A remote rate limit adds them only when the rate limit server returns the current limit for a descriptor, as the Envoy reference `ratelimit` server does.
+When a rate limit rejects a request, agentgateway returns a `429 Too Many Requests` response. Responses also carry headers that describe the limit that applied, so that clients can slow down before agentgateway rejects their requests. A local rate limit always adds these headers. A remote rate limit adds them only when the rate limit server returns the current limit for a descriptor, as the Envoy reference `ratelimit` server does.
 
 | Header | Description |
 |--------|-------------|
 | `x-ratelimit-limit` | The limit of the bucket or descriptor that applied. When more than one limit applies, the headers describe the limit with the fewest requests remaining. |
 | `x-ratelimit-remaining` | How much of that limit is left. |
 | `x-ratelimit-reset` | The number of seconds until the limit resets. |
-| `retry-after` | On a `429` response only. The number of seconds until the client can retry. For a remote rate limit, this value is the longest wait among all the descriptors that are over their limit. The `x-ratelimit-*` headers describe only the descriptor with the fewest requests remaining. When more than one descriptor is over its limit, `retry-after` can therefore be longer than `x-ratelimit-reset`. |
+| `retry-after` | On a `429` response only. The number of seconds until the client can retry. |
+
+For a remote rate limit, `retry-after` is the longest wait among all the descriptors that are over their limit. The `x-ratelimit-*` headers describe only the descriptor with the fewest requests remaining. When more than one descriptor is over its limit, `retry-after` can therefore be longer than `x-ratelimit-reset`.
 
 A local rate limit returns the body `rate limit exceeded`. A remote rate limit returns the body that the rate limit server sends, which is empty for the Envoy reference `ratelimit` server.
 
-For MCP requests, the refusal takes the form that MCP clients expect.
+For MCP requests, the rejection takes the form that MCP clients expect.
 
-* A refused `tools/call` request gets a tool result with `isError: true` and a text such as `rate limit exceeded (retry after 12s; limit 1, remaining 0)`.
+* A rejected `tools/call` request gets a tool result with `isError: true` and a text such as `rate limit exceeded (retry after 12s; limit 1, remaining 0)`.
 * Other requests that carry a JSON-RPC `id`, such as `initialize`, get an HTTP `200` response with a JSON-RPC error with code `-32003`.
 * A notification, which has no `id`, gets a plain `429` response.
 * A request over the legacy SSE transport (`/sse`) gets a plain `429` response.
