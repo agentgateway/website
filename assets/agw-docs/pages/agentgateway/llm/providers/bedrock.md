@@ -341,7 +341,14 @@ If you omit `promptCaching`, prompt caching is disabled. If you set `promptCachi
 {{% /version %}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
-When a client sends prompt-cache markers, Bedrock conversion turns each marker into a Bedrock cache point after the content that the marker is on. In `/v1/messages` requests, the Anthropic `cache_control.ttl` value becomes the TTL of the Bedrock cache point.
+When a client sends prompt-cache markers, Bedrock conversion turns each marker into a Bedrock cache point after the content that the marker is on. The marker that the conversion reads depends on the request format as shown in the following table.
+
+| Request format | Marker on a content part or block | Cache point TTL |
+|---|---|---|
+| `/v1/chat/completions` | OpenAI `prompt_cache_breakpoint`, such as `"prompt_cache_breakpoint": {"mode": "explicit"}` | The Bedrock default TTL |
+| `/v1/messages` | Anthropic `cache_control`, such as `"cache_control": {"type": "ephemeral"}` | The `cache_control.ttl` value, or the Bedrock default TTL if you omit `ttl` |
+
+Do not send Anthropic-style `cache_control` markers in `/v1/chat/completions` requests. The Chat Completions conversion ignores `cache_control`, so no cache point reaches Bedrock and Bedrock does not cache the prompt. The request still succeeds, and agentgateway does not return an error or log a warning. To check that caching is active, send the same request twice and compare the `gen_ai.usage.cache_creation.input_tokens` and `gen_ai.usage.cache_read.input_tokens` fields in the agentgateway request log. The second request reports cache read tokens when Bedrock reuses the cached prompt.
 
 Client cache markers take precedence over `backend.ai.promptCaching`. If the converted Bedrock request already contains a cache point, the policy adds no cache points. For Nova models, the policy ignores `cacheTools`, because Nova does not accept cache points on tool definitions. The `minTokens` value applies only to system prompt caching.
 
