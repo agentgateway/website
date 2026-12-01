@@ -280,6 +280,17 @@ Use the following request body with the route that you created.
 {{% /version %}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
+## Send images and files in Responses requests {#responses-images-files}
+
+For models other than Claude, {{< reuse "agw-docs/snippets/agentgateway.md" >}} converts an OpenAI Responses request for Vertex AI to Chat Completions. Vertex AI has no Chat Completions `file` part, so the conversion sends both images and files as `image_url` parts.
+
+- An `input_image` part must set `image_url`. Vertex AI does not accept the `original` image detail, so the conversion changes `detail: "original"` to `high`.
+- An `input_file` part must carry the file as a base64 data URL, such as `data:application/pdf;base64,<base64>`, in `file_data` or `file_url`. The `filename` is not sent.
+
+The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message. To send a file by `gs://` or HTTPS URI, use a Chat Completions request instead, as described in [Send file content by URI](#send-file-content-by-uri).
+{{% /version %}}
+
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
 ## Use structured outputs {#structured-outputs}
 
 {{< reuse "agw-docs/snippets/gemini-structured-outputs.md" >}}

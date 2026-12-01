@@ -98,7 +98,7 @@ The values that `action` takes depend on the guard, because a regex guard can ma
 
 When a guard rejects content, {{< reuse "agw-docs/snippets/agentgateway.md" >}} returns a `403` response by default. Set `response.message` to return a custom response body, `response.statusCode` to change the status code, and `response.headers` to add response headers. You can set the `response` field on any request or response guard except a `webhook` guard, which ignores it. A webhook sets the status code and body of its own rejections. For more information, see [Custom webhooks]({{< link-hextra path="/documentation/llm/guardrails/webhook/" >}}).
 
-For example, the following request guard returns a custom `422` response when it detects a credit card number.
+For example, the following request guard returns a JSON `422` response when it detects a credit card number.
 
 ```yaml
 spec:
@@ -111,7 +111,7 @@ spec:
             builtins:
             - CreditCard
           response:
-            message: "Request contains sensitive information."
+            message: '{"error":{"message":"Request contains sensitive information."}}'
             statusCode: 422
             headers:
             - name: x-guardrail
@@ -121,6 +121,8 @@ spec:
 ```
 
 The `response` settings apply only when the guard rejects content. They do not apply to a guard in `Audit` mode or to a regex guard that masks content.
+
+A rejection response includes no headers unless you set them, including `content-type`. Set `content-type` when the message is JSON. Each `headers` entry is added to the response, so listing the same name twice sends two values. Kubernetes has no option to set or remove a header on a rejection.
 
 ## Audit mode {#audit}
 
@@ -283,6 +285,8 @@ When you set `streaming: Enabled` and configure at least one response guard, {{<
 3. If the guards pass, the proxy sends the held chunks to the client. If a guard blocks the text, the proxy drops the held chunks and ends the stream. Text that the proxy sent in an earlier cycle already reached the client.
 
 This behavior applies to SSE responses and to the text deltas of OpenAI Realtime WebSocket traffic.
+
+If one server-sent event is larger than the body buffer limit, the response guards do not check that event. The proxy forwards the event to the client unchecked, so its content bypasses the response guards. The guards still check the events that follow. For LLM traffic, the buffer limit is 32 MiB by default. To raise it, set `frontend.http.maxBufferSize` in an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the Gateway. This value replaces the 32 MiB default, so a value under 32 MiB lowers the limit for LLM traffic. For more information, see [Buffer limits]({{< link-hextra path="/documentation/traffic-management/buffering/" >}}).
 
 Response guards change how a streamed response reaches the client in the following ways:
 
