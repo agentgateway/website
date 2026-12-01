@@ -22,14 +22,22 @@
     "say" "Traffic entering, leaving, or moving through an Istio ambient mesh keeps its mTLS identity and gains AI-aware policy."
     "ex" "Calls from checkout-service to an LLM stay on Istio mTLS, and agentgateway adds token budgets, guardrails, and cost tracking on the way out."
     "href" "/docs/kubernetes/latest/integrations/istio/")
-  (dict "id" "substrate" "tab" "Substrate"
+  (dict "id" "substrate" "tab" "Agent Substrate"
     "src" (slice (dict "n" "Requests for an agent" "i" "/integrations/users.svg" "mono" true))
-    "at" "Substrate ingress & egress" "atIcon" ""
+    "at" "Agent Substrate ingress & egress" "atIcon" ""
     "dst" (slice (dict "n" "Agent actors" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "Actor egress policy" "i" "/integrations/shield.svg" "mono" true))
-    "zone" "Substrate"
-    "say" "In front of agents running as Substrate actors: requests are routed to the right actor, and what the actor calls is checked against its egress policy."
+    "zone" "Agent Substrate"
+    "say" "In front of agents running as Agent Substrate actors: requests are routed to the right actor, and what the actor calls is checked against its egress policy."
     "ex" "A request for an agent that is still starting waits at the gateway until the actor is routable, then reaches it. Outbound calls the actor isn't allowed to make are blocked."
     "href" "/docs/standalone/latest/reference/configuration/")
+  (dict "id" "kagent" "tab" "kagent"
+    "src" (slice (dict "n" "kagent agents" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "Team namespaces" "i" "/integrations/kubernetes.svg"))
+    "at" "Gateway for kagent" "atIcon" "/integrations/kubernetes.svg"
+    "dst" (slice (dict "n" "LLMs & Ollama" "i" "/integrations/ollama.svg" "mono" true) (dict "n" "MCP tools" "i" "/integrations/mcp.svg") (dict "n" "Other agents (A2A)" "i" "/integrations/a2a.svg" "mono" true))
+    "zone" "Kubernetes · kagent"
+    "say" "kagent runs AI agents as Kubernetes resources. agentgateway sits between those agents and the models, MCP tools, and other agents they call."
+    "ex" "Each team's kagent agents reach models and MCP tools through agentgateway, with namespace-aware policy, mTLS and JWT checks, per-namespace token tracking, and OpenTelemetry traces."
+    "href" "/docs/kubernetes/latest/integrations/agent-runtimes/kagent/")
   (dict "id" "egress" "tab" "Egress"
     "src" (slice (dict "n" "Your agents" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "Internal apps" "i" "/integrations/code.svg" "mono" true))
     "at" "AI egress gateway" "atIcon" ""
@@ -43,7 +51,7 @@
     "at" "One binary on localhost" "atIcon" ""
     "dst" (slice (dict "n" "Models" "i" "/integrations/anthropic.svg" "mono" true) (dict "n" "MCP tools" "i" "/integrations/mcp.svg"))
     "zone" ""
-    "say" "A single binary next to one agent, on a laptop, VM, or edge box. No Kubernetes needed."
+    "say" "A single binary next to one agent, on a laptop, a VM, or a bare-metal host. No Kubernetes needed."
     "ex" "Point Claude Code at localhost and get virtual keys, guardrails, request logs, and cost tracking on your own machine in a few minutes."
     "href" "/docs/standalone/latest/documentation/quickstart/")
 }}
@@ -60,6 +68,17 @@
         {{- range $i, $p := $places }}
         <button type="button" role="tab" id="plug-tab-{{ $p.id }}" aria-controls="plug-panel-{{ $p.id }}" aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}" tabindex="{{ if eq $i 0 }}0{{ else }}-1{{ end }}" data-plug-tab="{{ $i }}"
           class="rounded-full border border-black/10 px-3.5 py-1.5 text-[13px] font-medium text-neutral-700 transition hover:border-black/25 aria-selected:border-neutral-950 aria-selected:bg-neutral-950 aria-selected:text-white dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/30 dark:aria-selected:border-white dark:aria-selected:bg-white dark:aria-selected:text-neutral-950">{{ $p.tab }}</button>
+        {{- end }}
+      </div>
+      <p class="mt-7 font-geist-mono text-[11px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">Runs on</p>
+      <div class="mt-2.5 flex flex-wrap gap-2">
+        {{- range slice
+          (dict "n" "Kubernetes" "i" "/integrations/kubernetes.svg" "href" "/docs/standalone/latest/documentation/setup/install/kubernetes/")
+          (dict "n" "VMs & bare metal" "i" "/integrations/server.svg" "mono" true "href" "/docs/standalone/latest/documentation/setup/install/binary/")
+          (dict "n" "Docker" "i" "/integrations/docker.svg" "href" "/docs/standalone/latest/documentation/setup/install/docker/")
+          (dict "n" "Laptops" "i" "/integrations/laptop.svg" "mono" true "href" "/docs/standalone/latest/documentation/quickstart/")
+        }}
+        <a href="{{ .href }}" class="flex items-center gap-2 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[13px] font-medium text-neutral-800 transition hover:border-black/25 dark:border-white/15 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-white/30"><img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}">{{ .n }}</a>
         {{- end }}
       </div>
     </div>
