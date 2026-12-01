@@ -50,19 +50,11 @@ sequenceDiagram
 
 ### Allowed requests
 
-Allowed requests are as follows.
-
-- Safe methods (`GET`, `HEAD`, `OPTIONS`) from any origin
-- Requests with `Sec-Fetch-Site: same-origin` or `Sec-Fetch-Site: none`
-- Same-origin requests, where the host and port in `Origin` match `Host`, regardless of scheme
-- Requests from origins in `additionalOrigins`
-- Requests without an `Origin` header and without a `Sec-Fetch-Site` header, such as most requests from non-browser clients like `curl`
-
-The policy checks a request with a state-changing method in the following order.
+Requests with a safe method (`GET`, `HEAD`, `OPTIONS`) are allowed from any origin. The policy checks a request with a state-changing method in the following order.
 
 1. If the request has a `Sec-Fetch-Site` header, the policy checks only the `Sec-Fetch-Site` header. The `same-origin` and `none` values are allowed. Any other value, such as `cross-site` or `same-site`, is allowed only when the `Origin` header is in `additionalOrigins`. For these other values, the policy does not compare `Origin` with `Host`. As a result, a `same-site` request from another subdomain is blocked unless you add the origin of the subdomain to `additionalOrigins`.
 2. If the request has no `Sec-Fetch-Site` header and no `Origin` header, the request is allowed.
-3. If the host and port in `Origin` match `Host`, the request is allowed.
+3. If the host and port in `Origin` match `Host`, regardless of scheme, the request is allowed.
 4. If `Origin` is in `additionalOrigins`, the request is allowed. Otherwise, the request is blocked.
 
 ### Blocked requests

@@ -55,7 +55,9 @@ CORS policies are typically implemented to limit access to server resources for 
 - `allowHeaders`
 - `exposeHeaders`
 - `allowCredentials`
-- `maxAge`: Agentgateway sends the value in seconds. For example, `maxAge: 10m` returns the `access-control-max-age: 600` header.
+- `maxAge`
+
+Agentgateway sends the `maxAge` value in seconds. For example, `maxAge: 10m` returns the `access-control-max-age: 600` header.
 
 You can configure CORS in the UI or in your configuration file.
 
