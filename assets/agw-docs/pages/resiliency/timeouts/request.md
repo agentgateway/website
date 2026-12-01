@@ -370,6 +370,102 @@ Specify timeouts for a specific route.
    http.status=504 protocol=http error="upstream call timeout" duration=2001ms
    ```
 
+{{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+## Set up a response idle timeout {#response-idle}
+
+A request timeout stops when the response headers arrive. After the headers arrive, the request timeout no longer limits how long the backend keeps the response body open. For example, an LLM might stream a long completion, or a backend might stall halfway through a response. To end a response whose body stops sending data, set a response idle timeout in the `traffic.timeouts.responseIdle` field of an {{< reuse "agw-docs/snippets/policy.md" >}}.
+
+The timer restarts with every frame of the response body. As a result, the timeout ends a stalled response without limiting how long an active response can stream. The response idle timeout does not apply to the wait for the response headers. To limit that wait, use a [request timeout](#timeouts).
+
+1. Create an HTTPRoute for the `/drip` path of the httpbin app. Then, create an {{< reuse "agw-docs/snippets/policy.md" >}} that sets a response idle timeout of 2 seconds on the HTTPRoute.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: gateway.networking.k8s.io/v1
+   kind: HTTPRoute
+   metadata:
+     name: httpbin-idle
+     namespace: httpbin
+   spec:
+     hostnames:
+     - idle.example
+     parentRefs:
+     - name: agentgateway-proxy
+       namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+     rules:
+     - matches:
+       - path:
+           type: PathPrefix
+           value: /drip
+       backendRefs:
+       - name: httpbin
+         port: 8000
+   ---
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: httpbin-idle
+     namespace: httpbin
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: HTTPRoute
+       name: httpbin-idle
+     traffic:
+       timeouts:
+         responseIdle: 2s
+   EOF
+   ```
+
+2. Send a request to the `/drip` path that returns 3 bytes over 9 seconds, one byte every 3 seconds. The gateway forwards the response headers and the first byte. When the next byte does not arrive within 2 seconds, the gateway ends the response.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```sh
+   curl -s -o /dev/null -w 'status=%{http_code} bytes=%{size_download} time=%{time_total}s\n' \
+     "http://$INGRESS_GW_ADDRESS:80/drip?duration=9&numbytes=3&delay=0" -H "host: idle.example"
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+   ```sh
+   curl -s -o /dev/null -w 'status=%{http_code} bytes=%{size_download} time=%{time_total}s\n' \
+     "localhost:8080/drip?duration=9&numbytes=3&delay=0" -H "host: idle.example"
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+   Example output:
+
+   ```
+   status=200 bytes=1 time=2.007100s
+   ```
+
+   The client already has the `200` status code when the timeout fires. Instead of an error status code, the client gets a response that ends early. In this example, curl exits with code 18 (partial file).
+
+3. Send a request that returns 10 bytes over 5 seconds, one byte every half second. The whole response takes longer than the idle timeout. No gap between two bytes reaches 2 seconds, so the response completes.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```sh
+   curl -s -o /dev/null -w 'status=%{http_code} bytes=%{size_download} time=%{time_total}s\n' \
+     "http://$INGRESS_GW_ADDRESS:80/drip?duration=5&numbytes=10&delay=0" -H "host: idle.example"
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+   ```sh
+   curl -s -o /dev/null -w 'status=%{http_code} bytes=%{size_download} time=%{time_total}s\n' \
+     "localhost:8080/drip?duration=5&numbytes=10&delay=0" -H "host: idle.example"
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+   Example output:
+
+   ```
+   status=200 bytes=10 time=4.514384s
+   ```
+{{< /version >}}
+
 ## Cleanup
 
 {{< reuse "agw-docs/snippets/cleanup.md" >}} Run the following commands.
@@ -383,3 +479,10 @@ Specify timeouts for a specific route.
    kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} timeout -n httpbin
    kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} timeout -n {{< reuse "agw-docs/snippets/namespace.md" >}}
    ```
+{{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+3. If you set up a response idle timeout, delete the HTTPRoute and the {{< reuse "agw-docs/snippets/policy.md" >}}.
+   ```sh
+   kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} httpbin-idle -n httpbin
+   kubectl delete httproute httpbin-idle -n httpbin
+   ```
+{{< /version >}}

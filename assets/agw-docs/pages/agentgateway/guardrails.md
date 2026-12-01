@@ -338,6 +338,80 @@ connection and response deadlines, see
 [Backend timeouts]({{< link-hextra path="/documentation/resiliency/timeouts/backend/" >}}).
 {{< /version >}}
 
+{{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+#### Optional: Call the webhook over TLS {#webhook-tls}
+
+If your webhook server accepts only HTTPS, reference the webhook server through an AgentgatewayBackend instead of the Service. For example, your webhook server might use a certificate that your organization's private CA issued. The AgentgatewayBackend carries the TLS settings, including the CA certificate that verifies the webhook server.
+
+The following example assumes that the webhook server serves HTTPS on port 8443. The server certificate is issued for `ai-guardrail-webhook.{{< reuse "agw-docs/snippets/namespace.md" >}}.svc.cluster.local` and signed by the CA in the `ca.crt` file. The sample webhook server in this guide serves plain HTTP only.
+
+1. Store the CA certificate in a ConfigMap, under the `ca.crt` key.
+
+   ```sh
+   kubectl create configmap ai-guardrail-webhook-ca --from-file=ca.crt=ca.crt -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+   ```
+
+2. Create an AgentgatewayBackend for the HTTPS port of the webhook server.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: agentgateway.dev/v1alpha1
+   kind: AgentgatewayBackend
+   metadata:
+     name: ai-guardrail-webhook-tls
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     static:
+       host: ai-guardrail-webhook.{{< reuse "agw-docs/snippets/namespace.md" >}}.svc.cluster.local
+       port: 8443
+     policies:
+       tls:
+         caCertificateRefs:
+         - name: ai-guardrail-webhook-ca
+   EOF
+   ```
+
+3. Update the prompt guard policy to point the webhook guards at the AgentgatewayBackend. Set the `group` and `kind` of the reference. Leave out `port`, which the AgentgatewayBackend sets.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: openai-prompt-guard
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: HTTPRoute
+       name: openai
+     backend:
+       ai:
+         promptGuard:
+           request:
+           - webhook:
+               backendRef:
+                 group: agentgateway.dev
+                 kind: AgentgatewayBackend
+                 name: ai-guardrail-webhook-tls
+           response:
+           - webhook:
+               backendRef:
+                 group: agentgateway.dev
+                 kind: AgentgatewayBackend
+                 name: ai-guardrail-webhook-tls
+   EOF
+   ```
+
+   | Setting | Description |
+   |---------|-------------|
+   | `static.host`, `static.port` | The HTTPS address of the webhook server. The server certificate must be valid for this hostname. |
+   | `policies.tls.caCertificateRefs` | The ConfigMap with the CA certificate that verifies the webhook server. Without this setting, the gateway verifies the server certificate against the system's trusted certificates. |
+   | `webhook.backendRef` | The AgentgatewayBackend for the webhook server. |
+
+If the gateway cannot verify the certificate of the webhook server, the webhook counts as unavailable. The `failureMode` field of the guard then decides what happens to the LLM request. With the default `FailClosed` mode, the gateway rejects the request with a `503` HTTP response code. The webhook server never receives the request.
+{{< /version >}}
+
 ### Step 3: Test the webhook server {#test-webhook-server}
 
 1. Send a request through {{< reuse "agw-docs/snippets/agentgateway.md" >}} to the OpenAI provider. In the body, include the word `block` to trigger the 403 Forbidden response.

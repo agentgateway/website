@@ -141,6 +141,29 @@ Deploy multiple Model Context Protocol (MCP) servers that you want agentgateway 
    >
    > With `FailOpen`, if one MCP server is down, the gateway still serves tools from the remaining healthy servers. If all targets fail, the gateway returns an error.
    > {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}`FailOpen` does not skip a target that rejects the client's token. If a target's [token exchange]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/" >}}) rejects an expired token, any call that reaches that target, including `tools/list`, returns the `401` so that the client can refresh the token and retry.{{< /version >}}
+   > {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" %}}
+   >
+   > `FailOpen` skips a target only after the call to that target fails. A target that accepts the call but is slow to respond has not failed yet, so the whole fanout waits for the target. To limit the wait for each target, set a backend request timeout in an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the {{< reuse "agw-docs/snippets/backend.md" >}}. The timeout applies to the call to each target separately. A target that misses the timeout counts as failed.
+   >
+   > ```yaml
+   > kubectl apply -f- <<EOF
+   > apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   > kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   > metadata:
+   >   name: mcp-target-timeout
+   > spec:
+   >   targetRefs:
+   >   - group: {{< reuse "agw-docs/snippets/group.md" >}}
+   >     kind: {{< reuse "agw-docs/snippets/backend.md" >}}
+   >     name: mcp
+   >   backend:
+   >     http:
+   >       requestTimeout: 10s
+   > EOF
+   > ```
+   >
+   > Without a per-target timeout, only a request timeout on the route ends the wait. A route request timeout fails the whole call, such as `tools/list`, with a `504` HTTP response code, even with `FailOpen`. The client then gets no tools from the healthy targets either.
+   > {{% /version %}}
 
    > [!NOTE]
    > **Tool name prefixing**: When multiplexing, agentgateway namespaces tool and prompt names with the target name so that identical names from different servers do not collide. Resource URIs always retain target routing information and are unaffected. Control this behavior with the `prefixMode` field on the {{< reuse "agw-docs/snippets/backend.md" >}}:
