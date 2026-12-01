@@ -21,7 +21,7 @@ With the 1.8 release, agentgateway sends Bedrock requests to Bedrock's own Anthr
 
 ## 🔥 Breaking changes {#v18-breaking-changes}
 
-Before you upgrade, review the breaking changes. In particular, Bedrock now uses native endpoints by default, which need different IAM permissions, and the default user identity now prefers the JWT email.
+Before you upgrade, review the breaking changes. In particular, Bedrock now uses native endpoints by default, which can need an extra IAM permission, and the default user identity now prefers the JWT email.
 
 ### Bedrock uses native endpoints by default {#v18-bedrock-runtime-uses-native-endpoints-by-default}
 
@@ -29,11 +29,11 @@ Before you upgrade, review the breaking changes. In particular, Bedrock now uses
 
 Bedrock Runtime chat requests now go to Bedrock Runtime's native Anthropic Messages and OpenAI Chat Completions and Responses endpoints instead of being translated to Converse. For example, Claude models receive Anthropic Messages requests at `/anthropic/v1/messages`. This avoids format conversion for clients such as Claude Code and Codex. Agentgateway still uses Converse where the native APIs fall short, such as Responses requests to Claude models, or models that have no native API, such as Amazon Nova.
 
-In IAM terms, Converse and the native endpoints are separate APIs. The native endpoints are authorized as `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` on the model, so a role that is scoped to only what Converse needed might be denied. Native Runtime also rejects some features that Converse accepted: `web_search` tools on Messages requests and `oauth-*` betas are dropped. Features that exist only on Converse, such as per-request metadata for attribution, do not apply to requests that use a native endpoint.
+The native endpoints are authorized with the same `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` actions as Converse. However, requests that now go to the native OpenAI Responses endpoint, such as Messages and Responses requests to `openai.*` models, also need `bedrock:InvokeModel` on your account's default Bedrock project, so a role that allows these actions only on model resources might be denied. Native Runtime also rejects some features that Converse accepted: `web_search` tools on Messages requests and `oauth-*` betas are dropped. Features that exist only on Converse, such as per-request metadata for attribution, do not apply to requests that use a native endpoint.
 
 **Actions to take**:
 
-* Before you upgrade, check that the gateway's AWS role allows `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`.
+* Before you upgrade, check that the gateway's AWS role allows `bedrock:InvokeModel` on the default project in addition to the models. For more information, see [Responses API](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-responses-api.html) in the AWS documentation.
 * To keep the 1.7 behavior, where every Runtime chat request is converted to Converse, set the `AGENTGATEWAY_BEDROCK_RUNTIME_CONVERSE` environment variable to `true` in `spec.env` of the {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource, and attach the resource to your Gateway with `spec.infrastructure.parametersRef`. The proxy pods restart with the new variable. Only the exact value `true` opts out. Other values, such as `1` and `TRUE`, keep the native endpoints.
 
 For more information, see [Bedrock Mantle]({{< link-hextra path="/integrations/llm/providers/bedrock/#bedrock-mantle" >}}).
