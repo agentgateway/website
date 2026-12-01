@@ -232,6 +232,61 @@ spec:
 EOF
 ```
 
+{{< version exclude-if="1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+### Read credentials from the Proxy-Authorization header {#proxy-authorization}
+
+When the agentgateway proxy acts as a forward proxy, clients send their credentials in the `Proxy-Authorization` header. To read the credentials from that header, set the `location` field. The proxy then rejects a request that fails authentication with a `407 Proxy Authentication Required` response and a `Proxy-Authenticate` challenge. Credentials that are sent in the `Authorization` header are not accepted. The proxy does not forward the `Proxy-Authorization` header to the backend.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: basic-auth
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway-proxy
+  traffic:
+    basicAuthentication:
+      mode: Strict
+      users:
+        - "user:\$apr1\$TYiryv0/\$8BvzLUO9IfGPGGsPnAgSu1"
+      location:
+        header:
+          name: Proxy-Authorization
+          prefix: "Basic "
+EOF
+```
+
+1. Send a request without credentials. Verify that the request fails with a `407` HTTP response code and a `Proxy-Authenticate` challenge.
+
+   ```sh
+   curl -si "${INGRESS_GW_ADDRESS}:80/headers" -H "host: www.example.com" | grep -i -E "^HTTP|^proxy-authenticate"
+   ```
+
+   Example output:
+
+   ```
+   HTTP/1.1 407 Proxy Authentication Required
+   proxy-authenticate: Basic realm="Restricted"
+   ```
+
+2. Send the credentials in the `Proxy-Authorization` header. Verify that the request succeeds with a `200` HTTP response code. If you send the same credentials in the `Authorization` header instead, such as with `curl -u user:password`, the request fails with a `407` HTTP response code.
+
+   ```sh
+   curl -s -o /dev/null -w "%{http_code}\n" "${INGRESS_GW_ADDRESS}:80/headers" -H "host: www.example.com" -H "Proxy-Authorization: Basic $(printf 'user:password' | base64)"
+   ```
+
+   Example output:
+
+   ```
+   200
+   ```
+{{< /version >}}
+
 ### PreRouting phase
 
 By default, basic auth is enforced during routing. Use the `PreRouting` phase to validate credentials before any routing decision is made. This is useful when you want to enforce authentication for all traffic at the gateway level, regardless of the route.

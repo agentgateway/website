@@ -378,6 +378,94 @@ To store API keys in a Kubernetes Secret instead of a ConfigMap, create a Secret
    {{< /tabs >}}
 {{< /version >}}
 
+{{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+### Read the key from another location {#apikey-location}
+
+By default, the agentgateway proxy reads the API key from the `Authorization` header with the `Bearer` prefix. Some clients cannot set that header. These clients can send the key as a query parameter, a cookie, or another header instead. Set the `location` field to read the key from there. The proxy then reads the key only from that location and rejects a key that is sent in the `Authorization` header. Before the proxy forwards the request, the proxy removes the key from the location that it read the key from. Other query parameters, cookies, and headers are not changed.
+
+1. Update the policy to read the key from the `api_key` query parameter.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: apikey-auth
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     targetRefs:
+       - group: gateway.networking.k8s.io
+         kind: Gateway
+         name: agentgateway-proxy
+     traffic:
+       apiKeyAuthentication:
+         mode: Strict
+         configMapSelector:
+           matchLabels:
+             app: httpbin
+         location:
+           queryParameter:
+             name: api_key
+   EOF
+   ```
+
+2. Send the key as a query parameter. The httpbin app returns the query parameters that it received. The output no longer includes the `api_key` parameter but still includes the `page` parameter.
+
+   ```sh
+   curl -s "http://${INGRESS_GW_ADDRESS}:80/anything?api_key=N2YwMDIxZTEtNGUzNS1jNzgzLTRkYjAtYjE2YzRkZGVmNjcy&page=2" -H "host: www.example.com" | jq -c '.args'
+   ```
+
+   Example output:
+
+   ```
+   {"page":["2"]}
+   ```
+
+3. Send the same key in the `Authorization` header. The request is rejected with a `401` response.
+
+   ```sh
+   curl -s -o /dev/null -w "%{http_code}\n" "http://${INGRESS_GW_ADDRESS}:80/anything" -H "host: www.example.com" -H "Authorization: Bearer N2YwMDIxZTEtNGUzNS1jNzgzLTRkYjAtYjE2YzRkZGVmNjcy"
+   ```
+
+   Example output:
+
+   ```
+   401
+   ```
+
+4. Keep the key out of the access log. The access log of the gateway proxy records the request path with its full query string. As such, the log contains a key that is sent as a query parameter. The backend never receives the key. To log the path without the query string, add the following `frontend.accessLog` settings to an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the Gateway. The settings remove the `http.path` attribute and add a `path` attribute with the `request.path` value, which has no query string.
+
+   ```yaml
+   spec:
+     targetRefs:
+       - group: gateway.networking.k8s.io
+         kind: Gateway
+         name: agentgateway-proxy
+     frontend:
+       accessLog:
+         attributes:
+           remove:
+           - http.path
+           add:
+           - name: path
+             expression: request.path
+   ```
+
+To read the key from a cookie or from another header, replace the `location` block with one of the following examples. With the `cookie` location, a `Cookie: api_key=<key>; theme=dark` request header reaches the backend as `Cookie: theme=dark`. With the `header` location, the proxy removes the `x-api-key` header before it forwards the request.
+
+```yaml
+      location:
+        cookie:
+          name: api_key
+```
+
+```yaml
+      location:
+        header:
+          name: x-api-key
+```
+{{< /version >}}
+
 {{< version include-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 ### Label selectors
 
@@ -510,6 +598,40 @@ spec:
           app: httpbin
 EOF
 ```
+{{< /version >}}
+
+{{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+### Permissive validation mode
+
+Use the `Permissive` mode when a later policy decides which requests continue, not the API key check. API key authentication never rejects a request in this mode. The proxy makes the `metadata` of a key available as `apiKey.<field>` only when the key is valid. As such, an authorization rule on that metadata rejects a request with a missing or unknown key with a `403` response.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: apikey-auth
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway-proxy
+  traffic:
+    apiKeyAuthentication:
+      mode: Permissive
+      configMapSelector:
+        matchLabels:
+          app: httpbin
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - "apiKey.group == 'sales'"
+EOF
+```
+
+Requests without a key and requests with an unknown key get a `403` response. A request with the key from the setup steps, which has the `sales` group, gets a `200` response.
 {{< /version >}}
 
 {{< version include-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}

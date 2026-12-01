@@ -403,6 +403,41 @@ traffic:
         inline: '{"keys":[{"kty":"RSA","kid":"key-id-123","use":"sig","n":"0vx7agoebG...","e":"AQAB"}]}'
 ```
 
+{{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+### Read the token from another location {#jwt-location}
+
+By default, the agentgateway proxy reads the JWT from the `Authorization` header with the `Bearer` prefix. To read the JWT from another header or from a query parameter, set the `location` field. The proxy then reads the token only from that location and rejects a token that is sent in the `Authorization` header. After validation, the proxy removes the token from the location that it read the token from, unless you set `preserveToken`. Other headers and query parameters reach the backend unchanged.
+
+```yaml
+
+traffic:
+  jwtAuthentication:
+    mode: Strict
+    location:
+      header:
+        name: x-jwt-token
+    providers:
+    - issuer: "${KEYCLOAK_ISSUER}"
+      audiences: ["my-application"]
+      jwks:
+        remote:
+          jwksPath: "${KEYCLOAK_JWKS_PATH}"
+          backendRef:
+            name: keycloak
+            namespace: keycloak
+            kind: Service
+            port: 8080
+```
+
+To read the token from a query parameter, replace the `location` block with the following example. The access log of the gateway proxy records the request path with its full query string. As such, the log contains a token that is sent as a query parameter. The backend never receives the token. To keep the query string out of the log, see the query parameter example in {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[API key auth]({{< link-hextra path="/documentation/security/extauth/apikey/#apikey-location" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[API key auth]({{< link-hextra path="/documentation/security/apikey/#apikey-location" >}}){{< /version >}}.
+
+```yaml
+    location:
+      queryParameter:
+        name: access_token
+```
+{{< /version >}}
+
 ### Allow missing
 
 By default, the JWT validation mode is set to `Strict` and allows connections to a backend destination only if a valid JWT was provided as part of the request. 
@@ -451,6 +486,31 @@ traffic:
             namespace: keycloak
             kind: Service
             port: 8080
+```
+
+A `Permissive` policy makes the claims of a token available to later policies only when the token is valid. To decide which requests continue, pair the `Permissive` mode with an authorization rule. For a missing or invalid token, the rule sees no `jwt` claims and rejects the request with a `403` response. The claims of a valid token can match the rule.
+
+```yaml
+
+traffic:
+  jwtAuthentication:
+    mode: Permissive
+    providers:
+    - issuer: "${KEYCLOAK_ISSUER}"
+      audiences: ["my-application"]
+      jwks:
+        remote:
+          jwksPath: "${KEYCLOAK_JWKS_PATH}"
+          backendRef:
+            name: keycloak
+            namespace: keycloak
+            kind: Service
+            port: 8080
+  authorization:
+    action: Allow
+    policy:
+      matchExpressions:
+      - "jwt.azp == '${KEYCLOAK_CLIENT}'"
 ```
 
 ### PreRouting phase
