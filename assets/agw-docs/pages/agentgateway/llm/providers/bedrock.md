@@ -271,7 +271,12 @@ Standalone mode takes the same four values in lowercase, such as `runtimePreferr
 
 The preference applies to chat completions, messages, responses, and Anthropic token counting. The other route types ignore it: embeddings, reranking, realtime, Gemini token counting, detection, passthrough, and content generation always take Runtime, and model listing always takes Mantle.
 
+{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 Whether the preference changes the request format that a model accepts depends on the endpoint that it selects. A model that resolves to Runtime accepts the Bedrock Converse format only, and its chat format tags do not apply. A model that resolves to Mantle accepts the formats in its tags, except for `anthropic.claude*` models, which always take the Anthropic Messages format. For more information, see [Chat format tags]({{< link-hextra path="/documentation/llm/cost-controls/costs/#chat-format-tags" >}}).
+{{< /version >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+Whether the preference changes the request format that a model accepts depends on the endpoint that it selects. A model that resolves to Runtime uses native OpenAI or Anthropic request formats when native support is available. Runtime requests fall back to Bedrock Converse when native support is not available. Set `AGENTGATEWAY_BEDROCK_RUNTIME_CONVERSE=true` on the proxy to force all Runtime chat requests through Converse. A model that resolves to Mantle accepts the formats in its tags, except for `anthropic.claude*` models, which always take the Anthropic Messages format. For more information, see [Chat format tags]({{< link-hextra path="/documentation/llm/cost-controls/costs/#chat-format-tags" >}}).
+{{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Mantle in the Anthropic Messages format, the request keeps the client `anthropic-version` header. If the client sends no version header, the request uses the default `2023-06-01` version.
@@ -336,11 +341,26 @@ If you omit `promptCaching`, prompt caching is disabled. If you set `promptCachi
 {{% /version %}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
-When a client sends prompt-cache markers, Bedrock conversion turns each marker into a Bedrock cache point after the content that the marker is on. In `/v1/messages` requests, the Anthropic `cache_control.ttl` value becomes the TTL of the Bedrock cache point.
+When agentgateway converts a request for Bedrock, it turns each prompt-cache marker in the request into a Bedrock cache point after the content that the marker is on. The marker that the conversion reads depends on the request format as shown in the following table.
+
+| Request format | Marker on a content part or block | Cache point TTL |
+|---|---|---|
+| `/v1/chat/completions` | OpenAI `prompt_cache_breakpoint`, such as `"prompt_cache_breakpoint": {"mode": "explicit"}` | 5 minutes, the Bedrock default |
+| `/v1/responses` | OpenAI `prompt_cache_breakpoint`, such as `"prompt_cache_breakpoint": {"mode": "explicit"}` | 5 minutes, the Bedrock default |
+| `/v1/messages` | Anthropic `cache_control`, such as `"cache_control": {"type": "ephemeral"}` | The `cache_control.ttl` value, or 5 minutes if you omit `ttl` |
+
+{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+Agentgateway converts every request to Bedrock Runtime, and every `/v1/chat/completions` request to an `anthropic.claude*` model. When a request goes to Bedrock Mantle in a native format that the model accepts, such as a `/v1/chat/completions` request to an `openai.*` model, agentgateway forwards the request body unchanged, including any `cache_control` or `prompt_cache_breakpoint` markers. Bedrock then applies the markers that the model accepts. For more information about which endpoint a request uses, see [Bedrock Mantle](#bedrock-mantle).
+{{< /version >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+Agentgateway converts every request that goes through the Bedrock Converse API, and every `/v1/chat/completions` request to an `anthropic.claude*` model. When a request already uses a native format that the model accepts, such as a `/v1/messages` request to a Claude model or a `/v1/chat/completions` request to an `openai.*` model, agentgateway forwards the request body unchanged, including any `cache_control` or `prompt_cache_breakpoint` markers. Bedrock then applies the markers that the model accepts. For more information about which endpoint and format a request uses, see [Bedrock Mantle](#bedrock-mantle).
+{{< /version >}}
+
+Do not send Anthropic-style `cache_control` markers in `/v1/chat/completions` requests that agentgateway converts, such as requests to Claude models. The Chat Completions conversion ignores `cache_control`, so no cache marker reaches Bedrock and Bedrock does not cache the prompt. The request still succeeds, and agentgateway does not return an error or log a warning. To check that caching is active, send the same request twice and compare the `gen_ai.usage.cache_creation.input_tokens` and `gen_ai.usage.cache_read.input_tokens` fields in the agentgateway request log. The second request reports cache read tokens when Bedrock reuses the cached prompt.
 
 Client cache markers take precedence over `backend.ai.promptCaching`. If the converted Bedrock request already contains a cache point, the policy adds no cache points. For Nova models, the policy ignores `cacheTools`, because Nova does not accept cache points on tool definitions. The `minTokens` value applies only to system prompt caching.
 
-The conversion drops some content before sending the request to Bedrock. When dropped content has a cache marker, the marker moves to nearby content that the conversion keeps:
+When agentgateway converts a request to the Bedrock Converse format, the conversion drops some content before sending the request to Bedrock. When dropped content has a cache marker, the marker moves to nearby content that the conversion keeps:
 
 - **Dropped Messages blocks:** Bedrock Converse has no equivalent for the `document`, `search_result`, `server_tool_use`, and `web_search_tool_result` block types, so the conversion drops these blocks. A marker on a dropped block moves to the nearest earlier content that the conversion keeps:
 
@@ -351,7 +371,7 @@ The conversion drops some content before sending the request to Bedrock. When dr
   If that content already ends with a cache point, no cache point is added.
 - **Dropped server tools:** Server tools, such as web search, are dropped from the `tools` list. A marker on a dropped server tool moves to the closest earlier tool definition that the conversion keeps, unless that tool definition already has a marker. When no kept tool definition comes before the server tool, the marker is dropped.
 - **Tool results:** Bedrock accepts cache points only between top-level content blocks. A marker on any part inside a tool result moves to after the whole tool result.
-- **Blank Chat Completions text:** In `/v1/chat/completions` requests, a text part that contains only whitespace is not sent. The marker on that text part moves to the end of the content before the text part in the same message. When the text part is the first content of the message, the marker is dropped.
+- **Blank Chat Completions text:** In `/v1/chat/completions` requests, a text part that contains only whitespace is not sent. The marker on that text part moves to the end of the content before the text part in the same message. When the text part is the first content of the message, the marker is dropped. When agentgateway converts the request to the Anthropic Messages format instead, the blank text part is also not sent, and its marker is always dropped.
 
 Messages that are left empty after the conversion drops unsupported blocks are not sent to Bedrock. The conversion adds at most four cache points to a request, so a marker is dropped when four cache points are already set.
 

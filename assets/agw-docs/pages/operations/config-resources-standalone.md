@@ -72,6 +72,10 @@ Agentgateway supports the following resource kinds. No other kind is accepted.
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 Each kind maps to a top-level config section. For example, the `mcp.target` kind manages the entries in `mcp.targets`. An MCP target that you define inline in `routes[].backends` belongs to its `traffic.route` resource instead. Likewise, inline model and route policies belong to the resource that contains them.
 
+{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}
+In `hybrid` mode, an `llm.policy` resource can create `llm.policies` in the merged configuration even when the baseline file does not have an `llm` section or `llm.settings` resource.
+{{< /version >}}
+
 The `llm.settings` and `mcp.settings` kinds each hold one resource, with the ID `default`, that sets the top-level fields of its section. Each kind accepts the following fields:
 
 * `llm.settings`: `gateways`, `port`, and `tls`.
@@ -145,11 +149,15 @@ The CLI follows the `config.storage.mode` setting of the gateway.
 
 The standalone Helm chart uses the `readonly` mode by default, which mounts a ConfigMap that the proxy cannot write. To manage resources with the CLI, use the `database` mode of the chart. For setup and ownership rules, see [Configuration storage]({{< link-hextra path="/documentation/setup/storage/" >}}).
 
-The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog. In hybrid mode, the list omits the baseline file. Startup settings and legacy `binds` configuration are not CLI resources. For the merged configuration, use the `/api/config/effective` endpoint. For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
+The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} The `llm.settings` and `mcp.settings` kinds are an exception. For each kind, `get all` lists the fields that are set in the configuration file.{{< /version >}} In hybrid mode, the list omits the baseline file. Startup settings and legacy `binds` configuration are not CLI resources. For the merged configuration, use the `/api/config/effective` endpoint. For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
 
 ### List resources
 
 Use the `get` command to inspect the resources that the API manages. To narrow the result, add a resource kind, and then a resource name or ID. For structured output, add `-o yaml` or `-o json`. The CLI accepts both singular and plural kinds, such as `llm.model` and `llm.models`.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+The JSON and YAML outputs include a server-managed `uid` for each stored resource. Use the `uid` value to identify the same resource across updates and renames. If you delete and recreate the resource, the new resource gets a different `uid`.
+{{< /version >}}
 
 ```sh
 agctl standalone get all
@@ -214,7 +222,7 @@ The `apply` command creates and updates the resources in the file. It does not d
 
 Export a resource, edit its value, and apply it again.
 
-1. Export the model without the server-managed revision and timestamp fields.
+1. Export the model without the server-managed metadata fields.
 
    ```sh
    agctl standalone get llm.model example-model -o yaml --no-metadata > model.yaml
@@ -346,7 +354,7 @@ The update endpoint replaces the record rather than patching it, which leads to 
 | Server-managed metadata is kept | Agentgateway keeps the metadata fields that start with `agentgateway.dev/` when you omit them. Changing `agentgateway.dev/id` returns `400` with the message `llm.apiKey metadata field agentgateway.dev/id cannot be changed` |{{< /version >}}
 | `metadata` is replaced, not merged | Send every field that you want to keep. A field that you leave out is dropped |
 | An unknown `id` | Returns `404`. This endpoint updates only, and it does not create |
-| A successful update | `revision` increments and `createdAt` is preserved, in `hybrid` mode |
+| A successful update | `revision` increments and `createdAt` is preserved{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}, and `uid` is preserved{{< /version >}}, in `hybrid` mode |
 
 ## Propagation timing
 
