@@ -104,6 +104,71 @@ routes:
 {{% /tab %}}
 {{< /tabs >}}
 
+### Normalize paths before matching {#normalize-paths}
+
+By default, route matching uses the request path as agentgateway receives it. To normalize request paths before route matching, policy evaluation, and forwarding to the backend, set `frontendPolicies.http.normalize`. The setting applies to every route. For all normalization rules, the order in which they run, and the paths that they reject, see [Path normalization]({{< link-hextra path="/documentation/configuration/security/path-normalization/" >}}).
+
+The following example normalizes repeated slashes, dot segments, and percent-encoded unreserved characters. The `api-exact` route matches only the `/api/v1/users` exact path. The route returns a direct response with the `request.path` value, which is the normalized path that agentgateway matched.
+
+```yaml
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+frontendPolicies:
+  http:
+    normalize:
+    - mergeSlash
+    - dotSegment
+    - decodeUnreserved
+gateways:
+  default:
+    port: 3000
+routes:
+- name: api-exact
+  matches:
+  - path:
+      exact: "/api/v1/users"
+  policies:
+    directResponse:
+      status: 200
+      bodyExpression: '"Matched path: " + request.path'
+```
+
+| Field | Description |
+| -- | -- |
+| `frontendPolicies.http.normalize` | The normalization rules to apply. `mergeSlash` collapses repeated slashes, `dotSegment` resolves `.` and `..` segments, and `decodeUnreserved` decodes percent-encoded unreserved characters. The `dotSegment` and `decodeUnreserved` rules also reject a path with malformed percent-encoding or `%00`. |
+
+To try the example, run agentgateway with the example configuration. Then, send requests to paths that normalize to `/api/v1/users`. The `--path-as-is` option stops curl from resolving `.` and `..` segments before curl sends the request.
+
+```sh
+curl -i --path-as-is http://localhost:3000/api//v1/./users
+curl -i --path-as-is http://localhost:3000/api/v2/../v1/users
+curl -i --path-as-is http://localhost:3000/api/%76%31/users
+```
+
+Example output for each request:
+
+```
+HTTP/1.1 200 OK
+content-length: 27
+
+Matched path: /api/v1/users
+```
+
+Send a request with an escaped NUL character (`%00`) in the path. Agentgateway rejects the request.
+
+```sh
+curl -i --path-as-is http://localhost:3000/api/v1/users%00
+```
+
+Example output:
+
+```
+HTTP/1.1 400 Bad Request
+content-type: text/plain
+content-length: 15
+
+invalid request
+```
+
 ### Header matching
 
 Match incoming requests based on HTTP headers included in the request.
@@ -202,7 +267,7 @@ routes:
 
 ### Method matching
 
-Optionally restrict matches to specific HTTP methods.
+Optionally restrict matches to specific HTTP methods. The method comparison is exact and case-sensitive. Write standard methods in uppercase, such as `GET` and `POST`. A route with `method: get` does not match a `GET` request.
 
 ```json
 { "method": { "method": "GET" } }
@@ -411,6 +476,21 @@ routes:
   - host: api.example.com:8080
 ```
 
+### Route precedence {#route-precedence}
+
+When more than one route matches a request, the most specific match handles the request. Matches are compared in the following order.
+
+1. The hostname. A route with an exact hostname match comes before a route with a wildcard hostname match, such as `*.example.com`. A longer wildcard, such as `*.api.example.com`, comes before a shorter wildcard, such as `*.example.com`. A wildcard hostname match comes before a route without `hostnames`.
+2. The path match type. An `exact` match comes before a `pathPrefix` or `regex` match. A `pathPrefix` match and a `regex` match rank the same.
+3. The path length. A longer path comes before a shorter path. For a `regex` match, the length is the length of the regular expression, not of the path that it matches. As a result, a `regex` match with a long expression can come before a `pathPrefix` match with a short path.
+4. The method. A match with a `method` comes before a match without one.
+5. The number of header matches. More header matches come first.
+6. The number of query parameter matches. More query parameter matches come first.
+
+A method match outranks a header match. For example, one route matches the `/headers` path prefix and the `x-version: beta` header. Another route matches the `/headers` path prefix and the `GET` method. A `GET` request with the `x-version: beta` header goes to the method route. Only requests with other methods reach the header route. To let the header decide for `GET` requests, add `method: GET` to the header route as well.
+
+If two matches are equal in every step, do not rely on the order of the routes in the configuration file to pick the route. Make one of the matches more specific instead.
+
 ## TCP routes
 
 For routes configured with [TCP listeners]({{< link-hextra path="/documentation/configuration/routes#tcp-routes" >}}), you can configure the following matching conditions.
@@ -418,6 +498,8 @@ For routes configured with [TCP listeners]({{< link-hextra path="/documentation/
 ### Hostname matching
 
 Match incoming requests based on the hostname included in the request. This is primarily used for TLS termination scenarios.
+
+Hostname matching is case-insensitive.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
