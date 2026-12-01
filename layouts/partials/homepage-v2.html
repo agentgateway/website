@@ -140,10 +140,10 @@
     <p class="mt-4 text-lg font-light leading-relaxed text-neutral-600 dark:text-neutral-400">A tour of the agentgateway UI, from models and MCP servers to keys, logs, and spend.</p>
   </div>
 
-  <div role="tablist" aria-label="Product areas" class="-mx-6 mt-14 flex overflow-x-auto border-b border-black/10 px-6 sm:mx-0 sm:px-0 dark:border-white/10">
+  <div role="tablist" aria-label="Product areas" class="-mx-6 mt-14 flex overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-black/10 px-6 sm:mx-0 sm:px-0 dark:border-white/10">
     {{- range $i, $t := . }}
     <button type="button" role="tab" id="pt-tab-{{ $t.id }}" aria-controls="pt-panel-{{ $t.id }}" aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}" tabindex="{{ if eq $i 0 }}0{{ else }}-1{{ end }}" data-pt-tab="{{ $i }}"
-      class="relative shrink-0 whitespace-nowrap px-5 pb-4 pt-2 text-base font-semibold text-neutral-600 transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-full after:scale-x-0 after:bg-violet-500 after:transition-transform hover:text-neutral-950 aria-selected:text-violet-600 aria-selected:after:scale-x-100 sm:flex-1 dark:text-neutral-400 dark:hover:text-white dark:aria-selected:text-violet-400">{{ $t.label }}</button>
+      class="relative shrink-0 whitespace-nowrap px-5 pb-4 pt-2 text-base font-semibold text-neutral-600 transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:scale-x-0 after:bg-violet-500 after:transition-transform hover:text-neutral-950 aria-selected:text-violet-600 aria-selected:after:scale-x-100 sm:flex-1 dark:text-neutral-400 dark:hover:text-white dark:aria-selected:text-violet-400">{{ $t.label }}</button>
     {{- end }}
   </div>
 
