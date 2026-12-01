@@ -7,31 +7,31 @@
 */}}
 {{- $places := slice
   (dict "id" "ingress" "tab" "Ingress"
-    "src" (slice (dict "n" "Users & apps") (dict "n" "Coding agents"))
+    "src" (slice (dict "n" "Users & apps" "i" "/integrations/users.svg" "mono" true) (dict "n" "Coding agents" "i" "/integrations/claude.svg"))
     "at" "Gateway API ingress" "atIcon" "/integrations/kubernetes.svg"
-    "dst" (slice (dict "n" "Your services") (dict "n" "Agents") (dict "n" "MCP servers" "i" "/integrations/mcp.svg"))
+    "dst" (slice (dict "n" "Your services" "i" "/integrations/kubernetes.svg") (dict "n" "Agents" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "MCP servers" "i" "/integrations/mcp.svg"))
     "zone" ""
     "say" "At the edge of your cluster, in front of the apps, agents, and MCP servers you expose."
     "ex" "Publish a support agent and its MCP tools on api.acme.com, with JWT auth and rate limits applied before a request reaches the cluster."
     "href" "/docs/kubernetes/latest/documentation/quickstart/")
   (dict "id" "mesh" "tab" "Istio mesh"
-    "src" (slice (dict "n" "checkout-service") (dict "n" "fraud-agent"))
+    "src" (slice (dict "n" "checkout-service" "i" "/integrations/code.svg" "mono" true) (dict "n" "fraud-agent" "i" "/integrations/kagent.svg" "mono" true))
     "at" "Ambient ingress & egress" "atIcon" "/integrations/istio.svg"
-    "dst" (slice (dict "n" "Internal LLMs") (dict "n" "Provider APIs") (dict "n" "MCP servers" "i" "/integrations/mcp.svg"))
+    "dst" (slice (dict "n" "Internal LLMs" "i" "/integrations/ollama.svg" "mono" true) (dict "n" "Provider APIs" "i" "/integrations/openai.svg" "mono" true) (dict "n" "MCP servers" "i" "/integrations/mcp.svg"))
     "zone" "Istio ambient mesh · mTLS"
     "say" "Traffic entering, leaving, or moving through an Istio ambient mesh keeps its mTLS identity and gains AI-aware policy."
     "ex" "Calls from checkout-service to an LLM stay on Istio mTLS, and agentgateway adds token budgets, guardrails, and cost tracking on the way out."
     "href" "/docs/kubernetes/latest/integrations/istio/")
   (dict "id" "substrate" "tab" "Substrate"
-    "src" (slice (dict "n" "Requests for an agent"))
+    "src" (slice (dict "n" "Requests for an agent" "i" "/integrations/users.svg" "mono" true))
     "at" "Substrate ingress & egress" "atIcon" ""
-    "dst" (slice (dict "n" "Agent actors") (dict "n" "Actor egress policy"))
+    "dst" (slice (dict "n" "Agent actors" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "Actor egress policy" "i" "/integrations/shield.svg" "mono" true))
     "zone" "Substrate"
     "say" "In front of agents running as Substrate actors: requests are routed to the right actor, and what the actor calls is checked against its egress policy."
     "ex" "A request for an agent that is still starting waits at the gateway until the actor is routable, then reaches it. Outbound calls the actor isn't allowed to make are blocked."
     "href" "/docs/standalone/latest/reference/configuration/")
   (dict "id" "egress" "tab" "Egress"
-    "src" (slice (dict "n" "Your agents") (dict "n" "Internal apps"))
+    "src" (slice (dict "n" "Your agents" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "Internal apps" "i" "/integrations/code.svg" "mono" true))
     "at" "AI egress gateway" "atIcon" ""
     "dst" (slice (dict "n" "OpenAI" "i" "/integrations/openai.svg" "mono" true) (dict "n" "Anthropic" "i" "/integrations/anthropic.svg" "mono" true) (dict "n" "Remote MCP" "i" "/integrations/mcp.svg"))
     "zone" ""
@@ -39,15 +39,17 @@
     "ex" "Every team calls OpenAI and Anthropic through one exit. Provider keys stay at the gateway, and each call is logged with its cost."
     "href" "/docs/standalone/latest/documentation/llm/")
   (dict "id" "standalone" "tab" "Standalone"
-    "src" (slice (dict "n" "Claude Code" "i" "/integrations/claude.svg") (dict "n" "Local agents"))
+    "src" (slice (dict "n" "Claude Code" "i" "/integrations/claude.svg") (dict "n" "Local agents" "i" "/integrations/code.svg" "mono" true))
     "at" "One binary on localhost" "atIcon" ""
-    "dst" (slice (dict "n" "Models") (dict "n" "MCP tools" "i" "/integrations/mcp.svg"))
+    "dst" (slice (dict "n" "Models" "i" "/integrations/anthropic.svg" "mono" true) (dict "n" "MCP tools" "i" "/integrations/mcp.svg"))
     "zone" ""
     "say" "A single binary next to one agent, on a laptop, VM, or edge box. No Kubernetes needed."
     "ex" "Point Claude Code at localhost and get virtual keys, guardrails, request logs, and cost tracking on your own machine in a few minutes."
     "href" "/docs/standalone/latest/documentation/quickstart/")
 }}
-{{- $node := "flex items-center gap-2 rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-[13px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-100" }}
+{{- $node := "flex items-center gap-2.5 rounded-xl border border-black/15 bg-white py-1.5 pl-1.5 pr-3 text-[13.5px] font-medium text-neutral-900 shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:border-white/20 dark:bg-neutral-900 dark:text-white" }}
+{{- $tile := "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-100 dark:bg-white/10" }}
+{{- $arrow := `<svg viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="mx-auto h-6 w-10 rotate-90 text-violet-600 sm:rotate-0 dark:text-violet-400" aria-hidden="true"><path d="M3 12h31M26 4.5l8 7.5-8 7.5"/></svg>` }}
 <div data-plug class="relative flex flex-col bg-white p-7 sm:p-8 lg:col-span-3 dark:bg-black">
   <div class="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)] lg:gap-12">
     <div>
@@ -66,22 +68,22 @@
       {{- range $i, $p := $places }}
       <div role="tabpanel" id="plug-panel-{{ $p.id }}" aria-labelledby="plug-tab-{{ $p.id }}" data-plug-panel="{{ $i }}"{{ if ne $i 0 }} hidden{{ end }}>
         <!-- diagram: source -> agentgateway -> destination -->
-        <div class="relative rounded-2xl border border-black/[0.07] bg-[linear-gradient(180deg,rgba(245,243,255,0.7),#fff)] p-5 sm:p-6 dark:border-white/10 dark:bg-[linear-gradient(180deg,rgba(139,92,246,0.08),transparent)]">
+        <div class="relative rounded-2xl border border-black/10 bg-neutral-100/80 p-5 sm:p-6 dark:border-white/10 dark:bg-white/[0.04]">
           {{- with $p.zone }}<p class="mb-3 font-geist-mono text-[11px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">{{ . }}</p>{{ end }}
           <div class="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)]">
             <div class="flex flex-col gap-2">
-              {{- range $p.src }}<span class="{{ $node }}">{{ if .i }}<img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}">{{ end }}{{ .n }}</span>{{ end }}
+              {{- range $p.src }}<span class="{{ $node }}">{{ if .i }}<span class="{{ $tile }}"><img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}"></span>{{ end }}{{ .n }}</span>{{ end }}
             </div>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="mx-auto h-5 w-5 rotate-90 text-violet-400 sm:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            <div class="mx-auto flex w-40 flex-col items-center gap-2 rounded-2xl border border-violet-500/40 bg-white px-4 py-4 text-center shadow-[0_14px_40px_-18px_rgba(109,40,217,0.6)] dark:border-violet-400/40 dark:bg-neutral-900">
-              <img src="/agw-mark-color.svg" alt="" class="h-9 w-9 dark:hidden">
-              <img src="/agw-mark-light.svg" alt="" class="hidden h-9 w-9 dark:block">
-              <span class="text-[13px] font-semibold text-neutral-950 dark:text-white">agentgateway</span>
-              <span class="flex items-center gap-1 text-[11.5px] leading-snug text-neutral-600 dark:text-neutral-400">{{ with $p.atIcon }}<img src="{{ . }}" alt="" class="h-3.5 w-3.5">{{ end }}{{ $p.at }}</span>
+            {{ $arrow | safeHTML }}
+            <div class="mx-auto flex w-44 flex-col items-center gap-2 rounded-2xl border-2 border-violet-600 bg-white px-4 py-4 text-center shadow-[0_16px_40px_-16px_rgba(109,40,217,0.7)] dark:border-violet-400 dark:bg-neutral-900">
+              <img src="/agw-mark-color.svg" alt="" class="h-11 w-11 dark:hidden">
+              <img src="/agw-mark-light.svg" alt="" class="hidden h-11 w-11 dark:block">
+              <span class="text-[14px] font-semibold text-neutral-950 dark:text-white">agentgateway</span>
+              <span class="flex items-center gap-1 text-[12px] font-medium leading-snug text-violet-700 dark:text-violet-300">{{ with $p.atIcon }}<img src="{{ . }}" alt="" class="h-3.5 w-3.5">{{ end }}{{ $p.at }}</span>
             </div>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="mx-auto h-5 w-5 rotate-90 text-violet-400 sm:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            {{ $arrow | safeHTML }}
             <div class="flex flex-col gap-2">
-              {{- range $p.dst }}<span class="{{ $node }}">{{ if .i }}<img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}">{{ end }}{{ .n }}</span>{{ end }}
+              {{- range $p.dst }}<span class="{{ $node }}">{{ if .i }}<span class="{{ $tile }}"><img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}"></span>{{ end }}{{ .n }}</span>{{ end }}
             </div>
           </div>
         </div>
