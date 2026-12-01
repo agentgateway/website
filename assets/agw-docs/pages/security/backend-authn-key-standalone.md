@@ -173,7 +173,7 @@ backendAuth:
 The policy in the example sends three credentials on every request: the `Authorization` header from `key`, an `x-tenant-key` header, and a `subscription` query parameter.
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
-If you use the short form of `key`, add `credentials` in the same `backendAuth` block. Configuration validation rejects unknown fields under `backendAuth`. For example, validation rejects a misspelled field such as `credentails`.
+The primary `key` also has a short form, `key: <value>`, that you can use instead of `key: {value: <value>}`. The short form works together with `credentials` in the same `backendAuth` block, as in the following example. Configuration validation rejects unknown fields anywhere under `backendAuth`, such as a misspelled `credentails`. The error reads `data did not match any variant of untagged enum BackendAuthCompat`.
 
 ```yaml
 backendAuth:
