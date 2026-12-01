@@ -186,7 +186,8 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
              - request.headers["authorization"]
            ttl: 5m
            maxEntries: 10000
-         grpc: {}
+         grpc: {}{{< version exclude-if="1.0.x,2.2.x" >}}
+         failureMode: FailClosed{{< /version >}}
    EOF
    ```
    {{% /tab %}}
@@ -217,7 +218,8 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
              - request.headers["authorization"]
            ttl: 5m
            maxEntries: 10000
-         grpc: {}
+         grpc: {}{{< version exclude-if="1.0.x,2.2.x" >}}
+         failureMode: FailClosed{{< /version >}}
    EOF
    ```
    {{% /tab %}}
@@ -250,11 +252,21 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
              - request.headers["authorization"]
            ttl: 5m
            maxEntries: 10000
-         grpc: {}
+         grpc: {}{{< version exclude-if="1.0.x,2.2.x" >}}
+         failureMode: FailClosed{{< /version >}}
    EOF
    ```
    {{% /tab %}}
    {{< /tabs >}}
+
+   {{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+   The failureMode field sets what the proxy does when it cannot complete the call to the authorization service, such as when the service is unreachable or does not answer in time. The examples set the field to `FailClosed`, which is also the behavior if you omit the field. If the authorization service is unavailable, the proxy rejects the request with a 403 response. 
+   
+   With `FailOpen`, the proxy forwards the request to the backend when the check fails, such as when the authorization service is unavailable. The proxy does not reject the request in such cases. While the authorization service is down, `FailOpen` lets unauthenticated requests reach your app. If the authorization service answers and denies the request, the proxy still rejects it. What counts as no answer depends on the protocol.
+
+   * **gRPC.** The proxy treats a gRPC error from the call as no answer. For example, if the `backendRef` points to a gRPC service that is not an authorization server, the service returns `UNIMPLEMENTED`. With `FailOpen`, the proxy then forwards every request, so a wrong `backendRef` turns off authorization without an error.
+   * **HTTP.** The proxy treats any HTTP response from the service as an answer, even an error such as `500`. The proxy rejects the request and returns that response to the client, regardless of the failure mode. Only a missing response, such as a connection failure or a timeout, counts as no answer.
+   {{< /version >}}
 
 3. Repeat your request to the OpenAI backend and verify that the request is denied.
 
