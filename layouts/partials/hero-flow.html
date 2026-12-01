@@ -1,74 +1,91 @@
 {{/*
-  Hero background animation: agent traffic (token glyphs) flows from agents and
-  harnesses at the left edge, converges behind the headline (the gateway), and
-  fans out to LLM providers, MCP servers, and A2A agents at the right edge.
-  Bursts of prompt injection (red) are blocked and scatter at the gateway; PII
-  (amber) passes through masked as blocks. At xl+, callouts pop off the streams
-  (cache hits, cheaper routing, per-call cost, auth, budgets) and two corner
-  cards count requests, tokens, spend, savings, and blocks as traffic lands.
+  Hero flow diagram, the right-hand column of the hero.
 
-  Rendered absolutely inside the hero, behind the copy. Pills only show at xl+;
-  below that, particles enter and leave from virtual points at the edges.
-  The center is faded with a mask so the headline stays readable.
-  Honors prefers-reduced-motion, pauses off-screen, and follows the site theme.
+  Agent traffic (token glyphs) flows down from agents and harnesses along the top,
+  into the agentgateway hub in the middle, and fans out to LLM providers, MCP
+  servers, and A2A agents along the bottom. Bursts of prompt injection (red) are
+  blocked and scatter at the hub; PII (amber) passes through masked as blocks.
+  Callouts pop off the streams (auth, cache hits, cheaper routing, per-call cost,
+  budgets), and two cards beside the hub count requests, tokens, spend, savings,
+  and blocks as traffic lands.
+
+  Paths are measured from the rendered pills and hub, so the diagram works at any
+  width (the pill rows wrap on phones). Honors prefers-reduced-motion, pauses
+  off-screen, and follows the site theme.
 */}}
 {{- $agents := slice
-  (dict "name" "Users"       "icon" "/integrations/users.svg"  "x" "3%" "y" "20%" "d" "0s")
-  (dict "name" "Claude Code" "icon" "/integrations/claude.svg" "x" "7%" "y" "31%" "d" "-2s")
-  (dict "name" "Codex"       "icon" "/integrations/openai.svg" "x" "2%" "y" "42%" "d" "-4s")
-  (dict "name" "Cursor"      "icon" "/integrations/cursor.svg" "x" "6%" "y" "53%" "d" "-1s")
-  (dict "name" "kagent"      "icon" "/integrations/kagent.svg" "x" "3%" "y" "64%" "d" "-3s")
+  (dict "name" "Users"       "icon" "/integrations/users.svg"  "d" "0s")
+  (dict "name" "Claude Code" "icon" "/integrations/claude.svg" "d" "-2s")
+  (dict "name" "Codex"       "icon" "/integrations/openai.svg" "d" "-4s")
+  (dict "name" "Copilot"     "icon" "/integrations/copilot.svg" "d" "-1s")
+  (dict "name" "kagent"      "icon" "/integrations/kagent.svg" "d" "-3s")
 }}
 {{- $dests := slice
-  (dict "name" "OpenAI"      "icon" "/integrations/openai.svg"        "x" "3%" "y" "20%" "d" "-1s")
-  (dict "name" "Anthropic"   "icon" "/integrations/anthropic.svg"     "x" "7%" "y" "31%" "d" "-3s")
-  (dict "name" "Gemini"      "icon" "/integrations/google-gemini.svg" "x" "2%" "y" "42%" "d" "-5s")
-  (dict "name" "MCP servers" "icon" "/integrations/mcp.svg"           "x" "6%" "y" "53%" "d" "0s")
-  (dict "name" "A2A agents"  "icon" "/integrations/a2a.svg"           "x" "3%" "y" "64%" "d" "-2s")
+  (dict "name" "OpenAI"      "icon" "/integrations/openai.svg"        "d" "-1s")
+  (dict "name" "Anthropic"   "icon" "/integrations/anthropic.svg"     "d" "-3s")
+  (dict "name" "Gemini"      "icon" "/integrations/google-gemini.svg" "d" "-5s")
+  (dict "name" "MCP servers" "icon" "/integrations/mcp.svg"           "d" "0s")
+  (dict "name" "A2A agents"  "icon" "/integrations/a2a.svg"           "d" "-2s")
 }}
-<div data-flow aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-  <canvas data-flow-canvas class="absolute inset-0 h-full w-full [mask-image:radial-gradient(ellipse_40%_48%_at_50%_50%,rgba(0,0,0,0.15),black_85%)] max-sm:opacity-70 max-sm:[mask-image:radial-gradient(ellipse_75%_38%_at_50%_45%,rgba(0,0,0,0.1),black_100%)]"></canvas>
+<div data-flow aria-hidden="true" class="animate-fade-up pointer-events-none relative mx-auto h-[460px] w-full max-w-2xl sm:h-[540px] lg:h-[580px]">
+  <div class="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500/15 blur-3xl dark:bg-violet-500/20"></div>
+  <canvas data-flow-canvas class="absolute inset-0 h-full w-full"></canvas>
 
-  {{- range $agents }}
-  <div data-flow-src style="left:{{ .x }};top:{{ .y }};animation-delay:{{ .d }}"
-    class="absolute hidden -translate-y-1/2 animate-float items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3 py-1.5 font-geist-mono text-[11px] uppercase tracking-wider text-neutral-600 shadow-sm backdrop-blur xl:flex dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:shadow-black/40">
-    <img src="{{ .icon }}" alt="" class="h-3.5 w-3.5 opacity-70 brightness-0 dark:opacity-80 dark:invert">{{ .name }}
+  <!-- sources -->
+  <div class="absolute inset-x-0 top-0 flex flex-wrap justify-center gap-2">
+    {{- range $agents }}
+    <div data-flow-src style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-full border border-black/10 bg-white/80 px-3 py-1.5 font-geist-mono text-[11px] uppercase tracking-wider text-neutral-600 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:shadow-black/40">
+      <img src="{{ .icon }}" alt="" class="h-3.5 w-3.5 opacity-70 brightness-0 dark:opacity-80 dark:invert">{{ .name }}
+    </div>
+    {{- end }}
   </div>
-  {{- end }}
 
-  {{- range $dests }}
-  <div data-flow-dst style="right:{{ .x }};top:{{ .y }};animation-delay:{{ .d }}"
-    class="absolute hidden -translate-y-1/2 animate-float items-center gap-2 rounded-full border border-violet-500/20 bg-violet-50/70 px-3 py-1.5 font-geist-mono text-[11px] uppercase tracking-wider text-neutral-700 shadow-sm backdrop-blur transition-[border-color] duration-300 xl:flex dark:border-violet-400/20 dark:bg-violet-500/[0.06] dark:text-neutral-200 dark:shadow-black/40">
-    <img src="{{ .icon }}" alt="" class="h-3.5 w-3.5 opacity-70 brightness-0 dark:opacity-90 dark:invert">{{ .name }}
+  <!-- the gateway -->
+  <div data-flow-hub class="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2.5">
+    <div class="relative flex h-24 w-24 items-center justify-center">
+      <span class="absolute inset-0 animate-ping rounded-[28px] bg-violet-500/10 [animation-duration:3s]"></span>
+      <div data-flow-hub-box class="relative flex h-24 w-24 items-center justify-center rounded-[28px] border border-violet-500/30 bg-white shadow-xl shadow-violet-600/20 transition-[border-color,box-shadow] duration-300 dark:border-violet-400/30 dark:bg-[#0d0b14] dark:shadow-violet-900/40">
+        <img src="/agw-mark-color.svg" alt="" class="h-12 w-12 dark:hidden">
+        <img src="/agw-mark-light.svg" alt="" class="hidden h-12 w-12 dark:block">
+      </div>
+    </div>
+    <span class="rounded-full border border-violet-500/20 bg-white/80 px-2.5 py-1 font-geist-mono text-[11px] tracking-wider text-violet-700 backdrop-blur dark:border-violet-400/20 dark:bg-white/[0.04] dark:text-violet-200">agentgateway</span>
   </div>
-  {{- end }}
 
-  <!-- callout template, cloned by the script (kept in markup so its classes are compiled) -->
-  <span data-flow-callout class="absolute left-0 top-0 hidden whitespace-nowrap rounded-full border px-2.5 py-1 font-geist-mono text-[11px] shadow-sm backdrop-blur transition-[opacity,transform] duration-700 ease-out"></span>
-
-  <!-- live analytics cards -->
-  <div class="absolute bottom-[15%] left-[2.5%] hidden w-52 animate-float rounded-2xl border border-black/10 bg-white/70 p-4 font-geist-mono text-[11px] text-neutral-500 shadow-sm backdrop-blur [animation-delay:-2s] xl:block dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-400 dark:shadow-black/40">
-    <div class="mb-3 flex items-center gap-2 uppercase tracking-wider"><span class="relative flex h-1.5 w-1.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span><span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>Analytics</div>
+  <!-- live analytics cards, beside the hub -->
+  <div data-flow-card class="absolute left-0 top-1/2 hidden w-40 -translate-y-1/2 animate-float rounded-2xl border border-black/10 bg-white/80 p-3.5 font-geist-mono text-[11px] text-neutral-500 shadow-sm backdrop-blur [animation-delay:-2s] sm:block dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-400 dark:shadow-black/40">
+    <div class="mb-2.5 flex items-center gap-2 uppercase tracking-wider"><span class="relative flex h-1.5 w-1.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span><span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>Analytics</div>
     <div class="flex justify-between py-0.5"><span>Requests</span><span data-stat="req" class="tabular-nums text-neutral-900 dark:text-white">18,240</span></div>
     <div class="flex justify-between py-0.5"><span>Tokens</span><span data-stat="tok" class="tabular-nums text-neutral-900 dark:text-white">4.21M</span></div>
     <div class="flex justify-between py-0.5"><span>Cache hit</span><span data-stat="cache" class="tabular-nums text-violet-600 dark:text-violet-300">61%</span></div>
   </div>
-  <div class="absolute bottom-[15%] right-[2.5%] hidden w-52 animate-float rounded-2xl border border-black/10 bg-white/70 p-4 font-geist-mono text-[11px] text-neutral-500 shadow-sm backdrop-blur [animation-delay:-4s] xl:block dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-400 dark:shadow-black/40">
-    <div class="mb-3 uppercase tracking-wider">Cost &amp; control</div>
+  <div data-flow-card class="absolute right-0 top-1/2 hidden w-40 -translate-y-1/2 animate-float rounded-2xl border border-black/10 bg-white/80 p-3.5 font-geist-mono text-[11px] text-neutral-500 shadow-sm backdrop-blur [animation-delay:-4s] sm:block dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-400 dark:shadow-black/40">
+    <div class="mb-2.5 uppercase tracking-wider">Cost &amp; control</div>
     <div class="flex justify-between py-0.5"><span>Spend</span><span data-stat="cost" class="tabular-nums text-neutral-900 dark:text-white">$212.40</span></div>
     <div class="flex justify-between py-0.5"><span>Saved</span><span data-stat="saved" class="tabular-nums text-emerald-600 dark:text-emerald-400">$131.86</span></div>
     <div class="flex justify-between py-0.5"><span>Blocked</span><span data-stat="blocked" class="tabular-nums text-red-600 dark:text-red-400">37</span></div>
   </div>
+
+  <!-- destinations -->
+  <div class="absolute inset-x-0 bottom-0 flex flex-wrap justify-center gap-2">
+    {{- range $dests }}
+    <div data-flow-dst style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-full border border-violet-500/20 bg-violet-50/80 px-3 py-1.5 font-geist-mono text-[11px] uppercase tracking-wider text-neutral-700 shadow-sm backdrop-blur transition-[border-color] duration-300 dark:border-violet-400/20 dark:bg-violet-500/[0.06] dark:text-neutral-200 dark:shadow-black/40">
+      <img src="{{ .icon }}" alt="" class="h-3.5 w-3.5 opacity-70 brightness-0 dark:opacity-90 dark:invert">{{ .name }}
+    </div>
+    {{- end }}
+  </div>
+
+  <!-- callout template, cloned by the script (kept in markup so its classes are compiled) -->
+  <span data-flow-callout class="absolute left-0 top-0 z-10 hidden whitespace-nowrap rounded-full border px-2.5 py-1 font-geist-mono text-[11px] shadow-sm backdrop-blur transition-[opacity,transform] duration-700 ease-out"></span>
 </div>
 
 <script>
 (function () {
   var root = document.querySelector('[data-flow]');
   if (!root) return;
-  var hero = root.parentElement;
   var canvas = root.querySelector('[data-flow-canvas]');
   var ctx = canvas.getContext('2d');
-  var gwEl = hero.querySelector('h1') || hero;
+  var hubEl = root.querySelector('[data-flow-hub-box]');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var html = document.documentElement, dark = html.classList.contains('dark');
   new MutationObserver(function () { dark = html.classList.contains('dark'); }).observe(html, { attributes: true, attributeFilter: ['class'] });
@@ -82,20 +99,21 @@
   };
   function col(k) { return C[k][dark ? 0 : 1]; }
 
-  var W = 0, H = 0, dpr = 1, srcs = [], dsts = [], dstEls = [], gw = null;
-  function visible(el) { return el.offsetParent !== null; }
-  function edgePoints(x) { var a = [], c = gw ? gw.y : H * 0.45; for (var i = 0; i < 6; i++) a.push({ x: x, y: c + H * (i - 2.5) * 0.07 }); return a; }
+  // srcs/dsts: where streams leave the source pills (bottom edge) and reach the destination
+  // pills (top edge). gw: the hub; traffic enters at its top and leaves from its bottom.
+  var W = 0, H = 0, dpr = 1, srcs = [], dsts = [], dstEls = [], gw = null, blockers = [];
   function layout() {
     var r = root.getBoundingClientRect();
     W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var g = gwEl.getBoundingClientRect();
-    gw = { x: g.left - r.left + g.width / 2, y: g.top - r.top + g.height / 2, r: Math.min(60, g.width * 0.08) };
-    var se = [].filter.call(root.querySelectorAll('[data-flow-src]'), visible);
-    dstEls = [].filter.call(root.querySelectorAll('[data-flow-dst]'), visible);
-    srcs = se.length ? se.map(function (e) { var b = e.getBoundingClientRect(); return { x: b.right - r.left + 4, y: b.top - r.top + b.height / 2 }; }) : edgePoints(-10);
-    dsts = dstEls.length ? dstEls.map(function (e) { var b = e.getBoundingClientRect(); return { x: b.left - r.left - 4, y: b.top - r.top + b.height / 2 }; }) : edgePoints(W + 10);
+    var g = hubEl.getBoundingClientRect();
+    gw = { x: g.left - r.left + g.width / 2, top: g.top - r.top - 4, bot: g.bottom - r.top + 34 };
+    srcs = [].map.call(root.querySelectorAll('[data-flow-src]'), function (e) { var b = e.getBoundingClientRect(); return { x: b.left - r.left + b.width / 2, y: b.bottom - r.top + 4, w: b.width }; });
+    dstEls = [].slice.call(root.querySelectorAll('[data-flow-dst]'));
+    dsts = dstEls.map(function (e) { var b = e.getBoundingClientRect(); return { x: b.left - r.left + b.width / 2, y: b.top - r.top - 4, w: b.width }; });
+    blockers = [].filter.call(root.querySelectorAll('[data-flow-card], [data-flow-hub]'), function (e) { return e.offsetParent !== null; })
+      .map(function (e) { var b = e.getBoundingClientRect(); return { l: b.left - r.left, r: b.right - r.left, t: b.top - r.top, b: b.bottom - r.top }; });
     ctx.font = (W < 640 ? 10 : 12) + 'px "Geist Mono", ui-monospace, monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   }
@@ -111,12 +129,18 @@
     di = di == null ? (Math.random() * dsts.length) | 0 : di;
     parts.push({ si: si, di: di, t: 0, phase: 1, kind: kind, b: b,
       g: pick(kind === 'bad' ? BAD : kind === 'pii' ? PII : OK),
-      j: (Math.random() - 0.5) * (jit == null ? 90 : jit), k: (Math.random() - 0.5) * 40,
-      dur: 3 + Math.random() * 1.6, a: 0.3 + Math.random() * 0.5 });
+      j: (Math.random() - 0.5) * (jit == null ? 22 : jit), k: (Math.random() - 0.5) * 16,
+      dur: 2.2 + Math.random() * 1.2, a: 0.3 + Math.random() * 0.5 });
   }
   function flashDst(i) {
     var de = dstEls[i]; if (!de || Math.random() > 0.15) return;
     de.style.borderColor = 'rgba(139,92,246,0.6)'; setTimeout(function () { de.style.borderColor = ''; }, 260);
+  }
+  var hubFlash = 0;
+  function flashHub() {
+    clearTimeout(hubFlash);
+    hubEl.style.borderColor = 'rgba(239,68,68,0.6)'; hubEl.style.boxShadow = '0 0 0 6px rgba(239,68,68,0.12)';
+    hubFlash = setTimeout(function () { hubEl.style.borderColor = ''; hubEl.style.boxShadow = ''; }, 420);
   }
 
   // ---- callouts: what the gateway did to a request (cost, cache, routing, policy) ----
@@ -133,7 +157,7 @@
   var OUT_CALLS = [
     function () { return ['cache hit · −' + ri(84, 97) + '% tokens', 'cache']; },
     function () { return ['routed → gpt-5.4-mini · −' + ri(70, 82) + '% cost', 'route']; },
-    function () { return ['$0.00' + ri(12, 48) + ' · ' + ['claude-code', 'codex', 'cursor', 'kagent'][ri(0, 3)], 'cost']; },
+    function () { return ['$0.00' + ri(12, 48) + ' · ' + ['claude-code', 'codex', 'copilot', 'kagent'][ri(0, 3)], 'cost']; },
     function () { return ['budget · ' + ri(31, 64) + '% used', 'info']; },
     function () { return ['p95 · ' + ri(610, 940) + ' ms', 'info']; },
     function () { return ['failover → anthropic', 'route']; },
@@ -146,16 +170,21 @@
   ];
   var tpl = root.querySelector('[data-flow-callout]'), activeCallouts = 0;
   function callout(x, y, text, kind) {
-    if (activeCallouts >= 4) return;
+    if (activeCallouts >= 3) return;
     activeCallouts++;
     var el = tpl.cloneNode(false), c = CC[kind][dark ? 0 : 1];
     el.removeAttribute('data-flow-callout'); el.classList.remove('hidden'); el.textContent = text;
     el.style.borderColor = c[0]; el.style.backgroundColor = c[1]; el.style.color = c[2];
-    var pos = function (dy) { return 'translate(' + x.toFixed(1) + 'px,' + (y + dy).toFixed(1) + 'px) translate(-50%,-50%)'; };
-    el.style.opacity = '0'; el.style.transform = pos(0);
+    el.style.opacity = '0';
     tpl.parentNode.insertBefore(el, tpl);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.opacity = '1'; el.style.transform = pos(-14); }); });
-    setTimeout(function () { el.style.opacity = '0'; el.style.transform = pos(-30); }, 1800);
+    // Keep the whole pill inside the diagram, and off the hub and the stats cards.
+    var half = el.offsetWidth / 2 + 4; x = Math.max(half, Math.min(W - half, x));
+    var box = { l: x - half, r: x + half, t: y - 40, b: y + 12 };
+    if (blockers.some(function (k) { return box.l < k.r && box.r > k.l && box.t < k.b && box.b > k.t; })) { el.remove(); activeCallouts--; return; }
+    var pos = function (dy) { return 'translate(' + x.toFixed(1) + 'px,' + (y + dy).toFixed(1) + 'px) translate(-50%,-50%)'; };
+    el.style.transform = pos(0);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.opacity = '1'; el.style.transform = pos(-12); }); });
+    setTimeout(function () { el.style.opacity = '0'; el.style.transform = pos(-26); }, 1800);
     setTimeout(function () { el.remove(); activeCallouts--; }, 2600);
   }
   function pickPart(test) {
@@ -184,70 +213,85 @@
   var acc = 0, nextBurst = 2.5, burstKind = 'bad', last = 0, running = false, raf = 0;
   var live = false, burstId = 0, announced = {}, counted = {}, nextOut = 1.2, nextIn = 2.4, statT = 0, cacheT = 0;
   function step(dt) {
-    acc += dt * (W < 640 ? 16 : 34);
+    acc += dt * (W < 640 ? 18 : 30);
     while (acc > 1) { spawn(Math.random() < 0.05 ? 'pii' : 'ok'); acc -= 1; }
     nextBurst -= dt;
     if (nextBurst <= 0 && srcs.length) {
       var si = (Math.random() * srcs.length) | 0, di = (Math.random() * dsts.length) | 0, kind = burstKind, id = ++burstId;
-      for (var n = 0; n < 16; n++) setTimeout(function () { spawn(kind, si, di, 18, id); }, n * 30);
+      for (var n = 0; n < 14; n++) setTimeout(function () { spawn(kind, si, di, 14, id); }, n * 30);
       burstKind = burstKind === 'bad' ? 'pii' : 'bad';
       nextBurst = 3.5 + Math.random() * 2.5;
     }
     for (var i = parts.length - 1; i >= 0; i--) {
       var p = parts[i];
-      if (p.phase === 3) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 50 * dt; p.life -= dt; if (p.life <= 0) parts.splice(i, 1); continue; }
+      if (p.phase === 3) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.life -= dt; if (p.life <= 0) parts.splice(i, 1); continue; }
       p.t += dt / p.dur;
       if (p.t >= 1) {
         if (p.phase === 1) {
           if (p.kind === 'bad') {
-            if (p.b && !counted[p.b]) { counted[p.b] = 1; S.blocked += 1; }
-            var ang = Math.PI + (Math.random() - 0.5) * 2.6, sp = 50 + Math.random() * 110;
-            p.phase = 3; p.x = gw.x - gw.r; p.y = gw.y + p.j * 0.1; p.vx = Math.cos(ang) * sp; p.vy = Math.sin(ang) * sp; p.life = 1;
+            if (p.b && !counted[p.b]) { counted[p.b] = 1; S.blocked += 1; if (live) flashHub(); }
+            var ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, sp = 50 + Math.random() * 100;
+            p.phase = 3; p.x = gw.x + p.j * 0.2; p.y = gw.top; p.vx = Math.cos(ang) * sp; p.vy = Math.sin(ang) * sp; p.life = 1;
             continue;
           }
           if (p.kind === 'pii') p.kind = 'masked';
           p.phase = 2; p.t = 0; p.dur *= 0.9;
         } else { flashDst(p.di); delivered(); parts.splice(i, 1); continue; }
       }
-      var s, e, t = p.t, dx;
+      var s, e, t = p.t, dy;
       if (p.phase === 1) {
         s = srcs[p.si]; if (!s) { parts.splice(i, 1); continue; }
-        e = { x: gw.x - gw.r, y: gw.y }; dx = e.x - s.x;
-        p.x = bez(s.x, s.x + dx * 0.55, e.x - dx * 0.35, e.x, t);
-        p.y = bez(s.y, s.y, e.y, e.y, t) + p.j * Math.pow(1 - t, 1.5) * Math.min(1, t * 5);
-        if (live && W >= 1024 && p.b && !announced[p.b] && p.x > W * 0.19) {
+        e = { x: gw.x, y: gw.top }; dy = e.y - s.y;
+        p.y = bez(s.y, s.y + dy * 0.5, e.y - dy * 0.4, e.y, t);
+        p.x = bez(s.x, s.x, e.x, e.x, t) + p.j * Math.pow(1 - t, 1.5) * Math.min(1, t * 5);
+        if (live && p.b && !announced[p.b] && t > 0.45) {
           announced[p.b] = 1;
-          if (p.kind === 'bad') callout(p.x, p.y - 22, 'prompt injection · blocked', 'bad');
-          else callout(p.x, p.y - 22, 'PII masked · email, card', 'pii');
+          if (p.kind === 'bad') callout(p.x, p.y, 'prompt injection · blocked', 'bad');
+          else callout(p.x, p.y, 'PII masked · email, card', 'pii');
         }
       } else {
         e = dsts[p.di]; if (!e) { parts.splice(i, 1); continue; }
-        s = { x: gw.x + gw.r, y: gw.y }; dx = e.x - s.x;
-        p.x = bez(s.x, s.x + dx * 0.35, e.x - dx * 0.55, e.x, t);
-        p.y = bez(s.y, s.y, e.y, e.y, t) + p.k * Math.sin(Math.PI * t);
+        s = { x: gw.x, y: gw.bot }; dy = e.y - s.y;
+        p.y = bez(s.y, s.y + dy * 0.4, e.y - dy * 0.5, e.y, t);
+        p.x = bez(s.x, s.x, e.x, e.x, t) + p.k * Math.sin(Math.PI * t);
       }
     }
-    if (parts.length > 900) parts.splice(0, parts.length - 900);
+    if (parts.length > 700) parts.splice(0, parts.length - 700);
 
-    if (live && W >= 1024) {
+    if (live && W >= 480) {
       nextOut -= dt; nextIn -= dt;
       if (nextOut <= 0) {
-        var po = pickPart(function (q) { return q.phase === 2 && q.kind === 'ok' && q.x > W * 0.74 && q.x < W * 0.84; });
-        if (po) { var oc = OUT_CALLS[(Math.random() * OUT_CALLS.length) | 0](); callout(po.x, po.y - 18, oc[0], oc[1]); }
-        nextOut = 0.9 + Math.random() * 0.8;
+        var po = pickPart(function (q) { return q.phase === 2 && q.kind === 'ok' && q.t > 0.55 && q.t < 0.7; });
+        if (po) { var oc = OUT_CALLS[(Math.random() * OUT_CALLS.length) | 0](); callout(po.x, po.y, oc[0], oc[1]); }
+        nextOut = 1.1 + Math.random() * 0.9;
       }
       if (nextIn <= 0) {
-        var pi = pickPart(function (q) { return q.phase === 1 && q.kind === 'ok' && !q.b && q.x > W * 0.12 && q.x < W * 0.18; });
-        if (pi) { var ic = IN_CALLS[(Math.random() * IN_CALLS.length) | 0](); callout(pi.x, pi.y - 18, ic[0], ic[1]); }
-        nextIn = 2.4 + Math.random() * 1.6;
+        var pi = pickPart(function (q) { return q.phase === 1 && q.kind === 'ok' && !q.b && q.t > 0.25 && q.t < 0.4; });
+        if (pi) { var ic = IN_CALLS[(Math.random() * IN_CALLS.length) | 0](); callout(pi.x, pi.y, ic[0], ic[1]); }
+        nextIn = 2.6 + Math.random() * 1.6;
       }
     }
     cacheT -= dt; if (cacheT <= 0) { S.cache = Math.max(55, Math.min(68, S.cache + (Math.random() - 0.45) * 2)); cacheT = 1.5; }
     statT -= dt; if (live && statT <= 0) { renderStats(); statT = 0.3; }
   }
 
+  // Faint guide paths, so each stream reads as a route through the gateway.
+  function curve(s, e, a, b) {
+    var dy = e.y - s.y;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y);
+    ctx.bezierCurveTo(s.x, s.y + dy * a, e.x, e.y - dy * b, e.x, e.y); ctx.stroke();
+  }
+  function guides() {
+    if (!gw) return;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(' + col('ok') + ',' + (dark ? 0.14 : 0.12) + ')';
+    for (var i = 0; i < srcs.length; i++) curve(srcs[i], { x: gw.x, y: gw.top }, 0.5, 0.4);
+    ctx.strokeStyle = 'rgba(' + col('out') + ',' + (dark ? 0.22 : 0.18) + ')';
+    for (var k = 0; k < dsts.length; k++) curve({ x: gw.x, y: gw.bot }, dsts[k], 0.4, 0.5);
+  }
   function draw() {
     ctx.clearRect(0, 0, W, H);
+    guides();
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i], a = p.a, c;
       if (p.phase === 3) { c = col('bad'); a = Math.max(0, p.life); }
@@ -256,7 +300,7 @@
         a *= Math.min(1, p.t * 4) * (p.kind === 'ok' ? 0.75 : 1);
       } else {
         c = col(p.kind === 'masked' ? 'pii' : 'out');
-        a *= Math.min(1, (1 - p.t) * 5);
+        a *= Math.min(1, (1 - p.t) * 5) * Math.min(1, p.t * 6);
       }
       ctx.fillStyle = 'rgba(' + c + ',' + a.toFixed(3) + ')';
       if (p.kind === 'masked') ctx.fillRect(p.x - 3, p.y - 4, 6, 8);
@@ -276,7 +320,7 @@
   function init() {
     layout();
     if (reduce) { for (var i = 0; i < 240; i++) step(1 / 30); draw(); return; }
-    for (var k = 0; k < 120; k++) step(1 / 30);   // prefill so the hero never starts empty
+    for (var k = 0; k < 120; k++) step(1 / 30);   // prefill so the diagram never starts empty
     live = true;
     new IntersectionObserver(function (en) { en[0].isIntersecting ? start() : stop(); }).observe(root);
     document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });

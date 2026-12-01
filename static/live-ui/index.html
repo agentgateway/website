@@ -6,8 +6,26 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 		<link rel="icon" href="/live-ui/favicon.svg">
 		<title>agentgateway</title>
-		<script type="module" crossorigin src="/live-ui/assets/index-CCRyl_hE.js"></script>
-		<link rel="stylesheet" crossorigin href="/live-ui/assets/index-D-bUdse-.css">
+		<!-- Sets the theme before the app loads, so the page doesn't flash the wrong background. -->
+		<script>
+		(() => {
+			let theme = null;
+			try {
+				theme = localStorage.getItem('theme');
+			} catch {}
+			if (theme !== 'light' && theme !== 'dark') {
+				theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+			}
+			document.documentElement.dataset.theme = theme;
+		})();
+		</script>
+		<style>html{background:#f8f9fb}html[data-theme=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background:#030712}</style>
+		<script type="module" crossorigin src="/live-ui/assets/index-Cvcsd9Wy.js"></script>
+		<link rel="modulepreload" crossorigin href="/live-ui/assets/editor.api-Oas67Ozm.js">
+		<link rel="modulepreload" crossorigin href="/live-ui/assets/configValidation-DMOu98OX.js">
+		<link rel="stylesheet" crossorigin href="/live-ui/assets/editor-DjpsE8to.css">
+		<link rel="stylesheet" crossorigin href="/live-ui/assets/configValidation-BcrcQFV5.css">
+		<link rel="stylesheet" crossorigin href="/live-ui/assets/index-z_wzHfRc.css">
 	</head>
 	<body>
 		<div id="root"></div>

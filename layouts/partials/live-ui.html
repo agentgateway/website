@@ -20,6 +20,7 @@
   (dict "id" "general" "name" "General overview" "steps" 8 "desc" "Models, keys, guardrails, logs, analytics, and MCP." "icon" "M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z")
   (dict "id" "build" "name" "Build an LLM gateway" "steps" 8 "desc" "Add models, failover, keys, and guardrails, then send a request." "icon" "M4 7h16M4 12h16M4 17h10")
   (dict "id" "cost" "name" "Cost & analytics" "steps" 7 "desc" "See spend by model, user, and harness, and set budgets." "icon" "M4 20V10M10 20V4M16 20v-7M22 20H2")
+  (dict "id" "mcp" "name" "MCP gateway" "steps" 8 "desc" "Put every MCP server behind one endpoint, guard the tools with CEL, and call one." "icon" "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0V8zM12 18v4")
 -}}
 <section id="live-ui" class="relative mx-auto max-w-7xl px-4 pb-28 sm:px-6" aria-label="Interactive agentgateway UI demo">
   <div aria-hidden="true" class="pointer-events-none absolute inset-x-16 -bottom-4 top-24 -z-10 rounded-[48px] bg-violet-500/20 blur-3xl dark:bg-violet-600/25"></div>
@@ -41,11 +42,13 @@
       <iframe data-lu-frame data-src="/live-ui/" title="agentgateway UI (interactive demo with sample data)" loading="lazy" class="absolute inset-0 h-full w-full border-0 bg-white dark:bg-[#07080c]"></iframe>
 
       <!-- tour: highlight ring + popover -->
-      <div data-lu-ring class="pointer-events-none absolute z-20 hidden rounded-lg ring-2 ring-violet-500 ring-offset-2 ring-offset-white transition-all duration-300 dark:ring-violet-400/80 dark:ring-offset-[#07080c]"></div>
+      <div data-lu-ring class="pointer-events-none absolute z-20 hidden rounded-lg bg-violet-500/[0.04] ring-1 ring-violet-500/35 shadow-[0_0_0_5px_rgba(139,92,246,0.07)] transition-all duration-300 dark:bg-violet-400/[0.04] dark:ring-violet-300/30 dark:shadow-[0_0_0_5px_rgba(167,139,250,0.07)]"></div>
       <div data-lu-pop role="dialog" aria-live="polite" aria-label="Tour" class="absolute z-30 hidden w-[calc(100%-2rem)] max-w-xs rounded-xl border border-violet-500/30 bg-white/95 p-4 shadow-2xl shadow-violet-950/20 backdrop-blur transition-[top,left] duration-300 dark:border-violet-400/30 dark:bg-[#12101c]/95 dark:shadow-black/60">
         <div class="flex items-center justify-between"><span data-lu-step class="text-[11px] text-violet-600 dark:text-violet-300"></span><button type="button" data-lu-tour-end class="text-neutral-400 hover:text-neutral-900 dark:text-neutral-500 dark:hover:text-white" aria-label="Close tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
         <div data-lu-ttitle class="mt-1 text-[14px] font-semibold text-neutral-900 dark:text-white"></div>
         <p data-lu-tbody class="mt-1 text-[12.5px] leading-relaxed text-neutral-600 dark:text-neutral-300"></p>
+        <div data-lu-acts class="mt-2.5 hidden flex-wrap gap-1.5"></div>
+        <template data-lu-act-tpl><button type="button" class="rounded-full border border-violet-500/30 bg-violet-500/[0.06] px-2.5 py-1 text-[11.5px] font-medium text-violet-700 transition hover:border-violet-500/60 hover:bg-violet-500/15 disabled:opacity-50 dark:border-violet-400/30 dark:bg-violet-400/10 dark:text-violet-200 dark:hover:bg-violet-400/20"></button></template>
         <div class="mt-3 flex items-center justify-between"><button type="button" data-lu-prev class="text-[12px] text-neutral-500 hover:text-neutral-900 disabled:invisible dark:text-neutral-400 dark:hover:text-white">← Back</button><button type="button" data-lu-next class="rounded-md bg-violet-600 px-3 py-1 text-[12px] font-medium text-white hover:bg-violet-500 dark:bg-violet-500 dark:hover:bg-violet-400">Next</button></div>
       </div>
 

@@ -6,11 +6,11 @@
 # endpoint, and MCP endpoint. The result goes to static/live-ui/ and is embedded by
 # layouts/partials/live-ui.html. Nothing in the page talks to a real gateway.
 #
-# Usage: scripts/build-live-ui.sh [tag]   (default: v1.7.0)
+# Usage: scripts/build-live-ui.sh [tag]   (default: v1.8.0)
 # Needs git, Node 22+, and pnpm.
 set -euo pipefail
 
-TAG="${1:-v1.7.0}"
+TAG="${1:-v1.8.0}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/scripts/live-ui"
 OUT="$ROOT/static/live-ui"

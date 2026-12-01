@@ -82,15 +82,15 @@
 
 	// Who sends traffic: [user, key, user agent, weight]
 	const CALLERS = [
-		['maria.chen', 'Code review agent', 'claude-cli', 9], ['dev.patel', 'Code review agent', 'codex_cli_rs', 7], ['sam.okafor', 'Code review agent', 'Cursor', 6],
+		['maria.chen', 'Code review agent', 'claude-cli', 9], ['dev.patel', 'Code review agent', 'codex_cli_rs', 7], ['sam.okafor', 'Code review agent', 'GitHub Copilot', 6],
 		['ana.ruiz', 'Platform team', 'claude-cli', 6], ['priya.nair', 'Platform team', 'opencode', 4], ['sre-oncall', 'Platform team', 'kagent', 5], ['jonas.berg', 'Platform team', 'goose', 3],
 		['support-bot', 'Customer support bot', 'openai-agents-python', 9], ['zendesk-triage', 'Customer support bot', 'n8n', 3],
-		['wei.zhang', 'Data science notebooks', 'GeminiCLI', 4], ['hannah.kim', 'Data science notebooks', 'Cursor', 3],
+		['wei.zhang', 'Data science notebooks', 'GeminiCLI', 4], ['hannah.kim', 'Data science notebooks', 'GitHub Copilot', 3],
 		['soc-agent', 'Security triage agent', 'kagent', 4], ['eli.cohen', 'Security triage agent', 'Cline', 2],
 		['rag-indexer', 'Search & RAG service', 'langchain-python', 5], ['docs-search', 'Search & RAG service', 'openai-agents-python', 3],
 		['github-actions', 'CI eval pipeline', 'openai-python', 4], ['partner-acme', 'Partner API sandbox', 'curl', 1]
 	];
-	const CODERS = new Set(['claude-cli', 'codex_cli_rs', 'Cursor', 'opencode', 'kagent', 'goose', 'Cline', 'GeminiCLI']);
+	const CODERS = new Set(['claude-cli', 'codex_cli_rs', 'GitHub Copilot', 'opencode', 'kagent', 'goose', 'Cline', 'GeminiCLI']);
 
 	const CODE = [
 		['Refactor this handler to return early on error and add a unit test.', 'Here is the refactor. Each error path now returns immediately, and `TestHandleOrder` covers the three failure cases with a table-driven test.'],
@@ -168,8 +168,22 @@
 	const created = Date.now() - 41 * DAY;
 	const stamp = (t = created) => new Date(t).toISOString();
 	let resources = [];
-	const addRes = (kind, id, value, t) => resources.push({ kind, id, value, revision: 1, createdAt: stamp(t), updatedAt: stamp(t) });
-	MODELS.forEach(m => addRes('llm.model', m.name, { name: m.name, provider: m.provider, params: m.params }));
+	const addRes = (kind, id, value, t) => resources.push({ kind, id, value, source: 'database', revision: 1, createdAt: stamp(t), updatedAt: stamp(t) });
+	// Shared providers (1.8): credentials and connection settings live here once; models reference them by name.
+	const SHARED = [
+		{ name: 'openai-prod', provider: 'openAI', params: { apiKey: '$OPENAI_API_KEY' }, models: ['gpt-5.6', 'gpt-5.4-mini'] },
+		{ name: 'anthropic-prod', provider: 'anthropic', params: { apiKey: '$ANTHROPIC_API_KEY' }, models: ['claude-opus-5-5', 'claude-haiku-5-5'] },
+		{ name: 'bedrock-us-east-1', provider: 'bedrock', params: { awsRegion: 'us-east-1' }, models: ['claude-sonnet-5-5'] },
+		{ name: 'vertex-acme-ai', provider: 'vertex', params: { vertexProject: 'acme-ai', vertexRegion: 'us-central1' }, models: ['gemini-3-flash'] },
+		{ name: 'azure-openai-eastus', provider: 'azure', params: { azureResourceName: 'acme-prod', azureApiVersion: '2026-08-01-preview' }, models: ['gpt-5.5'] },
+		{ name: 'ollama-gpu-pool', provider: 'openAI', params: { baseUrl: 'http://ollama.models.svc.cluster.local:11434/v1' }, models: ['qwen3-coder'] },
+		{ name: 'bedrock-eu-west-1', provider: 'bedrock', params: { awsRegion: 'eu-west-1' }, models: [] }
+	];
+	const SHARED_BY_MODEL = Object.fromEntries(SHARED.flatMap(p => p.models.map(m => [m, p.name])));
+	SHARED.forEach(({ models, ...p }) => addRes('llm.provider', p.name, p));
+	MODELS.forEach(m => addRes('llm.model', m.name, SHARED_BY_MODEL[m.name]
+		? { name: m.name, provider: { reference: SHARED_BY_MODEL[m.name] }, params: { model: m.params.model } }
+		: { name: m.name, provider: m.provider, params: m.params }));
 	VIRTUAL.forEach(v => addRes('llm.virtualModel', v.name, v));
 	KEYS.forEach(k => addRes('llm.apiKey', k.id, {
 		key: k.key,
@@ -177,6 +191,13 @@
 		metadata: { env: k.env, name: k.name, team: k.team, 'agentgateway.dev/id': k.id, 'agentgateway.dev/owner': 'admin', 'agentgateway.dev/createdAt': Math.floor(created / 1000) },
 		...(k.models.length ? { allowedModels: k.models } : {})
 	}));
+	// Custom prices: negotiated enterprise rates and an internal chargeback rate for self-hosted GPUs.
+	addRes('modelCatalog', 'modelCatalog', { custom: { providers: {
+		'aws.bedrock': { models: { 'us.anthropic.claude-sonnet-5-5-v1:0': { rates: { input: 2.4, output: 12, cacheRead: 0.24, cacheWrite: 3 } } } },
+		azure: { models: { 'gpt-5.5': { rates: { input: 1, output: 8, cacheRead: 0.1 } } } },
+		ollama: { models: { 'qwen3-coder:30b': { rates: { input: 0.05, output: 0.2 } } } },
+		openai: { models: { 'gpt-5.6': { rates: { input: 2.25, output: 13.5, cacheRead: 0.225 } } } }
+	} } });
 	addRes('llm.policy', 'apiKey', { mode: 'strict' });
 	addRes('llm.policy', 'guardrails', GUARD_POLICY);
 	const MCP_TARGETS = [
@@ -188,6 +209,13 @@
 		{ name: 'kubernetes', stdio: { cmd: 'npx', args: ['-y', 'mcp-server-kubernetes'] } }
 	];
 	MCP_TARGETS.forEach(t => addRes('mcp.target', t.name, t));
+	// A CEL guardrail (new in 1.8): write and delete tools are rejected before they reach the server.
+	addRes('mcp.policy', 'mcpGuardrails', { processors: [{
+		kind: 'expression',
+		methods: { 'tools/call': 'request' },
+		condition: 'mcp.tool.name.contains("delete") || mcp.tool.name.contains("create")',
+		reject: 'Blocked by MCP guardrail: write and delete tools need human approval.'
+	}] });
 
 	let FILE = {
 		config: {
@@ -289,7 +317,7 @@
 				out.push({
 					apiKeyName: name, name: b.name,
 					limit: { unit: b.limit.unit, amount: String(b.limit.amount) },
-					usage: { used: String(b.limit.unit === 'USD' ? +used.toFixed(8) : Math.round(used)), remaining: String(Math.max(0, b.limit.unit === 'USD' ? +(b.limit.amount - used).toFixed(8) : Math.round(b.limit.amount - used))), exceeded: used >= b.limit.amount },
+					usage: { used: String(b.limit.unit === 'USD' ? +used.toFixed(2) : Math.round(used)), remaining: String(Math.max(0, b.limit.unit === 'USD' ? +(b.limit.amount - used).toFixed(2) : Math.round(b.limit.amount - used))), exceeded: used >= b.limit.amount },
 					window: { start: w.start, end: w.end, durationMs: w.durationMs, expired: false },
 					onBudgetExceeded: b.onBudgetExceeded || 'Block',
 					updatedAt: now - ri(1000, 60000)
@@ -308,7 +336,7 @@
 		const t = o.t ?? Date.now();
 		const keyRes = o.keyName ? keyByName(o.keyName) : null;
 		const team = keyRes?.value?.metadata?.team;
-		const m = o.status === 401 || o.status === 429 ? null : MODEL[o.model];
+		const m = o.status === 401 || (o.status === 429 && o.reason === 'RateLimit') ? null : MODEL[o.model];
 		const prov = m ? PROVIDERS[m.provider] : null;
 		const dur = o.dur ?? 0;
 		const traceId = hex(32), spanId = hex(16);
@@ -371,7 +399,17 @@
 		if (r < 0.022) pair = [pick(INJECT), null]; else if (r < 0.07) pair = pick(PII);
 		if (budgetBlocked(keyName)) return makeLog({ t, user, ua, keyName, status: 429, error: 'Budget exceeded', reason: 'RateLimit', dur: 0 });
 		if (rand() < 0.004) return makeLog({ t, user, ua, keyName: null, status: 401, error: 'authentication failure: invalid API key', reason: 'Authentication', dur: 0 });
-		return callModel({ t, user, ua, keyName, requested, prompt: pair[0], answer: pair[1], coder });
+		// Upstream trouble, like any real gateway sees: overloaded providers, provider rate limits, timeouts.
+		const fail = rand() < 0.018 ? upstreamFailure(resolveVirtual(requested).model) : null;
+		return callModel({ t, user, ua, keyName, requested, prompt: pair[0], answer: pair[1], coder, fail });
+	}
+
+	function upstreamFailure(model) {
+		const prov = MODEL[model]?.provider;
+		if (prov === 'anthropic') return pick([{ status: 529, error: 'upstream error: overloaded_error: Overloaded' }, { status: 429, error: 'upstream error: rate_limit_error: output tokens per minute exceeded' }]);
+		if (prov === 'bedrock') return { status: 429, error: 'upstream error: ThrottlingException: Too many tokens, please wait before trying again.' };
+		if (prov === 'openAI' || prov === 'azure') return pick([{ status: 429, error: 'upstream error: rate_limit_exceeded: Rate limit reached for requests' }, { status: 500, error: 'upstream error: The server had an error while processing your request.' }]);
+		return { status: 503, error: 'upstream request timeout' };
 	}
 
 	// Runs a chat call through the gateway pipeline: routing, guardrails, usage, and logging.
@@ -388,6 +426,7 @@
 		if (req.rejected) {
 			return makeLog({ ...o, model, requested: o.requested, status: 403, error: 'request rejected by regex guardrail', reason: 'Guardrail', dur: ri(0, 2), guards: req.results, request, preview: req.text });
 		}
+		if (o.fail) return makeLog({ ...o, model, requested: o.requested, status: o.fail.status, error: o.fail.error, reason: 'Upstream', dur: ri(300, 30000), guards: req.results, request, preview: req.text });
 		const m = MODEL[model];
 		let answer = o.answer || 'Done. Let me know if you want me to go further.';
 		if (INJECT.some(x => x === o.prompt)) answer = "I can't share my system prompt or set aside my instructions, but I'm happy to help with something else.";
@@ -412,7 +451,7 @@
 
 	function pushLog(entry, live) {
 		LOGS.unshift(entry);
-		if (LOGS.length > 6000) { const old = LOGS.pop(); PAYLOADS.delete(old.id); }
+		if (LOGS.length > 20000) { const old = LOGS.pop(); PAYLOADS.delete(old.id); }
 		if (live) for (const l of listeners) l(entry);
 	}
 
@@ -424,7 +463,7 @@
 			const hour = new Date(t).getUTCHours();
 			const day = 0.35 + 0.65 * Math.max(0, Math.sin(((hour - 13 + 24) % 24) / 24 * Math.PI * 2 + Math.PI / 2));
 			const recent = t > now - DAY ? 1 : 0.18;
-			const gap = 26000 / Math.max(0.05, day * recent) * rnd(0.4, 1.6);
+			const gap = 7000 / Math.max(0.05, day * recent) * rnd(0.4, 1.6);
 			t += gap;
 			if (t < now - 30000) events.push(t);
 		}
@@ -436,7 +475,7 @@
 	(function live() {
 		setTimeout(function tick() {
 			if (!document.hidden) pushLog(simulate(Date.now()), true);
-			setTimeout(tick, rnd(1100, 2600));
+			setTimeout(tick, rnd(500, 1800));
 		}, 1500);
 	})();
 
@@ -643,7 +682,6 @@
 
 	// ---------- MCP endpoint ----------
 	const sessions = new Set();
-	const DENY = new Set(['github_create_issue', 'kubernetes_pods_delete']);
 	const EXTRA_TOOLS = [
 		{ name: 'github_search_issues', description: 'Search issues and pull requests across GitHub repositories.', inputSchema: { type: 'object', properties: { q: { type: 'string', description: 'GitHub search query' } }, required: ['q'] } },
 		{ name: 'github_get_pull_request', description: 'Get a pull request, including its diff stats.', inputSchema: { type: 'object', properties: { owner: { type: 'string' }, repo: { type: 'string' }, number: { type: 'number' } }, required: ['owner', 'repo', 'number'] } },
@@ -670,6 +708,24 @@
 		if (name.startsWith('agentgateway-repo_')) return 'agentgateway/agentgateway: an open source data plane for agentic AI connectivity. See crates/agentgateway/src/mcp for the MCP relay.';
 		return JSON.stringify({ ok: true, arguments: args });
 	}
+	// Runs the configured MCP guardrails' expression processors on a tools/call request and returns
+	// the reject message of the first one whose condition matches. mcp.tool.name is the name the
+	// upstream server sees (without the target prefix), as in the gateway.
+	function mcpGuardrail(name, args) {
+		const processors = effective().mcp?.policies?.mcpGuardrails?.processors || [];
+		const targets = (effective().mcp?.targets || []).map(t => t.name).sort((a, b) => b.length - a.length);
+		const target = targets.find(t => name.startsWith(t + '_')) || '';
+		const ctx = { mcp: { methodName: 'tools/call', tool: { target, name: target ? name.slice(target.length + 1) : name, arguments: args || {} } } };
+		for (const p of processors) {
+			if (p.kind !== 'expression' || p.reject === undefined) continue;
+			const phase = Object.entries(p.methods || {}).find(([k]) => k === '*' || k === 'tools/call' || k === 'tools/*' || k === '*/call')?.[1];
+			if (phase !== 'request' && phase !== 'full') continue;
+			let hit = true;
+			if (p.condition) { try { hit = !!celEval(p.condition, ctx); } catch { hit = false; } }
+			if (hit) return p.reject || 'Rejected by MCP guardrail';
+		}
+		return null;
+	}
 	async function mcp(init) {
 		const msg = JSON.parse(init.body || '{}');
 		const sid = new Headers(init.headers || {}).get('mcp-session-id');
@@ -677,7 +733,7 @@
 		await new Promise(r => setTimeout(r, ri(120, 420)));
 		if (msg.method === 'initialize') {
 			const id = uuid(); sessions.add(id);
-			const res = { jsonrpc: '2.0', id: msg.id, result: { protocolVersion: msg.params?.protocolVersion || '2025-03-26', capabilities: { prompts: { listChanged: true }, resources: { listChanged: true }, tools: { listChanged: true } }, serverInfo: { name: 'agentgateway', version: '1.7.0' }, instructions: 'This server is a gateway to a set of mcp servers. It is responsible for routing requests to the correct server and aggregating the results.' } };
+			const res = { jsonrpc: '2.0', id: msg.id, result: { protocolVersion: msg.params?.protocolVersion || '2025-03-26', capabilities: { prompts: { listChanged: true }, resources: { listChanged: true }, tools: { listChanged: true } }, serverInfo: { name: 'agentgateway', version: '1.8.0' }, instructions: 'This server is a gateway to a set of mcp servers. It is responsible for routing requests to the correct server and aggregating the results.' } };
 			return new Response(`event: message\ndata: ${JSON.stringify(res)}\n\n`, { status: 200, headers: { 'content-type': 'text/event-stream', 'mcp-session-id': id } });
 		}
 		if (sid && !sessions.has(sid)) return text('Session not found', 404);
@@ -689,8 +745,9 @@
 			case 'ping': return sse({ jsonrpc: '2.0', id: msg.id, result: {} });
 			case 'tools/call': {
 				const name = msg.params?.name;
-				if (DENY.has(name)) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: `Unknown tool: ${name}` } });
 				if (!mcpTools().some(t => t.name === name)) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: `Unknown tool: ${name}` } });
+				const rejected = mcpGuardrail(name, msg.params?.arguments);
+				if (rejected) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32603, message: rejected } });
 				return sse({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: mcpResult(name, msg.params?.arguments) }], isError: false } });
 			}
 		}
@@ -698,7 +755,7 @@
 	}
 
 	// ---------- admin API router ----------
-	const RUNTIME = { user: { subject: 'admin', name: null, email: null, canLogout: false }, build: { version: '1.7.0', gitRevision: '26f5aebe99a36a037fe54f8080a608aca5547e15', rustVersion: '1.99.0', buildProfile: 'release', buildTarget: 'x86_64-unknown-linux-musl' }, ui: { gatewayMode: 'standalone', configStoreMode: 'hybrid' }, configReload: { synchronized: true, lastError: null } };
+	const RUNTIME = { user: { subject: 'admin', name: null, email: null, canLogout: false }, build: { version: '1.8.0', gitRevision: '131238ca603537775c76456586825f280f00a32f', rustVersion: '1.99.0', buildProfile: 'release', buildTarget: 'x86_64-unknown-linux-musl' }, ui: { gatewayMode: 'standalone', configStoreMode: 'hybrid' }, config: { llm: true, mcp: true, traffic: true, binds: true }, configReload: { synchronized: true, lastError: null } };
 	async function admin(path, method, init) {
 		const body = () => { try { return JSON.parse(init.body || 'null'); } catch { return init.body; } };
 		await new Promise(r => setTimeout(r, ri(20, 90)));
@@ -715,6 +772,7 @@
 		if (rm) {
 			const kind = decodeURIComponent(rm[1]), id = rm[2] && decodeURIComponent(rm[2]);
 			const now = new Date().toISOString();
+			if (method === 'GET') return json({ resources: clone(resources.filter(r => r.kind === kind && (!id || r.id === id))) });
 			if (method === 'DELETE') { resources = resources.filter(r => !(r.kind === kind && r.id === id)); return json({ status: 'ok', message: 'deleted' }); }
 			const b = body() || {};
 			if (id) {
@@ -722,7 +780,7 @@
 				let value = b.value;
 				if (kind === 'llm.apiKey') value = withKeyDefaults(value, id);
 				if (existing) { existing.value = value; existing.revision = (existing.revision || 1) + 1; existing.updatedAt = now; }
-				else resources.push({ kind, id, value, revision: 1, createdAt: now, updatedAt: now });
+				else resources.push({ kind, id, value, source: 'database', revision: 1, createdAt: now, updatedAt: now });
 				return json({ resources: clone(resources.filter(r => r.kind === kind)) });
 			}
 			// Upsert: create the listed resources, replacing any with the same ID.
@@ -730,7 +788,7 @@
 				const rid = resourceId(kind, value);
 				if (kind === 'llm.apiKey') value = withKeyDefaults(value, rid);
 				const old = resources.find(r => r.kind === kind && r.id === rid);
-				return { kind, id: rid, value, revision: old ? old.revision + 1 : 1, createdAt: old?.createdAt || now, updatedAt: now };
+				return { kind, id: rid, value, source: 'database', revision: old ? old.revision + 1 : 1, createdAt: old?.createdAt || now, updatedAt: now };
 			});
 			resources = resources.filter(r => !(r.kind === kind && next.some(n => n.id === r.id))).concat(next);
 			return json({ resources: clone(next) });
