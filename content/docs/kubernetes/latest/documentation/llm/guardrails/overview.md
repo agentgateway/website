@@ -286,6 +286,8 @@ When you set `streaming: Enabled` and configure at least one response guard, {{<
 
 This behavior applies to SSE responses and to the text deltas of OpenAI Realtime WebSocket traffic.
 
+If one server-sent event is larger than the body buffer limit, the response guards do not check that event. The proxy forwards the event to the client unchecked, so its content bypasses the response guards. The guards still check the events that follow. For LLM traffic, the buffer limit is 32 MiB by default. To raise it, set `frontend.http.maxBufferSize` in an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the Gateway. This value replaces the 32 MiB default, so a value under 32 MiB lowers the limit for LLM traffic. For more information, see [Buffer limits]({{< link-hextra path="/documentation/traffic-management/buffering/" >}}).
+
 Response guards change how a streamed response reaches the client in the following ways:
 
 - **A short response arrives as one chunk.** If the response has less than 1024 bytes of text, the client receives the full response at once when the response ends. This is expected behavior, not a bug.
