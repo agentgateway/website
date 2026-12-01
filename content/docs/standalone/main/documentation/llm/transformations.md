@@ -97,7 +97,7 @@ To learn more about CEL, see the following resources:
    curl -s 'http://localhost:4000/v1/chat/completions' \
    --header 'Content-Type: application/json' \
    --data '{
-     "model": "gpt-5.4-nano",
+     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
      "max_tokens": 5000,
      "messages": [
        {
@@ -113,7 +113,7 @@ To learn more about CEL, see the following resources:
    curl -s 'http://localhost:4000/v1/chat/completions' \
    --header 'Content-Type: application/json' \
    --data '{
-     "model": "gpt-5.4-nano",
+     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
      "max_completion_tokens": 5000,
      "messages": [
        {
@@ -126,7 +126,7 @@ To learn more about CEL, see the following resources:
 
    Example output for either request, trimmed to the main fields:
    ```console {hl_lines=[2]}
-   {"model":"gpt-5.4-nano-2026-03-17","usage":
+   {"model":"{{< reuse "agw-docs/snippets/openai-model-version.md" >}}","usage":
    {"prompt_tokens":11,"completion_tokens":10,"total_tokens":21},
    "choices":[{"message":{"content":"Mara found the key in the",
    "role":"assistant"},"index":0,"finish_reason":"length"}],
@@ -185,7 +185,7 @@ curl -s http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "x-user-id: admin" \
   -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [{"role": "user", "content": "Tell me a story"}]
   }' | jq .
 ```
@@ -197,7 +197,7 @@ curl -s http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "x-user-id: alice" \
   -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [{"role": "user", "content": "Tell me a story"}]
   }' | jq .
 ```
@@ -214,7 +214,7 @@ The difference shows in the field names. When a client sends `max_tokens` to an 
 
 ```json
 {
-  "model": "gpt-3.5-turbo",
+  "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
   "max_completion_tokens": 5000,
   "messages": [{"role": "user", "content": "Tell me a short story"}]
 }
@@ -292,7 +292,7 @@ A `transformation` entry must target `max_tokens`, the name that the client sent
    curl -s 'http://localhost:4000/v1/chat/completions' \
    --header 'Content-Type: application/json' \
    --data '{
-     "model": "gpt-3.5-turbo",
+     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
      "max_tokens": 5000,
      "reasoning_effort": "high",
      "messages": [
@@ -307,7 +307,7 @@ A `transformation` entry must target `max_tokens`, the name that the client sent
    Example output:
 
    ```console {hl_lines=[2]}
-   {"model":"gpt-3.5-turbo-0125","usage":
+   {"model":"{{< reuse "agw-docs/snippets/openai-model-version.md" >}}","usage":
    {"prompt_tokens":12,"completion_tokens":10,
    "total_tokens":22},"choices":
    [{"message":{"content":"Once upon a time, in a quaint

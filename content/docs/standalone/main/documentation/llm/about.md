@@ -70,7 +70,7 @@ Below shows some basic examples using the Chat Completions API
 curl 'http://localhost:4000/v1/chat/completions' \
 --header 'Content-Type: application/json' \
 --data ' {
-  "model": "gpt-3.5-turbo",
+  "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
   "messages": [
     {
       "role": "user",

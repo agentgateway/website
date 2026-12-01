@@ -87,7 +87,7 @@ routes:
      provider:
        openAI:
          # Optional; overrides the model in requests
-         model: gpt-3.5-turbo
+         model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
   policies:
     backendAuth:
       key: "$OPEN_AI_APIKEY"

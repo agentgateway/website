@@ -185,13 +185,13 @@ For per-request values such as the selected model, use span attributes instead o
 ## Verify the integration
 
 1. Start agentgateway with the updated configuration, in a terminal where the `AXIOM_*` variables are exported.
-2. Send an LLM request through agentgateway. The following example assumes that agentgateway runs locally on port `4000` and that you configured an OpenAI-compatible provider and the `gpt-3.5-turbo` model.
+2. Send an LLM request through agentgateway. The following example assumes that agentgateway runs locally on port `4000` and that you configured an OpenAI-compatible provider and the `{{< reuse "agw-docs/snippets/openai-model.md" >}}` model.
 
    ```sh
    curl http://localhost:4000/v1/chat/completions \
      -H 'content-type: application/json' \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",

@@ -314,7 +314,7 @@ A wildcard model usually pairs with a `model` transformation, because the provid
 
 ### Model aliasing
 
-A model resource is an alias by construction. The name that clients request is `metadata.name` or `match.model`, and the name that the provider receives comes from a `model` transformation. To publish `fast` as an alias for `gpt-3.5-turbo`, create a model named `fast` that rewrites the field.
+A model resource is an alias by construction. The name that clients request is `metadata.name` or `match.model`, and the name that the provider receives comes from a `model` transformation. To publish `fast` as an alias for `{{< reuse "agw-docs/snippets/openai-model.md" >}}`, create a model named `fast` that rewrites the field.
 
 ```yaml
 apiVersion: agentgateway.dev/v1alpha1
@@ -332,7 +332,7 @@ spec:
   policies:
     transformations:
     - field: model
-      expression: '"gpt-3.5-turbo"'
+      expression: '"{{< reuse "agw-docs/snippets/openai-model.md" >}}"'
 ```
 
 Each alias is a separate resource, so it can carry its own credentials, authorization rules, and guardrails. For the {{< reuse "agw-docs/snippets/backend.md" >}} equivalent, see [Model aliasing]({{< link-hextra path="/documentation/llm/alias/" >}}).
