@@ -18,7 +18,7 @@ Attaches to: {{< badge content="Listener" path="/documentation/configuration/lis
 > Agentgateway removes a validated API key before it forwards the request, unless the policy reads the key with a [CEL expression](#expression-location). For LLM traffic, give clients virtual keys and keep provider keys on the gateway. See [Virtual keys]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}).
 
 > [!WARNING]
-> The gateway access log still records an API key that the client sends in a query parameter. The `http.path` field of the access log records the path and query string as the request arrived. To keep the key out of the log, replace `http.path` with the path without its query string, as in the following frontend policy. The `request.path` value is the path after any URL rewrite, so a rewritten route logs the rewritten path.
+> The gateway access log still records an API key that the client sends in a query parameter. The `http.path` field of the access log records the path and query string as the request arrived. To keep the key out of the log, replace `http.path` with the path without its query string, as in the following frontend policy. The `request.path` value is the path after any URL rewrite. A rewritten route logs the rewritten path.
 >
 > ```yaml
 > frontendPolicies:
