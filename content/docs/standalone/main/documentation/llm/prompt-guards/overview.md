@@ -188,7 +188,13 @@ llm:
           failureMode: failOpen
 ```
 
-1. Send a request to the `fail-closed` model. The webhook cannot be reached, so the guard rejects the request.
+1. Save the configuration as `config.yaml` and start agentgateway.
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+2. In a second terminal, send a request to the `fail-closed` model. The guard cannot reach the webhook and rejects the request with a `503` response.
 
    ```sh
    curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
@@ -203,7 +209,21 @@ llm:
    503
    ```
 
-2. Send the same request to the `fail-open` model. The request reaches OpenAI. The access log line for the request records the `failOpen` action.
+3. Send the same request to the `fail-open` model. The guard lets the request continue to OpenAI. The response has a `200` status code.
+
+   ```sh
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4000/v1/chat/completions \
+     -H "content-type: application/json" \
+     -d '{"model": "fail-open", "messages": [{"role": "user", "content": "Hello!"}]}'
+   ```
+
+   Example output:
+
+   ```console
+   200
+   ```
+
+   The access log line for the request records the `failOpen` action.
 
 ## Guard scope {#scope}
 

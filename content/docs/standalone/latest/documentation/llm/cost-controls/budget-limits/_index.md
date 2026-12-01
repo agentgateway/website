@@ -14,11 +14,11 @@ Agentgateway has several ways to cap LLM usage. They solve different problems, a
 | -- | -- | -- |
 | Where you configure it | Each entry in `apiKey.keys` | A `localRateLimit` or `remoteRateLimit` policy |
 | Unit | US dollars or tokens | Tokens only, so a spend cap is an estimate that drifts when prices or the model mix change |
-| Scope | One API key | Gateway-wide for a local limit without a `key`. One bucket for each value of the rule's `key` expression, such as one for each API key. Any descriptor that you choose for a remote limit |
+| Scope | One API key | A local limit without a `key` is gateway-wide. A local limit with a `key` has one bucket for each value of the `key` expression, such as one bucket for each API key. A remote limit uses the descriptors that you choose. |
 | Window | A fixed window that is aligned to the Unix epoch | A token bucket that refills at an interval |
 | Where the count lives | A database that agentgateway manages | Memory for a local limit, or a rate limit server for a remote limit |
 | Action when the limit is reached | Reject the request, or record the overage and allow it | Reject the request |
-| Extra components | A database | None for a local limit, with or without a `key`. A rate limit server for a remote limit, which shares its counts across every agentgateway instance |
+| Extra components | A database | None for a local limit, with or without a `key`. A remote limit needs a rate limit server, which shares the counts across every agentgateway instance. |
 | Modes | Standalone only | Standalone and Kubernetes |
 | When to choose it | You want a true dollar cap, because a budget charges the realized cost of each request | You want to smooth burst traffic, because a token bucket refills continuously and a budget window does not, or you run in Kubernetes mode |
 

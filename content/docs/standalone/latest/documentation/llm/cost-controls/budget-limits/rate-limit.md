@@ -67,7 +67,7 @@ When a user reaches their daily budget, agentgateway rejects further requests wi
 
 ## Set a gateway-wide token budget
 
-For setups that do not need shared state across replicas, use `localRateLimit` instead of a remote server. A local limit keeps its buckets in the memory of one agentgateway instance, so each instance enforces the limit separately. A local limit supports only `Seconds`, `Minutes`, and `Hours` intervals, so it cannot express a daily budget. Without a `key`, a local limit is gateway-wide. Every request draws from the same bucket.
+For setups that do not need shared state across replicas, use `localRateLimit` instead of a remote server. A local limit keeps its buckets in the memory of one agentgateway instance. Each instance enforces the limit separately. A local limit supports only `Seconds`, `Minutes`, and `Hours` intervals and cannot express a daily budget. Without a `key`, a local limit is gateway-wide. Every request draws from the same bucket.
 
 ```yaml
 llm:
@@ -111,7 +111,7 @@ llm:
       apiKey: "$OPENAI_API_KEY"
 ```
 
-Requests whose key expression returns no value share one bucket. For more information, see [Per-key limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#per-key" >}}). For a walkthrough, see [Give each key its own budget]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#per-key-budget" >}}).
+Requests whose `key` expression returns no value or fails to evaluate share one bucket. For more information, see [Per-key limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#per-key" >}}). For a walkthrough, see [Give each key its own budget]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#per-key-budget" >}}).
 
 ## Convert a token budget to cost
 

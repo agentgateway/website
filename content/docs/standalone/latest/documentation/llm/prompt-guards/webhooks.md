@@ -132,13 +132,18 @@ llm:
 EOF
 ```
 
+| Field | Description |
+| -- | -- |
+| `guardrails.streaming` | Set to `Enabled` to run the response guards on streamed responses. The default, `Disabled`, sends a streamed response to the client without calling the response guards. |
+| `guardrails.response[].webhook.target` | The webhook that checks the response. |
+
 With streaming enabled, the webhook receives the streamed text in the same request shape as a buffered response.
 
 ```json
 {"body":{"choices":[{"message":{"role":"assistant","content":"Paris"}}]}}
 ```
 
-A reject reply ends the stream. The client already received a `200` status code, so agentgateway cannot return the `status_code` from the webhook reply. Instead, agentgateway sends a final error event with the webhook `body` as the message. The stream ends without `data: [DONE]`. The text that the webhook rejected does not reach the client.
+A reject reply ends the stream. Agentgateway cannot return the `status_code` from the webhook reply because the client already received a `200` status code. Instead, agentgateway sends a final error event with the webhook `body` as the message. The stream ends without `data: [DONE]`. The text that the webhook rejected does not reach the client.
 
 ```sh
 curl -s -N localhost:4000/v1/chat/completions -H 'content-type: application/json' \
@@ -261,7 +266,7 @@ EOF
 
 Backends are referenced as `<namespace>/<name>`. Backends defined in local configuration have no namespace, so the reference starts with `/`.
 
-The timeout applies separately to each webhook call, so request and response guards each receive their own timeout. A timeout is treated as a webhook failure. By default, `failureMode` is `failClosed`, which rejects the request with a `503` status code, even when `action: audit` is set. Change `failureMode` to `failOpen` to allow the request when the webhook times out or otherwise fails.
+The timeout applies separately to each webhook call. Request guards and response guards each receive a separate timeout. A timeout is treated as a webhook failure. By default, `failureMode` is `failClosed`, which rejects the request with a `503` status code, even when `action: audit` is set. Change `failureMode` to `failOpen` to allow the request when the webhook times out or otherwise fails.
 
 > [!NOTE]
 > A webhook `host` without an `http://` or `https://` scheme must include a port. With a scheme, the port defaults to 80 for `http://` and 443 for `https://`. The host must also be reachable from the proxy, such as `localhost:8000` for a webhook that runs alongside the proxy.
