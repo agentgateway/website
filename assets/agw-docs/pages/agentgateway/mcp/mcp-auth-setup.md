@@ -211,8 +211,8 @@ With Keycloak deployed and your MCP backend configured, you can now create an {{
    4. Click **Run Tool**.
    5. Verify that the tool call succeeds and returns the fetched content. No additional authentication is required because the token from the initial connection is reused for all tool calls within the session.
 
-      {{< reuse-image-light src="img/mcp-inspector-fetch.png" >}}
-      {{< reuse-image-dark srcDark="img/mcp-inspector-fetch-dark.png" >}}
+      {{< reuse-image-light src="img/mcp-auth-inspector-fetch.png" >}}
+      {{< reuse-image-dark srcDark="img/mcp-auth-inspector-fetch-dark.png" >}}
 
 ## Clean up
 
