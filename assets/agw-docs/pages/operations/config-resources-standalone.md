@@ -6,7 +6,7 @@ Agentgateway serves a config resource API for reading and writing config resourc
 
 The config resource API is served wherever the UI is served, and the admin address always keeps a copy of it.
 
-What `config.storage.mode` changes is where a write is stored, and whether the API lists the resource afterward. {{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}In `file` mode, agentgateway writes the resource into your config file, and a list request returns an empty array. In `hybrid` mode, agentgateway stores the resource in the database and the API lists it.{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}In `file` mode, agentgateway writes the resource into your config file, and a list request returns the resources from that file. In `hybrid` mode, agentgateway stores the resource in the database, and a list request returns the resources from the database only, not from the baseline file.{{< /version >}} For each mode, what the database holds, and how the modes differ per installation method, see [Storage modes]({{< link-hextra path="/documentation/setup/storage/" >}}).
+What `config.storage.mode` changes is where a write is stored, and whether the API lists the resource afterward. {{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}In `file` mode, agentgateway writes the resource into your config file, and a list request returns an empty array. In `hybrid` mode, agentgateway stores the resource in the database and the API lists it.{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}In `file` mode, agentgateway writes the resource into your config file, and a list request returns the resources from that file. In `hybrid` mode, agentgateway stores the resource in the database, and a list request returns {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}the resources from the database only, not from the baseline file.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}the resources from both the baseline file and the database.{{< /version >}}{{< /version >}} For each mode, what the database holds, and how the modes differ per installation method, see [Storage modes]({{< link-hextra path="/documentation/setup/storage/" >}}).
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 {{< reuse "agw-docs/snippets/standalone-hybrid-env-expansion.md" >}}
@@ -144,12 +144,12 @@ The CLI follows the `config.storage.mode` setting of the gateway.
 | Mode | What `get` lists | Where `apply`, `delete`, and `keys create` write |
 | -- | -- | -- |
 | `file` | The resources in the local configuration file. | The configuration file, which must be writable. Agentgateway reloads the changes. |
-| `hybrid` | The resources in the database. The baseline file is not included. | The database. File-owned resources stay in the baseline file, and agentgateway can reject a write that conflicts with them. |
+| `hybrid` | {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}The resources in the database. The baseline file is not included.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}The resources in the baseline file and in the database.{{< /version >}} | The database. File-owned resources stay in the baseline file, and agentgateway can reject a write that conflicts with them. |
 | `readOnly` | The resources in the local configuration file. | Nowhere. Agentgateway rejects writes with a `403` status. |
 
 The standalone Helm chart uses the `readonly` mode by default, which mounts a ConfigMap that the proxy cannot write. To manage resources with the CLI, use the `database` mode of the chart. For setup and ownership rules, see [Configuration storage]({{< link-hextra path="/documentation/setup/storage/" >}}).
 
-The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} The `llm.settings` and `mcp.settings` kinds are an exception. For each kind, `get all` lists the fields that are set in the configuration file.{{< /version >}} In hybrid mode, the list omits the baseline file. Startup settings and legacy `binds` configuration are not CLI resources. For the merged configuration, use the `/api/config/effective` endpoint. For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
+The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} The `llm.settings` and `mcp.settings` kinds are an exception. For each kind, `get all` lists the fields that are set in the configuration file.{{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} In hybrid mode, the list omits the baseline file.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} In hybrid mode, the list includes the baseline file resources, with the same omissions as file mode.{{< /version >}} Startup settings and legacy `binds` configuration are not CLI resources. For the merged configuration, use the `/api/config/effective` endpoint. For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
 
 ### List resources
 
@@ -162,7 +162,11 @@ agctl standalone get llm.apiKey <name-or-id> -o yaml
 ```
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
-The JSON and YAML outputs include a server-managed `uid` for each resource that agentgateway stores. Use the `uid` value to identify the same resource across updates and renames. If you delete and recreate the resource, the new resource gets a different `uid`. A resource from the config file has no `uid`. The `--no-metadata` flag omits the `uid`.
+The JSON and YAML outputs include a server-managed `uid` for each resource that agentgateway stores. Use the `uid` value to identify the same resource across updates and renames. If you delete and recreate the resource, the new resource gets a different `uid`. A resource from the config file has no `uid`.
+
+Each resource also has a `source` field. The value is `file` for a resource from the config file, and `database` for a resource that agentgateway stores. The table output shows the value in the `SOURCE` column. To list the resources from one source only, add `--source file` or `--source database`.
+
+The `--no-metadata` flag omits the `uid` and the other server-managed fields, which are `source`, `revision`, `createdAt`, and `updatedAt`. It also omits the `id`, except for API keys and policies.
 {{< /version >}}
 
 ### Apply resources {#apply}
@@ -224,9 +228,18 @@ Export a resource, edit its value, and apply it again.
 
 1. Export the model without the server-managed metadata fields.
 
+   {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
    ```sh
    agctl standalone get llm.model example-model -o yaml --no-metadata > model.yaml
    ```
+   {{< /version >}}
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+   In `hybrid` mode, also add `--source database` so that the export contains only the stored resource.
+
+   ```sh
+   agctl standalone get llm.model example-model -o yaml --no-metadata --source database > model.yaml
+   ```
+   {{< /version >}}
 
 2. Edit `model.yaml`. For example, change `value.params.model` to another model that your Ollama instance serves. Keep `value.name` unchanged so that the CLI updates the same model.
 3. Apply the edited resource.
@@ -294,7 +307,7 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
    ```
    {{< /version >}}
    {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
-   Example response in `hybrid` mode. In `file` mode, the response contains only `kind`, `id`, and `value`. A key in the file that has no `agentgateway.dev/id` metadata field gets an `id` from its position in the list, such as `@index:0`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} A key that agentgateway stores also has a `uid`. A key from the config file has no `uid`.{{< /version >}}
+   Example response in `hybrid` mode. In `file` mode, the response contains only {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}`kind`, `id`, and `value`{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}`kind`, `id`, `value`, and `source`{{< /version >}}. A key in the file that has no `agentgateway.dev/id` metadata field gets an `id` from its position in the list, such as `@index:0`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} For the `uid` and `source` fields, see [List resources](#list-resources).{{< /version >}}
 
    {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
    ```json
