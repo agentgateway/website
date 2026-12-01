@@ -253,6 +253,13 @@ Your expression replaces the whole default order, not only the JWT part. For exa
 ```txt
 coalesce(jwt.sub, jwt.email, apiKey["agentgateway.dev/owner"], apiKey.user, apiKey.owner, basicAuth.username, source.identity.namespace + "/" + source.identity.serviceAccount, source.subjectCn, null)
 ```
+
+> [!NOTE]
+> To keep the order that earlier releases used, set the user attribute to the following expression. The expression checks the virtual key metadata, including the key `name`, before the JWT, and checks the `sub` claim before the `email` claim. Keys that users already created in the UI keep their `sub`-based owner. Request log history for each user splits where the recorded value changes from the `sub` claim to the `email` claim.
+>
+> ```txt
+> coalesce(apiKey["agentgateway.dev/owner"], apiKey.user, apiKey.name, apiKey.owner, jwt.sub, jwt.email, basicAuth.username, source.identity.namespace + "/" + source.identity.serviceAccount, source.subjectCn, null)
+> ```
 {{< /version >}}
 {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}
 You choose which value identifies your users. Many IdPs set the `sub` claim to a stable ID, such as the UUID `1ed4bac1-9a81-4867-a81f-04cfc58bf0b2` in Keycloak. To record email addresses instead, set the user attribute to the following CEL expression.

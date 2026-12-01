@@ -151,7 +151,7 @@ The `team-a` key has a dollar budget that blocks requests when the budget is exh
 | `budgets[].limit.unit` | `USD` to cap realized cost, or `Tokens` to cap token usage. |
 | `budgets[].limit.amount` | The maximum usage for the budget. A `Tokens` amount must be a whole number. A `USD` amount takes up to nine decimal places. |
 | `budgets[].window` | Optional rolling-window block. Omit this block when the budget must keep accumulating usage and never reset. |
-| `budgets[].window.rolling` | Length of the fixed usage window, such as `1h`, `24h`, or `30d`. Windows are aligned to the Unix epoch rather than to the key's first request. For an existing budget, a changed window length takes effect when incoming usage overlaps the current stored window. Late usage writes from a completed older window are ignored, even if their window length differs from the current one. |
+| `budgets[].window.rolling` | Length of the fixed usage window, such as `1h`, `24h`, or `30d`. Windows are aligned to the Unix epoch rather than to the key's first request. Changing the length of an existing budget resets its usage to zero. For more information, see [How budget windows work]({{< link-hextra path="/documentation/llm/cost-controls/budget-limits/#how-budget-windows-work" >}}). |
 | `budgets[].onBudgetExceeded` | `Block` to reject requests with a `429` after the limit is passed, or `Audit` to record the overage and allow the request. |
 | `allowedModels` | Model name patterns that can match the request's top-level model. Omit the field to leave the key unconstrained. For more information, see [Limit model access per key](#limit-model-access-per-key). |
 

@@ -44,6 +44,6 @@ Agentgateway holds the running count in memory and writes it to the database eve
 
 ## How budget windows work
 
-A window is aligned to the Unix epoch, not to the first request that uses the key. A `1h` window follows UTC clock hours, a `24h` window starts at midnight UTC, and a `30d` window uses consecutive 30-day periods rather than calendar months. Every key with the same window length therefore resets at the same moment. If you omit `window`, the budget keeps accumulating usage and never resets.
+A window is aligned to the Unix epoch, not to the first request that uses the key. A `1h` window follows UTC clock hours, a `24h` window starts at midnight UTC, and a `30d` window uses consecutive 30-day periods rather than calendar months. Every key with the same window length therefore resets at the same moment. If you omit `window`, the budget keeps accumulating usage and never resets. If you change the window length or the limit unit of an existing budget, including adding or removing `window`, the usage resets to zero. Counting starts again in the current window of the new length. If several agentgateway instances share the database, apply the change to all of them at the same time. Until every instance has the new configuration, each instance replaces the usage that the others store, so the budget undercounts usage.
 
 ## Guides

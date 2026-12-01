@@ -282,12 +282,74 @@ Whether the preference changes the request format that a model accepts depends o
 When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Mantle in the Anthropic Messages format, the request keeps the client `anthropic-version` header. If the client sends no version header, the request uses the default `2023-06-01` version.
 {{< /version >}}
 
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
-When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Mantle in the Anthropic Messages format, agentgateway removes `oauth-*` values from the `anthropic-beta` header. Bedrock rejects these values.
-{{< /version >}}
-
 > [!NOTE]
 > Requests to the Mantle endpoint are signed for the `bedrock-mantle` service rather than `bedrock`. If you scope an IAM policy by service name, grant both before you switch a route to Mantle.
+{{% /version %}}
+
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
+## Filter Anthropic beta headers {#anthropic-beta-headers}
+
+Bedrock rejects a Claude request if the `anthropic-beta` header contains a value that Bedrock does not support. Clients such as Claude Code send several of these values. How {{< reuse "agw-docs/snippets/agentgateway.md" >}} handles the header depends on the format of the request that reaches Bedrock.
+
+* **Bedrock Converse**: {{< reuse "agw-docs/snippets/agentgateway.md" >}} always removes the `anthropic-beta` values that are not on a built-in allowlist. The allowlist has the beta values that Bedrock accepts, such as `context-1m-2025-08-07` and `interleaved-thinking-2025-05-14`. Converse also rejects some values that the Anthropic Messages APIs accept, such as `compact-2026-01-12` and `tool-search-tool-2025-10-19`. These values are removed from Converse requests even when they are on the allowlist.
+* **Anthropic Messages**: By default, the `anthropic-beta` values pass through to Bedrock. To remove the values that are not on the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+Before it filters the header, {{< reuse "agw-docs/snippets/agentgateway.md" >}} maps `advanced-tool-use-2025-11-20` to the two Bedrock beta values `tool-search-tool-2025-10-19` and `tool-examples-2025-10-29`, and removes duplicate values. For Anthropic Messages requests, {{< reuse "agw-docs/snippets/agentgateway.md" >}} also removes `oauth-*` values, whether or not you set the environment variable.
+{{< /version >}}
+
+To change the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable on the proxy to a comma-separated list of beta values. The list replaces the built-in allowlist for both request formats. Include the `default` value to keep the built-in allowlist and add to it. Setting the variable to `default` turns on filtering for Anthropic Messages requests with the built-in allowlist.
+
+The following steps create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource and attach it to the gateway. If the gateway already refers to an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource, add the `env` entry from step 1 to that resource instead, and skip to step 3.
+
+1. Create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource that sets the environment variable. The following example turns on filtering with the built-in allowlist.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/gatewayparameters.md" >}}
+   metadata:
+     name: bedrock-anthropic-beta
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     env:
+     - name: AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS
+       value: "default"
+   EOF
+   ```
+
+2. Attach the {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource to the gateway. The proxy reads the variable when it starts, so the change takes effect when the proxy pods restart with the new setting.
+
+   ```sh
+   kubectl patch gateway agentgateway-proxy \
+     --namespace {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     --type merge \
+     --patch '{"spec":{"infrastructure":{"parametersRef":{"group":"{{< reuse "agw-docs/snippets/group.md" >}}","kind":"{{< reuse "agw-docs/snippets/gatewayparameters.md" >}}","name":"bedrock-anthropic-beta"}}}}'
+   ```
+
+   Example output:
+
+   ```
+   gateway.gateway.networking.k8s.io/agentgateway-proxy patched
+   ```
+
+3. Confirm that the proxy deployment sets the variable.
+
+   ```sh
+   kubectl get deployment agentgateway-proxy \
+     --namespace {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     -o jsonpath='{.spec.template.spec.containers[?(@.name=="agentgateway")].env[?(@.name=="AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS")].value}'
+   ```
+
+   Example output:
+
+   ```
+   default
+   ```
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+
+For example, a client sends `anthropic-beta: advanced-tool-use-2025-11-20,thinking-display-updates-2026-08-18,extended-cache-ttl-2025-04-11`, and the variable is set to `default` or to a list that includes the mapped values. An Anthropic Messages request reaches Bedrock with `anthropic-beta: tool-search-tool-2025-10-19,tool-examples-2025-10-29,thinking-display-updates-2026-08-18`. A Converse request also drops `tool-search-tool-2025-10-19`, because Converse rejects it.
+{{< /version >}}
 {{% /version %}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
