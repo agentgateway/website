@@ -28,16 +28,8 @@
     </p>
 
     <div class="animate-fade-up mx-auto mt-8 w-fit max-w-full lg:mx-0">
-    <div class="flex justify-center">
-    <a href="https://aaif.io/projects/agentgateway" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-neutral-600 transition-colors hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white">
-      Part of the
-      <img src="/aaif-light.svg" alt="Agentic AI Foundation" class="h-5 w-auto dark:hidden">
-      <img src="/aaif-dark.svg" alt="Agentic AI Foundation" class="hidden h-5 w-auto dark:block">
-      <span aria-hidden="true">→</span>
-    </a>
-    </div>
-    <div class="mt-7 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
-      <a href="#getting-started" class="group inline-flex h-11 items-center gap-2 rounded-xl bg-[linear-gradient(180deg,#8b5cf6,#6d28d9)] px-5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_30px_-10px_rgba(124,58,237,0.8)] ring-1 ring-violet-700/50 transition hover:brightness-110">
+    <div class="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
+      <a href="#getting-started" class="group inline-flex h-11 items-center gap-2 rounded-xl bg-neutral-950 px-5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.1),0_8px_24px_-12px_rgba(0,0,0,0.45)] transition hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200">
         Get Started <span aria-hidden="true" class="inline-block transition-transform group-hover:translate-x-0.5">→</span>
       </a>
       <a href="https://www.youtube.com/@soloio_inc/search?query=agentgateway" target="_blank" rel="noopener" class="inline-flex items-center gap-2 h-11 rounded-xl border border-black/[0.08] bg-white/80 px-4 text-sm font-semibold text-neutral-900 shadow-[0_1px_2px_rgba(0,0,0,0.05),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur transition hover:border-black/20 hover:bg-white dark:border-white/10 dark:bg-white/[0.06] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:hover:border-white/25 dark:hover:bg-white/10">
@@ -76,6 +68,9 @@
 
 </section>
 
+<!-- ============ AGENTIC AI FOUNDATION ============ -->
+{{ partial "home-aaif.html" . }}
+
 <!-- ============ CONTRIBUTORS ============ -->
 <section class="mb-20 border-y border-black/5 py-12 dark:border-white/5">
   <p class="text-center font-geist-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Built in the open by</p>
@@ -83,18 +78,14 @@
     <div class="flex w-max animate-marquee items-center gap-16 hover:[animation-play-state:paused]">
 {{- range $pass := seq 2 }}
 {{- range $c := site.Data.contributors }}
-      <div class="flex items-center gap-3 opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0"{{ if gt $pass 1 }} aria-hidden="true"{{ end }}>
-        <img src="{{ $c.logo }}" alt="{{ $c.name }}" class="h-7 w-auto dark:invert" loading="lazy">
-        <span class="whitespace-nowrap text-sm font-medium">{{ $c.name }}</span>
+      <div class="flex items-center transition {{ if $c.color }}opacity-90 hover:opacity-100{{ else }}opacity-60 grayscale hover:opacity-100 hover:grayscale-0{{ end }}"{{ if gt $pass 1 }} aria-hidden="true"{{ end }}>
+        <img src="{{ $c.logo }}" alt="{{ $c.name }}" class="{{ $c.height | default "h-7" }} w-auto{{ if not $c.color }} dark:invert{{ end }}" loading="lazy">
       </div>
 {{- end }}
 {{- end }}
     </div>
   </div>
 </section>
-
-<!-- ============ AGENTIC AI FOUNDATION ============ -->
-{{ partial "home-aaif.html" . }}
 
 <!-- ============ INTERACTIVE UI ============ -->
 {{ partial "live-ui.html" . }}
@@ -132,65 +123,6 @@
   </div>
 </section>
 
-<!-- ============ PRODUCT TOUR ============ -->
-{{- /* Content (tabs, accordion items, images, videos) lives in data/homepage_features.yaml. */ -}}
-{{- $tabs := site.Data.homepage_features.tabs }}
-{{- with $tabs }}
-{{- $first := index (index . 0).items 0 }}
-<section id="product" class="mx-auto max-w-7xl px-6 pb-32" data-pt>
-  <div class="max-w-3xl">
-    <h2 class="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Built for the teams running AI in production.</h2>
-    <p class="mt-4 text-lg font-light leading-relaxed text-neutral-600 dark:text-neutral-400">A tour of the agentgateway UI, from models and MCP servers to keys, logs, and spend.</p>
-  </div>
-
-  <div role="tablist" aria-label="Product areas" class="-mx-6 mt-14 flex overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-black/10 px-6 sm:mx-0 sm:px-0 dark:border-white/10">
-    {{- range $i, $t := . }}
-    <button type="button" role="tab" id="pt-tab-{{ $t.id }}" aria-controls="pt-panel-{{ $t.id }}" aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}" tabindex="{{ if eq $i 0 }}0{{ else }}-1{{ end }}" data-pt-tab="{{ $i }}"
-      class="relative shrink-0 whitespace-nowrap px-5 pb-4 pt-2 text-base font-semibold text-neutral-600 transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:scale-x-0 after:bg-violet-500 after:transition-transform hover:text-neutral-950 aria-selected:text-violet-600 aria-selected:after:scale-x-100 sm:flex-1 dark:text-neutral-400 dark:hover:text-white dark:aria-selected:text-violet-400">{{ $t.label }}</button>
-    {{- end }}
-  </div>
-
-  <div class="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-    <div class="relative">
-      <div aria-hidden="true" class="absolute inset-x-12 -bottom-8 top-12 -z-10 rounded-[40px] bg-violet-500/15 blur-3xl dark:bg-violet-600/20"></div>
-      <div class="relative aspect-[16/10] overflow-hidden rounded-2xl border border-black/10 bg-neutral-100 dark:border-white/10 dark:bg-neutral-900">
-        <img data-pt-img src="{{ $first.image }}" alt="{{ $first.title }}" width="2000" height="1250" class="absolute inset-0 h-full w-full object-cover object-left-top transition-opacity duration-300">
-        <video data-pt-video class="absolute inset-0 hidden h-full w-full object-cover" muted loop playsinline preload="none"></video>
-      </div>
-    </div>
-
-    <div>
-      {{- range $i, $t := . }}
-      <div role="tabpanel" id="pt-panel-{{ $t.id }}" aria-labelledby="pt-tab-{{ $t.id }}" data-pt-panel="{{ $i }}" class="space-y-3{{ if ne $i 0 }} hidden{{ end }}">
-        {{- range $j, $it := $t.items }}
-        <div class="rounded-2xl bg-neutral-100 transition-colors dark:bg-neutral-900" data-pt-item="{{ $j }}">
-          <button type="button" aria-expanded="{{ if eq $j 0 }}true{{ else }}false{{ end }}" aria-controls="pt-body-{{ $t.id }}-{{ $j }}" data-pt-toggle
-            class="flex w-full items-center justify-between gap-4 px-6 py-5 text-left text-[17px] text-neutral-950 dark:text-white">
-            {{ $it.title }}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" class="shrink-0"><path d="M5 12h14"/><path data-pt-vline d="M12 5v14" class="origin-center transition-transform{{ if eq $j 0 }} scale-y-0{{ end }}"/></svg>
-          </button>
-          <div id="pt-body-{{ $t.id }}-{{ $j }}" data-pt-body class="px-6 pb-6{{ if ne $j 0 }} hidden{{ end }}">
-            <p class="text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">{{ $it.body }}</p>
-            {{- with $it.example }}
-            <div class="mt-4 rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-18px_rgba(76,29,149,0.35)] dark:border-white/10 dark:bg-white/[0.04] dark:shadow-none">
-              <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300">
-                <svg viewBox="0 0 24 24" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
-                Real-world example
-              </p>
-              <p class="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300 [&_code]:rounded-md [&_code]:bg-violet-500/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12.5px] [&_code]:text-violet-700 dark:[&_code]:bg-violet-400/15 dark:[&_code]:text-violet-200">{{ . | markdownify }}</p>
-            </div>
-            {{- end }}
-            {{- with $it.href }}<a href="{{ . }}" class="mt-4 inline-block text-sm font-medium text-violet-600 hover:underline dark:text-violet-400">Learn more →</a>{{ end }}
-          </div>
-        </div>
-        {{- end }}
-      </div>
-      {{- end }}
-    </div>
-  </div>
-</section>
-{{- end }}
-
 <!-- ============ CAPABILITIES ============ -->
 {{ partial "home-capabilities.html" . }}
 
@@ -206,7 +138,7 @@
     </div>
 
     <div class="mt-10 flex flex-wrap gap-2.5">
-      <a href="/docs/standalone/latest/documentation/quickstart/" class="inline-flex h-11 items-center gap-2 rounded-xl bg-[linear-gradient(180deg,#8b5cf6,#6d28d9)] px-5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_30px_-10px_rgba(124,58,237,0.8)] ring-1 ring-violet-700/50 transition hover:brightness-110">
+      <a href="/docs/standalone/latest/documentation/quickstart/" class="inline-flex h-11 items-center gap-2 rounded-xl bg-neutral-950 px-5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.1),0_8px_24px_-12px_rgba(0,0,0,0.45)] transition hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3M12 15h6"/></svg>
         Standalone
       </a>
@@ -306,7 +238,7 @@
     <h2 class="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Build it with us.</h2>
     <p class="mx-auto mt-6 max-w-xl text-lg font-light text-neutral-600 dark:text-neutral-400">agentgateway is developed in the open. Join the community on Discord, star the repo, and come to the community meetings.</p>
     <div class="mt-10 flex flex-wrap justify-center gap-2.5">
-      <a href="https://discord.gg/y9efgEmppm" class="inline-flex h-11 items-center gap-2 rounded-xl bg-[linear-gradient(180deg,#8b5cf6,#6d28d9)] px-5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_30px_-10px_rgba(124,58,237,0.8)] ring-1 ring-violet-700/50 transition hover:brightness-110">
+      <a href="https://discord.gg/y9efgEmppm" class="inline-flex h-11 items-center gap-2 rounded-xl bg-neutral-950 px-5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.1),0_8px_24px_-12px_rgba(0,0,0,0.45)] transition hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 00-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 00-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05a19.9 19.9 0 005.99 3.03c.03.01.06 0 .07-.02.46-.63.87-1.29 1.23-1.99.02-.04 0-.08-.04-.09-.65-.25-1.27-.55-1.87-.89-.04-.02-.04-.08-.01-.11.13-.09.25-.19.37-.29.02-.02.05-.02.07-.01 3.92 1.79 8.16 1.79 12.03 0 .02-.01.05 0 .07.01.12.1.24.2.37.3.04.03.04.09-.01.11-.6.35-1.22.64-1.87.89-.04.01-.05.06-.04.09.37.7.78 1.36 1.23 1.99.03.01.06.02.09.01a19.83 19.83 0 006-3.03c.02-.01.03-.03.03-.05.44-4.53-.74-8.46-3.13-11.95-.01-.01-.02-.02-.03-.02z M8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.91.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.91.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z"/></svg>
         Join Discord
       </a>
@@ -346,61 +278,6 @@
 
 <script>
 (function () {
-  var pt = document.querySelector('[data-pt]');
-  if (pt) {
-    var data = {{ site.Data.homepage_features.tabs | jsonify | safeJS }};
-    var tabs = pt.querySelectorAll('[data-pt-tab]');
-    var panels = pt.querySelectorAll('[data-pt-panel]');
-    var img = pt.querySelector('[data-pt-img]');
-    var vid = pt.querySelector('[data-pt-video]');
-    var curTab = 0;
-    function media(t, j) {
-      var tab = data[t], it = tab.items[j] || {};
-      var v = it.video || tab.video, im = it.image || tab.image;
-      if (v) {
-        if (vid.getAttribute('src') !== v) { vid.src = v; }
-        if (im) vid.poster = im;
-        vid.classList.remove('hidden'); img.classList.add('hidden');
-        var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {});
-      } else {
-        vid.pause(); vid.classList.add('hidden'); img.classList.remove('hidden');
-        if (im && img.getAttribute('src') !== im) { img.style.opacity = '0'; img.src = im; img.alt = it.title || ''; }
-      }
-    }
-    img.addEventListener('load', function () { img.style.opacity = '1'; });
-    function openItem(t, j) {
-      panels[t].querySelectorAll('[data-pt-item]').forEach(function (el, k) {
-        var open = k === j;
-        el.querySelector('[data-pt-toggle]').setAttribute('aria-expanded', open ? 'true' : 'false');
-        el.querySelector('[data-pt-body]').classList.toggle('hidden', !open);
-        el.querySelector('[data-pt-vline]').classList.toggle('scale-y-0', open);
-      });
-      media(t, j);
-    }
-    function selectTab(t) {
-      curTab = t;
-      tabs.forEach(function (b, i) { b.setAttribute('aria-selected', i === t ? 'true' : 'false'); b.tabIndex = i === t ? 0 : -1; });
-      panels.forEach(function (p, i) { p.classList.toggle('hidden', i !== t); });
-      openItem(t, 0);
-    }
-    tabs.forEach(function (b, i) {
-      b.addEventListener('click', function () { selectTab(i); });
-      b.addEventListener('keydown', function (e) {
-        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (!d) return; e.preventDefault();
-        var n = (curTab + d + tabs.length) % tabs.length; selectTab(n); tabs[n].focus();
-      });
-    });
-    panels.forEach(function (p, t) {
-      p.querySelectorAll('[data-pt-toggle]').forEach(function (btn, j) {
-        btn.addEventListener('click', function () { openItem(t, j); });
-      });
-    });
-    // Warm the cache for the other screenshots once the page is idle.
-    (window.requestIdleCallback || setTimeout)(function () {
-      data.forEach(function (tab) { tab.items.forEach(function (it) { if (it.image) { var i = new Image(); i.src = it.image; } }); });
-    });
-  }
   // Install command: macOS/Linux or Windows, picked from the visitor's OS.
   var INSTALL = {
     unix: { prompt: '$ ', cmd: 'curl -sL https://agentgateway.dev/install | bash' },

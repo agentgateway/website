@@ -3,20 +3,35 @@
   pairs a capability with a small, static visual built from agentgateway's own
   vocabulary (virtual models, guardrails, MCP tools, traces, budgets).
   Tailwind only; every visual has light and dark variants.
+
+  Each card's "See it in the UI" button (or a click on its visual) opens a viewer
+  with that card's screenshots from data/homepage_features.yaml (items whose
+  `card` matches the card's data-cap key).
 */}}
+{{- $byCard := dict }}
+{{- range site.Data.homepage_features.tabs }}
+  {{- range .items }}
+    {{- if .card }}
+      {{- $list := index $byCard .card | default slice }}
+      {{- $shot := dict "title" .title "body" .body "example" (.example | default "" | markdownify) "image" (.image | default "") "video" (.video | default "") "href" (.href | default "") }}
+      {{- $byCard = merge $byCard (dict .card ($list | append $shot)) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $see := "inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-1.5 text-sm font-medium text-neutral-900 shadow-sm transition hover:border-black/25 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/30" }}
 {{- $card := "group relative flex flex-col overflow-hidden bg-white p-7 transition-colors hover:bg-neutral-50/60 sm:p-8 dark:bg-black dark:hover:bg-neutral-950" }}
 {{- $panel := "rounded-2xl border border-black/[0.07] bg-[linear-gradient(180deg,rgba(245,243,255,0.7),#fff)] p-4 dark:border-white/10 dark:bg-[linear-gradient(180deg,rgba(139,92,246,0.07),transparent)]" }}
 {{- $title := "text-xl font-semibold tracking-[-0.01em] text-neutral-950 dark:text-white" }}
 {{- $body := "mt-2 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400" }}
-{{- $more := "mt-4 inline-block text-sm font-medium text-violet-600 dark:text-violet-400" }}
+{{- $more := "inline-block text-sm font-medium text-violet-700 hover:underline dark:text-violet-400" }}
 {{- $kicker := "font-geist-mono text-[11px] uppercase tracking-widest text-violet-600 dark:text-violet-400" }}
 
-<section class="border-t border-black/5 dark:border-white/5">
+<section id="product" class="border-t border-black/5 dark:border-white/5">
   <div class="mx-auto max-w-7xl px-6 py-32">
     <div class="flex flex-wrap items-end justify-between gap-6">
       <div class="max-w-2xl">
         <h2 class="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Route. Secure. Observe. Govern.</h2>
-        <p class="mt-4 text-lg font-light leading-relaxed text-neutral-600 dark:text-neutral-400">Every policy agent traffic needs, enforced in one data plane before a request reaches a model, a tool, or another agent.</p>
+        <p class="mt-4 text-lg font-light leading-relaxed text-neutral-600 dark:text-neutral-400">Every policy agent traffic needs, enforced in one data plane before a request reaches a model, a tool, or another agent. Open any card to see it in the agentgateway UI.</p>
       </div>
       <a href="/docs/" class="text-sm font-medium text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white">Read the documentation →</a>
     </div>
@@ -24,7 +39,7 @@
     <div class="mt-14 grid gap-px overflow-hidden rounded-3xl border border-black/10 bg-black/10 lg:grid-cols-3 dark:border-white/10 dark:bg-white/10">
 
       <!-- ROUTE: virtual model with weighted routing and failover -->
-      <a href="/docs/standalone/latest/documentation/llm/" class="{{ $card }} lg:col-span-2">
+      <div class="{{ $card }} lg:col-span-2" data-cap="route">
         <div class="{{ $panel }} font-geist-mono text-[12px]">
           <div class="flex flex-wrap items-center gap-2 text-neutral-600 dark:text-neutral-400">
             <span class="rounded-md bg-neutral-900 px-2 py-1 text-white dark:bg-white dark:text-neutral-900">POST /v1/chat/completions</span>
@@ -53,12 +68,15 @@
           <p class="{{ $kicker }}">Route</p>
           <h3 class="mt-2 {{ $title }}">One API, every model, automatic failover</h3>
           <p class="{{ $body }}">Apps call a model name. Virtual models split traffic by weight, fail over when a provider is down, and route to self-hosted models on vLLM, TGI, or Ollama.</p>
-          <span class="{{ $more }}">Learn more <span aria-hidden="true" class="inline-block transition-transform group-hover:translate-x-1">→</span></span>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "route" }}<button type="button" data-cap-open="route" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[11px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-      </a>
+      </div>
 
       <!-- OBSERVE: plug into the stack -->
-      <a href="/docs/standalone/latest/documentation/llm/observability/" class="{{ $card }}">
+      <div class="{{ $card }}" data-cap="observe">
         <div class="grid grid-cols-3 gap-3">
           {{- range slice (dict "f" "opentelemetry" "n" "OpenTelemetry") (dict "f" "grafana" "n" "Grafana") (dict "f" "prometheus" "n" "Prometheus") (dict "f" "datadog" "n" "Datadog") (dict "f" "langfuse" "n" "Langfuse") }}
           <span title="{{ .n }}" class="flex aspect-square items-center justify-center rounded-2xl border border-violet-500/20 bg-[linear-gradient(180deg,#fff,#f5f3ff)] shadow-[0_8px_24px_-14px_rgba(76,29,149,0.4)] transition-transform group-hover:-translate-y-0.5 dark:border-white/10 dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02))]">
@@ -71,11 +89,15 @@
           <p class="{{ $kicker }}">Observe</p>
           <h3 class="mt-2 {{ $title }}">Plug into your stack</h3>
           <p class="{{ $body }}">OpenTelemetry traces, metrics, and logs with GenAI semantics, ready for Grafana, Prometheus, Datadog, Langfuse, or any OTLP backend.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "observe" }}<button type="button" data-cap-open="observe" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[11px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/observability/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-      </a>
+      </div>
 
       <!-- SECURE: realtime guardrails -->
-      <a href="/docs/standalone/latest/documentation/llm/prompt-guards/" class="{{ $card }}">
+      <div class="{{ $card }}" data-cap="guardrails">
         <div class="space-y-2.5 font-geist-mono text-[11.5px]">
           {{- range $i, $g := slice "Block prompt injection and jailbreaks" "Mask emails, cards, and SSNs" "Redact API keys before model calls" "Allow only approved models per key" "Stop agents deleting pods and repos" }}
           <div class="flex w-fit items-center gap-2 rounded-full border border-black/[0.07] bg-white py-1.5 pl-1.5 pr-3.5 text-neutral-700 shadow-[0_6px_20px_-12px_rgba(76,29,149,0.35)] dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 {{ if eq (mod $i 2) 1 }}ml-6{{ end }}">
@@ -87,11 +109,15 @@
           <p class="{{ $kicker }}">Secure</p>
           <h3 class="mt-2 {{ $title }}">Realtime guardrails</h3>
           <p class="{{ $body }}">Request and response guards on every model and every MCP tool call, from regex and built-in PII detectors to CEL rules and external moderation.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "guardrails" }}<button type="button" data-cap-open="guardrails" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[11px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/prompt-guards/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-      </a>
+      </div>
 
       <!-- SECURE: identity at the edge -->
-      <a href="/docs/standalone/latest/documentation/configuration/security/jwt-authn/" class="{{ $card }}">
+      <div class="{{ $card }}" data-cap="identity">
         <div class="{{ $panel }} font-geist-mono text-[11.5px] leading-relaxed">
           <div class="flex items-center justify-between text-[11px] text-neutral-600 dark:text-neutral-400"><span>Authorization: Bearer eyJhbGci…</span><span class="rounded bg-emerald-500/10 px-1.5 text-emerald-700 dark:text-emerald-300">JWT ✓</span></div>
           <pre class="mt-3 overflow-hidden rounded-xl bg-neutral-950 p-3 text-[11.5px] text-neutral-300 dark:bg-black/60"><span class="text-neutral-400">{</span>
@@ -106,11 +132,15 @@
           <p class="{{ $kicker }}">Secure</p>
           <h3 class="mt-2 {{ $title }}">Identity at the edge</h3>
           <p class="{{ $body }}">JWT, OIDC, API keys, and external authorization. Claims flow into routing, rate limits, and per-tool policy.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "identity" }}<button type="button" data-cap-open="identity" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[11px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/configuration/security/jwt-authn/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-      </a>
+      </div>
 
       <!-- GOVERN: tool access -->
-      <a href="/docs/standalone/latest/documentation/mcp/mcp-target-policies/" class="{{ $card }}">
+      <div class="{{ $card }}" data-cap="tools">
         <div class="{{ $panel }} font-geist-mono text-[12px]">
           <div class="flex items-center gap-2 text-[11px] text-neutral-600 dark:text-neutral-400"><img src="/integrations/mcp.svg" alt="" class="h-4 w-4">tools/list · team platform</div>
           <ul class="mt-3 space-y-1.5">
@@ -126,11 +156,15 @@
           <p class="{{ $kicker }}">Govern</p>
           <h3 class="mt-2 {{ $title }}">Tool access policies</h3>
           <p class="{{ $body }}">Decide which tools on which MCP servers each caller can see and call. Everything else is filtered out of the tool list.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "tools" }}<button type="button" data-cap-open="tools" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[11px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/mcp/mcp-target-policies/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-      </a>
+      </div>
 
       <!-- OBSERVE: trace waterfall -->
-      <a href="/docs/standalone/latest/documentation/llm/observability/" class="{{ $card }} lg:col-span-2">
+      <div class="{{ $card }} lg:col-span-2" data-cap="trace">
         <div class="overflow-hidden rounded-2xl border border-black/[0.07] dark:border-white/10">
           <div class="flex items-center gap-1.5 bg-[linear-gradient(90deg,#6d28d9,#a21caf)] px-3 py-2"><span class="h-2 w-2 rounded-full bg-white/70"></span><span class="h-2 w-2 rounded-full bg-white/50"></span><span class="h-2 w-2 rounded-full bg-white/30"></span><span class="ml-2 font-geist-mono text-[11px] font-medium text-white">trace 01a22fd5 · claude-code · maria.chen</span></div>
           <div class="divide-y divide-black/[0.05] bg-white font-geist-mono text-[11.5px] dark:divide-white/[0.06] dark:bg-neutral-950">
@@ -153,12 +187,15 @@
           <p class="{{ $kicker }}">Observe</p>
           <h3 class="mt-2 {{ $title }}">Every call, traced end to end</h3>
           <p class="{{ $body }}">See each step from prompt to policy to model to tool, with latency, tokens, cache hits, and the realized cost of every call. Debug live with the agctl CLI.</p>
-          <span class="{{ $more }}">Learn more <span aria-hidden="true" class="inline-block transition-transform group-hover:translate-x-1">→</span></span>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "trace" }}<button type="button" data-cap-open="trace" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[11px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/observability/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-      </a>
+      </div>
 
       <!-- COST: budgets, virtual keys, rate limits -->
-      <a href="/docs/standalone/latest/documentation/llm/cost-controls/" class="{{ $card }}">
+      <div class="{{ $card }}" data-cap="budgets">
         <div class="{{ $panel }} space-y-3.5 text-[12px]">
           {{- range slice
             (dict "k" "Customer support bot" "b" "daily-tokens" "u" "762K of 2M tokens" "p" "38%" "c" "bg-[linear-gradient(90deg,#8b5cf6,#d946ef)]")
@@ -176,9 +213,109 @@
           <p class="{{ $kicker }}">Govern</p>
           <h3 class="mt-2 {{ $title }}">Budgets, keys, and rate limits</h3>
           <p class="{{ $body }}">A virtual key per team or agent, with token and dollar caps and rate limits enforced in-line, so a runaway loop hits a 429 instead of your invoice.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "budgets" }}<button type="button" data-cap-open="budgets" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[11px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/cost-controls/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-      </a>
+      </div>
 
     </div>
   </div>
 </section>
+
+<!-- screenshot viewer for the capability cards -->
+<dialog data-cap-viewer aria-labelledby="cv-title" class="m-auto w-[min(1200px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-3xl border border-black/10 bg-white p-0 text-neutral-950 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-neutral-950 dark:text-white">
+  <div class="grid max-h-[calc(100vh-2rem)] overflow-y-auto lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="relative bg-neutral-100 dark:bg-black">
+      <div class="relative aspect-[16/10]">
+        <img data-cv-img alt="" width="2000" height="1250" class="absolute inset-0 h-full w-full object-cover object-left-top transition-opacity duration-200">
+        <video data-cv-video class="absolute inset-0 hidden h-full w-full object-cover" muted loop playsinline preload="none"></video>
+      </div>
+      <button type="button" data-cv-prev aria-label="Previous screenshot" class="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-neutral-900 shadow-lg backdrop-blur transition hover:bg-white disabled:invisible dark:border-white/15 dark:bg-neutral-900/90 dark:text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button type="button" data-cv-next aria-label="Next screenshot" class="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-neutral-900 shadow-lg backdrop-blur transition hover:bg-white disabled:invisible dark:border-white/15 dark:bg-neutral-900/90 dark:text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+    <div class="flex flex-col p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-4">
+        <p data-cv-count class="font-geist-mono text-[11px] uppercase tracking-widest text-violet-700 dark:text-violet-400"></p>
+        <button type="button" data-cv-close aria-label="Close" class="flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <h3 id="cv-title" data-cv-title class="mt-3 text-2xl font-semibold tracking-[-0.02em]"></h3>
+      <p data-cv-body class="mt-3 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400"></p>
+      <div data-cv-ex class="mt-5 hidden rounded-2xl border border-black/[0.06] bg-neutral-50 p-4 dark:border-white/10 dark:bg-white/[0.04]">
+        <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-300"><svg viewBox="0 0 24 24" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>Real-world example</p>
+        <div data-cv-ex-body class="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300 [&_code]:rounded-md [&_code]:bg-violet-500/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12.5px] [&_code]:text-violet-700 dark:[&_code]:bg-violet-400/15 dark:[&_code]:text-violet-200"></div>
+      </div>
+      <a data-cv-href href="/docs/" class="mt-5 inline-block text-sm font-medium text-violet-700 hover:underline dark:text-violet-400">Learn more <span aria-hidden="true">→</span></a>
+      <div data-cv-dots class="mt-auto flex flex-wrap gap-2 pt-6"></div>
+      <template data-cv-dot-tpl><button type="button" class="h-2 w-6 rounded-full bg-black/15 transition-colors aria-[current=true]:bg-violet-600 dark:bg-white/20 dark:aria-[current=true]:bg-violet-400"></button></template>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  var SHOTS = {{ $byCard | jsonify | safeJS }};
+  var dlg = document.querySelector('[data-cap-viewer]');
+  if (!dlg || !dlg.showModal) return;
+  var q = function (s) { return dlg.querySelector(s); };
+  var img = q('[data-cv-img]'), vid = q('[data-cv-video]'), dots = q('[data-cv-dots]'), dotTpl = q('[data-cv-dot-tpl]');
+  var key = null, idx = 0;
+  function show(i) {
+    var list = SHOTS[key] || []; if (!list.length) return;
+    idx = (i + list.length) % list.length;
+    var s = list[idx];
+    q('[data-cv-count]').textContent = (idx + 1) + ' / ' + list.length;
+    q('[data-cv-title]').textContent = s.title;
+    q('[data-cv-body]').textContent = s.body;
+    q('[data-cv-ex]').classList.toggle('hidden', !s.example);
+    q('[data-cv-ex-body]').innerHTML = s.example || '';
+    var a = q('[data-cv-href]'); a.href = s.href || '/docs/'; a.classList.toggle('hidden', !s.href);
+    if (s.video) {
+      if (vid.getAttribute('src') !== s.video) vid.src = s.video;
+      if (s.image) vid.poster = s.image;
+      vid.classList.remove('hidden'); img.classList.add('hidden');
+      var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {});
+    } else {
+      vid.pause(); vid.classList.add('hidden'); img.classList.remove('hidden');
+      if (img.getAttribute('src') !== s.image) { img.style.opacity = '0'; img.src = s.image; }
+      img.alt = s.title;
+    }
+    q('[data-cv-prev]').disabled = q('[data-cv-next]').disabled = list.length < 2;
+    [].forEach.call(dots.children, function (d, k) { d.setAttribute('aria-current', k === idx ? 'true' : 'false'); });
+  }
+  img.addEventListener('load', function () { img.style.opacity = '1'; });
+  function open(k, i) {
+    key = k; var list = SHOTS[k] || []; if (!list.length) return;
+    dots.innerHTML = '';
+    list.forEach(function (s, n) {
+      var b = dotTpl.content.firstElementChild.cloneNode(true);
+      b.setAttribute('aria-label', s.title);
+      b.addEventListener('click', function () { show(n); });
+      dots.appendChild(b);
+      if (s.image) { var pre = new Image(); pre.src = s.image; }
+    });
+    show(i || 0);
+    dlg.showModal();
+  }
+  q('[data-cv-prev]').addEventListener('click', function () { show(idx - 1); });
+  q('[data-cv-next]').addEventListener('click', function () { show(idx + 1); });
+  q('[data-cv-close]').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); show(idx + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); show(idx - 1); }
+  });
+  dlg.addEventListener('close', function () { vid.pause(); });
+  [].forEach.call(document.querySelectorAll('[data-cap-open]'), function (b) {
+    b.addEventListener('click', function () { open(b.getAttribute('data-cap-open')); });
+  });
+  // A click on a card's visual opens its screenshots too.
+  [].forEach.call(document.querySelectorAll('[data-cap]'), function (card) {
+    var k = card.getAttribute('data-cap'), vis = card.firstElementChild;
+    if (!SHOTS[k] || !vis) return;
+    vis.style.cursor = 'zoom-in';
+    vis.addEventListener('click', function () { open(k); });
+  });
+})();
+</script>

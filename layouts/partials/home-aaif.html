@@ -1,61 +1,23 @@
 {{/*
   Homepage banner: agentgateway is a project of the Agentic AI Foundation (AAIF),
-  part of the Linux Foundation. A dark card in both themes, with the foundation's
-  other open projects on the right. MCP and A2A are marked native because
-  agentgateway speaks them. Project slugs match https://aaif.io/projects/.
+  part of the Linux Foundation. A compact dark strip in both themes: logo, one line
+  of copy, and a link to the project page on aaif.io.
 */}}
-{{- $projects := slice
-  (dict "n" "MCP" "slug" "model-context-protocol" "icon" "/integrations/mcp.svg" "native" true)
-  (dict "n" "A2A" "slug" "agent2agent" "icon" "/integrations/a2a.svg" "mono" true "native" true)
-  (dict "n" "AGENTS.md" "slug" "agents-md")
-  (dict "n" "goose" "slug" "goose")
-  (dict "n" "Agent Skills" "slug" "agent-skills")
-  (dict "n" "Open Responses" "slug" "open-responses")
-  (dict "n" "OpenEnv" "slug" "openenv")
-  (dict "n" "OpenSandbox" "slug" "opensandbox")
-}}
-<section aria-labelledby="aaif-heading" class="mx-auto mb-24 max-w-7xl px-6">
-  <div class="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-[#0b0a12] px-6 py-12 sm:px-12 lg:py-16">
-    <div aria-hidden="true" class="absolute -left-32 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(closest-side,rgba(139,92,246,0.35),rgba(139,92,246,0))]"></div>
-    <div aria-hidden="true" class="absolute -bottom-48 right-0 -z-10 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(closest-side,rgba(217,70,239,0.18),rgba(217,70,239,0))]"></div>
-
-    <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div>
-        <a href="https://aaif.io/" target="_blank" rel="noopener" class="inline-block">
-          <img src="/aaif-dark.svg" alt="Agentic AI Foundation" width="838" height="203" class="h-9 w-auto" loading="lazy">
-        </a>
-        <p class="mt-8 font-geist-mono text-[11px] uppercase tracking-[0.2em] text-violet-300">A project of the Agentic AI Foundation</p>
-        <h2 id="aaif-heading" class="mt-3 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">One gateway for the open agentic stack.</h2>
-        <p class="mt-4 max-w-xl text-lg font-light leading-relaxed text-neutral-300">agentgateway is hosted by the Agentic AI Foundation (AAIF), part of the Linux Foundation. That means vendor-neutral governance, an open roadmap, and first-class support for the foundation's own protocols: the Model Context Protocol and Agent2Agent.</p>
-        <div class="mt-8 flex flex-wrap gap-2.5">
-          <a href="https://aaif.io/projects/agentgateway" target="_blank" rel="noopener" class="group inline-flex h-11 items-center gap-2 rounded-xl bg-[linear-gradient(180deg,#8b5cf6,#6d28d9)] px-5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_30px_-10px_rgba(124,58,237,0.8)] ring-1 ring-violet-700/50 transition hover:brightness-110">
-            agentgateway on AAIF <span aria-hidden="true" class="inline-block transition-transform group-hover:translate-x-0.5">→</span>
-          </a>
-          <a href="https://aaif.io/projects/" target="_blank" rel="noopener" class="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition hover:border-white/30 hover:bg-white/10">
-            Explore AAIF projects
-          </a>
-        </div>
+<section aria-labelledby="aaif-heading" class="mx-auto mb-16 max-w-7xl px-6">
+  <div class="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-[#0b0a12] px-6 py-8 sm:px-10">
+    <div aria-hidden="true" class="absolute -left-24 -top-32 -z-10 h-80 w-80 rounded-full bg-[radial-gradient(closest-side,rgba(139,92,246,0.35),rgba(139,92,246,0))]"></div>
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-10">
+      <a href="https://aaif.io/" target="_blank" rel="noopener" class="shrink-0">
+        <img src="/aaif-dark.svg" alt="Agentic AI Foundation" width="838" height="203" class="h-10 w-auto" loading="lazy">
+      </a>
+      <div aria-hidden="true" class="hidden h-12 w-px bg-white/10 lg:block"></div>
+      <div class="min-w-0 flex-1">
+        <h2 id="aaif-heading" class="text-xl font-semibold tracking-[-0.02em] text-white sm:text-2xl">One gateway for the open agentic stack.</h2>
+        <p class="mt-1.5 text-[15px] font-light leading-relaxed text-neutral-300">agentgateway is hosted by the Agentic AI Foundation, part of the Linux Foundation, with vendor-neutral governance and native support for the foundation's MCP and A2A protocols.</p>
       </div>
-
-      <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-sm sm:p-6">
-        <p class="font-geist-mono text-[11px] uppercase tracking-[0.2em] text-neutral-400">Open projects at the AAIF</p>
-        <a href="https://aaif.io/projects/agentgateway" target="_blank" rel="noopener" class="mt-4 flex items-center gap-3 rounded-xl border border-violet-400/40 bg-violet-500/15 px-4 py-3 transition hover:border-violet-300/60">
-          <img src="/agw-mark-light.svg" alt="" class="h-6 w-6">
-          <span class="text-[15px] font-semibold text-white">agentgateway</span>
-          <span class="ml-auto rounded-full bg-violet-400/20 px-2 py-0.5 font-geist-mono text-[11px] text-violet-200">this project</span>
-        </a>
-        <ul class="mt-2.5 grid gap-2.5 sm:grid-cols-2">
-          {{- range $projects }}
-          <li>
-            <a href="https://aaif.io/projects/{{ .slug }}" target="_blank" rel="noopener" class="flex h-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[13.5px] font-medium text-neutral-200 transition hover:border-white/25 hover:text-white">
-              {{- if .icon }}<img src="{{ .icon }}" alt="" class="h-4 w-4 shrink-0{{ if .mono }} invert{{ end }}">{{ end }}
-              <span class="min-w-0 truncate">{{ .n }}</span>
-              {{- if .native }}<span class="ml-auto shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 font-geist-mono text-[11px] text-emerald-300" title="agentgateway routes this protocol natively">native</span>{{ end }}
-            </a>
-          </li>
-          {{- end }}
-        </ul>
-      </div>
+      <a href="https://aaif.io/projects/agentgateway" target="_blank" rel="noopener" class="group inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-white px-5 text-sm font-semibold text-neutral-950 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)] transition hover:bg-neutral-200 lg:self-auto">
+        agentgateway on AAIF <span aria-hidden="true" class="inline-block transition-transform group-hover:translate-x-0.5">→</span>
+      </a>
     </div>
   </div>
 </section>
