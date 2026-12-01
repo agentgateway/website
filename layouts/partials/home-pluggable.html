@@ -9,37 +9,45 @@
   (dict "id" "ingress" "tab" "Ingress"
     "src" (slice (dict "n" "Users & apps" "i" "/integrations/users.svg" "mono" true) (dict "n" "Coding agents" "i" "/integrations/claude.svg"))
     "at" "Gateway API ingress" "atIcon" "/integrations/kubernetes.svg"
-    "dst" (slice (dict "n" "Your services" "i" "/integrations/kubernetes.svg") (dict "n" "Agents" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "MCP servers" "i" "/integrations/mcp.svg"))
+    "dst" (slice (dict "n" "Your services" "i" "/integrations/kubernetes.svg") (dict "n" "Agents" "i" "/integrations/bot.svg" "mono" true) (dict "n" "MCP servers" "i" "/integrations/mcp.svg"))
     "zone" ""
     "say" "At the edge of your cluster, in front of the apps, agents, and MCP servers you expose."
     "ex" "Publish a support agent and its MCP tools on api.acme.com, with JWT auth and rate limits applied before a request reaches the cluster."
     "href" "/docs/kubernetes/latest/documentation/quickstart/")
   (dict "id" "mesh" "tab" "Istio mesh"
-    "src" (slice (dict "n" "checkout-service" "i" "/integrations/code.svg" "mono" true) (dict "n" "fraud-agent" "i" "/integrations/kagent.svg" "mono" true))
+    "src" (slice (dict "n" "checkout-service" "i" "/integrations/code.svg" "mono" true) (dict "n" "fraud-agent" "i" "/integrations/bot.svg" "mono" true))
     "at" "Ambient ingress & egress" "atIcon" "/integrations/istio.svg"
     "dst" (slice (dict "n" "Internal LLMs" "i" "/integrations/ollama.svg" "mono" true) (dict "n" "Provider APIs" "i" "/integrations/openai.svg" "mono" true) (dict "n" "MCP servers" "i" "/integrations/mcp.svg"))
-    "zone" "Istio ambient mesh · mTLS"
+    "zone" "Istio ambient mesh · mTLS" "zi" "/integrations/istio.svg"
     "say" "Traffic entering, leaving, or moving through an Istio ambient mesh keeps its mTLS identity and gains AI-aware policy."
     "ex" "Calls from checkout-service to an LLM stay on Istio mTLS, and agentgateway adds token budgets, guardrails, and cost tracking on the way out."
     "href" "/docs/kubernetes/latest/integrations/istio/")
   (dict "id" "substrate" "tab" "Agent Substrate"
     "src" (slice (dict "n" "Requests for an agent" "i" "/integrations/users.svg" "mono" true))
-    "at" "Agent Substrate ingress & egress" "atIcon" ""
-    "dst" (slice (dict "n" "Agent actors" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "Actor egress policy" "i" "/integrations/shield.svg" "mono" true))
-    "zone" "Agent Substrate"
+    "at" "Agent Substrate ingress & egress" "atIcon" "/integrations/agent-substrate.svg"
+    "dst" (slice (dict "n" "Agent actors" "i" "/integrations/agent-substrate.svg") (dict "n" "Actor egress policy" "i" "/integrations/shield.svg" "mono" true))
+    "zone" "Agent Substrate" "zi" "/integrations/agent-substrate.svg"
     "say" "In front of agents running as Agent Substrate actors: requests are routed to the right actor, and what the actor calls is checked against its egress policy."
     "ex" "A request for an agent that is still starting waits at the gateway until the actor is routable, then reaches it. Outbound calls the actor isn't allowed to make are blocked."
     "href" "/docs/standalone/latest/reference/configuration/")
   (dict "id" "kagent" "tab" "kagent"
-    "src" (slice (dict "n" "kagent agents" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "Team namespaces" "i" "/integrations/kubernetes.svg"))
-    "at" "Gateway for kagent" "atIcon" "/integrations/kubernetes.svg"
+    "src" (slice (dict "n" "kagent agents" "i" "/integrations/kagent-mark.svg") (dict "n" "Team namespaces" "i" "/integrations/kubernetes.svg"))
+    "at" "Gateway for kagent" "atIcon" "/integrations/kagent-mark.svg"
     "dst" (slice (dict "n" "LLMs & Ollama" "i" "/integrations/ollama.svg" "mono" true) (dict "n" "MCP tools" "i" "/integrations/mcp.svg") (dict "n" "Other agents (A2A)" "i" "/integrations/a2a.svg" "mono" true))
-    "zone" "Kubernetes · kagent"
+    "zone" "Kubernetes · kagent" "zi" "/integrations/kagent-mark.svg"
     "say" "kagent runs AI agents as Kubernetes resources. agentgateway sits between those agents and the models, MCP tools, and other agents they call."
     "ex" "Each team's kagent agents reach models and MCP tools through agentgateway, with namespace-aware policy, mTLS and JWT checks, per-namespace token tracking, and OpenTelemetry traces."
     "href" "/docs/kubernetes/latest/integrations/agent-runtimes/kagent/")
+  (dict "id" "agentdesktop" "tab" "Agent Desktop"
+    "src" (slice (dict "n" "Claude Code" "i" "/integrations/claude.svg") (dict "n" "Codex" "i" "/integrations/openai.svg" "mono" true) (dict "n" "OpenCode" "i" "/integrations/opencode.svg"))
+    "at" "Gateway for the desktop fleet" "atIcon" "/integrations/agentdesktop.svg"
+    "dst" (slice (dict "n" "Models" "i" "/integrations/anthropic.svg" "mono" true) (dict "n" "MCP tools" "i" "/integrations/mcp.svg"))
+    "zone" "Every laptop · agentdesktop" "zi" "/integrations/agentdesktop.svg"
+    "say" "agentdesktop manages the AI tools on every laptop in your fleet and points them at agentgateway, so desktop agent traffic gets the same policy as everything else."
+    "ex" "Claude Code, Codex, and OpenCode on every engineer's laptop reach models through agentgateway with a short-lived, controller-issued identity instead of a long-lived API key in a config file."
+    "href" "https://agentdesktop.dev/")
   (dict "id" "egress" "tab" "Egress"
-    "src" (slice (dict "n" "Your agents" "i" "/integrations/kagent.svg" "mono" true) (dict "n" "Internal apps" "i" "/integrations/code.svg" "mono" true))
+    "src" (slice (dict "n" "Your agents" "i" "/integrations/bot.svg" "mono" true) (dict "n" "Internal apps" "i" "/integrations/code.svg" "mono" true))
     "at" "AI egress gateway" "atIcon" ""
     "dst" (slice (dict "n" "OpenAI" "i" "/integrations/openai.svg" "mono" true) (dict "n" "Anthropic" "i" "/integrations/anthropic.svg" "mono" true) (dict "n" "Remote MCP" "i" "/integrations/mcp.svg"))
     "zone" ""
@@ -88,7 +96,7 @@
       <div role="tabpanel" id="plug-panel-{{ $p.id }}" aria-labelledby="plug-tab-{{ $p.id }}" data-plug-panel="{{ $i }}"{{ if ne $i 0 }} hidden{{ end }}>
         <!-- diagram: source -> agentgateway -> destination -->
         <div class="relative rounded-2xl border border-black/10 bg-neutral-100/80 p-5 sm:p-6 dark:border-white/10 dark:bg-white/[0.04]">
-          {{- with $p.zone }}<p class="mb-3 font-geist-mono text-[11px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">{{ . }}</p>{{ end }}
+          {{- with $p.zone }}<p class="mb-3 flex items-center gap-2 font-geist-mono text-[11px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">{{ with $p.zi }}<img src="{{ . }}" alt="" class="h-5 w-5">{{ end }}{{ . }}</p>{{ end }}
           <div class="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)]">
             <div class="flex flex-col gap-2">
               {{- range $p.src }}<span class="{{ $node }}">{{ if .i }}<span class="{{ $tile }}"><img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}"></span>{{ end }}{{ .n }}</span>{{ end }}

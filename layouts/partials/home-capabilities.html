@@ -13,7 +13,10 @@
   {{- range .items }}
     {{- if .card }}
       {{- $list := index $byCard .card | default slice }}
-      {{- $shot := dict "title" .title "body" .body "example" (.example | default "" | markdownify) "image" (.image | default "") "video" (.video | default "") "href" (.href | default "") }}
+      {{- /* ?v=<content hash> so browsers refetch a screenshot when it changes (these paths are not fingerprinted). */}}
+      {{- $img := "" }}{{ with .image }}{{ $img = printf "%s?v=%s" . (substr (md5 (os.ReadFile (printf "static%s" .))) 0 8) }}{{ end }}
+      {{- $vid := "" }}{{ with .video }}{{ $vid = printf "%s?v=%s" . (substr (md5 (os.ReadFile (printf "static%s" .))) 0 8) }}{{ end }}
+      {{- $shot := dict "title" .title "body" .body "example" (.example | default "" | markdownify) "image" $img "video" $vid "href" (.href | default "") }}
       {{- $byCard = merge $byCard (dict .card ($list | append $shot)) }}
     {{- end }}
   {{- end }}
