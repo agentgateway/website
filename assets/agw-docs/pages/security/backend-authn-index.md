@@ -19,7 +19,7 @@ Start from what the upstream expects, not from what the client sends.
 The families in more detail:
 
 * **Static key.** The simplest case, and the right one whenever the backend issues you a long-lived credential. Prefer a Secret or a file over an inline value, so that the credential is not stored in the configuration.
-* **Passthrough.** Sends the client JWT on to the backend unchanged. Use it when the backend validates the same credential that the gateway validated, such as two services that trust the same issuer.
+* **Passthrough.** Sends the client JWT on to the backend unchanged. Use it when the backend validates the same JWT that the gateway validated, such as two services that trust the same issuer.
 * **Cloud provider credentials.** The gateway authenticates as itself, using the identity of the workload it runs as. This is the method to reach for on a managed cluster, because it needs no stored secret: the cloud supplies the identity and the gateway exchanges it for a token. Each provider also accepts an explicit credential when the ambient identity is not the one you want.
 * **Signed JWT.** For an upstream that rejects durable credentials outright and wants a fresh keypair-signed JWT on each call. The Snowflake SQL API is the common example.
 * **OAuth token exchange.** Narrows or re-scopes the client's credential. Use it when the client identity should reach the backend, but not the client's original token, and when one authorization server can issue the new token.

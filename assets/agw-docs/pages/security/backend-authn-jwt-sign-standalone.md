@@ -29,6 +29,8 @@ backendAuth:
 
 Only `signingKey` is required. A policy that sets nothing else signs with `RS256` and a 300-second lifetime, and writes the token to the `Authorization` header.
 
+The signed token replaces only the value at the configured location. With the default location, the signed token overwrites a credential that the client sent in the `Authorization` header. With a different `location`, the client's `Authorization` header reaches the backend unchanged, like any other request header. To keep the client's header from the backend, remove the header with a request transformation.
+
 The signer owns the time claims. Agentgateway always sets `iat` and `exp`, and backdates `iat` by 10 seconds so that a validator whose clock trails the proxy still accepts a freshly minted token. A decoded token therefore spans the `ttl` plus 10 seconds, and never carries an `nbf` claim. Setting `iat`, `exp`, or `nbf` under `claims` is rejected when the configuration loads.
 
 ```
@@ -40,5 +42,3 @@ An `alg` that disagrees with the key family is rejected the same way, so a misma
 ```
 Error: failed to parse jwtSign signingKey: failed to load RSA signing key
 ```
-
-The signed token replaces only the value at the configured location. With the default location, the signed token overwrites a credential that the client sent in the `Authorization` header. With a different `location`, the client's `Authorization` header reaches the backend unchanged, like any other request header. To keep the client's header from the backend, remove the header with a request transformation.

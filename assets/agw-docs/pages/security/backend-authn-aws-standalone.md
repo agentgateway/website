@@ -71,7 +71,7 @@ backendAuth:
 | -- | -- |
 | `assumeRole.roleArn` | Required ARN of the IAM role to assume. |{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
 | `assumeRole.externalId` | External ID to pass to STS when the trust policy of the role requires `sts:ExternalId`. The value must be 2 to 1224 characters and match `[\w+=,.@:/-]`. |{{< /version >}}
-| `assumeRole.sessionName` | Session name (`RoleSessionName`) that appears in AWS CloudTrail and in the Cost and Usage Report. Either a static string, or `{expression: <cel>}`. STS requires 2 to 64 characters that match `[\w+=,.@-]`. Agentgateway checks the result of an expression against these limits on every request and rejects the request if the result does not meet them. A static string is sent to STS as written, so STS rejects an invalid static name on the first request. Omit the field and AWS generates a random name. |
+| `assumeRole.sessionName` | Session name (`RoleSessionName`) that appears in AWS CloudTrail and in the Cost and Usage Report. Set a static string or `{expression: <cel>}`. STS requires 2 to 64 characters that match `[\w+=,.@-]`. Agentgateway checks the result of an expression against these limits on every request. A static string is sent to STS as written. STS rejects an invalid static name on the first request. Omit the field and AWS generates a random name. |
 | `assumeRole.tags` | Session tags that agentgateway passes to STS. Each tag sets `key`, plus exactly one of `value` for a static value or `expression` for a CEL expression. STS allows at most 50 tags for one role session. |
 
 > [!NOTE]
@@ -81,7 +81,7 @@ backendAuth:
 > A CEL expression that does not produce a valid session name or tag value at request time causes agentgateway to reject that request. An expression such as `jwt.sub` therefore makes the route depend on a client authentication policy that populates the JWT claims. The failure is per-request, and `--validate-only` does not catch it.
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
-If the trust policy of the role requires `sts:ExternalId`, set `assumeRole.externalId` to the external ID that the trust policy expects. A value outside the STS limits fails config loading. The error names the `policies` field of the route, not the `externalId` field, as in `routes[0].policies: data did not match any variant of untagged enum BackendAuthCompat`. The same error appears for a session tag value that STS does not accept and for a `sessionName` expression that does not compile.
+If the trust policy of the role requires `sts:ExternalId`, set `assumeRole.externalId` to the external ID that the trust policy expects. A value outside the STS limits is rejected when the configuration loads. The error names the `policies` field of the route, not the `externalId` field, as in `routes[0].policies: data did not match any variant of untagged enum BackendAuthCompat`. The same error appears for a session tag value that STS does not accept and for a `sessionName` expression that does not compile.
 
 ```yaml
 assumeRole:
