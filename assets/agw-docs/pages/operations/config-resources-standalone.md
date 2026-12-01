@@ -178,6 +178,10 @@ The `get all` command lists resources. It is not a full configuration backup. In
 
 Use the `get` command to inspect the resources that the API manages. To narrow the result, add a resource kind, and then a resource name or ID. For structured output, add `-o yaml` or `-o json`. The CLI accepts both singular and plural kinds, such as `llm.model` and `llm.models`.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+The JSON and YAML outputs include a server-managed `uid` for each stored resource. Use the `uid` value to identify the same resource across updates and renames. If you delete and recreate the resource, the new resource gets a different `uid`.
+{{< /version >}}
+
 ```sh
 agctl standalone get all
 agctl standalone get llm.apiKey
@@ -241,7 +245,7 @@ The `apply` command creates and updates the resources in the file. It does not d
 
 Export a resource, edit its value, and apply it again.
 
-1. Export the model without the server-managed revision and timestamp fields.
+1. Export the model without the server-managed metadata fields.
 
    ```sh
    agctl standalone get llm.model example-model -o yaml --no-metadata > model.yaml
@@ -373,7 +377,7 @@ The update endpoint replaces the record rather than patching it, which leads to 
 | Server-managed metadata is kept | Agentgateway keeps the metadata fields that start with `agentgateway.dev/` when you omit them. Changing `agentgateway.dev/id` returns `400` with the message `llm.apiKey metadata field agentgateway.dev/id cannot be changed` |{{< /version >}}
 | `metadata` is replaced, not merged | Send every field that you want to keep. A field that you leave out is dropped |
 | An unknown `id` | Returns `404`. This endpoint updates only, and it does not create |
-| A successful update | `revision` increments and `createdAt` is preserved, in `hybrid` mode |
+| A successful update | `revision` increments and `createdAt` is preserved{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}, and `uid` is preserved{{< /version >}}, in `hybrid` mode |
 
 ## Propagation timing
 
