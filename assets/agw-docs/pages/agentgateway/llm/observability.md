@@ -109,7 +109,7 @@ Example for a successful request to the OpenAI LLM:
 route=agentgateway-system/openai endpoint=api.openai.com:443 src.addr=127.0.0.1:60862 http.method=POST
 http.host=localhost http.path=/openai http.version=HTTP/1.1 http.status=200 protocol=llm gen_ai.
 operation.name=chat gen_ai.provider.name=openai gen_ai.request.model={{< reuse "agw-docs/snippets/openai-model.md" >}} gen_ai.response.
-model={{< reuse "agw-docs/snippets/openai-model.md" >}}-0125 gen_ai.usage.input_tokens=68 gen_ai.usage.output_tokens=298 duration=2488ms 
+model={{< reuse "agw-docs/snippets/openai-model-version.md" >}} gen_ai.usage.input_tokens=68 gen_ai.usage.output_tokens=298 duration=2488ms 
 ```
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x" >}}

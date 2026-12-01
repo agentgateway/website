@@ -299,13 +299,13 @@ The `memory_limiter` and `batch` processors come from the chart's default config
      -n {{< reuse "agw-docs/snippets/namespace.md" >}}
    ```
 
-3. Send an LLM request through agentgateway. The following example assumes that you configured an OpenAI-compatible provider and the `gpt-3.5-turbo` model.
+3. Send an LLM request through agentgateway. The following example assumes that you configured an OpenAI-compatible provider and the `{{< reuse "agw-docs/snippets/openai-model.md" >}}` model.
 
    ```sh
    curl http://$INGRESS_GW_ADDRESS/v1/chat/completions \
      -H 'content-type: application/json' \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",

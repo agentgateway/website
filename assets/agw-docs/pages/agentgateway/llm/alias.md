@@ -35,12 +35,12 @@ Configure global or provider-specific aliases for your models to refer to your m
            name: openai-secret
        ai: 
          modelAliases: 
-           fast: gpt-3.5-turbo
+           fast: {{< reuse "agw-docs/snippets/openai-model.md" >}}
            smart: gpt-4-turbo      
    EOF
    ```
 
-2. Send a request to the OpenAI provider with the `fast` model. Verify that the request succeeds and that you also see the `gpt-3.5-turbo` model in your response. 
+2. Send a request to the OpenAI provider with the `fast` model. Verify that the request succeeds and that you also see the `{{< reuse "agw-docs/snippets/openai-model.md" >}}` model in your response. 
 
    {{< tabs >}}
    {{% tab name="OpenAI v1/chat/completions" %}}
@@ -118,7 +118,7 @@ Configure global or provider-specific aliases for your models to refer to your m
    Example output: 
    ```console {hl_lines=[2]}
    {
-     "model": "gpt-3.5-turbo-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "usage": {
        "prompt_tokens": 39,
    ...
