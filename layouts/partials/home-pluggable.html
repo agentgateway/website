@@ -1,0 +1,118 @@
+{{/*
+  "Pluggable" card, the first cell of the Route / Secure / Observe / Govern grid.
+  One placement at a time: tabs pick where agentgateway sits on the traffic path,
+  and a three-node diagram (source -> agentgateway -> destination) shows it, with a
+  real-world example and a docs link. Rendered as one panel per placement; the
+  script only toggles which panel is visible.
+*/}}
+{{- $places := slice
+  (dict "id" "ingress" "tab" "Ingress"
+    "src" (slice (dict "n" "Users & apps") (dict "n" "Coding agents"))
+    "at" "Gateway API ingress" "atIcon" "/integrations/kubernetes.svg"
+    "dst" (slice (dict "n" "Your services") (dict "n" "Agents") (dict "n" "MCP servers" "i" "/integrations/mcp.svg"))
+    "zone" ""
+    "say" "At the edge of your cluster, in front of the apps, agents, and MCP servers you expose."
+    "ex" "Publish a support agent and its MCP tools on api.acme.com, with JWT auth and rate limits applied before a request reaches the cluster."
+    "href" "/docs/kubernetes/latest/documentation/quickstart/")
+  (dict "id" "mesh" "tab" "Istio mesh"
+    "src" (slice (dict "n" "checkout-service") (dict "n" "fraud-agent"))
+    "at" "Ambient ingress & egress" "atIcon" "/integrations/istio.svg"
+    "dst" (slice (dict "n" "Internal LLMs") (dict "n" "Provider APIs") (dict "n" "MCP servers" "i" "/integrations/mcp.svg"))
+    "zone" "Istio ambient mesh · mTLS"
+    "say" "Traffic entering, leaving, or moving through an Istio ambient mesh keeps its mTLS identity and gains AI-aware policy."
+    "ex" "Calls from checkout-service to an LLM stay on Istio mTLS, and agentgateway adds token budgets, guardrails, and cost tracking on the way out."
+    "href" "/docs/kubernetes/latest/integrations/istio/")
+  (dict "id" "substrate" "tab" "Substrate"
+    "src" (slice (dict "n" "Requests for an agent"))
+    "at" "Substrate ingress & egress" "atIcon" ""
+    "dst" (slice (dict "n" "Agent actors") (dict "n" "Actor egress policy"))
+    "zone" "Substrate"
+    "say" "In front of agents running as Substrate actors: requests are routed to the right actor, and what the actor calls is checked against its egress policy."
+    "ex" "A request for an agent that is still starting waits at the gateway until the actor is routable, then reaches it. Outbound calls the actor isn't allowed to make are blocked."
+    "href" "/docs/standalone/latest/reference/configuration/")
+  (dict "id" "egress" "tab" "Egress"
+    "src" (slice (dict "n" "Your agents") (dict "n" "Internal apps"))
+    "at" "AI egress gateway" "atIcon" ""
+    "dst" (slice (dict "n" "OpenAI" "i" "/integrations/openai.svg" "mono" true) (dict "n" "Anthropic" "i" "/integrations/anthropic.svg" "mono" true) (dict "n" "Remote MCP" "i" "/integrations/mcp.svg"))
+    "zone" ""
+    "say" "On the way out: one exit for every model provider, remote MCP server, and external API your agents call."
+    "ex" "Every team calls OpenAI and Anthropic through one exit. Provider keys stay at the gateway, and each call is logged with its cost."
+    "href" "/docs/standalone/latest/documentation/llm/")
+  (dict "id" "standalone" "tab" "Standalone"
+    "src" (slice (dict "n" "Claude Code" "i" "/integrations/claude.svg") (dict "n" "Local agents"))
+    "at" "One binary on localhost" "atIcon" ""
+    "dst" (slice (dict "n" "Models") (dict "n" "MCP tools" "i" "/integrations/mcp.svg"))
+    "zone" ""
+    "say" "A single binary next to one agent, on a laptop, VM, or edge box. No Kubernetes needed."
+    "ex" "Point Claude Code at localhost and get virtual keys, guardrails, request logs, and cost tracking on your own machine in a few minutes."
+    "href" "/docs/standalone/latest/documentation/quickstart/")
+}}
+{{- $node := "flex items-center gap-2 rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-[13px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-100" }}
+<div data-plug class="relative flex flex-col bg-white p-7 sm:p-8 lg:col-span-3 dark:bg-black">
+  <div class="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)] lg:gap-12">
+    <div>
+      <p class="font-geist-mono text-[11px] uppercase tracking-widest text-violet-600 dark:text-violet-400">Pluggable</p>
+      <h3 class="mt-2 text-2xl font-semibold tracking-[-0.02em] text-neutral-950 dark:text-white">Drop it in anywhere on the traffic path</h3>
+      <p class="mt-2 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">The same binary and the same policies wherever you need them. Pick a placement:</p>
+      <div role="tablist" aria-label="Where agentgateway runs" class="mt-5 flex flex-wrap gap-2">
+        {{- range $i, $p := $places }}
+        <button type="button" role="tab" id="plug-tab-{{ $p.id }}" aria-controls="plug-panel-{{ $p.id }}" aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}" tabindex="{{ if eq $i 0 }}0{{ else }}-1{{ end }}" data-plug-tab="{{ $i }}"
+          class="rounded-full border border-black/10 px-3.5 py-1.5 text-[13px] font-medium text-neutral-700 transition hover:border-black/25 aria-selected:border-neutral-950 aria-selected:bg-neutral-950 aria-selected:text-white dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/30 dark:aria-selected:border-white dark:aria-selected:bg-white dark:aria-selected:text-neutral-950">{{ $p.tab }}</button>
+        {{- end }}
+      </div>
+    </div>
+
+    <div>
+      {{- range $i, $p := $places }}
+      <div role="tabpanel" id="plug-panel-{{ $p.id }}" aria-labelledby="plug-tab-{{ $p.id }}" data-plug-panel="{{ $i }}"{{ if ne $i 0 }} hidden{{ end }}>
+        <!-- diagram: source -> agentgateway -> destination -->
+        <div class="relative rounded-2xl border border-black/[0.07] bg-[linear-gradient(180deg,rgba(245,243,255,0.7),#fff)] p-5 sm:p-6 dark:border-white/10 dark:bg-[linear-gradient(180deg,rgba(139,92,246,0.08),transparent)]">
+          {{- with $p.zone }}<p class="mb-3 font-geist-mono text-[11px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">{{ . }}</p>{{ end }}
+          <div class="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)]">
+            <div class="flex flex-col gap-2">
+              {{- range $p.src }}<span class="{{ $node }}">{{ if .i }}<img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}">{{ end }}{{ .n }}</span>{{ end }}
+            </div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="mx-auto h-5 w-5 rotate-90 text-violet-400 sm:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <div class="mx-auto flex w-40 flex-col items-center gap-2 rounded-2xl border border-violet-500/40 bg-white px-4 py-4 text-center shadow-[0_14px_40px_-18px_rgba(109,40,217,0.6)] dark:border-violet-400/40 dark:bg-neutral-900">
+              <img src="/agw-mark-color.svg" alt="" class="h-9 w-9 dark:hidden">
+              <img src="/agw-mark-light.svg" alt="" class="hidden h-9 w-9 dark:block">
+              <span class="text-[13px] font-semibold text-neutral-950 dark:text-white">agentgateway</span>
+              <span class="flex items-center gap-1 text-[11.5px] leading-snug text-neutral-600 dark:text-neutral-400">{{ with $p.atIcon }}<img src="{{ . }}" alt="" class="h-3.5 w-3.5">{{ end }}{{ $p.at }}</span>
+            </div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="mx-auto h-5 w-5 rotate-90 text-violet-400 sm:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <div class="flex flex-col gap-2">
+              {{- range $p.dst }}<span class="{{ $node }}">{{ if .i }}<img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}">{{ end }}{{ .n }}</span>{{ end }}
+            </div>
+          </div>
+        </div>
+        <p class="mt-4 text-[15px] leading-relaxed text-neutral-700 dark:text-neutral-300">{{ $p.say }}</p>
+        <div class="mt-3 flex gap-3 rounded-xl border border-black/[0.06] bg-neutral-50 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
+          <svg viewBox="0 0 24 24" fill="currentColor" class="mt-0.5 h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+          <p class="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300"><span class="font-semibold text-neutral-900 dark:text-white">Example:</span> {{ $p.ex }}</p>
+        </div>
+        <a href="{{ $p.href }}" class="mt-3 inline-block text-sm font-medium text-violet-700 hover:underline dark:text-violet-400">Docs <span aria-hidden="true">→</span></a>
+      </div>
+      {{- end }}
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.querySelector('[data-plug]');
+  if (!root) return;
+  var tabs = root.querySelectorAll('[data-plug-tab]'), panels = root.querySelectorAll('[data-plug-panel]');
+  function pick(n) {
+    tabs.forEach(function (t, i) { t.setAttribute('aria-selected', String(i === n)); t.tabIndex = i === n ? 0 : -1; });
+    panels.forEach(function (p, i) { p.hidden = i !== n; });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { pick(i); });
+    t.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return; e.preventDefault();
+      var n = (i + d + tabs.length) % tabs.length; pick(n); tabs[n].focus();
+    });
+  });
+})();
+</script>
