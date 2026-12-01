@@ -155,15 +155,15 @@ The `get all` command lists resources. It is not a full configuration backup. In
 
 Use the `get` command to inspect the resources that the API manages. To narrow the result, add a resource kind, and then a resource name or ID. For structured output, add `-o yaml` or `-o json`. The CLI accepts both singular and plural kinds, such as `llm.model` and `llm.models`.
 
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
-The JSON and YAML outputs include a server-managed `uid` for each stored resource. Use the `uid` value to identify the same resource across updates and renames. If you delete and recreate the resource, the new resource gets a different `uid`.
-{{< /version >}}
-
 ```sh
 agctl standalone get all
 agctl standalone get llm.apiKey
 agctl standalone get llm.apiKey <name-or-id> -o yaml
 ```
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+The JSON and YAML outputs include a server-managed `uid` for each resource that agentgateway stores. Use the `uid` value to identify the same resource across updates and renames. If you delete and recreate the resource, the new resource gets a different `uid`. A resource from the config file has no `uid`. The `--no-metadata` flag omits the `uid`.
+{{< /version >}}
 
 ### Apply resources {#apply}
 
@@ -294,8 +294,9 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
    ```
    {{< /version >}}
    {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
-   Example response in `hybrid` mode. In `file` mode, the response contains only `kind`, `id`, and `value`. A key in the file that has no `agentgateway.dev/id` metadata field gets an `id` from its position in the list, such as `@index:0`.
+   Example response in `hybrid` mode. In `file` mode, the response contains only `kind`, `id`, and `value`. A key in the file that has no `agentgateway.dev/id` metadata field gets an `id` from its position in the list, such as `@index:0`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} A key that agentgateway stores also has a `uid`. A key from the config file has no `uid`.{{< /version >}}
 
+   {{< version exclude-if="main" >}}
    ```json
    {"resources": [{
      "kind": "llm.apiKey",
@@ -315,6 +316,30 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
      "updatedAt": "2026-10-20T19:51:53.830801Z"
    }]}
    ```
+   {{< /version >}}
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+   ```json
+   {"resources": [{
+     "kind": "llm.apiKey",
+     "id": "12f1bdc8-1610-4542-9d2f-6d60c1a8c4b7",
+     "uid": "943ef568-aa49-4637-9976-c16518f6a149",
+     "value": {
+       "key": "sk-agw-8a0b7a6a…",
+       "metadata": {
+         "agentgateway.dev/createdAt": 1796089349,
+         "agentgateway.dev/id": "12f1bdc8-1610-4542-9d2f-6d60c1a8c4b7",
+         "group": "engineering",
+         "name": "my-service",
+         "user": "alice"
+       }
+     },
+     "source": "database",
+     "revision": 1,
+     "createdAt": "2026-12-01T01:42:29.614060Z",
+     "updatedAt": "2026-12-01T01:42:29.614060Z"
+   }]}
+   ```
+   {{< /version >}}
    {{< /version >}}
 
 2. Create a key with a collection PUT. The body wraps one or more records in a `resources` array. Agentgateway generates the `id` and copies it into {{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}`value.metadata.id`{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}the `agentgateway.dev/id` metadata field{{< /version >}}, so do not send an `id` yourself. The request is an upsert rather than a replace, so keys that already exist are kept.
