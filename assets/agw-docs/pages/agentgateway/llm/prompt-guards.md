@@ -58,6 +58,8 @@ For other examples, see [Other configurations](#other-configurations).
 
 {{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}
 
+The example requests in this guide send traffic to the `/v1/chat/completions` path. If you used the **Custom route** option in the [OpenAI setup]({{< link-hextra path="/integrations/llm/providers/openai/#step-3-route-to-the-backend" >}}), send the requests to `/openai` instead.
+
 ## Block requests with PII
 
 Use the {{< reuse "agw-docs/snippets/policy.md" >}} resource and the `promptGuard` field to deny requests to the LLM provider that include PII, such as a `credit card` string in the request body.
