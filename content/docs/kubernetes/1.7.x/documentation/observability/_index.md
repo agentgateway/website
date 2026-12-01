@@ -1,0 +1,10 @@
+---
+title: Observability
+weight: 700
+description: Review access logs, metrics, and traces for your agentgateway deployment and monitor resources in the agentgateway UI. 
+next: /operations
+prev: /integrations
+---
+
+> [!NOTE]
+> For specialized LLM observability platforms with prompt logging, cost tracking, and evaluation capabilities, see the [LLM Observability integrations]({{< link-hextra path="/integrations/llm/observability/" >}}).

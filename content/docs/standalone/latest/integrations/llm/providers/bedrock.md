@@ -12,7 +12,7 @@ Configure Amazon Bedrock as an LLM provider in agentgateway.
 
 > [!NOTE]
 > Agentgateway accepts requests in one of the supported [API formats]({{< link-hextra path="/documentation/llm/api-types/" >}}) (such as the `/v1/chat/completions` request body shape) and returns responses in that format.
-> Agentgateway translates between these formats and Bedrock formats internally using Bedrock's [Converse API](https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference-call.html).
+> The proxy translates between these formats and Bedrock formats internally by using the Runtime and Mantle endpoints.
 > Directly sending `Converse` or `Invoke` request shapes are not directly supported; see [passthrough](#passthrough) for more information if you need these APIs.
 
 When agentgateway converts a request for Bedrock, it turns the prompt-cache markers in the request into Bedrock cache points, including markers on content that the conversion does not send. The marker that the conversion reads depends on the request format as shown in the following table.
@@ -23,7 +23,7 @@ When agentgateway converts a request for Bedrock, it turns the prompt-cache mark
 | `/v1/responses` | OpenAI `prompt_cache_breakpoint`, such as `"prompt_cache_breakpoint": {"mode": "explicit"}` | 5 minutes, the Bedrock default |
 | `/v1/messages` | Anthropic `cache_control`, such as `"cache_control": {"type": "ephemeral"}` | The `cache_control.ttl` value, or 5 minutes if you omit `ttl` |
 
-Agentgateway converts every request to Bedrock Runtime, and every `/v1/chat/completions` request to an `anthropic.claude*` model. When a request goes to Bedrock Mantle in a native format that the model accepts, such as a `/v1/chat/completions` request to an `openai.*` model, agentgateway forwards the request body unchanged, including any `cache_control` or `prompt_cache_breakpoint` markers. Bedrock then applies the markers that the model accepts. For more information about which endpoint a request uses, see [Bedrock Mantle](#bedrock-mantle).
+Agentgateway converts every request that goes through the Bedrock Converse API, and every `/v1/chat/completions` request to an `anthropic.claude*` model. When a request already uses a native format that the model accepts, such as a `/v1/messages` request to a Claude model or a `/v1/chat/completions` request to an `openai.*` model, agentgateway forwards the request body unchanged, including any `cache_control` or `prompt_cache_breakpoint` markers. Bedrock then applies the markers that the model accepts. For more information about which endpoint and format a request uses, see [Bedrock Mantle](#bedrock-mantle).
 
 When agentgateway converts a request to the Bedrock Converse format, see [Converting to the Bedrock Converse format]({{< link-hextra path="/documentation/llm/api-types/messages/#converting-to-the-bedrock-converse-format" >}}) for where a marker on dropped content goes. In converted `/v1/chat/completions` requests, a text part that contains only whitespace is not sent. With the Converse format, the marker on that text part moves to the end of the content before the text part in the same message. When agentgateway converts the request to the Anthropic Messages format instead, the marker is dropped.
 
@@ -91,90 +91,110 @@ llm:
 
 ## Passthrough
 
-If your applications directly use the AWS `Converse` or `Invoke` APIs, Agentgateway cannot translate these APIs to other providers.
-However, it can pass the request through to Bedrock itself following the [passthrough]({{< link-hextra path="/documentation/llm/api-types/passthrough/" >}}) approach.
+If your applications directly use the AWS `Converse` or `Invoke` APIs, Agentgateway cannot translate these APIs to other providers. However, it can pass the request through to Bedrock itself following the [passthrough]({{< link-hextra path="/documentation/llm/api-types/passthrough/" >}}) approach. This approach can also provide telemetry data for these requests.
 
-This can provide telemetry data for these requests.
+> [!WARNING]
+> Do not set `passthrough` on a Bedrock model that also serves requests in another format, such as `/v1/chat/completions` or `/v1/messages`. The `passthrough` setting takes precedence over endpoint detection. For example, with `passthrough: detect`, a `/v1/chat/completions` request is forwarded to Bedrock unchanged instead of being converted to a Converse request. For more information, see [Passthrough and endpoint detection]({{< link-hextra path="/documentation/configuration/traffic-management/llm/#llm-passthrough-precedence" >}}).
 
-First, setup passthrough mode:
+1. Configure the Bedrock model. Requests to the native Bedrock paths, such as `/model/{modelId}/converse` and `/model/{modelId}/invoke`, are passed through by default, and agentgateway still records token usage when it can read it from the response. You do not need to set `passthrough` on the model.
+
+   ```yaml
+   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   llm:
+     models:
+     - name: us.anthropic*
+       provider: bedrock
+       params:
+         awsRegion: us-west-2
+   ```
+
+2. Send native Converse or Invoke requests.
+
+   {{< tabs >}}
+   {{% tab name="Converse" %}}
+
+   ```python
+   import json
+
+   import boto3
+
+   client = boto3.client(
+       'bedrock-runtime',
+       region_name='us-west-2',
+       endpoint_url='http://localhost:4000',
+   )
+   response = client.converse(
+       modelId='us.anthropic.claude-sonnet-4-6',
+       messages=[
+           {
+               'role': 'user',
+               'content': [{'text': 'give 1 word answer'}]
+           }
+       ]
+   )
+   print('converse response:')
+   print(response)
+   ```
+
+   {{% /tab %}}
+   {{% tab name="Invoke" %}}
+
+   ```python
+   import json
+
+   import boto3
+
+   client = boto3.client(
+       'bedrock-runtime',
+       region_name='us-west-2',
+       endpoint_url='http://localhost:4000',
+   )
+   response = client.invoke_model(
+       modelId='us.anthropic.claude-sonnet-4-6',
+       body=json.dumps({
+           'anthropic_version': 'bedrock-2023-05-31',
+           'max_tokens': 10,
+           'messages': [
+               {
+                   'role': 'user',
+                   'content': [{'type': 'text', 'text': 'give 1 word answer'}],
+               }
+           ],
+       }),
+   )
+   body = json.loads(response['body'].read())
+
+   print('invoke response:')
+   print(body)
+   ```
+
+   {{% /tab %}}
+   {{< /tabs >}}
+
+### Use a different client-facing model name {#passthrough-model-name}
+
+To let clients send a model name that differs from the Bedrock model ID, such as `aws/us.anthropic.claude-sonnet-4-6`, add a `transformation` that changes `model`. Agentgateway rewrites the model ID in the request path and does not add a `model` field to the request body. Use this configuration instead of the one in the previous steps.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 llm:
   models:
-  - name: us.anthropic*
+  - name: aws/*
     provider: bedrock
     params:
       awsRegion: us-west-2
-    passthrough: detect
+    transformation:
+      model: llmRequest.model.stripPrefix("aws/")
 ```
 
-Then, you can send native Converse and Invoke requests:
+{{< reuse "agw-docs/snippets/review-table.md" >}}
 
-{{< tabs >}}
-{{% tab name="Converse" %}}
+| Setting | Description |
+|---------|-------------|
+| `name` | The model name to match in incoming requests. The `aws/*` pattern matches any model ID that starts with `aws/`. |
+| `transformation.model` | Removes the `aws/` prefix from the model ID in the request path, so that Bedrock receives its own model ID. |
 
-```python
-import json
-
-import boto3
-
-client = boto3.client(
-    'bedrock-runtime',
-    region_name='us-west-2',
-    endpoint_url='http://localhost:4000',
-)
-response = client.converse(
-    modelId='us.anthropic.claude-sonnet-4-6',
-    messages=[
-        {
-            'role': 'user',
-            'content': [{'text': 'give 1 word answer'}]
-        }
-    ]
-)
-print('converse response:')
-print(response)
-```
-
-{{% /tab %}}
-{{% tab name="Invoke" %}}
-
-```python
-import json
-
-import boto3
-
-client = boto3.client(
-    'bedrock-runtime',
-    region_name='us-west-2',
-    endpoint_url='http://localhost:4000',
-)
-response = client.invoke_model(
-    modelId='us.anthropic.claude-sonnet-4-6',
-    body=json.dumps({
-        'anthropic_version': 'bedrock-2023-05-31',
-        'max_tokens': 10,
-        'messages': [
-            {
-                'role': 'user',
-                'content': [{'type': 'text', 'text': 'give 1 word answer'}],
-            }
-        ],
-    }),
-)
-body = json.loads(response['body'].read())
-
-print('invoke response:')
-print(body)
-```
-
-{{% /tab %}}
-{{< /tabs >}}
-
-
-> [!NOTE]
-> Model translations are not supported with passthrough, so avoid using a model match like `aws/*`, as it cannot be transformed.
+In the Converse and Invoke scripts from the previous steps, set `modelId` to the prefixed name, such as `modelId='aws/us.anthropic.claude-sonnet-4-6'`. The request reaches Bedrock at the `/model/us.anthropic.claude-sonnet-4-6/converse` path.
 
 ## Claude Platform on AWS
 
@@ -234,9 +254,9 @@ The preference applies to four route types: chat completions, messages, response
 - Embeddings, realtime, Gemini token counting, detection, passthrough, and content generation always use Runtime.
 - Reranking uses a separate Bedrock agent-runtime host rather than the Runtime or Mantle endpoint.
 
-Whether the preference changes the request format that a model accepts depends on the endpoint that it selects. A model that resolves to Runtime accepts the Bedrock Converse format only, and its chat format tags do not apply. A model that resolves to Mantle accepts the formats in its tags, except for `anthropic.claude*` models, which always take the Anthropic Messages format. For more information, see [Chat format tags]({{< link-hextra path="/documentation/llm/cost-controls/costs/#chat-format-tags" >}}).
+Whether the preference changes the request format that a model accepts depends on the endpoint that it selects. A model that resolves to Runtime uses native OpenAI or Anthropic request formats when native support is available. Runtime requests fall back to Bedrock Converse when native support is not available. Set `AGENTGATEWAY_BEDROCK_RUNTIME_CONVERSE=true` before you start the proxy to force all Runtime chat requests through Converse. A model that resolves to Mantle accepts the formats in its tags, except for `anthropic.claude*` models, which always take the Anthropic Messages format. For more information, see [Chat format tags]({{< link-hextra path="/documentation/llm/cost-controls/costs/#chat-format-tags" >}}).
 
-When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Mantle in the Anthropic Messages format, the request keeps the client `anthropic-version` header. If the client sends no version header, the request uses the default `2023-06-01` version.
+When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Mantle in the Anthropic Messages format, the request keeps the client `anthropic-version` header. If the client sends no version header, the request uses the default `2023-06-01` version. Agentgateway also removes `oauth-*` values from the `anthropic-beta` header, because Bedrock rejects them.
 
 > [!NOTE]
 > Requests to the Mantle endpoint are signed for the `bedrock-mantle` service rather than `bedrock`. If you scope an IAM policy by service name, grant both before you switch a route to Mantle.
@@ -273,7 +293,7 @@ If the Bedrock model does not support the requested tier, the request fails with
 
 Earlier versions omitted the tier and used the standard tier. To keep that behavior, omit `service_tier` or set it to `auto`.
 
-Bedrock reports the served tier in the `x-amzn-bedrock-service-tier` response header. Agentgateway normalizes it as `llm.serviceTier` to select model catalog rates. The built-in catalog has no Bedrock service-tier rates. To price Bedrock tiers differently, add `serviceTier` tiers for your Bedrock models to your own catalog. For more information, see [Service tiers]({{< link-hextra path="/documentation/llm/cost-controls/costs/#service-tiers" >}}).
+Bedrock reports the served tier in the `x-amzn-bedrock-service-tier` response header. Agentgateway normalizes it as `llm.serviceTier` to select model catalog rates. The built-in catalog has `ultrafast` rates for the Bedrock models `openai.gpt-6-astra` and `openai.gpt-6.1-sol`. It has no other Bedrock service-tier rates. To price other Bedrock tiers differently, add `serviceTier` tiers for your Bedrock models to your own catalog. For more information, see [Service tiers]({{< link-hextra path="/documentation/llm/cost-controls/costs/#service-tiers" >}}).
 
 ## Token counting
 
