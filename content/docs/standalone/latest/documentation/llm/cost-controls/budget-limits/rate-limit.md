@@ -21,7 +21,7 @@ Unlike a [per-key budget]({{< link-hextra path="/documentation/llm/cost-controls
 
 To give every user a separate budget, use `remoteRateLimit` with a descriptor that keys on the API key identity. The rate limit server then holds the per-user counters. To deploy the server, see [Deploy a rate limit server]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#deploy-a-rate-limit-server" >}}). The following examples assume that the server is reachable at `localhost:8081`.
 
-1. Configure agentgateway to send a per-user descriptor to the rate limit server. The `apiKey.user` value comes from the API key `metadata`, so agentgateway counts each user independently. To count LLM tokens rather than requests, set `type: tokens`. The `has()` check matters because a key without a `user` in its `metadata` would otherwise send no descriptor and have no budget at all.
+1. Configure agentgateway to send a per-user descriptor to the rate limit server. For a description of each field, see the table after the examples.
 
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -97,6 +97,17 @@ llm:
     params:
       apiKey: "$OPENAI_API_KEY"
 ```
+
+| Field | Description |
+|-------|-------------|
+| `apiKey.mode` | How agentgateway handles requests without a valid API key. With `strict`, it rejects them. With `optional`, a request that has no API key passes and counts against the shared `unassigned` budget. |
+| `apiKey.keys[].metadata` | Values that agentgateway attaches to requests that use the key. CEL expressions read each value as `apiKey.<name>`, such as `apiKey.user`. |
+| `remoteRateLimit.host` | The address of the rate limit server. |
+| `remoteRateLimit.domain` | The domain of the limits on the rate limit server, here `token-budgets`. |
+| `remoteRateLimit.descriptors[].entries[].key` | The descriptor key that the rate limit server matches, here `user_id`. |
+| `remoteRateLimit.descriptors[].entries[].value` | A CEL expression for the descriptor value. Each user from the API key metadata gets a separate budget. The `has()` check gives a key without a `user` in its metadata the shared `unassigned` budget. Without the check, agentgateway skips the descriptor for that key, so the key has no budget at all. |
+| `remoteRateLimit.descriptors[].type` | What the descriptor counts. Use `tokens` to count LLM tokens rather than requests. |
+| `remoteRateLimit.descriptors[].cost` | Optional CEL expression that returns the amount to charge each request against the limit. Here, `llm.outputTokens` charges only the tokens that the model generated. If the expression fails, or does not return a non-negative integer, agentgateway skips the descriptor. |
 
 ## Set a gateway-wide token budget
 
