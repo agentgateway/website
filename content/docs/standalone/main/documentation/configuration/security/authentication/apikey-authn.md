@@ -167,10 +167,25 @@ routes:
 
 Use the `keyHash` field to keep API keys out of the configuration file. The `keyHash` field takes the SHA-256 digest of a key instead of the key itself. Write the digest as `sha256:` followed by the 64 hexadecimal characters of the digest. Clients still send the key itself. Agentgateway hashes the key that the client sends and compares the two digests, so a client that sends the digest as the key is rejected.
 
-To compute the `keyHash` value of a key, run the following command. The command prints the digest with the `sha256:` prefix. On Linux, you can use `sha256sum` instead of `shasum -a 256`.
+To compute the `keyHash` value of a key, run the following command. The command prints the digest with the `sha256:` prefix.
 
+{{< tabs >}}
+{{< tab name="macOS" >}}
 ```sh
 printf '%s' 'sk-testkey-1' | shasum -a 256 | awk '{print "sha256:" $1}'
+```
+{{< /tab >}}
+{{< tab name="Linux" >}}
+```sh
+printf '%s' 'sk-testkey-1' | sha256sum | awk '{print "sha256:" $1}'
+```
+{{< /tab >}}
+{{< /tabs >}}
+
+Example output:
+
+```
+sha256:ca7dd5b04082ec2bf02bd273b75030ef8318f57cf2faba1f56926c12145b3541
 ```
 
 Then, replace the `key` entry with a `keyHash` entry. A `keyHash` entry takes the same `metadata` as a `key` entry.
@@ -189,7 +204,7 @@ When agentgateway loads the configuration, agentgateway rejects a `keyHash` valu
 
 ## Read the key from another location {#location}
 
-By default, agentgateway reads the API key from the `Authorization` header and removes the `Bearer ` prefix. To read the key from another place, set the `location` field of the `apiKey` policy to exactly one of the following options.
+By default, agentgateway reads the API key from the `Authorization` header. The key is the part of the header value after the `Bearer ` prefix. After validating the key, agentgateway removes the whole `Authorization` header before forwarding the request. To read the key from another place, set the `location` field of the `apiKey` policy to exactly one of the following options.
 
 | Option | Description |
 | --- | --- |
