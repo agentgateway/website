@@ -296,7 +296,7 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
    {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
    Example response in `hybrid` mode. In `file` mode, the response contains only `kind`, `id`, and `value`. A key in the file that has no `agentgateway.dev/id` metadata field gets an `id` from its position in the list, such as `@index:0`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} A key that agentgateway stores also has a `uid`. A key from the config file has no `uid`.{{< /version >}}
 
-   {{< version exclude-if="main" >}}
+   {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
    ```json
    {"resources": [{
      "kind": "llm.apiKey",
