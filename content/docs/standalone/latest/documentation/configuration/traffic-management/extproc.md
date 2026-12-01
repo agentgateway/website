@@ -43,7 +43,7 @@ sequenceDiagram
 You can choose whether you want agentgateway to forward requests if the external processing server is unavailable with the `extProc.failureMode` setting. Choose between the following modes: 
 
 * **failOpen**: Forward requests to the backend service, even if the connection to the external processing server fails. You might choose this option to ensure availability of the backend services even when the ExtProc service is down.
-* **failClosed**: Block requests if the request to the external processing server fails. The client receives a `500` response. The request does not reach the backend. `failClosed` is the default.
+* **failClosed (default)**: Block requests if the request to the external processing server fails. The client receives a `500` response. The request does not reach the backend. 
 
 By default, agentgateway waits 10 seconds for the external processing server to answer when opening a processing stream. When the wait runs out, the call counts as a failure and the `failureMode` setting decides what happens to the request. To use a different timeout, set `extProc.policies.http.requestTimeout`.
 
