@@ -63,6 +63,16 @@ markup:
 
 enableInlineShortcodes: true
 
+# Index frozen version trees (any numbered directory such as 1.7.x) by heading
+# only, so the search index stays under the Cloudflare Pages 25 MiB per-file
+# limit. `latest` and `main` keep the site-wide `params.search.flexsearch.index`.
+# The `searchIndex` param is read by assets/json/search-data.json.
+cascade:
+  - params:
+      searchIndex: heading
+    target:
+      path: "/docs/*/[0-9]*.x{,/**}"
+
 menu:
   main:
     - name: Home
