@@ -175,6 +175,68 @@ routes:
 {{< /tab >}}
 {{< /tabs >}}
 
+## Store a hash of the key {#key-hash}
+
+Use the `keyHash` field to keep API keys out of the configuration file. The `keyHash` field takes the SHA-256 digest of a key instead of the key itself. Write the digest as `sha256:` followed by the 64 hexadecimal characters of the digest. Clients still send the key itself. Agentgateway hashes the key that the client sends and compares the two digests, so a client that sends the digest as the key is rejected.
+
+To compute the `keyHash` value of a key, run the following command. The command prints the digest with the `sha256:` prefix.
+
+{{< tabs >}}
+{{< tab name="macOS" >}}
+```sh
+printf '%s' 'sk-testkey-1' | shasum -a 256 | awk '{print "sha256:" $1}'
+```
+{{< /tab >}}
+{{< tab name="Linux" >}}
+```sh
+printf '%s' 'sk-testkey-1' | sha256sum | awk '{print "sha256:" $1}'
+```
+{{< /tab >}}
+{{< /tabs >}}
+
+Example output:
+
+```
+sha256:ca7dd5b04082ec2bf02bd273b75030ef8318f57cf2faba1f56926c12145b3541
+```
+
+Then, replace the `key` entry with a `keyHash` entry. A `keyHash` entry takes the same `metadata` as a `key` entry.
+
+```yaml
+apiKey:
+  mode: strict
+  keys:
+  - keyHash: "sha256:ca7dd5b04082ec2bf02bd273b75030ef8318f57cf2faba1f56926c12145b3541"
+    metadata:
+      user: test
+      role: admin
+```
+
+When agentgateway loads the configuration, agentgateway rejects a `keyHash` value in another format, such as a digest without the `sha256:` prefix. To find the error before you apply a change, run `agentgateway --validate-only -f config.yaml`.
+
+## Read the key from another location {#location}
+
+By default, agentgateway reads the API key from the `Authorization` header. The key is the part of the header value after the `Bearer ` prefix. After validating the key, agentgateway removes the whole `Authorization` header before forwarding the request. To read the key from another place, set the `location` field of the `apiKey` policy to exactly one of the following options.
+
+| Option | Description |
+| --- | --- |
+| `header` | Read the key from the header that `name` sets. To remove a prefix from the header value, such as `Bearer `, set `prefix`. The prefix comparison is case-insensitive. If the header value does not start with the prefix, agentgateway treats the request as a request without a key. Without `prefix`, the whole header value is the key. |
+| `queryParameter` | Read the key from the query parameter that `name` sets. |
+| `cookie` | Read the key from the cookie that `name` sets. |
+| `expression` | Read the key from the result of a CEL expression. Agentgateway does not remove a key that a CEL expression returns, as described in [Remove a key that a CEL expression reads](#expression-location). |
+
+When you set `location`, agentgateway reads the key only from the configured location and ignores a key in the `Authorization` header. After validating the key, agentgateway removes the key from the configured location before forwarding the request. The following example reads the key from the `x-api-key` header.
+
+```yaml
+apiKey:
+  mode: strict
+  location:
+    header:
+      name: x-api-key
+  keys:
+  - key: sk-testkey-1
+```
+
 ## Remove a key that a CEL expression reads {#expression-location}
 
 If the `apiKey` policy reads the key with a CEL `expression` location, agentgateway does not remove the key, and the backend receives the key. To remove the key, read it from a `header` location, or remove the header with a request transformation. For an example, see [Credentials that a CEL expression reads]({{< link-hextra path="/documentation/configuration/security/backend-authn/#expression-location" >}}).
