@@ -121,3 +121,7 @@ If you replace the certificate and the key with two separate writes, agentgatewa
 
 > [!NOTE]
 > The `config.fileAccess` setting does not apply to the files that your configuration file references, such as the `root`, `cert`, and `key` files. Agentgateway loads these files at startup and when they change.
+
+## Invalid backend TLS settings {#invalid-backend-tls-settings}
+
+If a `backendTLS` block is invalid, such as when the `root` file does not contain valid PEM, agentgateway rejects the configuration instead of sending requests to the backend without TLS. At startup, agentgateway exits with code `1` and an error such as `Error: base64 decode error: InvalidCharacter(33)`. When you edit the configuration file of a running agentgateway, agentgateway logs `Failed to reload config` with the error and keeps using the previous configuration.
