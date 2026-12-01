@@ -53,6 +53,7 @@ The gateway reads the `Sec-Fetch-Mode` request header that browsers send to tell
 - Requests with `Sec-Fetch-Mode` set to `cors`, `no-cors`, `same-origin`, or `websocket`, such as `fetch()` calls, receive `401 Unauthorized` instead of a redirect to the identity provider.
 - If you set `login.redirect`, the `401` response also includes a `Location` header with that page, so that your application can send the user there. For more information, see [Custom login page and logout](#custom-login-page-and-logout).
 - Requests without a `Sec-Fetch-Mode` header, such as `curl` requests, are treated as navigation requests and redirected.
+- CORS preflight requests, which are `OPTIONS` requests with an `Origin` header and an `Access-Control-Request-Method` header, are not authenticated because browsers send them without cookies. The gateway forwards a preflight request to the backend instead of redirecting the request or returning `401`.
 
 The `permissive` value of the `credentials` field changes these rules. Unauthenticated requests that are not navigations continue to the next policies instead of receiving a `401` response. A request without a `Sec-Fetch-Mode` header counts as a navigation only when its `Accept` header includes `text/html`. For more information, see [Bearer tokens for API clients](#bearer-id-tokens).
 
@@ -74,11 +75,13 @@ Review the following details about session cookies.
 
 Add the `oidc` policy to a route to protect it with browser-based OIDC authentication.
 
-Agentgateway requires the `OIDC_COOKIE_SECRET` environment variable to encrypt session cookies when an `oidc` policy is configured. Set it to a random value before you start the gateway, such as in the following example.
+Agentgateway requires the `OIDC_COOKIE_SECRET` environment variable to encrypt session cookies when an `oidc` policy is configured. The value is an AES-256 key, written as exactly 64 hexadecimal characters. The gateway does not start with any other value, such as a shorter key or a base64 string. Generate the key before you start the gateway, such as in the following example.
 
 ```bash
 export OIDC_COOKIE_SECRET="$(python3 -c 'import os; print(os.urandom(32).hex())')"
 ```
+
+Keep the key. A session cookie can be read only with the key that encrypted the cookie. If the gateway restarts with a different key, every user must sign in to the identity provider again. Generate the key once, store the key as a secret, and give the same key to every gateway replica that serves the same users.
 
 You can configure the `oidc` policy in the UI or in your configuration file.
 
@@ -390,7 +393,7 @@ All `login` and `logout` endpoint and redirect values must be safe local paths. 
 | `login.path` | Yes, when `login` is set | Endpoint that starts the OIDC flow, handled by the policy without forwarding to your application. The configured path must have no query string and differ from `logout.path` and the callback path. Requests can include `returnTo` to select the destination after login; missing or unsafe values default to `/`. |
 | `login.redirect` | No | Application page shown before authentication, separate from the callback and the destination after login. Serve it and its assets on public routes; this setting does not make them public. Must differ from the login, logout, and callback paths. The gateway appends `returnTo` with the original path and query. Omit to start the identity provider flow directly. For fetch behavior, see [Navigation and fetch requests](#navigation-and-fetch-requests). |
 | `logout` | No | Optional local logout endpoint block. Omit to disable local logout. Does not sign the user out of the identity provider or revoke tokens. |
-| `logout.path` | Yes, when `logout` is set | Endpoint that clears the policy's session and login transaction cookies. Requires a `POST` request with an `Origin` header matching the origin of `redirectURI`. The configured path must have no query string and differ from `login.path` and the callback path. |
+| `logout.path` | Yes, when `logout` is set | Endpoint that clears the policy's session and login transaction cookies. Requires a `POST` request with an `Origin` header matching the origin of `redirectURI`. Other methods receive `405 Method Not Allowed`. A `POST` request with a different `Origin` header, or with no `Origin` header, receives `403 Forbidden`, and the session stays valid. The configured path must have no query string and differ from `login.path` and the callback path. |
 | `logout.redirect` | No | Local destination for the `303` redirect after logout. Defaults to `login.redirect` when set, or `/` when `login.redirect` is omitted. Make this destination public, or the next request starts a new login. |
 
 ## Access log enrichment
