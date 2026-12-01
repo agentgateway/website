@@ -96,3 +96,18 @@ routes:
       tcp:
         connectTimeout: 10s
 ```
+
+When a backend has no `connectTimeout` setting, agentgateway waits up to 11 seconds for the connection. To change this default for every backend, set `config.backend.connectTimeout` in the [static configuration]({{< link-hextra path="/documentation/configuration/static-configuration/" >}}) and restart agentgateway. A backend's own `connectTimeout` setting still takes precedence over the global default. Each duration needs a unit, such as `500ms` or `10s`. A value without a unit, such as `"5"`, is rejected when the configuration loads.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+config:
+  backend:
+    connectTimeout: 3s
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: localhost:8080
+```
