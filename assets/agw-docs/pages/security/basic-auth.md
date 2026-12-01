@@ -237,6 +237,8 @@ EOF
 
 When the agentgateway proxy acts as a forward proxy, clients send their credentials in the `Proxy-Authorization` header. To read the credentials from that header, set the `location` field. The proxy then rejects a request that fails authentication with a `407 Proxy Authentication Required` response and a `Proxy-Authenticate` challenge. Credentials that are sent in the `Authorization` header are not accepted. The proxy does not forward the `Proxy-Authorization` header to the backend.
 
+The following policy updates the `basic-auth` policy to read the credentials from the `Proxy-Authorization` header.
+
 ```yaml
 kubectl apply -f- <<EOF
 apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
@@ -260,31 +262,6 @@ spec:
           prefix: "Basic "
 EOF
 ```
-
-1. Send a request without credentials. Verify that the request fails with a `407` HTTP response code and a `Proxy-Authenticate` challenge.
-
-   ```sh
-   curl -si "${INGRESS_GW_ADDRESS}:80/headers" -H "host: www.example.com" | grep -i -E "^HTTP|^proxy-authenticate"
-   ```
-
-   Example output:
-
-   ```
-   HTTP/1.1 407 Proxy Authentication Required
-   proxy-authenticate: Basic realm="Restricted"
-   ```
-
-2. Send the credentials in the `Proxy-Authorization` header. Verify that the request succeeds with a `200` HTTP response code. If you send the same credentials in the `Authorization` header instead, such as with `curl -u user:password`, the request fails with a `407` HTTP response code.
-
-   ```sh
-   curl -s -o /dev/null -w "%{http_code}\n" "${INGRESS_GW_ADDRESS}:80/headers" -H "host: www.example.com" -H "Proxy-Authorization: Basic $(printf 'user:password' | base64)"
-   ```
-
-   Example output:
-
-   ```
-   200
-   ```
 {{< /version >}}
 
 ### PreRouting phase
