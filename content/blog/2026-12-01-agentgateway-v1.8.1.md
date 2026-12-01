@@ -6,6 +6,8 @@ author: "Sebastian Maniak"
 description: "agentgateway v1.8.1 is here. It brings native Bedrock endpoints, Decisions and SystemOne on more backends, MCP Skills, response compression, and a fix for Flux users installing the CRD chart."
 ---
 
+{{< reuse-image src="img/blog/v1.8-release-blog/hero.png" alt="agentgateway v1.8.1 release: native Bedrock, Decisions everywhere, MCP Skills, compression, and mTLS from files" >}}
+
 Agentgateway v1.8.1 is out. It is the first patch on top of v1.8.0, which shipped yesterday, so this post covers both: what's new in the 1.8 line, and why you should go straight to 1.8.1.
 
 **The short version:** 1.8 cuts out translation work. Bedrock requests now go to Bedrock's own Anthropic and OpenAI-style endpoints instead of being converted to Converse. `/v1/models` tells clients which API each model prefers. Decisions and SystemOne clients can now reach Gemini, Azure OpenAI, and Copilot. On the MCP side, agents can discover and load skills through the gateway. There are also a lot of smaller improvements to traffic handling, observability, and security.
