@@ -511,7 +511,7 @@ If the gateway cannot verify the certificate of the webhook server, the webhook 
      "id": "chatcmpl-BMFO97jLVP4YOjf6CZEOL5sHSqhbn",
      "object": "chat.completion",
      "created": 1744642069,
-     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "choices": [
        {
          "index": 0,

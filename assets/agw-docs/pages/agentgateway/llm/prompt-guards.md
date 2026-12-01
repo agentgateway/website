@@ -193,7 +193,7 @@ Use the {{< reuse "agw-docs/snippets/policy.md" >}} resource and the `promptGuar
      "id": "chatcmpl-AE2PyCRv83kpj40dAUSJJ1tBAyA1f",
      "object": "chat.completion",
      "created": 1727909250,
-     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "choices": [
        {
          "index": 0,
@@ -297,7 +297,7 @@ In the next step, you instruct agentgateway to mask credit card numbers that are
      "id": "chatcmpl-BFSv1H8b9Y32mzjzlG1KQRfzkAE6n",
      "object": "chat.completion",
      "created": 1743025783,
-     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "choices": [
        {
          "index": 0,

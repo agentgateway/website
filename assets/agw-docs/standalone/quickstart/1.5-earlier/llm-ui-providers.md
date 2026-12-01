@@ -150,7 +150,7 @@ In the **LLM** section of the navigation menu, click **Models**, and then click 
 
 {{< tabs >}}
 {{% tab name="OpenAI" %}}
-1. For **Incoming model match**, enter `gpt-3.5-turbo`.
+1. For **Incoming model match**, enter `{{< reuse "agw-docs/snippets/openai-model.md" >}}`.
 2. From **Provider**, select **OpenAI**.
 3. For **Provider API key**, select **Env var** and enter `OPENAI_API_KEY`.
 4. Click **Save model**.
@@ -334,7 +334,7 @@ From another terminal, send a request to the chat completions endpoint.
 curl http://localhost:4000/v1/chat/completions \
   -H 'content-type: application/json' \
   -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "user",
@@ -651,7 +651,7 @@ You can send the same request from the built-in playground.
 {{< tabs >}}
 {{% tab name="OpenAI" %}}
 1. Open the [LLM playground](http://localhost:4000/ui/llm/playground/).
-2. From **Model**, select `gpt-3.5-turbo`.
+2. From **Model**, select `{{< reuse "agw-docs/snippets/openai-model.md" >}}`.
 3. In **User message**, enter `Reply with exactly: OpenAI through agentgateway works`.
 4. Click **Send**.
 {{% /tab %}}
