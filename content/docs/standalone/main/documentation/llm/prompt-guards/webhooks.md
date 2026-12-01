@@ -113,6 +113,57 @@ For example, the following webhook reply rejects the content with a `451` status
 | `action.body` | The response body that agentgateway returns to the client, as a string. Agentgateway does not set a `content-type` header on the rejection response. |
 | `action.reason` | Optional. A human-readable explanation of the decision. Agentgateway does not return it to the client, but you can add it to the access logs. |
 
+### Reject a streamed response {#reject-stream}
+
+A response webhook checks a streamed response only when streaming guardrails are enabled. Without `streaming: Enabled`, agentgateway does not call the response webhook for a request that sets `"stream": true`. The streamed response reaches the client unchecked. The request webhook still runs.
+
+The following configuration enables streaming guardrails and sends the response to a webhook on `localhost:8000`.
+
+```yaml
+cat <<EOF > config.yaml
+# yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
+llm:
+  models:
+  - name: "*"
+    provider: openAI
+    params:
+      model: gpt-4o-mini
+      apiKey: "$OPENAI_API_KEY"
+    guardrails:
+      streaming: Enabled
+      response:
+      - webhook:
+          target:
+            host: localhost:8000
+EOF
+```
+
+| Field | Description |
+| -- | -- |
+| `guardrails.streaming` | Set to `Enabled` to run the response guards on streamed responses. The default, `Disabled`, sends a streamed response to the client without calling the response guards. |
+| `guardrails.response[].webhook.target` | The webhook that checks the response. |
+
+With streaming enabled, the webhook receives the streamed text in the same request shape as a buffered response.
+
+```json
+{"body":{"choices":[{"message":{"role":"assistant","content":"Paris"}}]}}
+```
+
+A reject reply ends the stream. Agentgateway cannot return the `status_code` from the webhook reply because the client already received a `200` status code. Instead, agentgateway sends a final error event with the webhook `body` as the message. The stream ends without `data: [DONE]`. The text that the webhook rejected does not reach the client.
+
+```sh
+curl -s -N localhost:4000/v1/chat/completions -H 'content-type: application/json' \
+  -d '{"model":"gpt-4o-mini","stream":true,"messages":[{"role":"user","content":"What is the capital of France? Answer in one word."}]}'
+```
+
+Example output for a webhook that replies with a reject action whose `body` is `Response blocked by content policy.`:
+
+```console
+data: {"error":{"type":"guardrail_blocked","code":"guardrail_intervention","message":"Response blocked by content policy."}}
+```
+
+A mask reply does not apply to a streamed response. For more information, see [Streaming guardrails]({{< link-hextra path="/documentation/llm/prompt-guards/overview/#streaming-guardrails" >}}).
+
 ## Configure webhook backend policies
 
 Connect to a webhook target over TLS by authenticating or by tuning the connection with backend policies in the `target.policies` field. The following policies are supported: `backendTLS`, `backendAuth`, `backendTunnel`, `http` (such as `requestTimeout`), `tcp` (such as `connectTimeout`), `requestHeaderModifier`, and `transformations`. For every field, see the [configuration schema]({{< link-hextra path="/reference/configuration/schema/" >}}).
@@ -221,7 +272,7 @@ EOF
 
 Backends are referenced as `<namespace>/<name>`. Backends defined in local configuration have no namespace, so the reference starts with `/`.
 
-The timeout applies separately to each webhook call, so request and response guards each receive their own timeout. A timeout is treated as a webhook failure. By default, `failureMode` is `failClosed`, which rejects the request, even when `action: audit` is set. Change `failureMode` to `failOpen` to allow the request when the webhook times out or otherwise fails.
+The timeout applies separately to each webhook call. Request guards and response guards each receive a separate timeout. A timeout is treated as a webhook failure. By default, `failureMode` is `failClosed`, which rejects the request with a `503` status code, even when `action: audit` is set. Change `failureMode` to `failOpen` to allow the request when the webhook times out or otherwise fails.
 
 > [!NOTE]
 > A webhook `host` without an `http://` or `https://` scheme must include a port. With a scheme, the port defaults to 80 for `http://` and 443 for `https://`. The host must also be reachable from the proxy, such as `localhost:8000` for a webhook that runs alongside the proxy.

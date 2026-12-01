@@ -43,7 +43,7 @@ sequenceDiagram
 You can choose whether you want agentgateway to forward requests if the external processing server is unavailable with the `extProc.failureMode` setting. Choose between the following modes: 
 
 * **failOpen**: Forward requests to the backend service, even if the connection to the external processing server fails. You might choose this option to ensure availability of the backend services even when the ExtProc service is down.
-* **failClosed**: Block requests if the request to the external processing server fails. This is the default behavior.
+* **failClosed (default)**: Block requests if the request to the external processing server fails. The client receives a `500` response. The request does not reach the backend. 
 
 By default, agentgateway waits 10 seconds for the external processing server to answer when opening a processing stream. When the wait runs out, the call counts as a failure and the `failureMode` setting decides what happens to the request. To use a different timeout, set `extProc.policies.http.requestTimeout`.
 
@@ -73,7 +73,9 @@ If any incompatibility causes issues for your external processing server, open a
 
 ## Setup
 
-External processing is applied at the route level.
+You can apply external processing to one route in `routes[].policies.extProc` or to every route of a gateway in `gateways.<name>.extProc`. When both are set, a request goes through both external processing servers. Each `failureMode` setting applies only to the server in the same `extProc` block. For example, a route-level `failOpen` setting does not let requests through while a gateway-level `failClosed` server is down.
+
+The following example applies external processing to one route.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -94,6 +96,21 @@ routes:
     extProc:
       host: "extproc.com:9000"
       failureMode: failClosed
+```
+
+The following example processes every request that the `default` gateway receives.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+    extProc:
+      host: localhost:9000
+      failureMode: failClosed
+routes:
+- backends:
+  - host: localhost:8080
 ```
 
 ## Configure processing options
