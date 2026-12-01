@@ -6,7 +6,7 @@ aliases:
   - ../http-authz/
 ---
 
-Attaches to: {{< badge content="Route" path="/documentation/configuration/routes/">}}
+Attaches to: {{< badge content="Listener" path="/documentation/configuration/listeners/">}} {{< badge content="Route" path="/documentation/configuration/routes/">}} {{< badge content="Backend" path="/documentation/configuration/backends/">}}
 
 {{< reuse "agw-docs/snippets/config-styles-note.md" >}}
 
@@ -168,6 +168,22 @@ These rules behave the same when a JWT with an audience claim is present, but th
 For mandatory conditions such as "all requests must have a valid audience claim," prefer `require`, which fails closed.
 
 Unlike `allow` rules (where any one match permits the request), all `require` rules must match for the request to proceed.
+
+## Authorize after backend selection {#backend}
+
+You can also attach an `authorization` policy to a backend, in the `policies` field of a backend in a route. The backend policy runs after agentgateway selects the backend, so the backends of one route can have different rules. A route-level `authorization` policy runs before backend selection. If you set both, a request must pass both policies.
+
+```yaml
+routes:
+- backends:
+  - host: localhost:8080
+    policies:
+      authorization:
+        rules:
+        - require: 'request.method != "POST"'
+```
+
+In this example, a `POST` request to the route is denied with a `403 Forbidden` response. Other requests are forwarded to the backend. The example uses a `require` rule instead of a `deny` rule because a `deny` rule whose expression fails to evaluate does not deny the request.
 
 ## LLM authorization
 
