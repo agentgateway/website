@@ -10,13 +10,13 @@ Azure AI Content Safety guardrails are model-agnostic and can be applied to any 
 
 ## Before you begin
 
-{{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}
-
-You also need an [Azure AI Content Safety resource](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-text). Note the endpoint hostname of the resource, such as `<resource-name>.cognitiveservices.azure.com`.
+1. {{< reuse "agw-docs/snippets/prereq-agentgateway.md" >}}
+2. [Set up access to the OpenAI LLM provider]({{< link-hextra path="/integrations/llm/providers/openai/" >}}).
+3. Create an [Azure AI Content Safety resource](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-text). Note the endpoint hostname of the resource, such as `<resource-name>.cognitiveservices.azure.com`.
 
 ## Set up Azure AI Content Safety
 
-1. Save one of the keys of your Content Safety resource as an environment variable. You can find the keys on the **Keys and Endpoint** page of the resource in the Azure portal.
+1. Save one of the keys of your Content Safety resource as an environment variable. You can find the keys on the **Keys and Endpoint** page of the resource in the [Azure portal](https://portal.azure.com/#view/Microsoft_Azure_ProjectOxford/CognitiveServicesHub.MenuView/~/ContentSafety).
    ```sh
    export AZURE_CONTENT_SAFETY_KEY="<content-safety-key>"
    ```
@@ -80,6 +80,8 @@ You also need an [Azure AI Content Safety resource](https://learn.microsoft.com/
    ```console
    agentgatewaypolicy.agentgateway.dev/azure-content-safety created
    ```
+
+   {{< reuse "agw-docs/snippets/review-table.md" >}}
 
    | Field | Description |
    | -- | -- |
