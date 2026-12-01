@@ -27,7 +27,7 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
 2. Configure the per-try timeout. You can apply the timeout to an HTTPRoute by using a Kubernetes Gateway API-native approach. To apply it to an HTTPRoute rule or Gateway listener, use an {{< reuse "agw-docs/snippets/policy.md" >}} resource. 
    {{< tabs >}}
    {{% tab name="HTTPRoute (Kubernetes GW API)" %}}
-   Use the `timeouts.backendRequest` field to configure the per-try timeout. Together with a retry policy, the timeout limits each attempt. Without a retry policy, the timeout still applies to the single attempt. If the backend does not respond in time, the request fails with a `504` HTTP response code.
+   Use the `timeouts.backendRequest` field to configure the per-try timeout. Together with a retry policy, the timeout limits each retry attempt. Without a retry policy, the timeout still applies to the single attempt. If the backend does not respond in time, the request fails with a `504` HTTP response code.
    ```yaml
    kubectl apply -f- <<EOF
    apiVersion: gateway.networking.k8s.io/v1

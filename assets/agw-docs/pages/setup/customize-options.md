@@ -132,7 +132,7 @@ For configuration that is not exposed via the {{< reuse "agw-docs/snippets/gatew
 To find the raw configuration that you want to apply, review [Configuration](https://agentgateway.dev/docs/standalone/latest/documentation/configuration/) in the standalone agentgateway binary docs. 
 
 > [!CAUTION]
-> Raw configuration is not validated when you apply it. The proxy reads the raw configuration at startup, so a change rolls out new proxy pods. If the configuration is malformatted or has unsupported fields or values, the new pods fail to start and restart in a loop. The pods that were already running keep serving traffic with the previous configuration. The Gateway still reports `Programmed`, so the mistake is easy to miss. However, any old pod that restarts, such as when a node is drained, also fails to start. When no pod is left running, the Gateway serves no traffic. Fix the configuration before an old pod restarts.
+> Raw configuration is not validated when you apply it. The proxy reads the raw configuration at startup, so a change rolls out new proxy pods. If the configuration is malformatted or has unsupported fields or values, the new pods fail to start and restart in a loop. The pods that were already running keep serving traffic with the previous configuration. The Gateway still reports `Programmed`, so the misconfiguration is easy to miss. However, any old pod that restarts, such as when a node is drained, also fails to start. When no pod is left running, the Gateway serves no traffic. Fix the configuration before an old pod restarts.
 
 To find the error, check the rollout and read the logs of a pod that fails to start. Do not rely on `kubectl logs deploy/agentgateway-proxy`, which picks a running pod. The running pods have no error to show.
 
