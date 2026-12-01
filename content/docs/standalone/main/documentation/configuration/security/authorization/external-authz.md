@@ -257,6 +257,18 @@ If the authorization service does not return a decision, agentgateway denies the
 | `allow` | Agentgateway sends the request on to the backend, as if the authorization service allowed it. |
 | `denyWithStatus: <code>` | Agentgateway denies the request with the HTTP status code that you set, such as `503`. |
 
+The following example denies the request with a `503` response when no decision arrives.
+
+{{< tabs >}}
+{{% tab name="UI" %}}
+1. Open the **External authz** policy drawer, such as in **LLM** > **Policies**.
+2. In the **Target** section, enter `localhost:9000` for the **Host**.
+3. In the **Authorization behavior** section, select **HTTP** for the **Protocol** and **Deny with status** for the **Failure mode**.
+4. Enter `503` for the **Deny status**.
+5. In the **HTTP details** section, enter `"/authorize"` for the **Path expression**.
+6. Click **Save policy**.
+{{% /tab %}}
+{{% tab name="Config file" %}}
 ```yaml
 extAuthz:
   host: localhost:9000
@@ -266,6 +278,8 @@ extAuthz:
     http:
       path: '"/authorize"'
 ```
+{{% /tab %}}
+{{< /tabs >}}
 
 The failure mode covers only the cases where no decision arrives. What counts as a decision depends on the protocol.
 
