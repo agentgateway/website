@@ -30,7 +30,7 @@ To learn more about CEL, see the following resources:
 
 ## Configure LLM request transformations
 
-1. Configure a transformation that caps the completion length at 10 tokens, whichever of the two OpenAI field names the client uses. You can configure the transformation in the UI or in your configuration file.
+1. Configure a transformation that caps the completion length at 10 tokens. OpenAI clients send the completion limit as `max_tokens` or as `max_completion_tokens`. Each `transformation` entry acts only on the field that it names. The example sets one entry for each field. When a request does not set the field that an entry names, the entry has no effect. A request that sets neither field reaches the provider without a limit. You can configure the transformation in the UI or in your configuration file.
 
    {{< tabs >}}
    {{% tab name="UI" %}}
@@ -51,7 +51,9 @@ To learn more about CEL, see the following resources:
 
    2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models). Click the **Edit model** icon for the `*` model.
    3. Expand **Advanced** > **Model policies** > **Transformation**.
-   4. In the **LLM request fields** section, enter `max_tokens` as the field name and `min(llmRequest.max_tokens, 10)` as the CEL expression, and click **Add**. Then enter `max_completion_tokens` as the field name and `min(llmRequest.max_completion_tokens, 10)` as the CEL expression, and click **Add**.
+   4. In the **LLM request fields** section, add each of the following fields. For each field, enter the field name and the CEL expression. Then click **Add**.
+      * `max_tokens`: `min(llmRequest.max_tokens, 10)`
+      * `max_completion_tokens`: `min(llmRequest.max_completion_tokens, 10)`
 
       {{< reuse-image src="img/ui-llm-model-transformation.png" srcDark="img/ui-llm-model-transformation-dark.png" alt="Edit model drawer with the Transformation section expanded, showing the max_tokens field set to min(llmRequest.max_tokens, 10)" >}}
 
@@ -80,8 +82,6 @@ To learn more about CEL, see the following resources:
       | -- | -- |
       | `transformation` | A map of LLM request field names to CEL expressions. Each key is the field to set, and each value is a CEL expression evaluated against the original request. Use the `llmRequest` variable to access the original LLM request body. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, a transformation that changes `model` rewrites the model ID in the path instead of adding a `model` field to the request body. |
 
-      A `transformation` entry acts only on the field that it names. OpenAI clients send the completion limit as `max_tokens` or as `max_completion_tokens`, so the example caps both fields. An entry whose field is missing from the request is dropped. A request that sets neither field reaches the provider without a limit.
-
       > [!NOTE]
       > Transformations take priority over `overrides` for the same field. If an expression fails to evaluate, the field is silently removed from the request.
 
@@ -108,7 +108,7 @@ To learn more about CEL, see the following resources:
    }' | jq .
    ```
 
-3. Send the same request with `max_completion_tokens` instead of `max_tokens`. The second transformation entry caps this field at 10.
+3. Send the same request with `max_completion_tokens` instead of `max_tokens`. The `max_completion_tokens` entry caps the value at 10.
    ```sh
    curl -s 'http://localhost:4000/v1/chat/completions' \
    --header 'Content-Type: application/json' \
@@ -210,7 +210,7 @@ The `transformation` field runs before agentgateway converts the request into th
 
 The `finalTransformation` field runs after the conversion instead. You only need to know the shape of the target API.
 
-The difference shows in the field names. When a client sends `max_tokens` to an OpenAI provider for a model whose name starts with `gpt-`, the conversion renames the field to `max_completion_tokens`. The provider receives the following request body. For any other model name, such as `o4-mini`, the field keeps its name, so a `finalTransformation` entry for that model targets `max_tokens`.
+The difference shows in the field names. When a client sends `max_tokens` to an OpenAI provider for a model whose name starts with `gpt-`, the conversion renames the field to `max_completion_tokens`. The provider receives the following request body.
 
 ```json
 {
@@ -220,7 +220,7 @@ The difference shows in the field names. When a client sends `max_tokens` to an 
 }
 ```
 
-A `transformation` entry must target `max_tokens`, the name that the client sent. A `finalTransformation` entry must target `max_completion_tokens`, the name that the provider receives.
+A `transformation` entry must target `max_tokens`, the name that the client sent. A `finalTransformation` entry must target `max_completion_tokens`, the name that the provider receives. For a model whose name does not start with `gpt-`, such as `o4-mini`, the conversion keeps the `max_tokens` name. A `finalTransformation` entry for that model targets `max_tokens`.
 
 1. Configure a final transformation that caps the converted field and removes a field from the provider request. The `min()` expression caps `max_completion_tokens` at 10. The `fail("remove")` expression always fails to evaluate, which deletes `reasoning_effort` from the request. You can configure the transformation in the UI or in your configuration file.
 
@@ -404,12 +404,12 @@ For a complete list of available variables and functions, see the [CEL reference
 
 ### Cap token usage
 
-Cap the completion length that a client requests, under either of the two OpenAI field names. A request that sets neither field reaches the provider without a limit.
+Cap the completion length that a client requests in `max_tokens` or `max_completion_tokens`. A request that sets neither field reaches the provider without a limit.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. In **LLM** > **Models**, click the **Edit model** icon for the model, and expand **Advanced** > **Model policies** > **Transformation**.
-2. In the **LLM request fields** section, add each of the following fields. For each field, enter the field name and the CEL expression, and click **Add**.
+2. In the **LLM request fields** section, add each of the following fields. For each field, enter the field name and the CEL expression. Then click **Add**.
    * `max_tokens`: `min(llmRequest.max_tokens, 1024)`
    * `max_completion_tokens`: `min(llmRequest.max_completion_tokens, 1024)`
 3. Click **Save model**.
