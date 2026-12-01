@@ -126,22 +126,25 @@ Use the [MCP Inspector tool](https://modelcontextprotocol.io/docs/tools/inspecto
    {{% /tab %}}
    {{< /tabs >}}
 
-2. From the terminal, install the MCP Inspector tool. Then, the MCP Inspector opens in your browser. If the MCP inspector tool does not open automatically, run `mcp-inspector`.
+2. From the terminal, run the MCP Inspector. The MCP Inspector opens in your browser. If the browser does not open, open the URL that the command prints, including the `MCP_INSPECTOR_API_TOKEN` query parameter. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
    ```sh
    npx @modelcontextprotocol/inspector@{{% reuse "agw-docs/versions/mcp-inspector.md" %}}
    ```
 
-3. From the MCP Inspector menu, connect to your agentgateway address as follows:
-   * **Transport Type**: Select `Streamable HTTP`.
-   * **URL**: Enter the agentgateway address, port, and the `/mcp` path. If your agentgateway proxy is exposed with a LoadBalancer server, use `http://<lb-address>/mcp`. In local test setups where you port-forwarded the agentgateway proxy on your local machine, use `http://localhost:8080/mcp`.
-   * Click **Connect**.
+3. Add your agentgateway address as a server, and connect to it.
+   1. Click **Add Servers** > **+ Add manually**.
+   2. Enter the following details, and click **Add**.
+      * **Server ID**: Enter a name for the server, such as `agentgateway`.
+      * **Transport**: Select `streamable-http`.
+      * **URL**: Enter the agentgateway address, port, and the `/mcp` path. If your agentgateway proxy is exposed with a LoadBalancer server, use `http://<lb-address>/mcp`. In local test setups where you port-forwarded the agentgateway proxy on your local machine, use `http://localhost:8080/mcp`.
+   3. On the `agentgateway` server card, click the toggle. Verify that the card shows **Connected**.
 
-4. From the menu bar, click the **Tools** tab, then click **List Tools**.
+4. From the menu bar, click **Tools**. Verify that you see the tools of the MCP server.
 
    {{< reuse-image-light src="img/mcp-tools-everything.png" >}}
    {{< reuse-image-dark srcDark="img/mcp-tools-everything-dark.png" >}}
 
-5. Test the tools: Select a tool, such as `echo`. In the **Message** field, enter a message, such as `Hello, world!`, and click **Run Tool**.
+5. Test the tools: Select a tool, such as `echo`. In the **message** field, enter a message, such as `Hello, world!`, and click **Execute Tool**. Verify that the **Results** pane shows the echoed message.
 
    {{< reuse-image-light src="img/mcp-tool-echo.png" >}}
    {{< reuse-image-dark srcDark="img/mcp-tool-echo-dark.png" >}}

@@ -94,19 +94,22 @@ Use the [MCP Inspector tool](https://modelcontextprotocol.io/docs/tools/inspecto
    {{% /tab %}}
    {{< /tabs >}}
 
-2. From your terminal, run the MCP Inspector command to open the MCP Inspector in your browser. If the MCP inspector tool does not open automatically, run `mcp-inspector`.
+2. From your terminal, run the MCP Inspector. The MCP Inspector opens in your browser. If the browser does not open, open the URL that the command prints, including the `MCP_INSPECTOR_API_TOKEN` query parameter. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
    ```sh
    npx @modelcontextprotocol/inspector@{{% reuse "agw-docs/versions/mcp-inspector.md" %}}
    ```
    
-3. From the MCP Inspector menu, connect to your agentgateway address as follows:
-   * **Transport Type**: Select `Streamable HTTP`.
-   * **URL**: Enter the agentgateway address, port, and the `/mcp-github` path. If your agentgateway proxy is exposed with a LoadBalancer server, use `http://<lb-address>/mcp-github`. In local test setups where you port-forwarded the agentgateway proxy on your local machine, use `http://localhost:8080/mcp-github`.
-   * Click **Connect**.
+3. Add your agentgateway address as a server, and connect to it.
+   1. Click **Add Servers** > **+ Add manually**.
+   2. Enter the following details, and click **Add**.
+      * **Server ID**: Enter a name for the server, such as `agentgateway`.
+      * **Transport**: Select `streamable-http`.
+      * **URL**: Enter the agentgateway address, port, and the `/mcp-github` path. If your agentgateway proxy is exposed with a LoadBalancer server, use `http://<lb-address>/mcp-github`. In local test setups where you port-forwarded the agentgateway proxy on your local machine, use `http://localhost:8080/mcp-github`.
+   3. On the `agentgateway` server card, click the toggle. Verify that the card shows **Connected**.
 
-4. From the menu bar, click the **Tools** tab. Then from the **Tools** pane, click **List Tools** and select the `get_me` tool. 
-5. Click **Run Tool**.
-6. Verify that you get back information about your username.
+4. From the menu bar, click **Tools**. From the list of tools, select the `get_me` tool. 
+5. Click **Execute Tool**.
+6. Verify that the **Results** pane shows information about your GitHub user.
 
    {{< reuse-image-light src="img/mcp-inspector-gh.png" >}}
    {{< reuse-image-dark srcDark="img/mcp-inspector-gh-dark.png" >}}
