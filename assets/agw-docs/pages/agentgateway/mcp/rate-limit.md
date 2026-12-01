@@ -17,7 +17,7 @@ Before adding limits, it helps to understand what agentgateway is counting. A ty
 
 This means a `requests: 5` per-second limit doesn't allow 5 tool calls per second. Instead, the limit allows roughly 1 tool call session per second (5 requests ÷ ~5 per session). Size your limits accordingly: think in sessions, not raw HTTP requests.
 
-Each `npx @modelcontextprotocol/inspector --cli` invocation sends a full MCP session sequence: `initialize` handshake → `tools/list` → `tools/call`. That's **3 HTTP requests per tool call sequence**. With 15 total capacity (5 base + 10 burst), you get `15 ÷ 3 = 5 complete sequences` before the bucket empties.
+Each `npx @modelcontextprotocol/inspector --cli` invocation runs a full MCP session. MCP Inspector {{< reuse "agw-docs/versions/mcp-inspector.md" >}} sends five POST requests (`initialize`, `notifications/initialized`, `logging/setLevel`, `tools/list`, and `tools/call`), a GET request that opens the notification stream, and a DELETE request that ends the session. That's **7 HTTP requests per tool call sequence**. With 15 total capacity (5 base + 10 burst), you get `15 ÷ 7 = 2 complete sequences` before the bucket empties.
 
 This is the key insight for sizing MCP rate limits: **count sessions, not raw requests**. If your client makes 5 HTTP round-trips per tool call, a limit of `requests: 5` per second effectively allows only ~3 tool call sequences in the initial burst, not 15.
 
@@ -138,7 +138,7 @@ Local rate limiting runs in-process on each agentgateway proxy replica. The foll
 
 3. Use an MCP client to call tools in a tight loop.
 
-   The following example assumes you have the MCP Inspector CLI installed. If prompted, install the MCP Inspector packages.
+   The following example uses the MCP Inspector CLI. If prompted, install the MCP Inspector package. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
@@ -171,42 +171,42 @@ Local rate limiting runs in-process on each agentgateway proxy replica. The foll
 
    ```
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
-   {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
-   }
-   {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
-   }
-   {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
-   }
-   Failed to call tool echo: Failed to list tools: Streamable HTTP error: Error POSTing to endpoint: rate limit exceeded
-   Failed with exit code: 1
-   Failed to connect to MCP server: Streamable HTTP error: Error POSTing to endpoint: rate limit exceeded
-   Failed with exit code: 1
+   {"error":{"code":"error","message":"rate limit exceeded"}}
+   {"error":{"code":"error","message":"rate limit exceeded"}}
    ...
    ```
 
-   The first 5 complete tool call sequences succeed before the rate limit is reached. After that, subsequent requests are rate limited.
+   The first 2 complete tool call sequences succeed before the rate limit is reached. After that, subsequent requests are rate limited, and each failed command exits with a non-zero code.
 
    {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
-   The preceding failures happen when the bucket runs out on an `initialize` or `tools/list` request. If the bucket runs out on a `tools/call` request, the client gets a tool result similar to the following. The text includes the retry time and the bucket size, which is the base rate plus the burst.
+   The preceding failures happen when the bucket runs out on an `initialize` or `tools/list` request. If the bucket runs out on a `tools/call` request, the client gets a tool result with `isError: true`, similar to the following. The text includes the retry time and the bucket size, which is the base rate plus the burst. The MCP Inspector prints the tool result, then prints an error with the `tool_is_error` code and exits with code `5`.
 
-   ```json
+   ```
    {
-     "isError": true,
      "content": [
        {
          "type": "text",
          "text": "rate limit exceeded (retry after 0s; limit 15, remaining 0)"
        }
-     ]
+     ],
+     "isError": true
    }
+   {"error":{"code":"tool_is_error","message":"Tool 'echo' returned isError:true."}}
    ```
    {{< /version >}}
 
@@ -481,32 +481,81 @@ The following steps show how to set up global rate limiting infrastructure and c
    ```
    # trigger-long-running-operation calls (3/min limit)
    {
-     "content": [{ "type": "text", "text": "Operation started..." }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Long running operation completed. Duration: 1 seconds, Steps: 1."
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Operation started..." }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Long running operation completed. Duration: 1 seconds, Steps: 1."
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Operation started..." }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Long running operation completed. Duration: 1 seconds, Steps: 1."
+       }
+     ]
    }
-   Failed to call tool trigger-long-running-operation: Failed to list tools: Streamable HTTP error: Error POSTing to endpoint: rate limit exceeded
-   Failed with exit code: 1
+   {
+     "content": [
+       {
+         "type": "text",
+         "text": "rate limit exceeded (retry after <seconds>s; limit 3, remaining 0)"
+       }
+     ],
+     "isError": true
+   }
+   {"error":{"code":"tool_is_error","message":"Tool 'trigger-long-running-operation' returned isError:true."}}
+   ...
 
    # echo calls (10/min limit) - all succeed
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    ```
 
