@@ -52,6 +52,6 @@ The custom role also does not allow Decisions and SystemOne requests. For Azure 
 
    Role assignments can take several minutes to take effect.
 
-4. Send a request through the gateway for each request type that you use, including Claude Messages requests. If a request fails with a `401` or `403` error, find the request type in the table of step 1, and check that the role includes its data action and that the role is assigned at the scope of the Foundry resource.
+4. Send a request through the gateway for each request type that you use, including Claude Messages requests. If a request fails with a `401` error, find the request type in the table in step 1. Check that the role includes the data action for that request type. Also check that the role is assigned at the scope of the Foundry resource, as described in step 3. The error message might name the missing data action.
 
 For more information, see [Role-based access control for Microsoft Foundry](https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry) and [Azure custom roles](https://learn.microsoft.com/azure/role-based-access-control/custom-roles).
