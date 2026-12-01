@@ -206,7 +206,7 @@ The `failureMode` setting of a remote processor controls what happens when the s
 
 ### Timeouts {#timeouts}
 
-Agentgateway waits about 10 seconds for a remote processor to answer. A processor that does not answer in time is treated as unreachable. The [failure mode](#failure-modes) decides what happens to the call. A processor that fails closed fails the call with an internal error. A processor that fails open lets the call through.
+Agentgateway waits about 10 seconds for a remote processor to answer. A processor that does not answer in time is treated as unreachable. The [failure mode](#failure-modes) decides what happens to the call. With fail closed, the call returns an internal error. With fail open, the call goes through.
 
 {{< conditional-text include-if="standalone" >}}
 To wait less, set `policies.http.requestTimeout` on the processor.

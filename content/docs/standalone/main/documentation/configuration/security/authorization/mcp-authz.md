@@ -120,7 +120,7 @@ Each rule is a CEL expression with one of three effects. A rule written as a pla
 | `deny` | Denies the requests that the rule matches, even when an `allow` rule admits the requests. |
 | `require` | Must be true for every request. A request for which a `require` rule is false is denied, regardless of the `allow` rules. |
 
-A denied tool, prompt, or resource is left out of the `list` responses. A call to a denied item is answered as if the item did not exist, with JSON-RPC error `-32602`.
+A denied tool, prompt, or resource is left out of the `tools/list`, `prompts/list`, and `resources/list` responses. A call to a denied item is answered as if the item did not exist, with JSON-RPC error `-32602`.
 
 Rules can match resources as well as tools. The `mcp.resource.name` variable holds the resource URI. The following policy admits everything except the `get-env` tool and one document. The policy also accepts requests only from clients that send the `x-client: trusted` header.
 
