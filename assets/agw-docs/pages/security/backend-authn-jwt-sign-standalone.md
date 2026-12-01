@@ -25,7 +25,7 @@ backendAuth:
 | `kid` | Optional `kid` header that agentgateway stamps on every token. Omit the field and no `kid` header is written. |
 | `claims` | Optional static claims that agentgateway copies into every token, such as `iss`, `sub`, and `aud`. A value can be any JSON value, including a number or an array. |
 | `ttl` | Optional token lifetime used for `exp`. Defaults to `300s`. |
-| `location` | Optional location that the signed token is written to. Defaults to the `Authorization` header with a `Bearer` prefix, and takes the same shape as the `location` field shown earlier on this page. |
+| `location` | Optional location that the signed token is written to. Defaults to the `Authorization` header with a `Bearer` prefix. Set exactly one of `header`, `queryParameter`, or `cookie`, as described in [Change the credential location]({{< link-hextra path="/documentation/configuration/security/backend-authn/key/#change-the-credential-location" >}}). Do not set an `expression` location, which can only read a credential. A policy with an `expression` location loads, but every request on the route fails with the error `expression auth location is only supported for credential extraction`. |
 
 Only `signingKey` is required. A policy that sets nothing else signs with `RS256` and a 300-second lifetime, and writes the token to the `Authorization` header.
 
@@ -40,3 +40,5 @@ An `alg` that disagrees with the key family is rejected the same way, so a misma
 ```
 Error: failed to parse jwtSign signingKey: failed to load RSA signing key
 ```
+
+The signed token replaces only the value at the configured location. With the default location, the signed token overwrites a credential that the client sent in the `Authorization` header. With a different `location`, the client's `Authorization` header reaches the backend unchanged, like any other request header. To keep the client's header from the backend, remove the header with a request transformation.
