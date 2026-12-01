@@ -355,7 +355,7 @@ Replace the provider credential on the gateway host. Clients keep their virtual 
 
 Agentgateway records an owner for each virtual key that a logged-in user creates. Owners apply to keys that users create in the UI on a gateway{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}, or with an `agctl` profile that authenticates to that gateway{{< /version >}}. The owner is the [logged-in user]({{< link-hextra path="/documentation/setup/ui/secure-ui/#signed-in-user" >}}) of the request. Agentgateway stores the owner in the `agentgateway.dev/owner` metadata field of the key. A key that you create on the admin interface, or in your configuration file, has no owner.
 
-The following example shows the metadata of a key that a user created in the UI. The owner is the `sub` claim of the user's OIDC session, which Keycloak sets to a UUID.
+{{< version include-if="1.6.x,1.7.x" >}}The following example shows the metadata of a key that a user created in the UI. The owner is the `sub` claim of the user's OIDC session, which Keycloak sets to a UUID.{{< /version >}}{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}The following example shows the metadata of a key that a user created in the UI. The owner is the signed-in user value from the key creation request.{{< /version >}}
 
 ```yaml
 llm:
@@ -367,14 +367,14 @@ llm:
           name: alice
           agentgateway.dev/id: 584c5773-fec2-4f63-b016-0382e47c8270
           agentgateway.dev/createdAt: 1792785908
-          agentgateway.dev/owner: 1ed4bac1-9a81-4867-a81f-04cfc58bf0b2
+          agentgateway.dev/owner: {{< version include-if="1.6.x,1.7.x" >}}1ed4bac1-9a81-4867-a81f-04cfc58bf0b2{{< /version >}}{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}alice@example.com{{< /version >}}
 ```
 
 Owners work in the following ways:
 
 * **Owners record who created each key.** Your UI access policies decide who can edit or delete keys. To set up roles, such as a group that manages keys and a group that can only view them, see [Choose what users can do]({{< link-hextra path="/documentation/setup/ui/secure-ui/#access-model" >}}).
 * **The owner stays with the key.** When another user edits the key, agentgateway keeps the original owner, so you always know where the key came from.
-* **Request logs and analytics group usage by owner.** By default, the owner becomes the `agentgateway.user` of each request that uses the key, ahead of the `user` and `name` metadata of the key. Each request log also records the key name in the `agw.api_key.name` attribute, so you can break down usage per key, such as when an administrator creates a key for each team. To choose a different user value, set the `config.standardAttributes.user` field. For more information, see [Choose how users are identified]({{< link-hextra path="/documentation/setup/ui/secure-ui/#signed-in-user" >}}).
+{{< version include-if="1.6.x,1.7.x" >}}* **Request logs and analytics group usage by owner.** By default, the owner becomes the `agentgateway.user` of each request that uses the key, ahead of the `user` and `name` metadata of the key. Each request log also records the key name in the `agw.api_key.name` attribute, so you can break down usage per key, such as when an administrator creates a key for each team. To choose a different user value, set the `config.standardAttributes.user` field. For more information, see [Choose how users are identified]({{< link-hextra path="/documentation/setup/ui/secure-ui/#signed-in-user" >}}).{{< /version >}}{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}* **Request logs and analytics group usage by owner.** For a request that uses only a virtual key, the owner becomes the `agentgateway.user` value. Other key metadata fields have lower precedence. Each request log also records the key name in the `agw.api_key.name` attribute, so you can break down usage per key, such as when an administrator creates a key for each team. To choose a different user value, set the `config.standardAttributes.user` field. For more information, see [Choose how users are identified]({{< link-hextra path="/documentation/setup/ui/secure-ui/#signed-in-user" >}}).{{< /version >}}
 {{< /version >}}
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
@@ -533,7 +533,7 @@ Budget windows are aligned to the Unix epoch, not to the time that you create th
    team-a             2         1       19      $0.000007  -         -      0.0%
    ```
 
-   Agentgateway attributes each request to the [owner](#key-owners) of the key. If the key has no owner, agentgateway uses the `user` or `name` metadata of the key. For more groupings, see [CLI analytics]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/#cli" >}}).
+   Agentgateway attributes each request to the [owner](#key-owners) of the key. If the key has no owner, agentgateway uses the `user`{{< version include-if="1.6.x,1.7.x" >}} or `name`{{< /version >}} metadata of the key. For more groupings, see [CLI analytics]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/#cli" >}}).
 
 3. List the requests that agentgateway recorded.
 
