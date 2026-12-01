@@ -199,6 +199,19 @@ routes:
 | clientSecret | Set `clientSecret` when your pre-registered client is a confidential client that the authorization server requires to authenticate at the token endpoint, such as an Entra app registration under the **Web** platform. Omit it for public, PKCE-only clients. Agentgateway injects the secret server-side into proxied token requests; MCP clients never supply it.
 | matches | In routing-based configuration, the route must also match the `/.well-known/oauth-authorization-server/<path>` prefix so that agentgateway can serve the proxied metadata and the `authorize` and `token` endpoints. The simplified `mcp` form sets up those routes for you. |
 
+If an MCP client runs in a browser, such as the MCP Inspector, add a `cors` policy to the route. A browser sends a CORS preflight request before the browser registers a client or calls `/mcp`. Without a `cors` policy, those preflight requests fail. The `cors` policy answers preflight requests only, so requests without a valid token are still rejected.
+
+```yaml
+  policies:
+    cors:
+      allowOrigins: ["http://localhost:6274"]
+      allowHeaders: ["content-type", "authorization", "mcp-protocol-version"]
+      allowMethods: ["GET", "POST", "OPTIONS"]
+    mcpAuthentication:
+      issuer: http://localhost:7080/realms/mcp
+      # ...the rest of the mcpAuthentication policy as in the example above
+```
+
 ### Read the token from another location {#authorization-location}
 
 By default, agentgateway reads the JWT from the `Authorization: Bearer <token>` header. If your clients send the token somewhere else, set `authorizationLocation`. The following example reads the token from the `X-Mcp-Token` header and removes the `Token ` prefix.
