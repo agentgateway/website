@@ -476,6 +476,39 @@ routes:
   - host: api.example.com:8080
 ```
 
+### HTTP hostname matching {#http-hostname-matching}
+
+Set `hostnames` on a route to serve the route only for requests whose `Host` header names one of the hosts. Agentgateway ignores the port in the `Host` header. A hostname that starts with `*.` covers every name under that domain at any depth, but not the domain itself. For example, `*.example.com` covers `shop.example.com` and `a.b.example.com`, but not `example.com`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- name: items-api
+  hostnames:
+  - api.example.com
+  - api.example.org
+  backends:
+  - host: localhost:8080
+- name: tenant-sites
+  hostnames:
+  - "*.example.com"
+  backends:
+  - host: localhost:8081
+- name: health
+  matches:
+  - path:
+      exact: /health
+  policies:
+    directResponse:
+      body: ok
+      status: 200
+```
+
+Agentgateway compares the hostname before any other match condition. In this example, a request to `api.example.com/health` goes to the `items-api` route, not to the `health` route, even though `/health` is the more specific path. A request for a host that no route lists, such as `example.com`, can match only the routes without `hostnames`. If none of those routes match, the request fails with a `404` response. For the full order of the match conditions, see [Route precedence](#route-precedence).
+
 ### Route precedence {#route-precedence}
 
 When more than one route matches a request, the most specific match handles the request. Matches are compared in the following order.
