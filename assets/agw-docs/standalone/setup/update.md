@@ -40,12 +40,7 @@ If the new file does not load because of a syntax error or an unknown field, age
 ERROR state_manager  Failed to reload config: ...
 ```
 
-{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-The `configReload` field of the `/api/runtime` endpoint shows the same result, with the reason in its `lastError` field. You can also read the `agentgateway_config_synchronized` metric, such as from a monitoring system.
-{{< /version >}}
-{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-To check whether the running configuration matches the file, read the `agentgateway_config_synchronized` metric.
-{{< /version >}}
+To check whether the running configuration matches the file, read the `agentgateway_config_synchronized` metric, such as from a monitoring system.{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} The `configReload` field of the `/api/runtime` endpoint shows the same result, with the reason in its `lastError` field.{{< /version >}}
 
 Agentgateway serves the metric on the metrics port, which is `15020` by default. The value is `0` after a rejected reload and `1` again after the next successful reload. In a Docker container or a Kubernetes pod, publish or port-forward the metrics port first.
 
