@@ -30,7 +30,7 @@ To learn more about CEL, see the following resources:
 
 ## Configure LLM request transformations
 
-1. Configure a transformation that caps `max_tokens` to 10, regardless of what the client requests. You can configure the transformation in the UI or in your configuration file.
+1. Configure a transformation that caps the completion length at 10 tokens, whichever of the two OpenAI field names the client uses. You can configure the transformation in the UI or in your configuration file.
 
    {{< tabs >}}
    {{% tab name="UI" %}}
@@ -51,7 +51,7 @@ To learn more about CEL, see the following resources:
 
    2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models). Click the **Edit model** icon for the `*` model.
    3. Expand **Advanced** > **Model policies** > **Transformation**.
-   4. In the **LLM request fields** section, enter `max_tokens` as the field name and `min(llmRequest.max_tokens, 10)` as the CEL expression, and click **Add**.
+   4. In the **LLM request fields** section, enter `max_tokens` as the field name and `min(llmRequest.max_tokens, 10)` as the CEL expression, and click **Add**. Then enter `max_completion_tokens` as the field name and `min(llmRequest.max_completion_tokens, 10)` as the CEL expression, and click **Add**.
 
       {{< reuse-image src="img/ui-llm-model-transformation.png" srcDark="img/ui-llm-model-transformation-dark.png" alt="Edit model drawer with the Transformation section expanded, showing the max_tokens field set to min(llmRequest.max_tokens, 10)" >}}
 
@@ -72,12 +72,15 @@ To learn more about CEL, see the following resources:
             apiKey: "$OPENAI_API_KEY"
           transformation:
             max_tokens: "min(llmRequest.max_tokens, 10)"
+            max_completion_tokens: "min(llmRequest.max_completion_tokens, 10)"
       EOF
       ```
 
       | Setting | Description |
       | -- | -- |
       | `transformation` | A map of LLM request field names to CEL expressions. Each key is the field to set, and each value is a CEL expression evaluated against the original request. Use the `llmRequest` variable to access the original LLM request body. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, a transformation that changes `model` rewrites the model ID in the path instead of adding a `model` field to the request body. |
+
+      A `transformation` entry acts only on the field that it names. OpenAI clients send the completion limit as `max_tokens` or as `max_completion_tokens`, so the example caps both fields. An entry whose field is missing from the request is dropped. A request that sets neither field reaches the provider without a limit.
 
       > [!NOTE]
       > Transformations take priority over `overrides` for the same field. If an expression fails to evaluate, the field is silently removed from the request.
@@ -89,12 +92,12 @@ To learn more about CEL, see the following resources:
    {{% /tab %}}
    {{< /tabs >}}
 
-2. Send a request with `max_tokens` set to a value greater than 1024. The transformation caps it to 10 before the request reaches the LLM provider.
+2. Send a request with `max_tokens` set to a value greater than 10. The transformation caps the value at 10 before the request reaches the LLM provider.
    ```sh
    curl -s 'http://localhost:4000/v1/chat/completions' \
    --header 'Content-Type: application/json' \
    --data '{
-     "model": "gpt-3.5-turbo",
+     "model": "gpt-5.4-nano",
      "max_tokens": 5000,
      "messages": [
        {
@@ -105,25 +108,32 @@ To learn more about CEL, see the following resources:
    }' | jq .
    ```
 
-   Example output:
-   ```console {hl_lines=[2]}
-   {"model":"gpt-3.5-turbo-0125","usage":
-   {"prompt_tokens":12,"completion_tokens":10,
-   "total_tokens":22,"completion_tokens_details":
-   {"reasoning_tokens":0,"audio_tokens":0,
-   "accepted_prediction_tokens":0,
-   "rejected_prediction_tokens":0},"prompt_tokens_details":
-   {"cached_tokens":0,"audio_tokens":0}},"choices":
-   [{"message":{"content":"Once upon a time, in a quaint
-   village nestled","role":"assistant","refusal":null,
-   "annotations":[]},"index":0,"logprobs":null,
-   "finish_reason":"length"}],
-   "id":"chatcmpl-DHyGUsdgf2P5FidTbZIZFxdVGRfpq",
-   "object":"chat.completion","created":1773175606,
-   "service_tier":"default","system_fingerprint":null}%
+3. Send the same request with `max_completion_tokens` instead of `max_tokens`. The second transformation entry caps this field at 10.
+   ```sh
+   curl -s 'http://localhost:4000/v1/chat/completions' \
+   --header 'Content-Type: application/json' \
+   --data '{
+     "model": "gpt-5.4-nano",
+     "max_completion_tokens": 5000,
+     "messages": [
+       {
+         "role": "user",
+         "content": "Tell me a short story"
+       }
+     ]
+   }' | jq .
    ```
 
-   In the response, the `completion_tokens` value reflects a completion capped at 10 tokens.
+   Example output for either request, trimmed to the main fields:
+   ```console {hl_lines=[2]}
+   {"model":"gpt-5.4-nano-2026-03-17","usage":
+   {"prompt_tokens":11,"completion_tokens":10,"total_tokens":21},
+   "choices":[{"message":{"content":"Mara found the key in the",
+   "role":"assistant"},"index":0,"finish_reason":"length"}],
+   "object":"chat.completion"}
+   ```
+
+   In both responses, the `completion_tokens` value reflects a completion capped at 10 tokens.
 
 ## Conditionally set fields based on headers
 
@@ -200,7 +210,7 @@ The `transformation` field runs before agentgateway converts the request into th
 
 The `finalTransformation` field runs after the conversion instead. You only need to know the shape of the target API.
 
-The difference shows in the field names. When a client sends `max_tokens` to an OpenAI provider, the conversion renames the field to `max_completion_tokens`, so the provider receives the following request body.
+The difference shows in the field names. When a client sends `max_tokens` to an OpenAI provider for a model whose name starts with `gpt-`, the conversion renames the field to `max_completion_tokens`. The provider receives the following request body. For any other model name, such as `o4-mini`, the field keeps its name, so a `finalTransformation` entry for that model targets `max_tokens`.
 
 ```json
 {
@@ -394,13 +404,14 @@ For a complete list of available variables and functions, see the [CEL reference
 
 ### Cap token usage
 
-Enforce a maximum token limit regardless of what the client requests.
+Cap the completion length that a client requests, under either of the two OpenAI field names. A request that sets neither field reaches the provider without a limit.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. In **LLM** > **Models**, click the **Edit model** icon for the model, and expand **Advanced** > **Model policies** > **Transformation**.
-2. In the **LLM request fields** section, enter the following field name and CEL expression, and click **Add**.
+2. In the **LLM request fields** section, add each of the following fields. For each field, enter the field name and the CEL expression, and click **Add**.
    * `max_tokens`: `min(llmRequest.max_tokens, 1024)`
+   * `max_completion_tokens`: `min(llmRequest.max_completion_tokens, 1024)`
 3. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Config file" %}}
@@ -413,6 +424,7 @@ llm:
       apiKey: "$OPENAI_API_KEY"
     transformation:
       max_tokens: "min(llmRequest.max_tokens, 1024)"
+      max_completion_tokens: "min(llmRequest.max_completion_tokens, 1024)"
 ```
 {{% /tab %}}
 {{< /tabs >}}
