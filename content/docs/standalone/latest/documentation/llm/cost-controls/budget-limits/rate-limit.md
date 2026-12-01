@@ -83,7 +83,7 @@ For the full local rate limit walkthrough, see [Virtual key management]({{< link
 
 ## Set a per-key token budget without a server {#per-key-local}
 
-Add `key` to a local rate limit rule to give each caller a separate bucket. The `key` field takes a CEL expression. Each distinct value that the expression returns gets a bucket with the limits of the rule. The `apiKey.user` expression reads the `user` metadata of the API key that authenticated the request.
+Add `key` to a local rate limit rule to give each caller a separate bucket. The `key` field takes a CEL expression. Each distinct value that the expression returns gets a bucket with the limits of the rule. The `apiKey.user` expression reads the `user` metadata of the API key that authenticated the request. Requests whose `key` expression returns no value or fails to evaluate share one bucket. For more information, see [Per-key limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#per-key" >}}). For a walkthrough, see [Give each key its own budget]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#per-key-budget" >}}).
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -110,8 +110,6 @@ llm:
     params:
       apiKey: "$OPENAI_API_KEY"
 ```
-
-Requests whose `key` expression returns no value or fails to evaluate share one bucket. For more information, see [Per-key limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#per-key" >}}). For a walkthrough, see [Give each key its own budget]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#per-key-budget" >}}).
 
 ## Convert a token budget to cost
 
