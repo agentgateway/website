@@ -58,7 +58,7 @@ Fix the error and apply the file again in the same way as the original change.
 A gateway port that another process already uses behaves differently from other errors.
 
 * **At startup**, agentgateway exits with a `failed to start bind listener(s)` error that names the port. Free the port, or change the gateway's port, and start agentgateway again.
-* **During a reload**, a change that adds a gateway on a port in use fails with the same error, and the metric is `0`. However, agentgateway applies the rest of the change. Freeing the port and saving the file again sets the metric back to `1`, but does not open the port. To open the port, restart agentgateway.
+* **During a reload**, a change that adds a gateway on a port in use logs the same error in a `Failed to reload config` message, and the metric is `0`. Agentgateway still applies the rest of the change. The port stays closed even after you free it and save the file again, although the metric returns to `1`. To open the port, restart agentgateway.
 
 ## Binary {#binary}
 
