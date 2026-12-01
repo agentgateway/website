@@ -481,8 +481,8 @@ routes:
 When more than one route matches a request, the most specific match handles the request. Matches are compared in the following order.
 
 1. The hostname. A route with an exact hostname match comes before a route with a wildcard hostname match, such as `*.example.com`. A longer wildcard, such as `*.api.example.com`, comes before a shorter wildcard, such as `*.example.com`. A wildcard hostname match comes before a route without `hostnames`.
-2. The path match type. An `exact` match comes first, then a `pathPrefix` match, then a `regex` match.
-3. The path length. A longer path comes before a shorter path.
+2. The path match type. An `exact` match comes before a `pathPrefix` or `regex` match. A `pathPrefix` match and a `regex` match rank the same.
+3. The path length. A longer path comes before a shorter path. For a `regex` match, the length is the length of the regular expression, not of the path that it matches. As a result, a `regex` match with a long expression can come before a `pathPrefix` match with a short path.
 4. The method. A match with a `method` comes before a match without one.
 5. The number of header matches. More header matches come first.
 6. The number of query parameter matches. More query parameter matches come first.
