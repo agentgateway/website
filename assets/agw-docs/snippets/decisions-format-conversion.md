@@ -1,12 +1,12 @@
 ### How translation works {#how-translation-works}
 
-{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} translates a request only when the request format differs from the format that the provider accepts. The request is converted before it reaches the provider, and the reply is converted back to the format of the client. 
+{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} translates a request only when the request format differs from the format that the provider accepts. The request is converted before it reaches the provider, and the reply is converted back to the format of the client.
 
 Some fields in one API format have no match in the other format. Review the following tables to see how each field is translated.
 
-#### OpenAI Decisions API to SystemOne API {#decisions-to-systemone}
+#### OpenAI Decisions API requests to SystemOne API {#decisions-to-systemone}
 
-Review how {{< reuse "agw-docs/snippets/agentgateway.md" >}} translates the fields of an OpenAI Decisions API request to a SystemOne API request. 
+Review how {{< reuse "agw-docs/snippets/agentgateway.md" >}} translates the fields of an OpenAI Decisions API request to a SystemOne API request.
 
 | OpenAI Decisions API request field | Translated SystemOne API field |
 |---|---|
@@ -64,8 +64,7 @@ The following reply shows only the `answers` field. Neither answer has a `name`.
 
 #### SystemOne API requests to OpenAI Decisions API {#systemone-to-decisions}
 
-Review how {{< reuse "agw-docs/snippets/agentgateway.md" >}} translates the fields of a SystemOne API request to an OpenAI Decisions API request. 
-
+Review how {{< reuse "agw-docs/snippets/agentgateway.md" >}} translates the fields of a SystemOne API request to an OpenAI Decisions API request.
 
 | SystemOne API request field | Translated OpenAI Decisions API field |
 |---|---|
