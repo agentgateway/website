@@ -93,12 +93,13 @@ The values that `action` takes depend on the guard, because a regex guard can ma
 | `webhook` | `Reject`, `Audit` | `Reject` |
 | `bedrockGuardrails` | `Reject`, `Audit` | `Reject` |
 | `googleModelArmor` | `Reject`, `Audit` | `Reject` |
+| [`azureContentSafety`](../azure-content-safety/) | `Reject`, `Audit` | `Reject` |
 
 ## Customize rejection responses
 
 When a guard rejects content, {{< reuse "agw-docs/snippets/agentgateway.md" >}} returns a `403` response by default. Set `response.message` to return a custom response body, `response.statusCode` to change the status code, and `response.headers` to add response headers. You can set the `response` field on any request or response guard except a `webhook` guard, which ignores it. A webhook sets the status code and body of its own rejections. For more information, see [Custom webhooks]({{< link-hextra path="/documentation/llm/guardrails/webhook/" >}}).
 
-For example, the following request guard returns a custom `422` response when it detects a credit card number.
+For example, the following request guard returns a JSON `422` response when it detects a credit card number.
 
 ```yaml
 spec:
@@ -111,7 +112,7 @@ spec:
             builtins:
             - CreditCard
           response:
-            message: "Request contains sensitive information."
+            message: '{"error":{"message":"Request contains sensitive information."}}'
             statusCode: 422
             headers:
             - name: x-guardrail
@@ -166,7 +167,7 @@ The proxy also counts guardrail checks in the `agentgateway_guardrail_checks_tot
 
 ## Provider failures
 
-Set `failureMode` on a `webhook`, `openAIModeration`, `bedrockGuardrails`, or `googleModelArmor` guard to choose what happens when the provider is unreachable or returns an error. The default, `FailClosed`, rejects the request or response. Set `failureMode: FailOpen` to let the content continue unchanged instead.
+Set `failureMode` to choose what happens when a provider is unreachable or returns an error. The field works on `webhook`, `openAIModeration`, `bedrockGuardrails`, `googleModelArmor`, and `azureContentSafety` guards. The default, `FailClosed`, rejects the request or response. Set `failureMode: FailOpen` to let the content continue unchanged.
 
 A provider error is not a verdict, so `action: Audit` does not change how an error is handled. An audit guard with the default `failureMode` still rejects traffic when the provider call fails.
 
@@ -219,7 +220,7 @@ spec:
 These rules govern the field:
 
 - **Omit `scope` to keep the default.** The request default is `SystemPrompt`, `Messages`, and `ToolOutput`. The response default is `Messages`. The field takes 1 to 4 values, so an empty list is rejected.
-- **Supported guards:** `regex`, `openAIModeration`, `bedrockGuardrails`, and `googleModelArmor` accept `scope`.
+- **Supported guards:** `regex`, `openAIModeration`, `bedrockGuardrails`, `googleModelArmor`, and `azureContentSafety` accept `scope`.
 - **Provider calls use only text in scope.** If a request has no text in scope, the guard skips the provider call.
 - **Streaming response guards support only message scope.** If `streaming: Enabled` and a response guard sets `scope`, every value must be `Messages`.
 - **Encrypted payloads are excluded.** Signed response payloads are scanned, but a `Mask` action that would change signed content rejects the response instead.
@@ -286,6 +287,8 @@ When you set `streaming: Enabled` and configure at least one response guard, {{<
 
 This behavior applies to SSE responses and to the text deltas of OpenAI Realtime WebSocket traffic.
 
+If one server-sent event is larger than the body buffer limit, the response guards do not check that event. The proxy forwards the event to the client unchecked, so its content bypasses the response guards. The guards still check the events that follow. For LLM traffic, the buffer limit is 32 MiB by default. To raise it, set `frontend.http.maxBufferSize` in an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the Gateway. This value replaces the 32 MiB default, so a value under 32 MiB lowers the limit for LLM traffic. For more information, see [Buffer limits]({{< link-hextra path="/documentation/traffic-management/buffering/" >}}).
+
 Response guards change how a streamed response reaches the client in the following ways:
 
 - **A short response arrives as one chunk.** If the response has less than 1024 bytes of text, the client receives the full response at once when the response ends. This is expected behavior, not a bug.
@@ -334,6 +337,7 @@ Check out the following guides to build your guardrail system.
   {{< card link="../moderation" title="OpenAI moderation" description="Use the OpenAI Moderation API to detect harmful content across categories including hate, harassment, and violence." >}}
   {{< card link="../bedrock-guardrails" title="AWS Bedrock Guardrails" description="Apply AWS Bedrock Guardrails to filter LLM requests and responses for policy-violating content." >}}
   {{< card link="../google-model-armor" title="Google Model Armor" description="Apply Google Cloud Model Armor templates to sanitize LLM requests and responses." >}}
+  {{< card link="../azure-content-safety" title="Azure AI Content Safety" description="Apply Azure AI Content Safety to detect harmful content and jailbreak attempts in LLM requests and responses." >}}
   {{< card path="/documentation/llm/guardrails/webhook/" title="Custom webhooks" description="Integrate your own content safety logic by forwarding requests and responses to a custom webhook." >}}
   {{< card link="../multi-layer" title="Multi-layered guardrails" description="Run prompt guards in sequence, creating defense-in-depth protection." >}}
 {{< /cards >}}

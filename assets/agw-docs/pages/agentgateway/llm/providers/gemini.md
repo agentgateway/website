@@ -194,4 +194,15 @@ Create a separate {{< reuse "agw-docs/snippets/backend.md" >}} and HTTPRoute for
    ```
 {{% /version %}}
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
+## Send images and files in Responses requests {#responses-images-files}
+
+For Gemini, {{< reuse "agw-docs/snippets/agentgateway.md" >}} converts an OpenAI Responses request to Chat Completions. Gemini has no Chat Completions `file` part, so the conversion sends both images and files as `image_url` parts.
+
+- An `input_image` part must set `image_url`.
+- An `input_file` part must carry the file as a base64 data URL, such as `data:application/pdf;base64,<base64>`, in `file_data` or `file_url`. The `filename` is not sent.
+
+The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message.
+{{% /version %}}
+
 {{< reuse "agw-docs/snippets/agentgateway/llm-next.md" >}}
