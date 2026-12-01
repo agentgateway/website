@@ -23,10 +23,10 @@
 {{- end }}
 {{- $see := "inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-1.5 text-sm font-medium text-neutral-900 shadow-sm transition hover:border-black/25 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/30" }}
 {{- $card := "group relative flex flex-col overflow-hidden bg-white p-7 transition-colors hover:bg-neutral-50/60 sm:p-8 dark:bg-black dark:hover:bg-neutral-950" }}
-{{- $panel := "rounded-2xl border border-black/[0.07] bg-neutral-50 p-4 dark:border-white/10 dark:bg-white/[0.03]" }}
+{{- $panel := "rounded-xl bg-neutral-100/70 p-4 dark:bg-white/[0.05]" }}
 {{- $title := "text-xl font-semibold tracking-[-0.01em] text-neutral-950 dark:text-white" }}
 {{- $body := "mt-2 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400" }}
-{{- $more := "inline-block text-sm font-medium text-violet-700 hover:underline dark:text-violet-400" }}
+{{- $more := "inline-block text-sm font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white" }}
 
 <section id="product" class="border-t border-black/5 dark:border-white/5">
   <div class="mx-auto max-w-7xl px-6 py-32">
@@ -82,7 +82,7 @@
       <div class="{{ $card }}" data-cap="observe">
         <div class="grid grid-cols-3 gap-3">
           {{- range slice (dict "f" "opentelemetry" "n" "OpenTelemetry") (dict "f" "grafana" "n" "Grafana") (dict "f" "prometheus" "n" "Prometheus") (dict "f" "datadog" "n" "Datadog") (dict "f" "langfuse" "n" "Langfuse") }}
-          <span title="{{ .n }}" class="flex aspect-square items-center justify-center rounded-2xl border border-black/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-transform group-hover:-translate-y-0.5 dark:border-white/10 dark:bg-white/[0.05]">
+          <span title="{{ .n }}" class="flex aspect-square items-center justify-center rounded-2xl bg-neutral-100/70 transition-transform group-hover:-translate-y-0.5 dark:bg-white/[0.06]">
             <img src="/integrations/{{ .f }}.svg" alt="{{ .n }}" class="h-9 w-9" loading="lazy">
           </span>
           {{- end }}
@@ -164,7 +164,7 @@
 
       <!-- OBSERVE: trace waterfall -->
       <div class="{{ $card }} lg:col-span-2" data-cap="trace">
-        <div class="overflow-hidden rounded-2xl border border-black/[0.07] dark:border-white/10">
+        <div class="overflow-hidden rounded-xl bg-neutral-100/70 dark:bg-white/[0.05]">
           <div class="flex items-center gap-1.5 bg-neutral-900 dark:bg-neutral-800 px-3 py-2"><span class="h-2 w-2 rounded-full bg-white/70"></span><span class="h-2 w-2 rounded-full bg-white/50"></span><span class="h-2 w-2 rounded-full bg-white/30"></span><span class="ml-2 font-geist-mono text-[12px] font-medium text-white">trace 01a22fd5 · claude-code · maria.chen</span></div>
           <div class="divide-y divide-black/[0.05] bg-white font-geist-mono text-[12px] dark:divide-white/[0.06] dark:bg-neutral-950">
             {{- range slice
@@ -234,16 +234,16 @@
     </div>
     <div class="flex flex-col p-6 sm:p-8">
       <div class="flex items-center justify-between gap-4">
-        <p data-cv-count class="font-geist-mono text-[12px] uppercase tracking-widest text-violet-700 dark:text-violet-400"></p>
+        <p data-cv-count class="font-geist-mono text-[12px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400"></p>
         <button type="button" data-cv-close aria-label="Close" class="flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <h3 id="cv-title" data-cv-title class="mt-3 text-2xl font-semibold tracking-[-0.02em]"></h3>
       <p data-cv-body class="mt-3 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400"></p>
       <div data-cv-ex class="mt-5 hidden rounded-2xl border border-black/[0.06] bg-neutral-50 p-4 dark:border-white/10 dark:bg-white/[0.04]">
-        <p class="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-300"><svg viewBox="0 0 24 24" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>Real-world example</p>
+        <p class="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400"><svg viewBox="0 0 24 24" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>Real-world example</p>
         <div data-cv-ex-body class="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300 [&_code]:rounded-md [&_code]:bg-violet-500/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12.5px] [&_code]:text-violet-700 dark:[&_code]:bg-violet-400/15 dark:[&_code]:text-violet-200"></div>
       </div>
-      <a data-cv-href href="/docs/" class="mt-5 inline-block text-sm font-medium text-violet-700 hover:underline dark:text-violet-400">Learn more <span aria-hidden="true">→</span></a>
+      <a data-cv-href href="/docs/" class="mt-5 inline-block text-sm font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white">Learn more <span aria-hidden="true">→</span></a>
       <div data-cv-dots class="mt-auto flex flex-wrap gap-2 pt-6"></div>
       <template data-cv-dot-tpl><button type="button" class="h-2 w-6 rounded-full bg-black/15 transition-colors aria-[current=true]:bg-violet-600 dark:bg-white/20 dark:aria-[current=true]:bg-violet-400"></button></template>
     </div>

@@ -45,21 +45,21 @@
     </div>
     </div>
 
-    <div data-install class="animate-fade-up relative mx-auto mt-6 max-w-xl rounded-2xl border border-violet-500/15 bg-white/70 p-1.5 text-left shadow-lg shadow-violet-500/10 backdrop-blur lg:mx-0 dark:border-white/10 dark:bg-white/[0.03] dark:shadow-black/40">
+    <div data-install class="animate-fade-up relative mx-auto mt-6 max-w-xl rounded-2xl border border-black/10 bg-white/70 p-1.5 text-left shadow-lg shadow-black/5 backdrop-blur lg:mx-0 dark:border-white/10 dark:bg-white/[0.03] dark:shadow-black/40">
       <div class="flex items-center justify-between gap-2 px-1.5 pb-1.5 pt-1">
-        <div role="tablist" aria-label="Operating system" class="inline-flex rounded-full bg-violet-500/[0.07] p-0.5 dark:bg-white/[0.05]">
-          <button type="button" role="tab" data-install-os="unix" data-on="true" aria-selected="true" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
+        <div role="tablist" aria-label="Operating system" class="inline-flex rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
+          <button type="button" role="tab" data-install-os="unix" data-on="true" aria-selected="true" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-neutral-950 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="m4 17 6-5-6-5M12 19h8"/></svg>macOS / Linux
           </button>
-          <button type="button" role="tab" data-install-os="windows" data-on="false" aria-selected="false" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
+          <button type="button" role="tab" data-install-os="windows" data-on="false" aria-selected="false" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-neutral-950 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
             <svg viewBox="0 0 24 24" fill="currentColor" class="h-3 w-3" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>Windows
           </button>
         </div>
-        <button type="button" id="hp2-copy" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-violet-500/10 hover:text-violet-700 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white">
+        <button type="button" id="hp2-copy" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span data-copy-label>Copy</span>
         </button>
       </div>
-      <div class="overflow-x-auto whitespace-nowrap rounded-xl border border-black/[0.06] bg-white px-4 py-3.5 font-geist-mono text-[13px] text-neutral-800 sm:text-sm dark:border-white/[0.06] dark:bg-black/40 dark:text-neutral-200"><span data-install-prompt class="select-none text-violet-600 dark:text-violet-400">$ </span><span id="hp2-install">curl -sL https://agentgateway.dev/install | bash</span><span data-install-caret aria-hidden="true" class="ml-px inline-block h-[1.15em] w-[0.6ch] translate-y-[0.22em] animate-pulse bg-violet-500/70 dark:bg-violet-400/80"></span></div>
+      <div class="overflow-x-auto whitespace-nowrap rounded-xl border border-black/[0.06] bg-white px-4 py-3.5 font-geist-mono text-[13px] text-neutral-800 sm:text-sm dark:border-white/[0.06] dark:bg-black/40 dark:text-neutral-200"><span data-install-prompt class="select-none text-neutral-500 dark:text-neutral-400">$ </span><span id="hp2-install">curl -sL https://agentgateway.dev/install | bash</span><span data-install-caret aria-hidden="true" class="ml-px inline-block h-[1.15em] w-[0.6ch] translate-y-[0.22em] animate-pulse bg-violet-500/70 dark:bg-violet-400/80"></span></div>
     </div>
   </div>
   {{ partial "hero-flow.html" . }}
@@ -156,7 +156,7 @@
       {{- range $guides }}
       <div class="flex flex-col rounded-2xl border border-black/10 bg-white p-6 transition hover:border-black/20 hover:shadow-lg hover:shadow-violet-950/5 dark:border-white/10 dark:bg-neutral-950 dark:hover:border-white/25">
         <h3 class="flex items-center gap-2.5 text-lg font-medium">
-          <span class="shrink-0 text-violet-600 dark:text-violet-300">{{- if eq .icon "bolt" }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
+          <span class="shrink-0 text-neutral-700 dark:text-neutral-300">{{- if eq .icon "bolt" }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
           {{- else if eq .icon "mcp" }}<img src="/integrations/mcp.svg" alt="" class="h-5 w-5">
           {{- else }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
           {{- end }}</span>
@@ -164,8 +164,8 @@
         </h3>
         <p class="mt-1.5 flex-1 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">{{ .body }}</p>
         <div class="mt-5 flex gap-5">
-          <a href="{{ .standalone }}" class="text-sm font-medium text-violet-600 hover:text-violet-500 dark:text-violet-400 dark:hover:text-violet-300">Standalone <span aria-hidden="true">→</span></a>
-          <a href="{{ .kubernetes }}" class="text-sm font-medium text-violet-600 hover:text-violet-500 dark:text-violet-400 dark:hover:text-violet-300">Kubernetes <span aria-hidden="true">→</span></a>
+          <a href="{{ .standalone }}" class="text-sm font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white">Standalone <span aria-hidden="true">→</span></a>
+          <a href="{{ .kubernetes }}" class="text-sm font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white">Kubernetes <span aria-hidden="true">→</span></a>
         </div>
       </div>
       {{- end }}
