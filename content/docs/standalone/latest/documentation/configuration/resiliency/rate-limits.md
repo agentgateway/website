@@ -600,11 +600,21 @@ routes:
   - host: localhost:8080
 ```
 
+| Field | Description |
+|-------|-------------|
+| `remoteRateLimit.host` | The address of the rate limit server. |
+| `remoteRateLimit.domain` | The domain of the limits on the rate limit server. The value must match a `domain` in the rate limit server configuration. |
+| `descriptors[].entries[].key` | The descriptor key that the rate limit server matches, here `organization`. |
+| `descriptors[].entries[].value` | A CEL expression for the descriptor value. The `in` check returns the `x-organization` header when the request has it, and the fallback value `unknown` when it does not. |
+| `descriptors[].type` | What the descriptor counts. Use `requests` to count HTTP requests. |
+
 #### Compute a limit per request {#limit-override}
 
 By default, the rate limit server holds the limit for each descriptor in the `rate_limit` block of its own configuration. To let the request carry its own limit instead, set `limitOverride` on the descriptor. Agentgateway evaluates the CEL expression for each request and sends the result with the descriptor. The rate limit server then applies that limit in place of its own `rate_limit` value for the descriptor. Use this field when the limit belongs to the caller rather than to the route, such as a plan that arrives in a header or a JWT claim.
 
 The expression must return an object with a `unit` and a `requestsPerUnit` field. In the following example, organizations on the gold plan get 3 requests per minute, and every other organization gets 1. The rate limit server's own limit for `organization` does not apply.
+
+The rate limit server applies an override even when none of its own rules match the descriptor. However, the domain must still exist in the rate limit server configuration. The Envoy reference `ratelimit` server ignores every descriptor for a domain that it does not know, so the override has no effect. For a server configuration with the `example.com` domain, see [Deploy a rate limit server](#deploy-a-rate-limit-server).
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -665,6 +675,15 @@ routes:
           cmd: npx
           args: ["@modelcontextprotocol/server-everything"]
 ```
+
+| Field | Description |
+|-------|-------------|
+| `remoteRateLimit.host` | The address of the rate limit server. |
+| `remoteRateLimit.domain` | The domain of the limits on the rate limit server, here `mcp-tools`. |
+| `descriptors[].entries[].key` | The descriptor key that the rate limit server matches, here `tool`. |
+| `descriptors[].entries[].value` | A CEL expression for the descriptor value. For a `tools/call` request, the value is the tool's target and name, such as `everything/echo`. For every other MCP method, the value is `none`. |
+| `descriptors[].type` | What the descriptor counts. Use `requests` for MCP calls. |
+| `backends[].mcp.targets` | The MCP servers behind the route. Here, one `stdio` target that is named `everything`. |
 
 On the rate limit server, define a limit for each tool that you want to limit. The following configuration allows one call per minute to the `echo` tool on the `everything` target. Other tools, and every request that is sent with the `none` value, match no rule and are not limited. A request that agentgateway cannot read as an MCP message, or a call to a tool that does not exist, sends no descriptor and is not limited either.
 
@@ -765,6 +784,8 @@ For MCP requests, the rejection takes the form that MCP clients expect.
 * Other requests that carry a JSON-RPC `id`, such as `initialize`, get an HTTP `200` response with a JSON-RPC error with code `-32003`.
 * A notification, which has no `id`, gets a plain `429` response.
 * A request over the legacy SSE transport (`/sse`) gets a plain `429` response.
+
+For a remote rate limit, a non-empty body from the rate limit server replaces the `rate limit exceeded` text in the tool result and in the JSON-RPC error message. The Envoy reference `ratelimit` server sends an empty body, so the text stays `rate limit exceeded`. Other rate limit servers can send their own text.
 
 For more information, see [Tool-call error results]({{< link-hextra path="/documentation/mcp/spec-compatibility/#tool-call-error-results" >}}).
 

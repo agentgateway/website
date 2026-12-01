@@ -21,7 +21,7 @@ Unlike a [per-key budget]({{< link-hextra path="/documentation/llm/cost-controls
 
 To give every user a separate budget, use `remoteRateLimit` with a descriptor that keys on the API key identity. The rate limit server then holds the per-user counters. To deploy the server, see [Deploy a rate limit server]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#deploy-a-rate-limit-server" >}}). The following examples assume that the server is reachable at `localhost:8081`.
 
-1. Configure agentgateway to send a per-user descriptor to the rate limit server. The `apiKey.user` value comes from the API key `metadata`, so agentgateway counts each user independently. To count LLM tokens rather than requests, set `type: tokens`. The `has()` check matters because a key without a `user` in its `metadata` would otherwise send no descriptor and have no budget at all.
+1. Configure agentgateway to send a per-user descriptor to the rate limit server. The `apiKey.user` value comes from the API key `metadata`, so agentgateway counts each user independently. To count LLM tokens rather than requests, set `type: tokens`. The `has()` check matters because a key without a `user` in its `metadata` would otherwise send no descriptor and have no budget at all. The check works because `mode: strict` rejects requests without an API key. With `mode: optional`, a request without a key has no `apiKey` variable, so the expression fails and agentgateway skips the descriptor.
 
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -97,6 +97,14 @@ llm:
     params:
       apiKey: "$OPENAI_API_KEY"
 ```
+
+| Field | Description |
+|-------|-------------|
+| `remoteRateLimit.domain` | The domain of the limits on the rate limit server, here `token-budgets`. |
+| `descriptors[].entries[].key` | The descriptor key that the rate limit server matches, here `user_id`. |
+| `descriptors[].entries[].value` | A CEL expression for the descriptor value. Each user from the API key metadata gets a separate budget. |
+| `descriptors[].type` | What the descriptor counts. Use `tokens` to count LLM tokens. |
+| `descriptors[].cost` | Optional CEL expression that returns the amount to charge each request against the limit. Here, `llm.outputTokens` charges only the tokens that the model generated. When unset, a `tokens` descriptor charges the total token count. |
 
 ## Set a gateway-wide token budget
 
