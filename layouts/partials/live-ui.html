@@ -30,11 +30,11 @@
     <div class="flex items-center gap-3 border-b border-black/[0.07] bg-neutral-100 px-4 py-2.5 dark:border-white/[0.07] dark:bg-[#0b0d12]">
       <div class="flex gap-1.5" aria-hidden="true"><span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span></div>
       <div class="ml-2 hidden min-w-0 flex-1 justify-center sm:flex">
-        <span class="truncate rounded-md bg-black/[0.05] px-3 py-1 font-geist-mono text-[11px] text-neutral-500 dark:bg-white/[0.05] dark:text-neutral-400">localhost:15000<span data-lu-path>/ui/</span></span>
+        <span class="truncate rounded-md bg-black/[0.05] px-3 py-1 font-geist-mono text-[11px] text-neutral-600 dark:bg-white/[0.05] dark:text-neutral-400">localhost:15000<span data-lu-path>/ui/</span></span>
       </div>
       <div class="ml-auto flex items-center gap-2 sm:ml-0">
         <span class="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300 md:inline-flex"><span class="relative flex h-1.5 w-1.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span><span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span></span>Live sample traffic</span>
-        <button type="button" data-lu-panel-toggle aria-controls="lu-tours" aria-expanded="false" class="inline-flex items-center gap-2 rounded-full bg-violet-600 px-4 py-1.5 text-[13px] font-medium text-white shadow-lg shadow-violet-900/20 transition hover:bg-violet-500 dark:bg-violet-500 dark:shadow-violet-900/40 dark:hover:bg-violet-400"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M5 3l14 9-14 9V3z"/></svg>Guided tours</button>
+        <button type="button" data-lu-panel-toggle aria-controls="lu-tours" aria-expanded="false" class="inline-flex items-center gap-2 rounded-full bg-violet-600 px-4 py-1.5 text-[13px] font-medium text-white shadow-lg shadow-violet-900/20 transition hover:bg-violet-500 dark:bg-violet-600 dark:shadow-violet-900/40 dark:hover:bg-violet-500"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M5 3l14 9-14 9V3z"/></svg>Guided tours</button>
       </div>
     </div>
 
@@ -67,19 +67,19 @@
           <button type="button" data-lu-tour-start="{{ .id }}" class="group flex items-start gap-3 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-left transition hover:border-violet-500/50 hover:bg-violet-500/[0.06] dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-violet-400/50 dark:hover:bg-violet-500/10">
             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 transition group-hover:bg-violet-500/20 dark:bg-violet-500/15 dark:text-violet-300 dark:group-hover:bg-violet-500/25"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px]" aria-hidden="true"><path d="{{ .icon }}"/></svg></span>
             <span class="min-w-0 flex-1">
-              <span class="flex items-center justify-between gap-2"><span class="text-[14px] font-medium text-neutral-900 dark:text-white">{{ .name }}</span><span class="shrink-0 text-[11px] text-neutral-400 dark:text-neutral-500">{{ .steps }} steps</span></span>
+              <span class="flex items-center justify-between gap-2"><span class="text-[14px] font-medium text-neutral-900 dark:text-white">{{ .name }}</span><span class="shrink-0 text-[11px] text-neutral-500 dark:text-neutral-400">{{ .steps }} steps</span></span>
               <span class="mt-1 block text-[12.5px] leading-snug text-neutral-600 dark:text-neutral-400">{{ .desc }}</span>
               <span class="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-violet-600 group-hover:text-violet-700 dark:text-violet-300 dark:group-hover:text-violet-200">Start tour<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 transition group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </span>
           </button>
           {{- end }}
         </div>
-        <p class="border-t border-black/[0.07] px-5 py-3 text-[11.5px] text-neutral-500 dark:border-white/[0.07]">Press Esc to leave a tour. Changes you make stay in this tab only.</p>
+        <p class="border-t border-black/[0.07] px-5 py-3 text-[12px] text-neutral-600 dark:border-white/[0.07] dark:text-neutral-400">Press Esc to leave a tour. Changes you make stay in this tab only.</p>
       </aside>
     </div>
   </div>
 
-  <p class="mx-auto mt-6 max-w-3xl text-center text-[14px] text-neutral-500">This is the agentgateway UI, running on sample traffic in your browser. Click around: send a prompt through a guardrail, call an MCP tool, add a virtual key, and watch logs and spend update. <a href="/docs/standalone/latest/quickstart/" class="text-violet-600 hover:underline dark:text-violet-400">Run it yourself →</a></p>
+  <p class="mx-auto mt-6 max-w-[52ch] text-center text-[14px] text-neutral-600 dark:text-neutral-400">This is the agentgateway UI, running on sample traffic in your browser. Click around: send a prompt through a guardrail, call an MCP tool, add a virtual key, and watch logs and spend update. <a href="/docs/standalone/latest/quickstart/" class="text-violet-600 hover:underline dark:text-violet-400">Run it yourself →</a></p>
 
   {{- $js := resources.Get "js/live-ui.js" | minify | fingerprint }}
   <script src="{{ $js.RelPermalink }}" defer></script>

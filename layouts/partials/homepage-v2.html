@@ -57,10 +57,10 @@
     <div data-install class="animate-fade-up relative mx-auto mt-6 max-w-xl rounded-2xl border border-violet-500/15 bg-white/70 p-1.5 text-left shadow-lg shadow-violet-500/10 backdrop-blur lg:mx-0 dark:border-white/10 dark:bg-white/[0.03] dark:shadow-black/40">
       <div class="flex items-center justify-between gap-2 px-1.5 pb-1.5 pt-1">
         <div role="tablist" aria-label="Operating system" class="inline-flex rounded-full bg-violet-500/[0.07] p-0.5 dark:bg-white/[0.05]">
-          <button type="button" role="tab" data-install-os="unix" data-on="true" aria-selected="true" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
+          <button type="button" role="tab" data-install-os="unix" data-on="true" aria-selected="true" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="m4 17 6-5-6-5M12 19h8"/></svg>macOS / Linux
           </button>
-          <button type="button" role="tab" data-install-os="windows" data-on="false" aria-selected="false" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
+          <button type="button" role="tab" data-install-os="windows" data-on="false" aria-selected="false" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
             <svg viewBox="0 0 24 24" fill="currentColor" class="h-3 w-3" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>Windows
           </button>
         </div>
@@ -78,7 +78,7 @@
 
 <!-- ============ CONTRIBUTORS ============ -->
 <section class="mb-20 border-y border-black/5 py-12 dark:border-white/5">
-  <p class="text-center font-geist-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500">Built in the open by</p>
+  <p class="text-center font-geist-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Built in the open by</p>
   <div class="relative mt-8 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_15%,black_85%,transparent)]">
     <div class="flex w-max animate-marquee items-center gap-16 hover:[animation-play-state:paused]">
 {{- range $pass := seq 2 }}
@@ -258,10 +258,10 @@
     <div class="mt-14 divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10">
       {{- range . }}
       <a href="{{ .RelPermalink }}" class="group grid gap-4 py-10 md:grid-cols-[180px_1fr_auto] md:items-baseline md:gap-10">
-        <span class="font-geist-mono text-xs uppercase tracking-widest text-neutral-500">{{ .PublishDate.Format "Jan 2, 2006" }}{{ with .Params.category }} · {{ . }}{{ end }}</span>
+        <span class="font-geist-mono text-xs uppercase tracking-widest text-neutral-500 dark:text-neutral-400">{{ .PublishDate.Format "Jan 2, 2006" }}{{ with .Params.category }} · {{ . }}{{ end }}</span>
         <div>
           <h3 class="text-2xl font-light tracking-[-0.02em] group-hover:text-violet-600 dark:group-hover:text-violet-400">{{ .Title }}</h3>
-          {{- with .Description }}<p class="mt-3 line-clamp-2 max-w-3xl text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">{{ . }}</p>{{ end }}
+          {{- with .Description }}<p class="mt-3 line-clamp-2 max-w-[52ch] text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">{{ . }}</p>{{ end }}
         </div>
         <span aria-hidden="true" class="hidden text-xl transition-transform group-hover:translate-x-1 md:block">→</span>
       </a>
@@ -330,7 +330,7 @@
     }}
     {{- range $cols }}
     <div>
-      <h5 class="font-geist-mono text-[11px] uppercase tracking-widest text-neutral-500">{{ .h }}</h5>
+      <h5 class="font-geist-mono text-[11px] uppercase tracking-widest text-neutral-500 dark:text-neutral-400">{{ .h }}</h5>
       <ul class="mt-5 space-y-3 text-sm">
         {{- range .links }}<li><a href="{{ .u }}" class="text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white">{{ .t }}</a></li>{{ end }}
       </ul>

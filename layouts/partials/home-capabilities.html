@@ -26,7 +26,7 @@
       <!-- ROUTE: virtual model with weighted routing and failover -->
       <a href="/docs/standalone/latest/documentation/llm/" class="{{ $card }} lg:col-span-2">
         <div class="{{ $panel }} font-geist-mono text-[12px]">
-          <div class="flex flex-wrap items-center gap-2 text-neutral-500 dark:text-neutral-400">
+          <div class="flex flex-wrap items-center gap-2 text-neutral-600 dark:text-neutral-400">
             <span class="rounded-md bg-neutral-900 px-2 py-1 text-white dark:bg-white dark:text-neutral-900">POST /v1/chat/completions</span>
             <span>model:</span><span class="rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-1 text-violet-700 dark:text-violet-300">smart</span>
             <span class="ml-auto hidden text-[11px] sm:inline">virtual model · weighted</span>
@@ -35,17 +35,17 @@
             <div class="flex items-center gap-3">
               <span class="flex w-44 shrink-0 items-center gap-2 text-neutral-800 dark:text-neutral-200"><img src="/integrations/anthropic.svg" alt="" class="h-4 w-4 dark:invert">claude-opus-5-5</span>
               <span class="h-2.5 flex-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"><span class="block h-full w-[70%] rounded-full bg-[linear-gradient(90deg,#8b5cf6,#d946ef)]"></span></span>
-              <span class="w-10 text-right text-neutral-500">70%</span>
+              <span class="w-10 text-right text-neutral-600 dark:text-neutral-400">70%</span>
             </div>
             <div class="flex items-center gap-3">
               <span class="flex w-44 shrink-0 items-center gap-2 text-neutral-800 dark:text-neutral-200"><img src="/integrations/openai.svg" alt="" class="h-4 w-4 dark:invert">gpt-5.6</span>
               <span class="h-2.5 flex-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"><span class="block h-full w-[30%] rounded-full bg-[linear-gradient(90deg,#8b5cf6,#d946ef)] opacity-60"></span></span>
-              <span class="w-10 text-right text-neutral-500">30%</span>
+              <span class="w-10 text-right text-neutral-600 dark:text-neutral-400">30%</span>
             </div>
           </div>
           <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-black/10 pt-3 text-[11.5px] dark:border-white/10">
             <span class="rounded-md bg-red-500/10 px-2 py-0.5 text-red-700 dark:text-red-300">anthropic · 529 overloaded</span>
-            <span class="text-neutral-400">→ failover →</span>
+            <span class="text-neutral-600 dark:text-neutral-400">→ failover →</span>
             <span class="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">bedrock-us-east-1 · 200 · 1.4s</span>
           </div>
         </div>
@@ -65,7 +65,7 @@
             <img src="/integrations/{{ .f }}.svg" alt="{{ .n }}" class="h-9 w-9" loading="lazy">
           </span>
           {{- end }}
-          <span class="flex aspect-square items-center justify-center rounded-2xl border border-dashed border-black/15 font-geist-mono text-[11px] text-neutral-500 dark:border-white/15">+ OTLP</span>
+          <span class="flex aspect-square items-center justify-center rounded-2xl border border-dashed border-black/15 font-geist-mono text-[11px] text-neutral-600 dark:text-neutral-400 dark:border-white/15">+ OTLP</span>
         </div>
         <div class="mt-7">
           <p class="{{ $kicker }}">Observe</p>
@@ -93,14 +93,14 @@
       <!-- SECURE: identity at the edge -->
       <a href="/docs/standalone/latest/documentation/configuration/security/jwt-authn/" class="{{ $card }}">
         <div class="{{ $panel }} font-geist-mono text-[11.5px] leading-relaxed">
-          <div class="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400"><span>Authorization: Bearer eyJhbGci…</span><span class="rounded bg-emerald-500/10 px-1.5 text-emerald-700 dark:text-emerald-300">JWT ✓</span></div>
-          <pre class="mt-3 overflow-hidden rounded-xl bg-neutral-950 p-3 text-[11.5px] text-neutral-300 dark:bg-black/60"><span class="text-neutral-500">{</span>
+          <div class="flex items-center justify-between text-[11px] text-neutral-600 dark:text-neutral-400"><span>Authorization: Bearer eyJhbGci…</span><span class="rounded bg-emerald-500/10 px-1.5 text-emerald-700 dark:text-emerald-300">JWT ✓</span></div>
+          <pre class="mt-3 overflow-hidden rounded-xl bg-neutral-950 p-3 text-[11.5px] text-neutral-300 dark:bg-black/60"><span class="text-neutral-400">{</span>
   <span class="text-violet-300">"iss"</span>: <span class="text-emerald-300">"https://acme.okta.com"</span>,
   <span class="text-violet-300">"sub"</span>: <span class="text-emerald-300">"maria.chen"</span>,
   <span class="text-violet-300">"team"</span>: <span class="text-emerald-300">"platform"</span>,
   <span class="text-violet-300">"scope"</span>: <span class="text-emerald-300">"mcp:github llm:smart"</span>
-<span class="text-neutral-500">}</span></pre>
-          <div class="mt-3 rounded-lg border border-violet-500/20 bg-violet-500/5 px-2.5 py-1.5 text-violet-800 dark:text-violet-200">jwt.team == "platform" <span class="text-emerald-600 dark:text-emerald-400">→ allow</span></div>
+<span class="text-neutral-400">}</span></pre>
+          <div class="mt-3 rounded-lg border border-violet-500/20 bg-violet-500/5 px-2.5 py-1.5 text-violet-800 dark:text-violet-200">jwt.team == "platform" <span class="text-emerald-700 dark:text-emerald-400">→ allow</span></div>
         </div>
         <div class="mt-7">
           <p class="{{ $kicker }}">Secure</p>
@@ -112,12 +112,12 @@
       <!-- GOVERN: tool access -->
       <a href="/docs/standalone/latest/documentation/mcp/mcp-target-policies/" class="{{ $card }}">
         <div class="{{ $panel }} font-geist-mono text-[12px]">
-          <div class="flex items-center gap-2 text-[11px] text-neutral-500 dark:text-neutral-400"><img src="/integrations/mcp.svg" alt="" class="h-4 w-4">tools/list · team platform</div>
+          <div class="flex items-center gap-2 text-[11px] text-neutral-600 dark:text-neutral-400"><img src="/integrations/mcp.svg" alt="" class="h-4 w-4">tools/list · team platform</div>
           <ul class="mt-3 space-y-1.5">
             {{- range slice (dict "t" "github_search_issues" "ok" true) (dict "t" "github_create_issue" "ok" true) (dict "t" "kubernetes_pods_list" "ok" true) (dict "t" "kubernetes_pods_log" "ok" true) (dict "t" "kubernetes_pods_delete" "ok" false) }}
             <li class="flex items-center justify-between rounded-lg border px-2.5 py-1.5 {{ if .ok }}border-black/[0.06] bg-white text-neutral-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-200{{ else }}border-red-500/25 bg-red-500/[0.06] text-red-700 line-through decoration-red-400/60 dark:text-red-300{{ end }}">
               <span>{{ .t }}</span>
-              {{- if .ok }}<span class="text-emerald-600 dark:text-emerald-400">allow</span>{{ else }}<span class="no-underline">deny</span>{{ end }}
+              {{- if .ok }}<span class="text-emerald-700 dark:text-emerald-400">allow</span>{{ else }}<span class="no-underline">deny</span>{{ end }}
             </li>
             {{- end }}
           </ul>
@@ -132,7 +132,7 @@
       <!-- OBSERVE: trace waterfall -->
       <a href="/docs/standalone/latest/documentation/llm/observability/" class="{{ $card }} lg:col-span-2">
         <div class="overflow-hidden rounded-2xl border border-black/[0.07] dark:border-white/10">
-          <div class="flex items-center gap-1.5 bg-[linear-gradient(90deg,#7c3aed,#d946ef)] px-3 py-2"><span class="h-2 w-2 rounded-full bg-white/70"></span><span class="h-2 w-2 rounded-full bg-white/50"></span><span class="h-2 w-2 rounded-full bg-white/30"></span><span class="ml-2 font-geist-mono text-[11px] text-white/90">trace 01a22fd5 · claude-code · maria.chen</span></div>
+          <div class="flex items-center gap-1.5 bg-[linear-gradient(90deg,#6d28d9,#a21caf)] px-3 py-2"><span class="h-2 w-2 rounded-full bg-white/70"></span><span class="h-2 w-2 rounded-full bg-white/50"></span><span class="h-2 w-2 rounded-full bg-white/30"></span><span class="ml-2 font-geist-mono text-[11px] font-medium text-white">trace 01a22fd5 · claude-code · maria.chen</span></div>
           <div class="divide-y divide-black/[0.05] bg-white font-geist-mono text-[11.5px] dark:divide-white/[0.06] dark:bg-neutral-950">
             {{- range slice
               (dict "n" "POST /v1/chat/completions" "tag" "llm" "d" "2.31s" "l" "0%" "w" "100%" "c" "bg-violet-400" "i" "")
@@ -142,9 +142,9 @@
               (dict "n" "tools/call · github_search_issues" "tag" "mcp" "d" "340ms" "l" "86%" "w" "14%" "c" "bg-emerald-400" "i" "pl-4")
             }}
             <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto]">
-              <span class="truncate text-neutral-800 dark:text-neutral-200 {{ .i }}">{{ if .i }}<span class="text-neutral-400">└ </span>{{ end }}{{ .n }}</span>
+              <span class="truncate text-neutral-800 dark:text-neutral-200 {{ .i }}">{{ if .i }}<span class="text-neutral-500 dark:text-neutral-400">└ </span>{{ end }}{{ .n }}</span>
               <span class="relative hidden h-2 rounded-full bg-black/[0.04] sm:block dark:bg-white/[0.06]"><span class="absolute inset-y-0 rounded-full {{ .c }}" style="left:{{ .l }};width:{{ .w }}"></span></span>
-              <span class="w-12 text-right text-neutral-500">{{ .d }}</span>
+              <span class="w-12 text-right text-neutral-600 dark:text-neutral-400">{{ .d }}</span>
             </div>
             {{- end }}
           </div>
@@ -166,9 +166,9 @@
             (dict "k" "Partner API sandbox" "b" "daily-tokens" "u" "50K of 50K · blocked" "p" "100%" "c" "bg-[linear-gradient(90deg,#ef4444,#fb923c)]")
           }}
           <div>
-            <div class="flex items-baseline justify-between gap-2"><span class="font-medium text-neutral-800 dark:text-neutral-100">{{ .k }}</span><span class="font-geist-mono text-[10.5px] text-neutral-500">{{ .b }}</span></div>
+            <div class="flex items-baseline justify-between gap-2"><span class="font-medium text-neutral-800 dark:text-neutral-100">{{ .k }}</span><span class="font-geist-mono text-[11px] text-neutral-600 dark:text-neutral-400">{{ .b }}</span></div>
             <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"><span class="block h-full rounded-full {{ .c }}" style="width:{{ .p }}"></span></div>
-            <div class="mt-1 font-geist-mono text-[10.5px] text-neutral-500">{{ .u }}</div>
+            <div class="mt-1 font-geist-mono text-[11px] text-neutral-600 dark:text-neutral-400">{{ .u }}</div>
           </div>
           {{- end }}
         </div>
