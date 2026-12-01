@@ -1,82 +1,89 @@
 {{/*
   Hero flow diagram, the right-hand column of the hero.
 
-  Agent traffic (token glyphs) flows down from agents and harnesses along the top,
+  Agent traffic (glowing dots) flows down from agents and harnesses along the top,
   into the agentgateway hub in the middle, and fans out to LLM providers, MCP
   servers, and A2A agents along the bottom. Bursts of prompt injection (red) are
   blocked and scatter at the hub; PII (amber) passes through masked as blocks.
   Callouts pop off the streams (auth, cache hits, cheaper routing, per-call cost,
-  budgets), and two cards beside the hub count requests, tokens, spend, savings,
-  and blocks as traffic lands.
+  budgets), and cards beside the hub count requests, tokens, spend, and savings,
+  plus security events (injections, PII, denied tools, auth failures).
 
   Paths are measured from the rendered pills and hub, so the diagram works at any
   width (the pill rows wrap on phones). Honors prefers-reduced-motion, pauses
   off-screen, and follows the site theme.
 */}}
 {{- $agents := slice
-  (dict "name" "Users"       "icon" "/integrations/users.svg"  "d" "0s")
-  (dict "name" "Claude Code" "icon" "/integrations/claude.svg" "d" "-2s")
-  (dict "name" "Codex"       "icon" "/integrations/openai.svg" "d" "-4s")
-  (dict "name" "Copilot"     "icon" "/integrations/copilot.svg" "d" "-1s")
-  (dict "name" "kagent"      "icon" "/integrations/kagent.svg" "d" "-3s")
+  (dict "name" "Users"       "icon" "/integrations/users.svg"   "d" "0s"  "mono" true)
+  (dict "name" "Claude Code" "icon" "/integrations/claude.svg"  "d" "-2s")
+  (dict "name" "Codex"       "icon" "/integrations/openai.svg"  "d" "-4s" "mono" true)
+  (dict "name" "Copilot"     "icon" "/integrations/copilot.svg" "d" "-1s" "mono" true)
+  (dict "name" "kagent"      "icon" "/integrations/kagent.svg"  "d" "-3s" "mono" true)
 }}
 {{- $dests := slice
-  (dict "name" "OpenAI"      "icon" "/integrations/openai.svg"        "d" "-1s")
-  (dict "name" "Anthropic"   "icon" "/integrations/anthropic.svg"     "d" "-3s")
+  (dict "name" "OpenAI"      "icon" "/integrations/openai.svg"        "d" "-1s" "mono" true)
+  (dict "name" "Anthropic"   "icon" "/integrations/anthropic.svg"     "d" "-3s" "mono" true)
   (dict "name" "Gemini"      "icon" "/integrations/google-gemini.svg" "d" "-5s")
   (dict "name" "MCP servers" "icon" "/integrations/mcp.svg"           "d" "0s")
-  (dict "name" "A2A agents"  "icon" "/integrations/a2a.svg"           "d" "-2s")
+  (dict "name" "A2A agents"  "icon" "/integrations/a2a.svg"           "d" "-2s" "mono" true)
 }}
 <div data-flow aria-hidden="true" class="animate-fade-up pointer-events-none relative mx-auto h-[460px] w-full max-w-2xl sm:h-[540px] lg:h-[580px]">
-  <div class="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500/15 blur-3xl dark:bg-violet-500/20"></div>
+  <div class="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(139,92,246,0.28),rgba(139,92,246,0))] dark:bg-[radial-gradient(closest-side,rgba(139,92,246,0.35),rgba(139,92,246,0))]"></div>
   <canvas data-flow-canvas class="absolute inset-0 h-full w-full"></canvas>
 
   <!-- sources -->
   <div class="absolute inset-x-0 top-0 flex flex-wrap justify-center gap-2">
     {{- range $agents }}
-    <div data-flow-src style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-full border border-black/10 bg-white/80 px-3 py-1.5 font-geist-mono text-[11px] uppercase tracking-wider text-neutral-600 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:shadow-black/40">
-      <img src="{{ .icon }}" alt="" class="h-3.5 w-3.5 opacity-70 brightness-0 dark:opacity-80 dark:invert">{{ .name }}
+    <div data-flow-src style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-xl border border-black/[0.07] bg-white/70 py-1.5 pl-1.5 pr-3 text-[12.5px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(76,29,149,0.25)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-100 dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
+      <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-neutral-100 dark:bg-white/10"><img src="{{ .icon }}" alt="" class="h-3.5 w-3.5{{ if .mono }} dark:invert{{ end }}"></span>{{ .name }}
     </div>
     {{- end }}
   </div>
 
   <!-- the gateway -->
-  <div data-flow-hub class="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2.5">
-    <div class="relative flex h-24 w-24 items-center justify-center">
-      <span class="absolute inset-0 animate-ping rounded-[28px] bg-violet-500/10 [animation-duration:3s]"></span>
-      <div data-flow-hub-box class="relative flex h-24 w-24 items-center justify-center rounded-[28px] border border-violet-500/30 bg-white shadow-xl shadow-violet-600/20 transition-[border-color,box-shadow] duration-300 dark:border-violet-400/30 dark:bg-[#0d0b14] dark:shadow-violet-900/40">
-        <img src="/agw-mark-color.svg" alt="" class="h-12 w-12 dark:hidden">
-        <img src="/agw-mark-light.svg" alt="" class="hidden h-12 w-12 dark:block">
-      </div>
+  <div data-flow-hub class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+    <div data-flow-hub-box class="relative flex h-40 w-40 items-center justify-center rounded-full border border-transparent transition-[border-color,box-shadow] duration-300">
+      <img src="/agw-mark-color.svg" alt="" class="h-36 w-36 drop-shadow-[0_8px_24px_rgba(124,58,237,0.45)] dark:hidden">
+      <img src="/agw-mark-light.svg" alt="" class="hidden h-36 w-36 drop-shadow-[0_8px_28px_rgba(167,139,250,0.55)] dark:block">
     </div>
-    <span class="rounded-full border border-violet-500/20 bg-white/80 px-2.5 py-1 font-geist-mono text-[11px] tracking-wider text-violet-700 backdrop-blur dark:border-violet-400/20 dark:bg-white/[0.04] dark:text-violet-200">agentgateway</span>
   </div>
 
-  <!-- live analytics cards, beside the hub -->
-  <div data-flow-card class="absolute left-0 top-1/2 hidden w-40 -translate-y-1/2 animate-float rounded-2xl border border-black/10 bg-white/80 p-3.5 font-geist-mono text-[11px] text-neutral-500 shadow-sm backdrop-blur [animation-delay:-2s] sm:block dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-400 dark:shadow-black/40">
-    <div class="mb-2.5 flex items-center gap-2 uppercase tracking-wider"><span class="relative flex h-1.5 w-1.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span><span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>Analytics</div>
-    <div class="flex justify-between py-0.5"><span>Requests</span><span data-stat="req" class="tabular-nums text-neutral-900 dark:text-white">18,240</span></div>
-    <div class="flex justify-between py-0.5"><span>Tokens</span><span data-stat="tok" class="tabular-nums text-neutral-900 dark:text-white">4.21M</span></div>
-    <div class="flex justify-between py-0.5"><span>Cache hit</span><span data-stat="cache" class="tabular-nums text-violet-600 dark:text-violet-300">61%</span></div>
+  <!-- live stats cards, beside the hub -->
+  <div class="absolute left-0 top-1/2 hidden w-40 -translate-y-1/2 flex-col gap-3 sm:flex">
+    <div data-flow-card class="w-full animate-float rounded-2xl border border-black/[0.07] bg-white/70 p-4 text-[12px] text-neutral-500 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(76,29,149,0.3)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-400 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)] [animation-delay:-2s]">
+      <div class="mb-2.5 flex items-center gap-2 text-[11px] font-medium text-neutral-500 dark:text-neutral-400"><span class="relative flex h-1.5 w-1.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span><span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>Analytics</div>
+      <div class="flex justify-between py-[3px]"><span>Requests</span><span data-stat="req" class="font-geist-mono font-medium tabular-nums text-neutral-900 dark:text-white">18,240</span></div>
+      <div class="flex justify-between py-[3px]"><span>Tokens</span><span data-stat="tok" class="font-geist-mono font-medium tabular-nums text-neutral-900 dark:text-white">4.21M</span></div>
+      <div class="flex justify-between py-[3px]"><span>Cache hit</span><span data-stat="cache" class="font-geist-mono font-medium tabular-nums text-violet-600 dark:text-violet-300">61%</span></div>
+    </div>
+    <div data-flow-card class="w-full animate-float rounded-2xl border border-black/[0.07] bg-white/70 p-4 text-[12px] text-neutral-500 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(76,29,149,0.3)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-400 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)] [animation-delay:-5s]">
+      <div class="mb-2.5 flex items-center gap-2 text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Cost &amp; control</div>
+      <div class="flex justify-between py-[3px]"><span>Spend</span><span data-stat="cost" class="font-geist-mono font-medium tabular-nums text-neutral-900 dark:text-white">$212.40</span></div>
+      <div class="flex justify-between py-[3px]"><span>Saved</span><span data-stat="saved" class="font-geist-mono font-medium tabular-nums text-emerald-600 dark:text-emerald-400">$131.86</span></div>
+      <div class="flex justify-between py-[3px]"><span>Avg / call</span><span data-stat="avg" class="font-geist-mono font-medium tabular-nums text-neutral-900 dark:text-white">$0.0116</span></div>
+    </div>
   </div>
-  <div data-flow-card class="absolute right-0 top-1/2 hidden w-40 -translate-y-1/2 animate-float rounded-2xl border border-black/10 bg-white/80 p-3.5 font-geist-mono text-[11px] text-neutral-500 shadow-sm backdrop-blur [animation-delay:-4s] sm:block dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-400 dark:shadow-black/40">
-    <div class="mb-2.5 uppercase tracking-wider">Cost &amp; control</div>
-    <div class="flex justify-between py-0.5"><span>Spend</span><span data-stat="cost" class="tabular-nums text-neutral-900 dark:text-white">$212.40</span></div>
-    <div class="flex justify-between py-0.5"><span>Saved</span><span data-stat="saved" class="tabular-nums text-emerald-600 dark:text-emerald-400">$131.86</span></div>
-    <div class="flex justify-between py-0.5"><span>Blocked</span><span data-stat="blocked" class="tabular-nums text-red-600 dark:text-red-400">37</span></div>
+  <div class="absolute right-0 top-1/2 hidden w-40 -translate-y-1/2 sm:block">
+    <div data-flow-card class="w-full animate-float rounded-2xl border border-black/[0.07] bg-white/70 p-4 text-[12px] text-neutral-500 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(76,29,149,0.3)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-400 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)] [animation-delay:-4s]">
+      <div class="mb-2.5 flex items-center gap-2 text-[11px] font-medium text-neutral-500 dark:text-neutral-400"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-violet-500" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Security</div>
+      <div class="flex justify-between py-[3px]"><span>Injections</span><span data-stat="blocked" class="font-geist-mono font-medium tabular-nums text-red-600 dark:text-red-400">37</span></div>
+      <div class="flex justify-between py-[3px]"><span>PII masked</span><span data-stat="pii" class="font-geist-mono font-medium tabular-nums text-amber-600 dark:text-amber-400">214</span></div>
+      <div class="flex justify-between py-[3px]"><span>Tools denied</span><span data-stat="denied" class="font-geist-mono font-medium tabular-nums text-red-600 dark:text-red-400">12</span></div>
+      <div class="flex justify-between py-[3px]"><span>Auth failed</span><span data-stat="auth" class="font-geist-mono font-medium tabular-nums text-neutral-900 dark:text-white">8</span></div>
+    </div>
   </div>
 
   <!-- destinations -->
   <div class="absolute inset-x-0 bottom-0 flex flex-wrap justify-center gap-2">
     {{- range $dests }}
-    <div data-flow-dst style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-full border border-violet-500/20 bg-violet-50/80 px-3 py-1.5 font-geist-mono text-[11px] uppercase tracking-wider text-neutral-700 shadow-sm backdrop-blur transition-[border-color] duration-300 dark:border-violet-400/20 dark:bg-violet-500/[0.06] dark:text-neutral-200 dark:shadow-black/40">
-      <img src="{{ .icon }}" alt="" class="h-3.5 w-3.5 opacity-70 brightness-0 dark:opacity-90 dark:invert">{{ .name }}
+    <div data-flow-dst style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-xl border border-violet-500/15 bg-white/70 py-1.5 pl-1.5 pr-3 text-[12.5px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(76,29,149,0.3)] backdrop-blur-md transition-[border-color] duration-300 dark:border-violet-400/20 dark:bg-violet-500/[0.07] dark:text-neutral-100 dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
+      <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-500/10 dark:bg-violet-400/15"><img src="{{ .icon }}" alt="" class="h-3.5 w-3.5{{ if .mono }} dark:invert{{ end }}"></span>{{ .name }}
     </div>
     {{- end }}
   </div>
 
   <!-- callout template, cloned by the script (kept in markup so its classes are compiled) -->
-  <span data-flow-callout class="absolute left-0 top-0 z-10 hidden whitespace-nowrap rounded-full border px-2.5 py-1 font-geist-mono text-[11px] shadow-sm backdrop-blur transition-[opacity,transform] duration-700 ease-out"></span>
+  <span data-flow-callout class="absolute left-0 top-0 z-10 hidden whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11.5px] font-medium shadow-sm backdrop-blur-md transition-[opacity,transform] duration-700 ease-out"></span>
 </div>
 
 <script>
@@ -108,7 +115,7 @@
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var g = hubEl.getBoundingClientRect();
-    gw = { x: g.left - r.left + g.width / 2, top: g.top - r.top - 4, bot: g.bottom - r.top + 34 };
+    gw = { x: g.left - r.left + g.width / 2, top: g.top - r.top - 4, bot: g.bottom - r.top + 4 };
     srcs = [].map.call(root.querySelectorAll('[data-flow-src]'), function (e) { var b = e.getBoundingClientRect(); return { x: b.left - r.left + b.width / 2, y: b.bottom - r.top + 4, w: b.width }; });
     dstEls = [].slice.call(root.querySelectorAll('[data-flow-dst]'));
     dsts = dstEls.map(function (e) { var b = e.getBoundingClientRect(); return { x: b.left - r.left + b.width / 2, y: b.top - r.top - 4, w: b.width }; });
@@ -193,7 +200,7 @@
   }
 
   // ---- live analytics counters ----
-  var S = { req: 18240, tok: 4.21e6, cache: 61, cost: 212.40, saved: 131.86, blocked: 37 }, statEls = {};
+  var S = { req: 18240, tok: 4.21e6, cache: 61, cost: 212.40, saved: 131.86, blocked: 37, pii: 214, denied: 12, auth: 8 }, statEls = {};
   [].forEach.call(root.querySelectorAll('[data-stat]'), function (e) { statEls[e.getAttribute('data-stat')] = e; });
   function renderStats() {
     if (!statEls.req) return;
@@ -203,17 +210,23 @@
     statEls.cost.textContent = '$' + S.cost.toFixed(2);
     statEls.saved.textContent = '$' + S.saved.toFixed(2);
     statEls.blocked.textContent = S.blocked;
+    statEls.avg.textContent = '$' + (S.cost / S.req).toFixed(4);
+    statEls.pii.textContent = S.pii;
+    statEls.denied.textContent = S.denied;
+    statEls.auth.textContent = S.auth;
   }
   function delivered() {
     if (Math.random() < 0.35) S.req += 1;
     S.tok += 300 + Math.random() * 1400;
     var c = 0.0004 + Math.random() * 0.0035; S.cost += c; S.saved += c * (0.45 + Math.random() * 0.35);
+    if (Math.random() < 0.006) S.denied += 1;
+    if (Math.random() < 0.003) S.auth += 1;
   }
 
   var acc = 0, nextBurst = 2.5, burstKind = 'bad', last = 0, running = false, raf = 0;
   var live = false, burstId = 0, announced = {}, counted = {}, nextOut = 1.2, nextIn = 2.4, statT = 0, cacheT = 0;
   function step(dt) {
-    acc += dt * (W < 640 ? 18 : 30);
+    acc += dt * (W < 640 ? 10 : 16);
     while (acc > 1) { spawn(Math.random() < 0.05 ? 'pii' : 'ok'); acc -= 1; }
     nextBurst -= dt;
     if (nextBurst <= 0 && srcs.length) {
@@ -234,7 +247,7 @@
             p.phase = 3; p.x = gw.x + p.j * 0.2; p.y = gw.top; p.vx = Math.cos(ang) * sp; p.vy = Math.sin(ang) * sp; p.life = 1;
             continue;
           }
-          if (p.kind === 'pii') p.kind = 'masked';
+          if (p.kind === 'pii') { p.kind = 'masked'; if (!p.b || !counted['m' + p.b]) { if (p.b) counted['m' + p.b] = 1; S.pii += 1; } }
           p.phase = 2; p.t = 0; p.dur *= 0.9;
         } else { flashDst(p.di); delivered(); parts.splice(i, 1); continue; }
       }
@@ -284,9 +297,9 @@
   function guides() {
     if (!gw) return;
     ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(' + col('ok') + ',' + (dark ? 0.14 : 0.12) + ')';
+    ctx.strokeStyle = 'rgba(' + col('ok') + ',' + (dark ? 0.16 : 0.14) + ')';
     for (var i = 0; i < srcs.length; i++) curve(srcs[i], { x: gw.x, y: gw.top }, 0.5, 0.4);
-    ctx.strokeStyle = 'rgba(' + col('out') + ',' + (dark ? 0.22 : 0.18) + ')';
+    ctx.strokeStyle = 'rgba(' + col('out') + ',' + (dark ? 0.3 : 0.24) + ')';
     for (var k = 0; k < dsts.length; k++) curve({ x: gw.x, y: gw.bot }, dsts[k], 0.4, 0.5);
   }
   function draw() {
@@ -302,10 +315,12 @@
         c = col(p.kind === 'masked' ? 'pii' : 'out');
         a *= Math.min(1, (1 - p.t) * 5) * Math.min(1, p.t * 6);
       }
-      ctx.fillStyle = 'rgba(' + c + ',' + a.toFixed(3) + ')';
-      if (p.kind === 'masked') ctx.fillRect(p.x - 3, p.y - 4, 6, 8);
-      else if (p.phase === 2 && i % 3 === 0) ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
-      else ctx.fillText(p.g, p.x, p.y);
+      if (p.kind === 'masked') { ctx.fillStyle = 'rgba(' + c + ',' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(p.x - 3, p.y - 3, 6, 6, 1.5) : ctx.rect(p.x - 3, p.y - 3, 6, 6); ctx.fill(); continue; }
+      var rad = p.kind === 'bad' || p.phase === 3 ? 2.2 : p.phase === 2 ? 1.9 : 1.5;
+      ctx.fillStyle = 'rgba(' + c + ',' + (a * 0.22).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad * 2.6, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(' + c + ',' + Math.min(1, a * 1.3).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.283); ctx.fill();
     }
   }
 
