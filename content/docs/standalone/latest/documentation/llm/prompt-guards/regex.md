@@ -8,7 +8,7 @@ Use custom regex patterns and built-in PII detectors to filter LLM requests and 
 
 ## About regex prompt templating
 
-Regex-based prompt guards let you inspect LLM requests and responses against custom regex patterns or built-in PII detectors. Use the `reject` action to block a request or a response that matches a pattern. Use the `mask` action to redact the match instead. A masked request reaches the LLM provider with a placeholder in place of the match. A masked response reaches the client with the placeholder.
+Regex-based prompt guards let you inspect LLM requests and responses against custom regex patterns or built-in PII detectors. Use the `reject` action to block a request or a response that matches a pattern. Use the `mask` action to replace the matched text with a placeholder instead. In a request, the LLM provider receives the placeholder. In a response, the client receives the placeholder.
 
 ### Built-in prompt guard patterns {#built-in-patterns}
 
