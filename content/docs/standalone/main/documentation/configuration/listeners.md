@@ -186,9 +186,10 @@ routes: []
 
 | Field | Description |
 | --- | --- |
-| `minTLSVersion` | The lowest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. Agentgateway supports only TLS 1.2 and TLS 1.3. The schema also lists `TLS_V1_0` and `TLS_V1_1`, but a listener that sets either value fails validation with the `unsupported TLS version` error. |
-| `maxTLSVersion` | The highest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. |
+| `minTLSVersion` | The lowest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. Agentgateway supports only TLS 1.2 and TLS 1.3. The configuration schema also lists `TLS_V1_0` and `TLS_V1_1`, so an editor accepts them. However, agentgateway rejects a listener that sets either value with the `unsupported TLS version` error when it loads the file. |
+| `maxTLSVersion` | The highest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. If `minTLSVersion` is higher than `maxTLSVersion`, agentgateway rejects the listener with the `invalid TLS version range` error. |
 | `cipherSuites` | The only cipher suites that the listener accepts. For TLS 1.3, the possible values are `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256`, and `TLS_CHACHA20_POLY1305_SHA256`. For TLS 1.2, the possible values are `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`, `TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256`, `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`, and `TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256`. A list with only TLS 1.3 suites blocks every TLS 1.2 client. |
+| `keyExchangeGroups` | The only key exchange groups that the listener accepts during the TLS handshake. The possible values are `X25519`, `P-256`, `P-384`, and `X25519_MLKEM768`. If you omit the field, agentgateway uses its default groups. |
 
 A client that cannot meet these restrictions fails the TLS handshake. For example, a TLS 1.2 client gets a `protocol version` alert, and a TLS 1.3 client that offers only `TLS_AES_128_GCM_SHA256` gets a `handshake failure` alert.
 
