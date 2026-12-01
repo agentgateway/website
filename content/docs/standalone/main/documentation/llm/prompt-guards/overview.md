@@ -118,7 +118,7 @@ llm:
           body: '{"error":"Request contains sensitive information."}'
 ```
 
-The `rejection` settings apply only when the guard rejects content. They do not apply to a guard in `audit` mode or to a regex guard that masks content. This syntax applies to the standalone configuration; Kubernetes resources use `response.message` and `response.statusCode` instead.
+The `rejection` settings apply only when the guard rejects content. They do not apply to a guard in `audit` mode or to a regex guard that masks content. This syntax applies to the standalone configuration. Kubernetes resources use `response.message`, `response.statusCode`, and `response.headers`, which is a list of `name` and `value` entries that are added to the response. Kubernetes has no `set` or `remove`.
 
 ## Audit mode {#audit}
 
@@ -220,6 +220,9 @@ A webhook always receives the request messages or response choices. You cannot c
 
 Other values prevent the configuration from loading.
 
+> [!NOTE]
+> For a buffered response, each choice that a webhook receives includes only the message text. Unlike the other response guards, a webhook does not receive the model's reasoning, such as `reasoning_content` or an Anthropic `thinking` block. When streaming guardrails are enabled, a webhook does receive the reasoning of a streamed response. To check reasoning in buffered responses, add a `regex` guard, or another guard that reads `messages`, next to the webhook.
+
 ## Shared and model-specific guardrails
 
 Use `llm.policies.guardrails` to define a shared baseline for every LLM model. You can then add extra guardrails on an individual model with `llm.models[].guardrails`.
@@ -270,6 +273,8 @@ When you set `streaming: Enabled` and configure at least one response guard, age
 3. If the guards pass, the proxy sends the held chunks to the client. If a guard blocks the text, the proxy drops the held chunks and ends the stream. Text that the proxy sent in an earlier cycle already reached the client.
 
 This behavior applies to SSE responses and to the text deltas of OpenAI Realtime WebSocket traffic.
+
+If one server-sent event is larger than the body buffer limit, the response guards do not check that event. The proxy forwards the event to the client unchecked, so its content bypasses the response guards. The guards still check the events that follow. For LLM traffic, the buffer limit is 32 MiB by default. To raise it, set `frontendPolicies.http.maxBufferSize`. This value replaces the 32 MiB default, so a value under 32 MiB lowers the limit for LLM traffic. For more information, see [Body buffering]({{< link-hextra path="/documentation/configuration/traffic-management/buffer/" >}}).
 
 Response guards change how a streamed response reaches the client in the following ways:
 
