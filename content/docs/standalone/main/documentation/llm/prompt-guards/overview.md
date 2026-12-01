@@ -157,6 +157,54 @@ Set `failureMode` on a `webhook`, `openAIModeration`, `bedrockGuardrails`, `goog
 
 A provider error is not a verdict, so `action: audit` does not change how an error is handled. An audit guard with the default `failureMode` still rejects traffic when the provider call fails.
 
+A guard that fails closed returns a `503 Service Unavailable` response instead of the `403` that a rejection returns. A client can therefore tell a provider failure from a verdict. The body is `failed to process LLM request` for a request guard. For a response guard, the body is `failed to process LLM response`. A guard that fails open records a `failOpen` action in the guardrail decisions of the access log, such as `agw.ai.guardrails=[{"phase": "request", "guard": "webhook", "action": "failOpen"}]`.
+
+The following configuration sends two models through a webhook that is not running. The `fail-closed` model keeps the default `failureMode`. The `fail-open` model sets `failOpen`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+llm:
+  models:
+  - name: fail-closed
+    provider: openAI
+    params:
+      model: gpt-4o-mini
+      apiKey: "$OPENAI_API_KEY"
+    guardrails:
+      request:
+      - webhook:
+          target:
+            host: localhost:9999
+  - name: fail-open
+    provider: openAI
+    params:
+      model: gpt-4o-mini
+      apiKey: "$OPENAI_API_KEY"
+    guardrails:
+      request:
+      - webhook:
+          target:
+            host: localhost:9999
+          failureMode: failOpen
+```
+
+1. Send a request to the `fail-closed` model. The webhook cannot be reached, so the guard rejects the request.
+
+   ```sh
+   curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
+     -H "content-type: application/json" \
+     -d '{"model": "fail-closed", "messages": [{"role": "user", "content": "Hello!"}]}'
+   ```
+
+   Example output:
+
+   ```console
+   failed to process LLM request
+   503
+   ```
+
+2. Send the same request to the `fail-open` model. The request reaches OpenAI. The access log line for the request records the `failOpen` action.
+
 ## Guard scope {#scope}
 
 By default, guards inspect the following content:
