@@ -18,7 +18,10 @@ In the table, "Sent natively" means that the provider accepts the format, so {{<
 |----------|--------------------------------------|--------------------------------------|
 | [OpenAI]({{< link-hextra path="/integrations/llm/providers/openai/" >}}) | Sent natively. | Translated to the OpenAI Decisions API format. |
 | [TypeSafe]({{< link-hextra path="/integrations/llm/providers/typesafe/" >}}) | Translated to the SystemOne API format. | Sent natively. |
+| [Azure]({{< link-hextra path="/integrations/llm/providers/azure/" >}}) with the `OpenAI` resource type | Sent natively. | Translated to the OpenAI Decisions API format. |
 | [Azure]({{< link-hextra path="/integrations/llm/providers/azure/" >}}) with the `Foundry` resource type | Translated to the SystemOne API format. | Sent natively. |
+| [Copilot]({{< link-hextra path="/integrations/llm/providers/copilot/" >}}) with a non-Anthropic model that supports SystemOne, such as `microsoft-decision-1` | Translated to the SystemOne API format. | Sent natively. |
+| [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#decisions" >}}) | Translated to the Gemini Decisions API (`/v1beta/decisions`). | Translated to the Gemini Decisions API (`/v1beta/decisions`). |
 | [Custom]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `Decisions`, without `SystemOne` | Sent natively. | Translated to the OpenAI Decisions API format. |
 | [Custom]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `SystemOne`, without `Decisions` | Translated to the SystemOne API format. | Sent natively. |
 | [Custom]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `Decisions` and `SystemOne` | Sent natively. | Sent natively. |
@@ -44,6 +47,8 @@ Requests default to the `Completions` route type. On your OpenAI {{< reuse "agw-
 - `/v1/systemone` to `SystemOne`.
 
 If you already set up [multiple endpoints]({{< link-hextra path="/integrations/llm/providers/multiple-endpoints/" >}}), add both paths to your existing {{< reuse "agw-docs/snippets/backend.md" >}}.
+
+This guide uses OpenAI. For another provider in the [supported providers](#supported-providers) table, add the same two `routes` entries to that provider's {{< reuse "agw-docs/snippets/backend.md" >}}. For example setups, see [Azure]({{< link-hextra path="/integrations/llm/providers/azure/#use-decisions-on-azure" >}}) and [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#decisions" >}}).
 
 1. Update the `openai` {{< reuse "agw-docs/snippets/backend.md" >}} from the OpenAI setup guide. This command replaces that {{< reuse "agw-docs/snippets/backend.md" >}}.
 
