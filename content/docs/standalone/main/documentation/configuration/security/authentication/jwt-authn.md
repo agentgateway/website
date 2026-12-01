@@ -227,7 +227,7 @@ routes:
 
 ## Read the token from another location {#location}
 
-By default, agentgateway reads the token from the `Authorization` header and removes the `Bearer ` prefix. To read the token from another place, set the `location` field of the `jwtAuth` policy to exactly one of the following options.
+By default, agentgateway reads the token from the `Authorization` header. The token is the part of the header value after the `Bearer ` prefix. After validating the token, agentgateway removes the whole `Authorization` header before forwarding the request, unless you set `preserveToken: true`. To read the token from another place, set the `location` field of the `jwtAuth` policy to exactly one of the following options.
 
 | Option | Description |
 | --- | --- |
