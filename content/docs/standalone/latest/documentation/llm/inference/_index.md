@@ -20,7 +20,7 @@ endpoint for each inference request.
 Use this mode when you want Gateway API integration, `InferencePool` resources,
 traffic splitting, route matching, and other Kubernetes networking features.
 
-[Set up Kubernetes inference routing](/docs/kubernetes/latest/documentation/llm/inference/).
+{{% upstream %}}[Set up Kubernetes inference routing](/docs/kubernetes/latest/documentation/llm/inference/).{{% /upstream %}}{{% downstream %}}[Set up Kubernetes inference routing](/docs/kubernetes/latest/documentation/llm/inference/).{{% /downstream %}}
 
 ## Standalone request scheduler mode
 
@@ -46,9 +46,9 @@ service in `services`, and the route backend references it as
 `default/my-model`.
 
 
-{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/examples/llm-standalone-epp/config.yaml" %}}
+{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/llm-standalone-epp/config.yaml" %}}
 
-See the [agentgateway llm-standalone-epp example](https://github.com/agentgateway/agentgateway/blob/v1.7.0/examples/llm-standalone-epp/README.md).
+See the [agentgateway llm-standalone-epp example](https://github.com/agentgateway/agentgateway/blob/v1.8.0/examples/llm-standalone-epp/README.md).
 
 ### Hostname destinations {#hostname-destinations}
 
