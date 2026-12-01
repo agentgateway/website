@@ -44,7 +44,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 1. Download an MCP configuration for your agentgateway.
 
    ```yaml
-   curl -L https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/examples/mcp-basic/config.yaml -o config.yaml
+   curl -L https://agentgateway.dev/examples/mcp-basic/config.yaml -o config.yaml
    ```
 
 2. Review the configuration file. 
@@ -53,7 +53,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
    cat config.yaml
    ```
 
-   {{% github-yaml  url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/examples/mcp-basic/config.yaml" %}}
+   {{% github-yaml  url="https://agentgateway.dev/examples/mcp-basic/config.yaml" %}}
 
    {{< reuse "agw-docs/snippets/review-table.md" >}}
 
@@ -86,3 +86,17 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
       {{< reuse-image-light src="img/ui-playground-tool-echo.png" >}}
       {{< reuse-image-dark srcDark="img/ui-playground-tool-echo-dark.png" >}}
+
+## Request timeout {#request-timeout}
+
+By default, agentgateway waits up to 10 seconds for a `stdio` target to answer each request. If the subprocess does not answer in time, the client receives a `504` response. To change this limit, set `mcp.policies.timeout.backendRequestTimeout`. In a routing-based configuration, set `routes[].policies.timeout.backendRequestTimeout` instead.
+
+```yaml
+mcp:
+  port: 3000
+  policies:
+    timeout:
+      backendRequestTimeout: 30s
+```
+
+The route `requestTimeout` setting can shorten the limit but cannot extend it past `backendRequestTimeout`. The backend `policies.http.requestTimeout` setting does not apply to `stdio` targets. For more information, see [Route timeouts]({{< link-hextra path="/documentation/configuration/resiliency/timeouts#route-timeouts" >}}).

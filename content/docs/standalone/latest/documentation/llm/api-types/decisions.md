@@ -18,7 +18,10 @@ In the table, "Sent natively" means that the provider accepts the format, so {{<
 |----------|--------------------------------------|--------------------------------------|
 | [`openAI`]({{< link-hextra path="/integrations/llm/providers/openai/" >}}) | Sent natively. | Translated to the OpenAI Decisions API format. |
 | [`typesafe`]({{< link-hextra path="/integrations/llm/providers/typesafe/" >}}) | Translated to the SystemOne API format. | Sent natively. |
+| [`azure`]({{< link-hextra path="/integrations/llm/providers/azure/" >}}) with the `openAI` resource type | Sent natively. | Translated to the OpenAI Decisions API format. |
 | [`azure`]({{< link-hextra path="/integrations/llm/providers/azure/" >}}) with the `foundry` resource type | Translated to the SystemOne API format. | Sent natively. |
+| [`copilot`]({{< link-hextra path="/integrations/llm/providers/copilot/" >}}) with a non-Anthropic model that supports SystemOne, such as `microsoft-decision-1` | Translated to the SystemOne API format. | Sent natively. |
+| [`gemini`]({{< link-hextra path="/integrations/llm/providers/gemini/" >}}) | Translated to the Gemini Decisions API (`/v1beta/decisions`). | Translated to the Gemini Decisions API (`/v1beta/decisions`). |
 | [`custom`]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `decisions`, without `systemOne` | Sent natively. | Translated to the OpenAI Decisions API format. |
 | [`custom`]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `systemOne`, without `decisions` | Translated to the SystemOne API format. | Sent natively. |
 | [`custom`]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `decisions` and `systemOne` | Sent natively. | Sent natively. |
@@ -30,8 +33,6 @@ A `custom` provider must declare at least one of `decisions` and `systemOne` in 
 ```console
 failed to process LLM request: unsupported conversion: from Decisions to provider custom
 ```
-
-Version 1.6 had no Decisions or SystemOne route type. With the `llm` configuration, it passed both paths through to the provider unchanged. After upgrading, add the format your upstream server supports to `formats` to keep serving these requests.
 
 {{< reuse "agw-docs/snippets/decisions-format-conversion.md" >}}
 

@@ -54,7 +54,7 @@ The standalone dashboard includes request rates by status, route, and reason; re
 
 7. Download the agentgateway dashboard JSON.
    ```sh
-   curl -L "https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/controller/install/helm/agentgateway-standalone/files/agentgateway-dashboard.json" \
+   curl -L "https://raw.githubusercontent.com/agentgateway/agentgateway/main/controller/install/helm/agentgateway-standalone/files/agentgateway-dashboard.json" \
      -o agentgateway-dashboard.json
    ```
 
@@ -91,7 +91,7 @@ The standalone dashboard includes request rates by status, route, and reason; re
 4. Download and import the standalone dashboard.
 
    ```sh
-   curl -L "https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/controller/install/helm/agentgateway-standalone/files/agentgateway-dashboard.json" \
+   curl -L "https://raw.githubusercontent.com/agentgateway/agentgateway/main/controller/install/helm/agentgateway-standalone/files/agentgateway-dashboard.json" \
      -o agentgateway-dashboard.json
    ```
 

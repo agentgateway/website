@@ -8,4 +8,4 @@ description: Review the API reference for agentgateway custom resources.
 
 ## Packages
 
-{{< reuse "/agw-docs/pages/reference/api/api-latest.md" >}}
+{{< reuse "/agw-docs/pages/reference/api/api-main.md" >}}
