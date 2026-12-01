@@ -109,7 +109,15 @@ The important detail is how the two levels combine. For most policies, an endpoi
 
 A team can open up its own endpoint, but it can't remove a rule the platform owner set for everyone.
 
-According to the release notes, the UI also groups MCP servers by endpoint, and the MCP playground can pick which endpoint to use. We didn't test the UI for this post.
+The same servers and rules are also in the agentgateway UI. These two screenshots are from a different 1.8.0 gateway, one with four public MCP servers on a single endpoint. The **MCP > Servers** page lists the servers:
+
+{{< reuse-image src="img/blog/whats-new-mcp-agentgateway-1-8/ui-mcp-servers.png" alt="The MCP Servers page in the agentgateway 1.8.0 UI, listing four MCP servers with their transport and target URL" >}}
+
+The **MCP > Policies** page has a card for each policy, including the MCP authorization and MCP guardrails policies used in this post:
+
+{{< reuse-image src="img/blog/whats-new-mcp-agentgateway-1-8/ui-mcp-policies.png" alt="The MCP Policies page in the agentgateway 1.8.0 UI, with cards for MCP authentication, MCP authorization, MCP guardrails, CORS and other policies" >}}
+
+According to the release notes, the UI also groups MCP servers by endpoint, and the MCP playground can pick which endpoint to use. The gateway in the screenshots has one endpoint, so we didn't see the grouping ourselves.
 
 ## 2. Sharing skills without name clashes
 
