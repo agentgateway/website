@@ -79,7 +79,7 @@
 {{- range $pass := seq 2 }}
 {{- range $c := site.Data.contributors }}
       <div class="flex items-center transition {{ if $c.color }}opacity-90 hover:opacity-100{{ else }}opacity-60 grayscale hover:opacity-100 hover:grayscale-0{{ end }}"{{ if gt $pass 1 }} aria-hidden="true"{{ end }}>
-        <img src="{{ $c.logo }}" alt="{{ $c.name }}" class="{{ $c.height | default "h-7" }} w-auto{{ if not $c.color }} dark:invert{{ end }}" loading="lazy">
+        <img src="{{ $c.logo }}?v={{ substr (md5 (os.ReadFile (printf "static%s" $c.logo))) 0 8 }}" alt="{{ $c.name }}" class="{{ $c.height | default "h-7" }} w-auto{{ if not $c.color }} dark:invert{{ end }}" loading="lazy">
       </div>
 {{- end }}
 {{- end }}
