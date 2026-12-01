@@ -341,9 +341,9 @@ connection and response deadlines, see
 {{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 #### Optional: Call the webhook over TLS {#webhook-tls}
 
-If your webhook server accepts only HTTPS, reference the webhook server through an AgentgatewayBackend instead of the Service. For example, your webhook server might use a certificate that your organization's private CA issued. The AgentgatewayBackend carries the TLS settings, including the CA certificate that verifies the webhook server.
+If your webhook server accepts only HTTPS, reference the webhook server through an AgentgatewayBackend instead of the Service. For example, your webhook server might use a certificate that your organization's private CA issued. The AgentgatewayBackend sets the TLS options, including the CA certificate that verifies the webhook server.
 
-The following example assumes that the webhook server serves HTTPS on port 8443. The server certificate is issued for `ai-guardrail-webhook.{{< reuse "agw-docs/snippets/namespace.md" >}}.svc.cluster.local` and signed by the CA in the `ca.crt` file. The sample webhook server in this guide serves plain HTTP only.
+The following example assumes that the webhook server serves HTTPS on port 8443. The server certificate is issued for `ai-guardrail-webhook.{{< reuse "agw-docs/snippets/namespace.md" >}}.svc.cluster.local` and signed by the CA in the `ca.crt` file. The sample webhook server in this guide serves plain HTTP only, so this section needs your own HTTPS webhook server. Because the policy in this section replaces the policy from Step 2, complete [Step 3](#test-webhook-server) before you try this section.
 
 1. Store the CA certificate in a ConfigMap, under the `ca.crt` key.
 
@@ -620,3 +620,11 @@ To send the guardrail calls to a different path, set the `:path` pseudo-header. 
      -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found \
      openai-prompt-guard guardrail-webhook-timeout
    ```
+{{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+3. If you set up TLS for the webhook, delete the {{< reuse "agw-docs/snippets/backend.md" >}} and the ConfigMap with the CA certificate.
+
+   ```sh
+   kubectl delete {{< reuse "agw-docs/snippets/backend.md" >}} ai-guardrail-webhook-tls -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
+   kubectl delete configmap ai-guardrail-webhook-ca -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
+   ```
+{{< /version >}}

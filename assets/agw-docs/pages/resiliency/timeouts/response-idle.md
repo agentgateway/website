@@ -63,7 +63,7 @@ You can set a response idle timeout in the `traffic.timeouts.responseIdle` field
    | `targetRefs` | The HTTPRoute that the timeout applies to. You can also target an HTTPRoute rule or a Gateway listener. |
    | `traffic.timeouts.responseIdle` | The time that the gateway waits for the next frame of the response body from the backend. The timer restarts with every frame. Response processing and client backpressure do not count. When the time passes, the gateway ends the response. |
 
-3. Send a request to the `/drip` path that returns 3 bytes over 9 seconds, one byte every 3 seconds. The gateway forwards the response headers and the first byte. When the next byte does not arrive within 2 seconds, the gateway ends the response.
+3. Send a request to the `/drip` path. In the query string, `numbytes` sets the number of bytes, `duration` sets the time that httpbin spreads the bytes over, and `delay=0` sends the first byte right away. With these values, httpbin sends one byte every 3 seconds. The gateway forwards the response headers and the first byte. When the next byte does not arrive within 2 seconds, the gateway ends the response.
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
@@ -88,7 +88,7 @@ You can set a response idle timeout in the `traffic.timeouts.responseIdle` field
 
    The client already has the `200` status code when the timeout applies. The client gets a response that ends early instead of an error status code. The `exit=18` value is the curl exit code for a partial file, which shows that the response was cut short.
 
-4. Send a request that returns 10 bytes over 5 seconds, one byte every half second. The whole response takes longer than the idle timeout, but no gap between two bytes reaches 2 seconds, so the response completes.
+4. Send a request with different `numbytes` and `duration` values, so that httpbin sends one byte every half second. The whole response takes about 5 seconds, which is longer than the idle timeout. No gap between two bytes reaches 2 seconds, so the response completes.
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
@@ -108,7 +108,7 @@ You can set a response idle timeout in the `traffic.timeouts.responseIdle` field
    Example output.
 
    ```console
-   status=200 bytes=10 time=4.514384s exit=0
+   status=200 bytes=10 time=5.063975s exit=0
    ```
 
 ## Cleanup
