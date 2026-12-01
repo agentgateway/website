@@ -1,4 +1,4 @@
-# Screenshots for the "Route. Secure. Observe. Govern." cards (layouts/partials/home-capabilities.html).
+# Screenshots for the "Control every model, tool, and agent call." cards (layouts/partials/home-capabilities.html).
 # Each item belongs to one card (`card`: route, observe, guardrails, identity, tools, trace,
 # budgets); the card's "See it in the UI" button opens its items in a viewer.
 # Tabs group the items for editing only; they are not rendered.
