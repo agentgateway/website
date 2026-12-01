@@ -1,44 +1,35 @@
 ---
-title: Decisions
+title: Decisions and SystemOne
 weight: 34
-description: Route OpenAI Decisions API requests through agentgateway and track token usage.
+description: Route OpenAI Decisions and TypeSafe SystemOne requests through agentgateway and track token usage.
 ---
-
-Route OpenAI Decisions API requests through {{< reuse "agw-docs/snippets/agentgateway.md" >}} to get token usage tracking and observability.
 
 ## About
 
-The OpenAI Decisions API answers a list of questions about an input. Each question is a predicate, a choice, or a score. The response returns one answer per question.
-
-The TypeSafe SystemOne API (`/v1/systemone`) uses a different format for the same question types. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} translates requests and replies between the two formats to match the client and provider.
-
-The following settings apply to both request formats.
-
-| Behavior | Detail |
-| -- | -- |
-| Model | The request must name a model, unless the backend sets a default model. |
-| Telemetry | Both formats use the telemetry operation name `decisions`. When a response includes OpenAI usage fields, telemetry records the model and token usage. |
-| Policies | Request and response guardrails and the `prompts` policy do not apply to Decisions or SystemOne requests. |
+{{< reuse "agw-docs/snippets/decisions-about.md" >}}
 
 ### Supported providers {#supported-providers}
 
-These providers accept Decisions and SystemOne requests. Other providers reject them.
+The following providers accept Decisions and SystemOne API requests. Other providers, such as Anthropic, Bedrock, and Vertex AI, reject requests in these formats with a `400` error.
+
+In the table, "Sent natively" means that the provider accepts the format, so {{< reuse "agw-docs/snippets/agentgateway.md" >}} forwards the request unchanged. "Translated" means that {{< reuse "agw-docs/snippets/agentgateway.md" >}} converts the request to the format that the provider accepts.
 
 | Provider | Decisions requests (`/v1/decisions`) | SystemOne requests (`/v1/systemone`) |
 |----------|--------------------------------------|--------------------------------------|
-| [OpenAI]({{< link-hextra path="/integrations/llm/providers/openai/" >}}) | Sent natively. | Translated to the Decisions format. |
-| [TypeSafe]({{< link-hextra path="/integrations/llm/providers/typesafe/" >}}) | Translated to the SystemOne format. | Sent natively. |
-| [Azure]({{< link-hextra path="/integrations/llm/providers/azure/" >}}) with the `Foundry` resource type | Translated to the SystemOne format. | Sent natively. |
-| [Custom]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `Decisions`, without `SystemOne` | Sent natively. | Translated to the Decisions format. |
-| [Custom]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `SystemOne`, without `Decisions` | Translated to the SystemOne format. | Sent natively. |
+| [OpenAI]({{< link-hextra path="/integrations/llm/providers/openai/" >}}) | Sent natively. | Translated to the OpenAI Decisions API format. |
+| [TypeSafe]({{< link-hextra path="/integrations/llm/providers/typesafe/" >}}) | Translated to the SystemOne API format. | Sent natively. |
+| [Azure]({{< link-hextra path="/integrations/llm/providers/azure/" >}}) with the `Foundry` resource type | Translated to the SystemOne API format. | Sent natively. |
+| [Custom]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `Decisions`, without `SystemOne` | Sent natively. | Translated to the OpenAI Decisions API format. |
+| [Custom]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `SystemOne`, without `Decisions` | Translated to the SystemOne API format. | Sent natively. |
+| [Custom]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `Decisions` and `SystemOne` | Sent natively. | Sent natively. |
 
-If a custom provider declares both formats, each request uses its original format.
-
-A custom provider must declare `Decisions` or `SystemOne`. Otherwise, it rejects both request formats with a `400` error. The error names the request format and provider:
+A custom provider must declare at least one of `Decisions` and `SystemOne`. Otherwise, it rejects both request formats with a `400` error. The error names the request format and provider:
 
 ```console
 failed to process LLM request: unsupported conversion: from Decisions to provider custom
 ```
+
+{{< reuse "agw-docs/snippets/decisions-format-conversion.md" >}}
 
 ## Before you begin
 
@@ -86,7 +77,7 @@ If you already set up [multiple endpoints]({{< link-hextra path="/integrations/l
    |---------|-------------|
    | `ai.provider.openai` | The OpenAI provider. The example sets no default `model`, so each request must name its model. |
    | `policies.ai.routes."/v1/decisions"` | Processes requests on this path as Decisions requests. Without this entry, the `"*": "Passthrough"` route forwards Decisions requests without processing them. If you omit `routes`, {{< reuse "agw-docs/snippets/agentgateway.md" >}} processes every request as a chat completion. |
-   | `policies.ai.routes."/v1/systemone"` | Processes requests on this path as SystemOne requests. The OpenAI provider receives them translated to the Decisions format. |
+   | `policies.ai.routes."/v1/systemone"` | Processes requests on this path as SystemOne requests. The OpenAI provider receives them translated to the Decisions format. For how each field is translated, see [SystemOne API requests to OpenAI Decisions API](#systemone-to-decisions). |
    | `policies.ai.routes."*"` | Passes requests on all other paths through unchanged. |
 
 ## Send a Decisions request
@@ -134,7 +125,7 @@ Send a request with an input and a list of questions to the `/v1/decisions` path
 
 2. Optional: Send the same question in SystemOne. Use `state` for the input and a map keyed by name for the questions.
 
-   The `noul` question type returns the probability that a statement is true. It corresponds to `predicate` in the Decisions API.
+   The `noul` question type returns the probability that a statement is true. It corresponds to `predicate` in the OpenAI Decisions API.
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
