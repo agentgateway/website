@@ -71,11 +71,12 @@ The `backendTLS` policy supports the following fields.
 
 | Field | Description |
 |-------|-------------|
-| `root` | The path to a file with the root certificate that verifies the backend certificate. If unset, agentgateway uses the system trust bundle. |
+| `root` | The path to a file with the root certificate that verifies the backend certificate. If unset, agentgateway uses the system trust bundle. If set, the file replaces the system trust bundle for this backend instead of adding to the bundle, so agentgateway refuses a certificate from a public CA unless the file also holds that CA. |
 | `cert` | The path to the client certificate for mutual TLS. |
 | `key` | The path to the private key of the client certificate for mutual TLS. |
 | `hostname` | The server name that agentgateway sends as Server Name Indication (SNI) and verifies the backend certificate against. If unset, agentgateway uses the host that it connects to. |
-| `insecureHost` | If set to `true`, agentgateway disables hostname verification. |
+| `subjectAltNames` | A list of names that agentgateway accepts instead of `hostname`. Agentgateway accepts the certificate if the certificate is valid for any name in the list, and no longer checks the certificate against `hostname`. This setting does not change the SNI, so set `hostname` as well if the backend needs a specific SNI. |
+| `insecureHost` | If set to `true`, agentgateway skips only the name check. The certificate must still be signed by a trusted CA, either the CA in `root` or, if `root` is unset, a CA in the system trust bundle. Use this setting when the name cannot be listed or changes, not to trust a certificate from an unknown CA. This setting takes precedence over `subjectAltNames`. |
 | `insecure` | If set to `true`, agentgateway disables all TLS verification. |
 
 By default, agentgateway verifies the backend certificate against the host that it connects to. Set `hostname` when the certificate is issued for a different name.
@@ -121,3 +122,47 @@ If you replace the certificate and the key with two separate writes, agentgatewa
 
 > [!NOTE]
 > The `config.fileAccess` setting does not apply to the files that your configuration file references, such as the `root`, `cert`, and `key` files. Agentgateway loads these files at startup and when they change.
+
+## Verify the backend name {#verify-backend-name}
+
+Agentgateway checks that the backend certificate is signed by a trusted CA and is valid for a name. By default, the name is the host of the backend, such as `localhost` for a backend at `localhost:8443`. If the certificate is issued for a different name, set `hostname`. Agentgateway sends that name as the Server Name Indication (SNI) and checks the certificate against that name.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: localhost:8443
+    policies:
+      backendTLS:
+        root: ./certs/root-cert.pem
+        # Send this name as the SNI and verify the certificate against this name.
+        hostname: backend.example.com
+```
+
+If you cannot connect to the backend by a name that the certificate lists, set `subjectAltNames` instead. Agentgateway accepts the certificate when the certificate is valid for any name in the list, and no longer checks the certificate against `hostname`. A certificate that is valid only for `hostname` is refused if `hostname` is not in the list.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: localhost:8443
+    policies:
+      backendTLS:
+        root: ./certs/root-cert.pem
+        # Accept the certificate if the certificate is valid for any of these names.
+        subjectAltNames:
+        - backend.example.com
+        - backend.internal.example.com
+```
+
+If the backend certificate fails verification, agentgateway ends the connection before it sends the request and returns a `503` response. The backend does not receive the request.
+
+## Invalid backend TLS settings {#invalid-backend-tls-settings}
+
+If a `backendTLS` block is invalid, such as when the `root` file does not contain valid PEM, agentgateway rejects the configuration instead of sending requests to the backend without TLS. At startup, agentgateway exits with code `1` and an error such as `Error: base64 decode error: InvalidCharacter(33)`. When you edit the configuration file of a running agentgateway, agentgateway logs `Failed to reload config` with the error and keeps using the previous configuration.

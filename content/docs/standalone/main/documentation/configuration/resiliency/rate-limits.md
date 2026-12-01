@@ -10,6 +10,8 @@ Attaches to: {{< badge content="Route" path="/documentation/configuration/routes
 
 Use rate limiting to enforce budget and spend limits per key: control the rate of requests and token usage on a route. Token-based limits let you cap usage per user, per API key, or per time window. Combined with API key authentication and observability, this gives you virtual key management.
 
+Rate limits count requests or tokens over a period of time. To cap how many requests and connections are in flight at the same time instead, see [Connection limits]({{< link-hextra path="/documentation/configuration/resiliency/connection-limits/" >}}).
+
 ## Rate limit types
 
 Agentgateway exposes two types of rate limits:
@@ -598,6 +600,14 @@ routes:
   - host: localhost:8080
 ```
 
+| Field | Description |
+|-------|-------------|
+| `remoteRateLimit.host` | The address of the rate limit server. |
+| `remoteRateLimit.domain` | The domain of the limits on the rate limit server. The value must match a `domain` in the rate limit server configuration. |
+| `remoteRateLimit.descriptors[].entries[].key` | The descriptor key that the rate limit server matches, here `organization`. |
+| `remoteRateLimit.descriptors[].entries[].value` | A CEL expression for the descriptor value. The `in` check returns the `x-organization` header when the request has it, and the fallback value `unknown` when it does not. |
+| `remoteRateLimit.descriptors[].type` | What the descriptor counts. Use `requests` to count HTTP requests. |
+
 #### Compute a limit per request {#limit-override}
 
 By default, the rate limit server holds the limit for each descriptor in the `rate_limit` block of its own configuration. To let the request carry its own limit instead, set `limitOverride` on the descriptor. Agentgateway evaluates the CEL expression for each request and sends the result with the descriptor. The rate limit server then applies that limit in place of its own `rate_limit` value for the descriptor. Use this field when the limit belongs to the caller rather than to the route, such as a plan that arrives in a header or a JWT claim.
@@ -627,7 +637,9 @@ routes:
 
 | Field | Description |
 |-------|-------------|
-| `descriptors[].limitOverride` | Optional CEL expression that returns the limit for this descriptor, as an object with `unit` and `requestsPerUnit`, such as `{"unit": "minute", "requestsPerUnit": 5}`. Valid `unit` values are `second`, `minute`, `hour`, `day`, `month`, and `year`. The rate limit server applies this limit in place of its own limit for the descriptor. The field sets the limit, not the cost of a request. To set the cost, use `cost`. |
+| `remoteRateLimit.descriptors[].limitOverride` | Optional CEL expression that returns the limit for this descriptor, as an object with `unit` and `requestsPerUnit`, such as `{"unit": "minute", "requestsPerUnit": 5}`. Valid `unit` values are `second`, `minute`, `hour`, `day`, `month`, and `year`. The rate limit server applies this limit in place of its own limit for the descriptor. The field sets the limit, not the cost of a request. To set the cost, use `cost`. |
+
+The rate limit server applies an override even when none of its own rules match the descriptor. However, the domain must still exist in the rate limit server configuration. The Envoy reference `ratelimit` server [ignores every descriptor for a domain that it does not know](https://github.com/envoyproxy/ratelimit/blob/0060f4cc34b16e5f7d7669b0885e29b293dd9d85/src/config/config_impl.go#L463-L469), so the override has no effect. For a server configuration with the `example.com` domain, see [Deploy a rate limit server](#deploy-a-rate-limit-server).
 
 When the `limitOverride` expression cannot return a usable limit, agentgateway skips the whole descriptor. No limit applies to the request for this descriptor, not even the rate limit server's own rule. The time when you find the problem depends on the type of error.
 
@@ -663,6 +675,15 @@ routes:
           cmd: npx
           args: ["@modelcontextprotocol/server-everything"]
 ```
+
+| Field | Description |
+|-------|-------------|
+| `remoteRateLimit.host` | The address of the rate limit server. |
+| `remoteRateLimit.domain` | The domain of the limits on the rate limit server, here `mcp-tools`. |
+| `remoteRateLimit.descriptors[].entries[].key` | The descriptor key that the rate limit server matches, here `tool`. |
+| `remoteRateLimit.descriptors[].entries[].value` | A CEL expression for the descriptor value. For a `tools/call` request, the value is the tool's target and name, such as `everything/echo`. For every other MCP method, the value is `none`. |
+| `remoteRateLimit.descriptors[].type` | What the descriptor counts. Use `requests` for MCP calls. |
+| `backends[].mcp.targets` | The MCP servers behind the route. Here, one `stdio` target that is named `everything`. |
 
 On the rate limit server, define a limit for each tool that you want to limit. The following configuration allows one call per minute to the `echo` tool on the `everything` target. Other tools, and every request that is sent with the `none` value, match no rule and are not limited. A request that agentgateway cannot read as an MCP message, or a call to a tool that does not exist, sends no descriptor and is not limited either.
 
@@ -763,6 +784,8 @@ For MCP requests, the rejection takes the form that MCP clients expect.
 * Other requests that carry a JSON-RPC `id`, such as `initialize`, get an HTTP `200` response with a JSON-RPC error with code `-32003`.
 * A notification, which has no `id`, gets a plain `429` response.
 * A request over the legacy SSE transport (`/sse`) gets a plain `429` response.
+
+For a remote rate limit, a non-empty body from the rate limit server replaces the `rate limit exceeded` text in the tool result and in the JSON-RPC error message. The Envoy reference `ratelimit` server sends an empty body, so the text stays `rate limit exceeded`. Other rate limit servers can send their own text.
 
 For more information, see [Tool-call error results]({{< link-hextra path="/documentation/mcp/spec-compatibility/#tool-call-error-results" >}}).
 
