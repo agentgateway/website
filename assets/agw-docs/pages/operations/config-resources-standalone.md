@@ -90,24 +90,55 @@ The conflict can also happen in the other order. If you save a field through the
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 ### Config resource schema {#config-resource-schema}
 
-To find the JSON shape that each resource kind accepts, use the generated `Config resources` section in the [Configuration schema]({{< link-hextra path="/reference/configuration/" >}}#config-resources). The schema uses the resource kind as the `$defs` name, such as `config.json#/$defs/mcp.target`. For policy resources, choose the schema option whose title matches the resource ID, such as `cors` or `mcpAuthorization`.
+To find the JSON shape that each resource kind accepts, open the [configuration schema]({{< reuse "agw-docs/snippets/schema.md" >}}). The schema defines each kind under `$defs`, with the kind as the name, such as `$defs/mcp.target`. For policy resources, choose the schema option whose title matches the resource ID, such as `cors` or `mcpAuthorization`.
 
 ### MCP endpoint resources {#mcp-endpoint-resources}
 
-When `mcp.endpoints` serves MCP targets on multiple paths, you can manage endpoint-scoped targets, policies, and settings through the config resource API. Use the top-level ID for the default `/mcp` endpoint. Use `<endpoint-path>:<name>` for an endpoint target or policy. Use the endpoint path as the ID for `mcp.settings`.
+The `mcp.endpoints` list serves MCP targets on more than one path. Each endpoint has its own `path`, `targets`, and `policies`, and can override the top-level MCP settings. The top-level `mcp.targets` stay on the default `/mcp` endpoint. Endpoints share the gateway binding of the `mcp` section, so `mcp.endpoints` requires `mcp.gateways` and cannot be used with `mcp.port`. If you omit both fields and a gateway named `default` exists, the `mcp` section attaches to that gateway.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+mcp:
+  gateways: [default]
+  targets:
+  - name: everything
+    stdio:
+      cmd: npx
+      args: ["@modelcontextprotocol/server-everything"]
+  endpoints:
+  - path: /sales/mcp
+    statefulMode: stateless
+    targets:
+    - name: crm
+      stdio:
+        cmd: npx
+        args: ["@modelcontextprotocol/server-everything"]
+```
+
+| Field | Description |
+| -- | -- |
+| `mcp.gateways` | The gateways that serve the default `/mcp` endpoint and every endpoint in `mcp.endpoints`. |
+| `mcp.endpoints[].path` | The path that the endpoint is served under. |
+| `mcp.endpoints[].targets` | The MCP targets of the endpoint. |
+| `mcp.endpoints[].statefulMode` | An endpoint setting that overrides the top-level `mcp.statefulMode`. Endpoints also accept `prefixMode`, `failureMode`, `sseKeepAlive`, `dnsRebindingProtection`, `server`, and `policies`. |
+
+An endpoint path must start with `/`, cannot be `/` alone, and must not contain `?` or `#`. In the config file, a trailing `/` is removed, so `/sales/mcp/` serves `/sales/mcp`. A path must not overlap another endpoint, `/.well-known`, `/sse`, or the UI and LLM paths on the same listener.
+
+You manage endpoint-scoped targets, policies, and settings through the config resource API. Use the top-level ID for the default `/mcp` endpoint. Use `<endpoint-path>:<name>` for an endpoint target or policy. Use the endpoint path as the ID for `mcp.settings`.
 
 | Resource | ID | Value |
 | -- | -- | -- |
 | Top-level MCP target | `<name>` | The target under `mcp.targets[]`. |
-| Endpoint MCP target | `<endpoint-path>:<name>` | The target under `mcp.endpoints[].targets[]`. The value can include `endpoint: <endpoint-path>`. |
+| Endpoint MCP target | `<endpoint-path>:<name>` | The target under `mcp.endpoints[].targets[]`, with `endpoint: <endpoint-path>`. |
 | Top-level MCP policy | `<policy-name>` | The policy under `mcp.policies`. |
 | Endpoint MCP policy | `<endpoint-path>:<policy-name>` | The policy under `mcp.endpoints[].policies`. |
-| Top-level MCP settings | `default` | The `mcp.gateways`, `mcp.port`, `mcp.statefulMode`, `mcp.prefixMode`, `mcp.failureMode`, `mcp.sseKeepAlive`, `mcp.dnsRebindingProtection`, and `mcp.server` fields. |
-| Endpoint MCP settings | `<endpoint-path>` | The endpoint `statefulMode`, `prefixMode`, `failureMode`, `sseKeepAlive`, `dnsRebindingProtection`, and `server` fields. The endpoint uses the top-level `mcp.gateways` binding. |
+| Top-level MCP settings | `default` | The top-level fields that the `mcp.settings` kind accepts. |
+| Endpoint MCP settings | `<endpoint-path>` | The endpoint `statefulMode`, `prefixMode`, `failureMode`, `sseKeepAlive`, `dnsRebindingProtection`, and `server` fields, with `endpoint: <endpoint-path>`. An endpoint cannot set `gateways` or `port`. |
 
-For example, `mcp.target` with the ID `/sales/mcp:crm` writes a target named `crm` into the `/sales/mcp` endpoint. An endpoint path must start with `/`, must not contain `?` or `#`, and must not overlap another MCP endpoint, `/.well-known`, `/sse`, or the UI and LLM paths on the same listener.
-
-A write that creates endpoint-scoped resources also creates the matching `mcp.endpoints[]` entry when needed.
+For example, an `mcp.target` resource with the value `{"name": "crm", "endpoint": "/sales/mcp", ...}` has the ID `/sales/mcp:crm`, and writes a target named `crm` into the `/sales/mcp` endpoint. A write that creates endpoint-scoped resources also creates the matching `mcp.endpoints[]` entry when needed. In a resource, the `endpoint` value must start with `/` and must not end with `/`. Otherwise, the write returns `400`.
 {{< /version >}}
 
 ## Manage resources with agctl {#agctl}
