@@ -128,8 +128,11 @@ PREVIEW ?= $(if $(CF_PAGES),$(filter-out main,$(CF_PAGES_BRANCH)))
 
 # pr-tracker-* branches come in batches and fill the Cloudflare build queue, so
 # their previews build only the version trees the branch changed (plus the first
-# listed version when it also changes shared files), without the search index. Try it locally with PREVIEW=1 CF_PAGES_BRANCH=pr-tracker-x.
-PR_TRACKER_PREVIEW ?= $(if $(PREVIEW),$(filter pr-tracker-%,$(CF_PAGES_BRANCH)))
+# listed version when it also changes shared files), without the search index.
+# preview-pr<NUMBER> branches get the same build. preview-on-demand.yml creates
+# them for PR tracker and intake pull requests that a reviewer labels `preview`.
+# Try it locally with PREVIEW=1 CF_PAGES_BRANCH=pr-tracker-x.
+PR_TRACKER_PREVIEW ?= $(if $(PREVIEW),$(filter pr-tracker-% preview-pr%,$(CF_PAGES_BRANCH)))
 
 # Change highlights mark what a branch adds or removes compared with main.
 # They're on in previews and local servers, and off in production. The

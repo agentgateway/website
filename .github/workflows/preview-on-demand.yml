@@ -10,13 +10,28 @@
 # excludes them from preview builds with the patterns *pr-tracker* and *intake*
 # (dashboard > agentproxy > Settings > Builds > Branch control). This workflow
 # gives a pull request from an excluded branch a preview anyway, when a
-# reviewer wants one.
+# reviewer wants one. Any other branch already gets a preview from Cloudflare,
+# so this workflow leaves it alone rather than queue a second build of the same
+# commit.
 #
 # HOW. Cloudflare builds any branch that is not excluded, so this workflow points
 # a branch named preview-pr<NUMBER> at the pull request's head commit. Cloudflare
-# builds that branch and serves it at a stable alias URL. While the label stays
-# on, each new push to the pull request moves the branch, so the preview
-# follows. Removing the label or closing the pull request deletes the branch.
+# builds that branch and serves it at a stable alias URL. The Makefile builds
+# preview-pr* branches the way it builds pr-tracker-* branches, with only the
+# changed version trees and no search index. While the label stays on, each new
+# push to the pull request moves the branch, so the preview follows. Removing
+# the label or closing the pull request deletes the branch.
+#
+# PUSHES BY GITHUB_TOKEN. A push made with a workflow's GITHUB_TOKEN starts no
+# pull_request_target run, so the `synchronize` trigger misses it. A workflow
+# that pushes to a pull request branch with GITHUB_TOKEN must start this one
+# afterward with `gh workflow run preview-on-demand.yml -f pr=<NUMBER>` (the
+# append job in pr-tracker-open-drafts.yml does).
+#
+# STATE. Every run reads the pull request's current state, labels, and head
+# commit from the API instead of trusting the event that started it. A late or
+# re-run run therefore can't move the preview back to an older commit or
+# recreate a branch whose label was removed.
 #
 # SAFETY. pull_request_target runs with this repository's token, so this
 # workflow never checks out or runs code from the pull request. It only moves a
@@ -28,23 +43,40 @@ name: Preview on demand
 on:
   pull_request_target:
     types: [labeled, unlabeled, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Pull request number whose preview to create, move, or delete'
+        required: true
+        type: string
 
+# One run at a time per pull request. A newer run waits instead of cancelling
+# the one in progress, and because each run reads the live state, the last run
+# to finish leaves the preview right. A label event for any label other than
+# `preview` gets a group of its own, so it can never cancel or replace a run
+# that changes the preview.
 concurrency:
-  group: preview-on-demand-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: >-
+    preview-on-demand-${{ github.event.pull_request.number || inputs.pr }}${{
+    (github.event.action == 'labeled' || github.event.action == 'unlabeled')
+    && github.event.label.name != 'preview'
+    && format('-ignored-{0}', github.run_id) || '' }}
+  cancel-in-progress: false
 
 permissions: {}
 
 env:
   LABEL: preview
-  # Cloudflare turns the branch name into the alias subdomain, so keep it short
-  # and DNS-safe.
-  PREVIEW_BRANCH: preview-pr${{ github.event.pull_request.number }}
   PAGES_PROJECT: agentproxy
 
 jobs:
   preview:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Skip label events for other labels before any work starts. The job reads
+    # the live state, so the fork check happens in the step.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || ((github.event.action != 'labeled' && github.event.action != 'unlabeled')
+          || github.event.label.name == 'preview')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -53,54 +85,99 @@ jobs:
       - name: Create, move, or delete the preview branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ACTION: ${{ github.event.action }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          STATE: ${{ github.event.pull_request.state }}
-          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-          CHANGED_LABEL: ${{ github.event.label.name }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
         run: |
           set -euo pipefail
 
-          has_label=$(jq -r --arg l "$LABEL" 'index($l) != null' <<<"$LABELS")
-          ref="heads/${PREVIEW_BRANCH}"
-          exists=false
-          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/${ref}" >/dev/null 2>&1; then
-            exists=true
+          if ! [[ "$PR" =~ ^[0-9]+$ ]]; then
+            echo "::error::'${PR}' is not a pull request number."
+            exit 1
           fi
 
-          # A label event for some other label changes nothing here.
-          if { [ "$ACTION" = labeled ] || [ "$ACTION" = unlabeled ]; } && [ "$CHANGED_LABEL" != "$LABEL" ]; then
-            echo "Label ${CHANGED_LABEL} is not ${LABEL}. Nothing to do."
-            exit 0
-          fi
+          # Cloudflare turns the branch name into the alias subdomain, so keep
+          # it short and DNS-safe.
+          preview_branch="preview-pr${PR}"
+          ref="heads/${preview_branch}"
 
-          if [ "$STATE" = closed ] || [ "$has_label" != true ]; then
-            if [ "$exists" = true ]; then
-              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/${ref}"
-              echo "Deleted ${PREVIEW_BRANCH}."
+          # The live state, not the event payload.
+          pr_json=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}")
+          state=$(jq -r '.state' <<<"$pr_json")
+          head_sha=$(jq -r '.head.sha' <<<"$pr_json")
+          head_ref=$(jq -r '.head.ref' <<<"$pr_json")
+          head_repo=$(jq -r '.head.repo.full_name // ""' <<<"$pr_json")
+          has_label=$(jq -r --arg l "$LABEL" '[.labels[].name] | index($l) != null' <<<"$pr_json")
+
+          # Only a missing ref (HTTP 404) means "no preview branch". Any other
+          # failure, such as a rate limit or an outage, fails the run so it can
+          # be re-run, instead of reporting success and leaving a branch behind.
+          ref_sha() {
+            local out
+            if out=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/${ref}" --jq '.object.sha' 2>&1); then
+              printf '%s' "$out"
+            elif grep -q 'HTTP 404' <<<"$out"; then
+              printf ''
             else
-              echo "No ${LABEL} label and no preview branch. Nothing to do."
+              echo "::error::Could not look up ${preview_branch}: ${out}" >&2
+              return 1
+            fi
+          }
+          current=$(ref_sha)
+
+          wanted=true
+          reason=""
+          if [ "$state" != open ]; then
+            wanted=false; reason="The pull request is ${state}."
+          elif [ "$has_label" != true ]; then
+            wanted=false; reason="The pull request has no ${LABEL} label."
+          elif [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
+            wanted=false; reason="The pull request comes from a fork."
+          elif [[ "$head_ref" != *pr-tracker* && "$head_ref" != *intake* ]]; then
+            wanted=false; reason="Cloudflare already builds a preview of ${head_ref}."
+          fi
+
+          if [ "$wanted" != true ]; then
+            echo "$reason"
+            if [ -n "$current" ]; then
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/${ref}"
+              echo "Deleted ${preview_branch}."
+            else
+              echo "No preview branch. Nothing to do."
+            fi
+            # Tell whoever added the label why nothing happened.
+            if [ "${GITHUB_EVENT_NAME}" = pull_request_target ] \
+               && [ "$(jq -r '.action' "$GITHUB_EVENT_PATH")" = labeled ] \
+               && [ "$state" = open ] && [ "$has_label" = true ]; then
+              gh pr comment "$PR" -R "$GITHUB_REPOSITORY" \
+                --body "No preview branch created. ${reason} The \`${LABEL}\` label is only needed for branches whose names contain \`pr-tracker\` or \`intake\`, which Cloudflare Pages does not build on its own."
             fi
             exit 0
           fi
 
-          if [ "$exists" = true ]; then
+          if [ "$current" = "$head_sha" ]; then
+            echo "${preview_branch} is already at ${head_sha}."
+          elif [ -n "$current" ]; then
             gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/${ref}" \
-              -f sha="$HEAD_SHA" -F force=true >/dev/null
-            echo "Moved ${PREVIEW_BRANCH} to ${HEAD_SHA}."
+              -f sha="$head_sha" -F force=true >/dev/null
+            echo "Moved ${preview_branch} from ${current} to ${head_sha}."
           else
             gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
-              -f ref="refs/${ref}" -f sha="$HEAD_SHA" >/dev/null
-            echo "Created ${PREVIEW_BRANCH} at ${HEAD_SHA}."
+              -f ref="refs/${ref}" -f sha="$head_sha" >/dev/null
+            echo "Created ${preview_branch} at ${head_sha}."
           fi
 
-          # Post the alias URL once. Later pushes reuse the same URL, so the
-          # comment never needs to change.
-          if [ "$ACTION" = labeled ]; then
-            url="https://${PREVIEW_BRANCH}.${PAGES_PROJECT}.pages.dev"
+          # Confirm that the branch points where it should.
+          after=$(ref_sha)
+          if [ "$after" != "$head_sha" ]; then
+            echo "::error::${preview_branch} is at '${after}', not the pull request head ${head_sha}."
+            exit 1
+          fi
+
+          # Post the alias URL when the branch is first created. Later pushes
+          # reuse the same URL, so the comment never needs to change.
+          if [ -z "$current" ]; then
+            url="https://${preview_branch}.${PAGES_PROJECT}.pages.dev"
             gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "$(cat <<EOF
-          Preview requested. Cloudflare Pages queues a build of branch \`${PREVIEW_BRANCH}\`, which follows this pull request while the \`${LABEL}\` label stays on.
+          Preview requested. Cloudflare Pages queues a build of branch \`${preview_branch}\`, which follows this pull request while the \`${LABEL}\` label stays on. The preview builds only the version trees this pull request changes, without search.
 
           Preview URL, live once the build finishes: ${url}
 
