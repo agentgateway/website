@@ -117,6 +117,6 @@ routes:
   - host: localhost:8080
 ```
 
-With this configuration, a `GET` request that gets a `503` response reaches the backend three times. The three calls are the original request and two retries, 200 milliseconds apart. A `POST` request that gets a `503` response reaches the backend once. A `200` response with an `x-retry: true` header is retried the same way as a `503` response.
+With this configuration, a `GET` request that gets a `503` response reaches the backend three times. The three calls are the original request and two retries, 200 milliseconds apart. A `POST` request that gets a `503` response reaches the backend once. For a `GET` request, a `200` response with an `x-retry: true` header is retried the same way as a `503` response.
 
-Each retry carries an `x-retry-attempt` header with the retry number, starting at `1`. The original request has no `x-retry-attempt` header, so the backend can tell a retry from a new request.
+Each retry carries an `x-retry-attempt` header with the retry number, starting at `1`. The original request has no `x-retry-attempt` header. The backend can use the header to tell a retry from a new request.

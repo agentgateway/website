@@ -248,7 +248,7 @@ routes:
 Review the following behavior of a JWKS URL.
 
 * Agentgateway fetches the key set when the configuration loads. The request uses the URL as written, including the path and query string.
-* Agentgateway fetches the key set again on a schedule. By default, the key set is refreshed every 15 minutes. A `Cache-Control: max-age` or `Expires` header in the JWKS response sets a different interval, with a minimum of 1 minute. If a refresh fails, agentgateway keeps the keys that it already has and tries again after 15 seconds.
+* Agentgateway fetches the key set again on a schedule. By default, the key set is refreshed every 15 minutes. A `Cache-Control: max-age` or `Expires` header in the JWKS response sets a different interval, with a minimum of 1 minute. If a refresh fails, agentgateway keeps the current keys and tries again after 15 seconds.
 * If the URL cannot be fetched at startup, agentgateway does not start and logs `failed to load JWKS: fetch <url>`.
 * A configuration reload that adds or changes a `jwks.url` value is rejected when the new URL cannot be fetched. The previous configuration keeps serving requests.
 

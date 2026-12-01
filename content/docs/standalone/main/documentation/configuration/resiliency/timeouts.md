@@ -10,6 +10,8 @@ Attaches to: {{< badge content="Route" path="/documentation/configuration/routes
 
 Request {{< gloss "Timeout" >}}timeouts{{< /gloss >}} allow returning an error for requests that take too long to complete.
 
+Each timeout value needs a unit, such as `500ms` or `10s`. A value without a unit, such as `"5"`, is rejected when the configuration loads.
+
 > [!NOTE]
 > Timeouts bound how long a request might take. To stop an intermediary from closing a long-lived MCP stream that is merely idle, use `sseKeepAlive` on the MCP backend instead. For more information, see [Keep idle MCP streams alive]({{< link-hextra path="/documentation/mcp/configuration-modes#sse-keep-alive" >}}).
 
@@ -82,7 +84,7 @@ In addition to route level timeouts, you can configure per-backend timeouts with
 | Timeout          | Description                                                                                       |
 |------------------|---------------------------------------------------------------------------------------------------|
 | `requestTimeout` | The time budget for an HTTP request to this backend, including receiving response headers and any response body that agentgateway buffers. Buffered reads use the remaining budget; streamed response bodies are not limited by this deadline. |
-| `connectTimeout` | The time from the start of a TCP connection to a backend until the connection is established.     |
+| `connectTimeout` | The time from the start of a TCP connection to a backend until the connection is established. Defaults to 11 seconds. |
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -99,7 +101,7 @@ routes:
         connectTimeout: 10s
 ```
 
-When a backend has no `connectTimeout` setting, agentgateway waits up to 11 seconds for the connection. To change this default for every backend, set `config.backend.connectTimeout` in the [static configuration]({{< link-hextra path="/documentation/configuration/static-configuration/" >}}) and restart agentgateway. A backend's own `connectTimeout` setting still takes precedence over the global default. Each duration needs a unit, such as `500ms` or `10s`. A value without a unit, such as `"5"`, is rejected when the configuration loads.
+To change the default connect timeout for every backend, set `config.backend.connectTimeout` in the [static configuration]({{< link-hextra path="/documentation/configuration/static-configuration/" >}}). The new default takes effect after you restart agentgateway. A `connectTimeout` value on a backend takes precedence over the global default.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
