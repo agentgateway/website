@@ -15,8 +15,6 @@ You can layer multiple protection mechanisms to create comprehensive guardrail p
 - **External moderation**: Leverage built-in model moderation endpoints and cloud provider-specific guardrails for advanced content filtering
 - **Custom webhooks**: Integrate your own guardrail logic for specialized requirements
 
-Azure AI Content Safety guardrails are available only in the [standalone binary](/docs/standalone/latest/documentation/llm/prompt-guards/azure-content-safety/). The Kubernetes custom resources have no Azure guard.
-
 ## How guardrails works
 
 Agentgateway checks for content safety in the request and response paths. You can configure multiple prompt guards that run in sequence, allowing you to combine different detection methods.
@@ -124,6 +122,8 @@ spec:
 
 The `response` settings apply only when the guard rejects content. They do not apply to a guard in `Audit` mode or to a regex guard that masks content.
 
+A rejection response includes no headers unless you set them, including `content-type`. Set `content-type` when the message is JSON. Each `headers` entry is added to the response, so listing the same name twice sends two values. Kubernetes has no option to set or remove a header on a rejection.
+
 ## Audit mode {#audit}
 
 By default, a guard enforces the verdict that it reaches. A regex guard masks the content that matches, and an external guard rejects the request that its provider flags. Set `action: Audit` to make a guard observe instead. The guard still runs, and it still records what it detected in metrics and in the structured access log, but the content always passes through unchanged.
@@ -131,9 +131,6 @@ By default, a guard enforces the verdict that it reaches. A regex guard masks th
 Audit mode is how you measure a guard before you enforce it. Start a new guard in audit mode, review what it flags in real traffic, tune the patterns or the provider policy, then change the action to enforce the verdict.
 
 The following policy runs a credit card detector and OpenAI moderation, both in audit mode, so that the gateway logs what each guard finds and then forwards the request.
-
-> [!NOTE]
-> Audit mode changes only whether the gateway acts on the verdict. The guard still calls its provider, so an external guard in audit mode adds the same latency and the same provider cost as an enforcing guard.
 
 ```yaml
 kubectl apply -f - <<EOF
@@ -159,6 +156,13 @@ spec:
             action: Audit
 EOF
 ```
+
+To record audit results in access logs, add the `guardrails` CEL variable to a frontend access log field. For the field shape and a Gateway-level logging policy, see [Log guardrail results]({{< link-hextra path="/documentation/observability/access-logs/view/#guardrails" >}}).
+
+The proxy also counts guardrail checks in the `agentgateway_guardrail_checks_total` Prometheus counter. The `phase` label is `Request` or `Response`, and the `action` label records the result of the check. An audit guard that finds a match records `action="Audit"`. An audit guard that finds nothing records `action="Allow"`.
+
+> [!NOTE]
+> Audit mode changes only whether the gateway acts on the verdict. The guard still calls its provider, so an external guard in audit mode adds the same latency and the same provider cost as an enforcing guard.
 
 ## Provider failures
 
