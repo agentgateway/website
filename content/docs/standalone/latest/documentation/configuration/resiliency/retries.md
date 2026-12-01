@@ -90,3 +90,33 @@ frontendPolicies:
     # Maximum request or response body size to buffer, in bytes.
     maxBufferSize: 10485760
 ```
+
+## Choose which requests and responses are retried {#conditions}
+
+By default, a response is retried when its status code is in `codes`. Two optional CEL expressions refine the retry decision.
+
+* `precondition` is evaluated on the request before the request is sent. When the expression is `false`, the request is sent once and never retried. Use a `precondition` to retry only idempotent requests, such as `GET` requests.
+* `condition` is evaluated on each response. A response is retried when the status code is in `codes` or when the `condition` expression is `true`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- policies:
+    retry:
+      attempts: 2
+      backoff: 200ms
+      codes: [503]
+      # Optional; a CEL expression on the request. When false, the request is never retried.
+      precondition: 'request.method == "GET"'
+      # Optional; a CEL expression on each response. When true, the response is also retried.
+      condition: 'response.headers["x-retry"] == "true"'
+  backends:
+  - host: localhost:8080
+```
+
+With this configuration, a `GET` request that gets a `503` response reaches the backend three times. The three calls are the original request and two retries, 200 milliseconds apart. A `POST` request that gets a `503` response reaches the backend once. For a `GET` request, a `200` response with an `x-retry: true` header is retried the same way as a `503` response.
+
+Each retry carries an `x-retry-attempt` header with the retry number, starting at `1`. The original request has no `x-retry-attempt` header. The backend can use the header to tell a retry from a new request.

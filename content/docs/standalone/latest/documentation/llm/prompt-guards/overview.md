@@ -157,6 +157,83 @@ Set `failureMode` on a `webhook`, `openAIModeration`, `bedrockGuardrails`, `goog
 
 A provider error is not a verdict, so `action: audit` does not change how an error is handled. An audit guard with the default `failureMode` still rejects traffic when the provider call fails.
 
+A guard that fails closed returns a `503 Service Unavailable` response instead of the `403` that a rejection returns. A client can therefore tell a provider failure from a verdict. The body is `failed to process LLM request` for a request guard. For a response guard, the body is `failed to process LLM response`. A guard that fails open records a `failOpen` action in the guardrail decisions of the access log, such as `agw.ai.guardrails=[{"phase": "request", "guard": "webhook", "action": "failOpen"}]`.
+
+The following steps show both failure modes with a webhook guard whose webhook is not running.
+
+1. Create a configuration with two models. Both models use a webhook guard on `localhost:9999`, where no webhook runs. The `fail-closed` model keeps the default `failureMode`. The `fail-open` model sets `failOpen`.
+
+   ```yaml
+   cat <<EOF > config.yaml
+   # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   llm:
+     models:
+     - name: fail-closed
+       provider: openAI
+       params:
+         model: gpt-4o-mini
+         apiKey: "$OPENAI_API_KEY"
+       guardrails:
+         request:
+         - webhook:
+             target:
+               host: localhost:9999
+     - name: fail-open
+       provider: openAI
+       params:
+         model: gpt-4o-mini
+         apiKey: "$OPENAI_API_KEY"
+       guardrails:
+         request:
+         - webhook:
+             target:
+               host: localhost:9999
+             failureMode: failOpen
+   EOF
+   ```
+
+   | Field | Description |
+   | -- | -- |
+   | `webhook.target.host` | The webhook address. Nothing listens on `localhost:9999`. Every call to the webhook fails. |
+   | `webhook.failureMode` | What happens when the webhook call fails. The default, `failClosed`, rejects the request with a `503` response. `failOpen` lets the request continue to the LLM. |
+
+2. Start agentgateway with the configuration.
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+3. In a second terminal, send a request to the `fail-closed` model. The guard cannot reach the webhook and rejects the request with a `503` response.
+
+   ```sh
+   curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
+     -H "content-type: application/json" \
+     -d '{"model": "fail-closed", "messages": [{"role": "user", "content": "Hello!"}]}'
+   ```
+
+   Example output:
+
+   ```console
+   failed to process LLM request
+   503
+   ```
+
+4. Send the same request to the `fail-open` model. The guard lets the request continue to OpenAI. The response has a `200` status code.
+
+   ```sh
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4000/v1/chat/completions \
+     -H "content-type: application/json" \
+     -d '{"model": "fail-open", "messages": [{"role": "user", "content": "Hello!"}]}'
+   ```
+
+   Example output:
+
+   ```console
+   200
+   ```
+
+   The access log line for the request records the `failOpen` action.
+
 ## Guard scope {#scope}
 
 By default, guards inspect the following content:
@@ -273,6 +350,8 @@ When you set `streaming: Enabled` and configure at least one response guard, age
 3. If the guards pass, the proxy sends the held chunks to the client. If a guard blocks the text, the proxy drops the held chunks and ends the stream. Text that the proxy sent in an earlier cycle already reached the client.
 
 This behavior applies to SSE responses and to the text deltas of OpenAI Realtime WebSocket traffic.
+
+If one server-sent event is larger than the body buffer limit, the response guards do not check that event. The proxy forwards the event to the client unchecked, so its content bypasses the response guards. The guards still check the events that follow. For LLM traffic, the buffer limit is 32 MiB by default. To raise it, set `frontendPolicies.http.maxBufferSize`. This value replaces the 32 MiB default, so a value under 32 MiB lowers the limit for LLM traffic. For more information, see [Body buffering]({{< link-hextra path="/documentation/configuration/traffic-management/buffer/" >}}).
 
 Response guards change how a streamed response reaches the client in the following ways:
 

@@ -347,7 +347,7 @@ The following MCP-specific CEL variables are available in authorization rules:
 | `mcp.tool.result` | `any` | Post-request | The tool call result payload (access logs only). |
 | `mcp.tool.error` | `any` | Post-request | The tool call error payload (access logs only). |
 | `mcp.prompt.name` | `string` | Request-time | The name of the prompt being accessed. |
-| `mcp.resource.name` | `string` | Request-time | The name of the resource being accessed. |
+| `mcp.resource.name` | `string` | Request-time | The URI of the resource being accessed, such as `demo://resource/static/document/features.md`. On a backend with several targets, the value is the URI that the target declares, without the target prefix. |
 | `mcp.methodName` | `string` | Request-time | The MCP JSON-RPC method name, such as `tools/call` or `tools/list`. |
 | `mcp.sessionId` | `string` | Post-request | The MCP session ID. |
 
