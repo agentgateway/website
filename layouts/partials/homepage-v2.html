@@ -8,19 +8,18 @@
 */}}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-<div class="font-display bg-white text-neutral-950 dark:bg-black dark:text-white antialiased selection:bg-violet-500/30">
+<div class="bg-white text-neutral-950 dark:bg-black dark:text-white antialiased selection:bg-violet-500/30">
 
 <!-- ============ HERO ============ -->
 <section class="relative isolate overflow-hidden pb-10">
-  <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 -top-40 -z-10 mx-auto h-[640px] max-w-5xl rounded-full bg-violet-500/20 blur-[140px] dark:bg-violet-600/25"></div>
 
   <div class="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 pt-32 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-8 lg:pt-40 lg:pb-24">
   <div class="text-center lg:text-left">
     <h1 class="animate-fade-up text-[44px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-6xl xl:text-[68px]">
       AI Gateway for<br>
-      <span class="text-violet-600 dark:text-violet-400">LLMs, MCPs &amp; Agents</span>
+      <span class="text-neutral-500 dark:text-neutral-400">LLMs, MCPs &amp; Agents</span>
     </h1>
 
     <p class="animate-fade-up mx-auto mt-6 max-w-xl text-base font-light leading-relaxed text-neutral-600 sm:text-lg lg:mx-0 dark:text-neutral-400">
@@ -49,14 +48,14 @@
     <div data-install class="animate-fade-up relative mx-auto mt-6 max-w-xl rounded-2xl border border-violet-500/15 bg-white/70 p-1.5 text-left shadow-lg shadow-violet-500/10 backdrop-blur lg:mx-0 dark:border-white/10 dark:bg-white/[0.03] dark:shadow-black/40">
       <div class="flex items-center justify-between gap-2 px-1.5 pb-1.5 pt-1">
         <div role="tablist" aria-label="Operating system" class="inline-flex rounded-full bg-violet-500/[0.07] p-0.5 dark:bg-white/[0.05]">
-          <button type="button" role="tab" data-install-os="unix" data-on="true" aria-selected="true" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
+          <button type="button" role="tab" data-install-os="unix" data-on="true" aria-selected="true" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="m4 17 6-5-6-5M12 19h8"/></svg>macOS / Linux
           </button>
-          <button type="button" role="tab" data-install-os="windows" data-on="false" aria-selected="false" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
+          <button type="button" role="tab" data-install-os="windows" data-on="false" aria-selected="false" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-neutral-600 transition-colors hover:text-neutral-900 data-[on=true]:bg-white data-[on=true]:text-violet-700 data-[on=true]:shadow-sm data-[on=true]:ring-1 data-[on=true]:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:data-[on=true]:bg-white/10 dark:data-[on=true]:text-white dark:data-[on=true]:ring-white/10">
             <svg viewBox="0 0 24 24" fill="currentColor" class="h-3 w-3" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>Windows
           </button>
         </div>
-        <button type="button" id="hp2-copy" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-display text-xs font-medium text-neutral-500 transition-colors hover:bg-violet-500/10 hover:text-violet-700 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white">
+        <button type="button" id="hp2-copy" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-violet-500/10 hover:text-violet-700 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-white">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span data-copy-label>Copy</span>
         </button>
       </div>
@@ -74,16 +73,12 @@
 <!-- ============ CONTRIBUTORS ============ -->
 <section class="mb-20 border-y border-black/5 py-12 dark:border-white/5">
   <p class="text-center font-geist-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Built in the open by</p>
-  <div class="relative mt-8 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_15%,black_85%,transparent)]">
-    <div class="flex w-max animate-marquee items-center gap-16 hover:[animation-play-state:paused]">
-{{- range $pass := seq 2 }}
+  <div class="mx-auto mt-8 flex max-w-6xl flex-wrap items-center justify-center gap-x-12 gap-y-8 px-6">
 {{- range $c := site.Data.contributors }}
-      <div class="flex items-center transition {{ if $c.color }}opacity-90 hover:opacity-100{{ else }}opacity-60 grayscale hover:opacity-100 hover:grayscale-0{{ end }}"{{ if gt $pass 1 }} aria-hidden="true"{{ end }}>
-        <img src="{{ $c.logo }}?v={{ substr (md5 (os.ReadFile (printf "static%s" $c.logo))) 0 8 }}" alt="{{ $c.name }}" class="{{ $c.height | default "h-7" }} w-auto{{ if not $c.color }} dark:invert{{ end }}" loading="lazy">
-      </div>
-{{- end }}
-{{- end }}
+    <div class="flex items-center transition {{ if $c.color }}opacity-90 hover:opacity-100{{ else }}opacity-60 grayscale hover:opacity-100 hover:grayscale-0{{ end }}">
+      <img src="{{ $c.logo }}?v={{ substr (md5 (os.ReadFile (printf "static%s" $c.logo))) 0 8 }}" alt="{{ $c.name }}" class="{{ $c.height | default "h-7" }} w-auto{{ if not $c.color }} dark:invert{{ end }}" loading="lazy">
     </div>
+{{- end }}
   </div>
 </section>
 
@@ -160,13 +155,13 @@
     <div class="mt-8 grid gap-4 md:grid-cols-3">
       {{- range $guides }}
       <div class="flex flex-col rounded-2xl border border-black/10 bg-white p-6 transition hover:border-black/20 hover:shadow-lg hover:shadow-violet-950/5 dark:border-white/10 dark:bg-neutral-950 dark:hover:border-white/25">
-        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
-          {{- if eq .icon "bolt" }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
-          {{- else if eq .icon "mcp" }}<img src="/integrations/mcp.svg" alt="" class="h-4 w-4">
-          {{- else }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
-          {{- end }}
-        </span>
-        <h3 class="mt-5 text-lg font-medium">{{ .title }}</h3>
+        <h3 class="flex items-center gap-2.5 text-lg font-medium">
+          <span class="shrink-0 text-violet-600 dark:text-violet-300">{{- if eq .icon "bolt" }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
+          {{- else if eq .icon "mcp" }}<img src="/integrations/mcp.svg" alt="" class="h-5 w-5">
+          {{- else }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+          {{- end }}</span>
+          {{ .title }}
+        </h3>
         <p class="mt-1.5 flex-1 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">{{ .body }}</p>
         <div class="mt-5 flex gap-5">
           <a href="{{ .standalone }}" class="text-sm font-medium text-violet-600 hover:text-violet-500 dark:text-violet-400 dark:hover:text-violet-300">Standalone <span aria-hidden="true">→</span></a>
@@ -195,7 +190,7 @@
       <a href="{{ .RelPermalink }}" class="group grid gap-4 py-10 md:grid-cols-[180px_1fr_auto] md:items-baseline md:gap-10">
         <span class="font-geist-mono text-xs uppercase tracking-widest text-neutral-500 dark:text-neutral-400">{{ .PublishDate.Format "Jan 2, 2006" }}{{ with .Params.category }} · {{ . }}{{ end }}</span>
         <div>
-          <h3 class="text-2xl font-light tracking-[-0.02em] group-hover:text-violet-600 dark:group-hover:text-violet-400">{{ .Title }}</h3>
+          <h3 class="text-2xl font-light tracking-[-0.02em] decoration-1 underline-offset-4 group-hover:underline">{{ .Title }}</h3>
           {{- with .Description }}<p class="mt-3 line-clamp-2 max-w-[52ch] text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">{{ . }}</p>{{ end }}
         </div>
         <span aria-hidden="true" class="hidden text-xl transition-transform group-hover:translate-x-1 md:block">→</span>
