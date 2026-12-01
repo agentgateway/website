@@ -7,8 +7,10 @@
 # branches the weekly automation opens (pr-tracker-draft-*, including
 # pr-tracker-draft-intake-*) and the ones writers create by hand for the same
 # work (for example kkb-intake-* or adb-pr-tracker-*). The Cloudflare project
-# excludes them from preview builds with the patterns *pr-tracker* and *intake*
-# (dashboard > agentproxy > Settings > Builds > Branch control). This workflow
+# excludes them from preview builds with the patterns pr-tracker-*, *-intake-*,
+# and *pr-tracker-* (dashboard > agentproxy > Settings > Builds > Branch
+# control). If those patterns change, change the matching check in the step
+# below too. This workflow
 # gives a pull request from an excluded branch a preview anyway, when a
 # reviewer wants one. Any other branch already gets a preview from Cloudflare,
 # so this workflow leaves it alone rather than queue a second build of the same
@@ -131,7 +133,8 @@ jobs:
             wanted=false; reason="The pull request has no ${LABEL} label."
           elif [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
             wanted=false; reason="The pull request comes from a fork."
-          elif [[ "$head_ref" != *pr-tracker* && "$head_ref" != *intake* ]]; then
+          # Keep in sync with the Cloudflare exclude patterns (see WHY above).
+          elif [[ "$head_ref" != pr-tracker-* && "$head_ref" != *-intake-* && "$head_ref" != *pr-tracker-* ]]; then
             wanted=false; reason="Cloudflare already builds a preview of ${head_ref}."
           fi
 
@@ -148,7 +151,7 @@ jobs:
                && [ "$(jq -r '.action' "$GITHUB_EVENT_PATH")" = labeled ] \
                && [ "$state" = open ] && [ "$has_label" = true ]; then
               gh pr comment "$PR" -R "$GITHUB_REPOSITORY" \
-                --body "No preview branch created. ${reason} The \`${LABEL}\` label is only needed for branches whose names contain \`pr-tracker\` or \`intake\`, which Cloudflare Pages does not build on its own."
+                --body "No preview branch created. ${reason} The \`${LABEL}\` label is only needed for branches whose names contain \`pr-tracker-\` or \`-intake-\`, which Cloudflare Pages does not build on its own."
             fi
             exit 0
           fi
