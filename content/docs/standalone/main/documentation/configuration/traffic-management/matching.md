@@ -474,6 +474,39 @@ routes:
   - host: api.example.com:8080
 ```
 
+### HTTP hostname matching {#http-hostname-matching}
+
+Set `hostnames` on a route to serve the route only for requests whose `Host` header names one of the hosts. Agentgateway ignores the port in the `Host` header. A hostname that starts with `*.` covers every name under that domain at any depth, but not the domain itself. For example, `*.example.com` covers `shop.example.com` and `a.b.example.com`, but not `example.com`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- name: items-api
+  hostnames:
+  - api.example.com
+  - api.example.org
+  backends:
+  - host: localhost:8080
+- name: tenant-sites
+  hostnames:
+  - "*.example.com"
+  backends:
+  - host: localhost:8081
+- name: health
+  matches:
+  - path:
+      exact: /health
+  policies:
+    directResponse:
+      body: ok
+      status: 200
+```
+
+Agentgateway compares the hostname before any other match condition. First, agentgateway checks the routes that list the exact host of the request. Then, agentgateway checks the routes with a wildcard hostname that covers the host. Last, agentgateway checks the routes without `hostnames`. In this example, a request to `api.example.com/health` goes to the `items-api` route, not to the `health` route, even though `/health` is the more specific path. A request for a host that no route lists, such as `example.com`, can match only the routes without `hostnames`. If none of those routes match, the request fails with a `404` response.
+
 ## TCP routes
 
 For routes configured with [TCP listeners]({{< link-hextra path="/documentation/configuration/routes#tcp-routes" >}}), you can configure the following matching conditions.

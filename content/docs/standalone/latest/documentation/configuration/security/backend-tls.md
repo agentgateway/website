@@ -104,3 +104,47 @@ If you replace the certificate and the key with two separate writes, agentgatewa
 
 > [!NOTE]
 > The `config.fileAccess` setting does not apply to the files that your configuration file references, such as the `root`, `cert`, and `key` files. Agentgateway loads these files at startup and when they change.
+
+## Verify the backend name {#verify-backend-name}
+
+Agentgateway checks that the backend certificate is signed by a trusted CA and is valid for a name. By default, the name is the host of the backend, such as `localhost` for a backend at `localhost:8443`. If the certificate is issued for a different name, set `hostname`. Agentgateway sends that name as the Server Name Indication (SNI) and checks the certificate against that name.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: localhost:8443
+    policies:
+      backendTLS:
+        root: ./certs/root-cert.pem
+        # Send this name as the SNI and verify the certificate against this name.
+        hostname: backend.example.com
+```
+
+If the certificate carries a name that you cannot connect to, list the accepted names in `subjectAltNames` instead. Agentgateway accepts the certificate if the certificate is valid for any name in the list. The list replaces the check against the hostname. A certificate that is valid only for the hostname is refused if the hostname is not in the list.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: localhost:8443
+    policies:
+      backendTLS:
+        root: ./certs/root-cert.pem
+        # Accept the certificate if the certificate is valid for any of these names.
+        subjectAltNames:
+        - backend.example.com
+        - backend.internal.example.com
+```
+
+Keep the following behavior in mind when you set the other `backendTLS` fields.
+
+* `root` replaces the system trust bundle for the backend instead of adding to the bundle. After you set `root`, agentgateway refuses a backend certificate from a public CA, unless the `root` file also holds that CA.
+* `insecureHost: true` skips only the name check. The certificate must still be signed by a trusted CA, either the CA in `root` or a CA in the system trust bundle if `root` is not set. Use `insecureHost` when the name cannot be listed or changes, not to trust a certificate from an unknown CA.
+* If the backend certificate fails verification, the connection ends before agentgateway sends the request. Agentgateway returns a `503` response. The backend does not receive the request.
