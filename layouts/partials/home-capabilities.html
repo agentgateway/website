@@ -220,6 +220,75 @@
         </div>
       </div>
 
+      <!-- PLUGGABLE: agentgateway at different points in the traffic path -->
+      {{- $badge := "inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-white py-1 pl-1 pr-2.5 text-[12px] font-semibold text-neutral-900 shadow-[0_6px_18px_-10px_rgba(76,29,149,0.6)] dark:border-violet-400/30 dark:bg-neutral-900 dark:text-white" }}
+      {{- $num := "flex h-5 w-5 items-center justify-center rounded-full bg-violet-600 font-geist-mono text-[11px] font-semibold text-white" }}
+      {{- $node := "rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-[12.5px] font-medium text-neutral-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200" }}
+      {{- $arrow := "shrink-0 text-neutral-400 dark:text-neutral-500" }}
+      <div class="group relative flex flex-col overflow-hidden bg-white p-7 sm:p-8 lg:col-span-3 dark:bg-black">
+        <div class="{{ $panel }} p-5 sm:p-6">
+          <!-- main path: clients -> ingress -> your platform -> egress -> providers -->
+          <div class="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center">
+            <div class="flex flex-wrap gap-1.5 lg:w-36 lg:flex-col">
+              <span class="{{ $node }}">Users &amp; apps</span>
+              <span class="{{ $node }}">Coding agents</span>
+            </div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="{{ $arrow }} mx-auto h-5 w-5 rotate-90 lg:mx-0 lg:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <div class="flex justify-center"><span class="{{ $badge }}"><span class="{{ $num }}">1</span>Ingress</span></div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="{{ $arrow }} mx-auto h-5 w-5 rotate-90 lg:mx-0 lg:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <div class="min-w-0 flex-1 rounded-2xl border border-dashed border-violet-500/40 bg-violet-500/[0.04] p-3 dark:border-violet-400/30 dark:bg-violet-400/[0.05]">
+              <p class="flex items-center gap-1.5 font-geist-mono text-[11px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400"><img src="/integrations/kubernetes.svg" alt="" class="h-3.5 w-3.5">Your platform</p>
+              <div class="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                <div class="rounded-xl border border-black/[0.06] bg-white/70 p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                  <div class="flex items-center justify-between gap-2"><span class="flex items-center gap-1.5 text-[12px] font-semibold text-neutral-800 dark:text-neutral-100"><img src="/integrations/istio.svg" alt="" class="h-3.5 w-3.5">Istio ambient mesh</span><span class="{{ $badge }}"><span class="{{ $num }}">2</span>Mesh</span></div>
+                  <div class="mt-2 flex flex-wrap gap-1.5"><span class="{{ $node }} py-1 text-[12px]">services</span><span class="{{ $node }} py-1 text-[12px]">agents</span><span class="{{ $node }} py-1 text-[12px]">MCP servers</span></div>
+                </div>
+                <div class="rounded-xl border border-black/[0.06] bg-white/70 p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                  <div class="flex items-center justify-between gap-2"><span class="text-[12px] font-semibold text-neutral-800 dark:text-neutral-100">Substrate</span><span class="{{ $badge }}"><span class="{{ $num }}">3</span>Actors</span></div>
+                  <div class="mt-2 flex flex-wrap gap-1.5"><span class="{{ $node }} py-1 text-[12px]">agent actors</span><span class="{{ $node }} py-1 text-[12px]">egress policy</span></div>
+                </div>
+              </div>
+            </div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="{{ $arrow }} mx-auto h-5 w-5 rotate-90 lg:mx-0 lg:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <div class="flex justify-center"><span class="{{ $badge }}"><span class="{{ $num }}">4</span>Egress</span></div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="{{ $arrow }} mx-auto h-5 w-5 rotate-90 lg:mx-0 lg:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <div class="flex flex-wrap gap-1.5 lg:w-36 lg:flex-col">
+              <span class="{{ $node }} flex items-center gap-1.5"><img src="/integrations/openai.svg" alt="" class="h-3.5 w-3.5 dark:invert">LLM providers</span>
+              <span class="{{ $node }} flex items-center gap-1.5"><img src="/integrations/mcp.svg" alt="" class="h-3.5 w-3.5">MCP &amp; APIs</span>
+            </div>
+          </div>
+          <!-- standalone lane -->
+          <div class="mt-4 flex flex-col items-center gap-3 border-t border-dashed border-black/10 pt-4 sm:flex-row dark:border-white/10">
+            <span class="{{ $node }}">Local agent on a laptop or VM</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="{{ $arrow }} h-5 w-5 rotate-90 sm:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span class="{{ $badge }}"><span class="{{ $num }}">5</span>Standalone binary</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="{{ $arrow }} h-5 w-5 rotate-90 sm:rotate-0" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span class="{{ $node }}">Models, tools, and agents</span>
+          </div>
+        </div>
+        <div class="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <div>
+            <p class="{{ $kicker }}">Pluggable</p>
+            <h3 class="mt-2 {{ $title }}">Drop it in anywhere on the traffic path</h3>
+            <p class="{{ $body }}">The same binary and the same policies, wherever your traffic needs them: at the edge, inside the mesh, in front of agent runtimes, on the way out to providers, or right next to a single agent.</p>
+          </div>
+          <ol class="grid gap-x-6 gap-y-3 text-[14px] leading-relaxed text-neutral-600 sm:grid-cols-2 dark:text-neutral-400">
+            {{- range $i, $p := slice
+              (dict "t" "Ingress" "d" "A Kubernetes Gateway API gateway in front of your apps, agents, and MCP servers." "href" "/docs/kubernetes/latest/documentation/quickstart/")
+              (dict "t" "Istio ambient mesh" "d" "Ingress and egress for mesh workloads, with Istio mTLS and agentgateway's AI-aware policy." "href" "/docs/kubernetes/latest/integrations/istio/")
+              (dict "t" "Substrate" "d" "Routes requests to Substrate agent actors and enforces the egress policy on what they call." "href" "/docs/standalone/latest/reference/configuration/")
+              (dict "t" "Egress" "d" "Between your agents and LLM providers, remote MCP servers, and external APIs." "href" "/docs/standalone/latest/documentation/llm/")
+              (dict "t" "Standalone" "d" "One binary next to a local agent, on a laptop, VM, or edge box. No Kubernetes needed." "href" "/docs/standalone/latest/documentation/quickstart/")
+            }}
+            <li class="flex gap-3">
+              <span class="{{ $num }} mt-0.5 shrink-0">{{ add $i 1 }}</span>
+              <span><a href="{{ $p.href }}" class="font-semibold text-neutral-900 hover:underline dark:text-white">{{ $p.t }}</a>: {{ $p.d }}</span>
+            </li>
+            {{- end }}
+          </ol>
+        </div>
+      </div>
+
     </div>
   </div>
 </section>
@@ -227,8 +296,8 @@
 <!-- screenshot viewer for the capability cards -->
 <dialog data-cap-viewer aria-labelledby="cv-title" class="m-auto w-[min(1200px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-3xl border border-black/10 bg-white p-0 text-neutral-950 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-neutral-950 dark:text-white">
   <div class="grid max-h-[calc(100vh-2rem)] overflow-y-auto lg:grid-cols-[minmax(0,1fr)_360px]">
-    <div class="relative bg-neutral-100 dark:bg-black">
-      <div class="relative aspect-[16/10]">
+    <div class="relative bg-neutral-100 lg:min-h-[540px] dark:bg-black">
+      <div class="relative aspect-[16/10] lg:absolute lg:inset-0 lg:aspect-auto">
         <img data-cv-img alt="" width="2000" height="1250" class="absolute inset-0 h-full w-full object-cover object-left-top transition-opacity duration-200">
         <video data-cv-video class="absolute inset-0 hidden h-full w-full object-cover" muted loop playsinline preload="none"></video>
       </div>
