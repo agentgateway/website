@@ -180,6 +180,10 @@ The `methods` map keys are the JSON-RPC method names from the [MCP specification
 
 Method keys can be exact (`tools/call`), a prefix wildcard (`tools/*`), a suffix wildcard (`*/list`), or `*` for all methods. The most specific match wins. Methods that match no key, including unknown methods, bypass the processor.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+Request-phase processors also run for the task methods `tasks/get`, `tasks/update`, and `tasks/cancel`. Use the prefix wildcard `tasks/*` to match all three. For example, a request-phase processor for `tasks/*` can screen the input that a client sends to a running task in a `tasks/update` request. The processor receives the task ID without the target-name prefix.
+{{< /version >}}
+
 ### Phases
 
 Set a phase for each method to control when its processor runs.
