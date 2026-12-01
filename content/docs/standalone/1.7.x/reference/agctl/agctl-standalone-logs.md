@@ -4,4 +4,4 @@ weight: 10
 description: Reference for the `agctl standalone logs` command.
 ---
 
-{{< reuse "agw-docs/pages/reference/agctl/latest/agctl-standalone-logs.md" >}}
+{{< reuse "agw-docs/pages/reference/agctl/1.7.x/agctl-standalone-logs.md" >}}

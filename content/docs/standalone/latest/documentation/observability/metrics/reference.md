@@ -15,7 +15,7 @@ The XDS metrics track communication with an XDS management server. Agentgateway 
 
 The LLM metrics follow the [OpenTelemetry semantic conventions for generative AI](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-metrics/).
 
-{{< reuse "agw-docs/snippets/metrics-data-plane-main.md" >}}
+{{< reuse "agw-docs/snippets/metrics-data-plane-latest.md" >}}
 
 ### MCP request outcomes
 
