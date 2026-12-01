@@ -413,47 +413,114 @@ By default, the agentgateway proxy reads the JWT from the `Authorization` header
 The following policy reads the token from the `x-jwt-token` header. After the proxy validates the token, the proxy removes that header before it forwards the request.
 
 ```yaml
-
-traffic:
-  jwtAuthentication:
-    mode: Strict
-    location:
-      header:
-        name: x-jwt-token
-    providers:
-    - issuer: "${KEYCLOAK_ISSUER}"
-      jwks:
-        remote:
-          jwksPath: "${KEYCLOAK_JWKS_PATH}"
-          backendRef:
-            name: keycloak
-            namespace: keycloak
-            kind: Service
-            port: 8080
+kubectl apply -f - <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: jwt-auth-policy
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: agentgateway-proxy
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      location:
+        header:
+          name: x-jwt-token
+      providers:
+      - issuer: "${KEYCLOAK_ISSUER}"
+        jwks:
+          remote:
+            jwksPath: "${KEYCLOAK_JWKS_PATH}"
+            cacheDuration: "5m"
+            backendRef:
+              group: ""
+              kind: Service
+              name: keycloak
+              namespace: keycloak
+              port: 8080
+EOF
 ```
 
 #### Query parameter {#jwt-query-parameter}
 
-The following policy reads the token from the `access_token` query parameter. After the proxy validates the token, the proxy removes the `access_token` parameter before it forwards the request. Other query parameters are not changed. The access log still records the token, so also keep the token out of the access log. For the steps, see the access log section in {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[API key auth]({{< link-hextra path="/documentation/security/extauth/apikey/#apikey-access-log" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[API key auth]({{< link-hextra path="/documentation/security/apikey/#apikey-access-log" >}}){{< /version >}}.
+The following policy reads the token from the `access_token` query parameter. After the proxy validates the token, the proxy removes the `access_token` parameter before it forwards the request. Other query parameters are not changed. The access log still records the token, so also [keep the token out of the access log](#jwt-access-log).
 
 ```yaml
+kubectl apply -f - <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: jwt-auth-policy
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: agentgateway-proxy
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      location:
+        queryParameter:
+          name: access_token
+      providers:
+      - issuer: "${KEYCLOAK_ISSUER}"
+        jwks:
+          remote:
+            jwksPath: "${KEYCLOAK_JWKS_PATH}"
+            cacheDuration: "5m"
+            backendRef:
+              group: ""
+              kind: Service
+              name: keycloak
+              namespace: keycloak
+              port: 8080
+EOF
+```
 
-traffic:
-  jwtAuthentication:
-    mode: Strict
-    location:
-      queryParameter:
-        name: access_token
-    providers:
-    - issuer: "${KEYCLOAK_ISSUER}"
-      jwks:
-        remote:
-          jwksPath: "${KEYCLOAK_JWKS_PATH}"
-          backendRef:
-            name: keycloak
-            namespace: keycloak
-            kind: Service
-            port: 8080
+### Keep the token out of the access log {#jwt-access-log}
+
+If you [read the token from a query parameter](#jwt-query-parameter), the token ends up in the access log of the gateway proxy. The proxy removes the token from the request before it forwards the request to the backend. However, the access log records the original request path with its full query string, as in the following example.
+
+```
+http.path=/anything?access_token=eyJhbGciOiJSUzI1NiIs...&page=2
+```
+
+The default access log does not include headers, so this applies only to the query parameter location.
+
+To keep the token out of the log, apply the following policy. The policy removes the `http.path` attribute and adds a `path` attribute with the `request.path` value, which has no query string.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: access-log-path
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway-proxy
+  frontend:
+    accessLog:
+      attributes:
+        remove:
+        - http.path
+        add:
+        - name: path
+          expression: request.path
+EOF
+```
+
+After you apply the policy, the access log entry for the same request has a `path` attribute without the query string.
+
+```
+path="/anything"
 ```
 {{< /version >}}
 
@@ -512,25 +579,38 @@ Use the Permissive mode together with an authorization rule when the rule, not t
 The following policy sets the Permissive mode and adds an authorization rule that allows only requests with a valid JWT that sets the azp claim to your Keycloak client ID.
 
 ```yaml
-
-traffic:
-  jwtAuthentication:
-    mode: Permissive
-    providers:
-    - issuer: "${KEYCLOAK_ISSUER}"
-      jwks:
-        remote:
-          jwksPath: "${KEYCLOAK_JWKS_PATH}"
-          backendRef:
-            name: keycloak
-            namespace: keycloak
-            kind: Service
-            port: 8080
-  authorization:
-    action: Allow
-    policy:
-      matchExpressions:
-      - "jwt.azp == '${KEYCLOAK_CLIENT}'"
+kubectl apply -f - <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: jwt-auth-policy
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: agentgateway-proxy
+  traffic:
+    jwtAuthentication:
+      mode: Permissive
+      providers:
+      - issuer: "${KEYCLOAK_ISSUER}"
+        jwks:
+          remote:
+            jwksPath: "${KEYCLOAK_JWKS_PATH}"
+            cacheDuration: "5m"
+            backendRef:
+              group: ""
+              kind: Service
+              name: keycloak
+              namespace: keycloak
+              port: 8080
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+        - "jwt.azp == '${KEYCLOAK_CLIENT}'"
+EOF
 ```
 
 ### PreRouting phase
