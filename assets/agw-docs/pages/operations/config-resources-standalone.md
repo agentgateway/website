@@ -87,6 +87,60 @@ In `hybrid` mode, a settings field that the config file sets is file-owned. A wr
 
 The conflict can also happen in the other order. If you save a field through the UI or API and later add the same field to the config file, agentgateway reports `config resource mcp.settings/default field <field> conflicts with file-owned configuration` when it combines the file and the stored resources. To resolve the conflict, remove the field from either the config file or the stored resource.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+### Config resource schema {#config-resource-schema}
+
+To find the JSON shape that each resource kind accepts, open the [configuration schema]({{< reuse "agw-docs/snippets/schema.md" >}}). The schema defines each kind under `$defs`, with the kind as the name, such as `$defs/mcp.target`. For policy resources, choose the schema option whose title matches the resource ID, such as `cors` or `mcpAuthorization`.
+
+### MCP endpoint resources {#mcp-endpoint-resources}
+
+The `mcp.endpoints` list serves MCP targets on more than one path. Each endpoint has its own `path`, `targets`, and `policies`, and can override the top-level MCP settings. The top-level `mcp.targets` stay on the default `/mcp` endpoint. Endpoints share the gateway binding of the `mcp` section, so `mcp.endpoints` requires `mcp.gateways` and cannot be used with `mcp.port`. If you omit both fields and a gateway named `default` exists, the `mcp` section attaches to that gateway.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+mcp:
+  gateways: [default]
+  targets:
+  - name: everything
+    stdio:
+      cmd: npx
+      args: ["@modelcontextprotocol/server-everything"]
+  endpoints:
+  - path: /sales/mcp
+    statefulMode: stateless
+    targets:
+    - name: crm
+      stdio:
+        cmd: npx
+        args: ["@modelcontextprotocol/server-everything"]
+```
+
+| Field | Description |
+| -- | -- |
+| `mcp.gateways` | The gateways that serve the default `/mcp` endpoint and every endpoint in `mcp.endpoints`. |
+| `mcp.endpoints[].path` | The path that the endpoint is served under. |
+| `mcp.endpoints[].targets` | The MCP targets of the endpoint. |
+| `mcp.endpoints[].statefulMode` | An endpoint setting that overrides the top-level `mcp.statefulMode`. Endpoints also accept `prefixMode`, `failureMode`, `sseKeepAlive`, `dnsRebindingProtection`, `server`, and `policies`. |
+
+An endpoint path must start with `/`, cannot be `/` alone, and must not contain `?` or `#`. In the config file, a trailing `/` is removed, so `/sales/mcp/` serves `/sales/mcp`. A path must not overlap another endpoint, `/.well-known`, `/sse`, or the UI and LLM paths on the same listener.
+
+You manage endpoint-scoped targets, policies, and settings through the config resource API. Use the top-level ID for the default `/mcp` endpoint. Use `<endpoint-path>:<name>` for an endpoint target or policy. Use the endpoint path as the ID for `mcp.settings`.
+
+| Resource | ID | Value |
+| -- | -- | -- |
+| Top-level MCP target | `<name>` | The target under `mcp.targets[]`. |
+| Endpoint MCP target | `<endpoint-path>:<name>` | The target under `mcp.endpoints[].targets[]`, with `endpoint: <endpoint-path>`. |
+| Top-level MCP policy | `<policy-name>` | The policy under `mcp.policies`. |
+| Endpoint MCP policy | `<endpoint-path>:<policy-name>` | The policy under `mcp.endpoints[].policies`. |
+| Top-level MCP settings | `default` | The top-level fields that the `mcp.settings` kind accepts. |
+| Endpoint MCP settings | `<endpoint-path>` | The endpoint `statefulMode`, `prefixMode`, `failureMode`, `sseKeepAlive`, `dnsRebindingProtection`, and `server` fields, with `endpoint: <endpoint-path>`. An endpoint cannot set `gateways` or `port`. |
+
+For example, an `mcp.target` resource with the value `{"name": "crm", "endpoint": "/sales/mcp", ...}` has the ID `/sales/mcp:crm`, and writes a target named `crm` into the `/sales/mcp` endpoint. A write that creates endpoint-scoped resources also creates the matching `mcp.endpoints[]` entry when needed. In a resource, the `endpoint` value must start with `/` and must not end with `/`. Otherwise, the write returns `400`.
+{{< /version >}}
+
 ## Manage resources with agctl {#agctl}
 
 Use `agctl standalone` to list, apply, and delete resources from the command line. The CLI calls the same config resource API as the `curl` examples in [Manage API keys](#manage-api-keys). Before you begin, [install agctl]({{< link-hextra path="/documentation/operations/agctl/" >}}) at the same version as your gateway.
@@ -149,7 +203,7 @@ The CLI follows the `config.storage.mode` setting of the gateway.
 
 The standalone Helm chart uses the `readonly` mode by default, which mounts a ConfigMap that the proxy cannot write. To manage resources with the CLI, use the `database` mode of the chart. For setup and ownership rules, see [Configuration storage]({{< link-hextra path="/documentation/setup/storage/" >}}).
 
-The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} The `llm.settings` and `mcp.settings` kinds are an exception. For each kind, `get all` lists the fields that are set in the configuration file.{{< /version >}} In hybrid mode, the list omits the baseline file. Startup settings and legacy `binds` configuration are not CLI resources. For the merged configuration, use the `/api/config/effective` endpoint. For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
+The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} The `llm.settings` and `mcp.settings` kinds are an exception. For each kind, `get all` lists the fields that are set in the configuration file. For `mcp.settings`, `get all` also lists each endpoint in `mcp.endpoints` that sets an endpoint setting, such as `statefulMode`.{{< /version >}} In hybrid mode, the list omits the baseline file. Startup settings and legacy `binds` configuration are not CLI resources. For the merged configuration, use the `/api/config/effective` endpoint. For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
 
 ### List resources
 
