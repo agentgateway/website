@@ -200,6 +200,28 @@ The `failureMode` setting of a remote processor controls what happens when the s
 | Fail closed (default) | `FailClosed` | `failClosed` | Deny the request. Use when the policy server must approve every call. |
 | Fail open | `FailOpen` | `failOpen` | Allow the request. Use when availability matters more than strict enforcement. |
 
+### Timeouts {#timeouts}
+
+Agentgateway waits about 10 seconds for a remote processor to answer. A processor that does not answer in time is treated as unreachable. The [failure mode](#failure-modes) decides what happens to the call. A processor that fails closed fails the call with an internal error. A processor that fails open lets the call through.
+
+{{< conditional-text include-if="standalone" >}}
+To wait less, set `policies.http.requestTimeout` on the processor.
+
+```yaml
+mcpGuardrails:
+  processors:
+  - kind: remote
+    host: "localhost:9001"
+    failureMode: failClosed
+    # Give up on the policy server after 1 second
+    policies:
+      http:
+        requestTimeout: 1s
+    methods:
+      tools/call: request
+```
+{{< /conditional-text >}}
+
 ### Ordering and multiplexing
 
 Keep the following behaviors in mind when you design a policy:

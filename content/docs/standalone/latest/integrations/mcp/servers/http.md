@@ -79,6 +79,8 @@ export SESSION_KEY=$(openssl rand -hex 32)
 
 To leave session IDs unencrypted on purpose and stop the warning, set `SESSION_KEY` or `config.session.key` to `disabled`.
 
+The `config.mcp.sessionTtl` setting, 30 minutes by default, is how long a session that receives no requests stays in the proxy's memory. The setting does not expire the session ID. After the TTL passes, a request that carries the session ID rebuilds the session from the ID, as long as the upstream MCP server still has its session open. To end a session, the client sends a `DELETE` request with the session ID.
+
 ## Stateless sessions {#stateless-sessions}
 
 By default, agentgateway proxies streamable HTTP in **stateful** mode, as described in the previous section. You can instead run in **stateless** mode with the `statefulMode` field, so that agentgateway does not create a session or return an `Mcp-Session-Id` header. Each request is treated independently, and the client must send the full context that the request needs. This mode suits stateless agents, or MCP servers where the client handles state directly.
