@@ -117,9 +117,9 @@ routes:
 ```
 {{< /tab >}}
 {{< tab name="traffic-ratelimiting-local example" >}}
-For a runnable version of the routing-based configuration, see the [`traffic-ratelimiting-local` example](https://github.com/agentgateway/agentgateway/tree/main/examples/traffic-ratelimiting-local) in the agentgateway repository.
+For a runnable version of the routing-based configuration, see the [`traffic-ratelimiting-local` example](https://github.com/agentgateway/agentgateway/tree/v1.8.0/examples/traffic-ratelimiting-local) in the agentgateway repository.
 
-{{% github-yaml url="https://agentgateway.dev/examples/traffic-ratelimiting-local/config.yaml" %}}
+{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/traffic-ratelimiting-local/config.yaml" %}}
 {{< /tab >}}
 {{< /tabs >}}
 {{% /tab %}}
@@ -562,14 +562,14 @@ Each descriptor value is a [CEL expression]({{< link-hextra path="/documentation
 
 Agentgateway sends a `tokens` descriptor to the rate limit server only for requests on a route whose backend is an LLM provider, because only those requests have an LLM token count. On a route to an HTTP or MCP backend, agentgateway never sends a `tokens` descriptor, so the rate limit server never counts or rejects requests on that route. Use `type: requests` for those routes.
 
-For a complete runnable setup, including the Envoy rate limit service configuration and the Docker commands to run it with Redis, see the [`traffic-ratelimiting-global` example](https://github.com/agentgateway/agentgateway/tree/main/examples/traffic-ratelimiting-global) in the agentgateway repository.
+For a complete runnable setup, including the Envoy rate limit service configuration and the Docker commands to run it with Redis, see the [`traffic-ratelimiting-global` example](https://github.com/agentgateway/agentgateway/tree/v1.8.0/examples/traffic-ratelimiting-global) in the agentgateway repository.
 
 {{% details title="Configuration from the traffic-ratelimiting-global example" closed="true" %}}
-{{% github-yaml url="https://agentgateway.dev/examples/traffic-ratelimiting-global/config.yaml" %}}
+{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/traffic-ratelimiting-global/config.yaml" %}}
 
 The example also defines the limits on the rate limit server side:
 
-{{% github-yaml url="https://agentgateway.dev/examples/traffic-ratelimiting-global/ratelimit-config.yaml" %}}
+{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/traffic-ratelimiting-global/ratelimit-config.yaml" %}}
 {{% /details %}}
 
 #### Count requests that are missing a field {#descriptor-fallbacks}

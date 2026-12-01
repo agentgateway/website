@@ -36,6 +36,6 @@ Use `llm.responseId` for the provider response ID and `llm.finishReasons` for th
 
 The following functions can be used in all policy types.
 
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Functions" %}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.0/schema/cel-functions.md" section="Functions" %}}
 
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Standard Functions" %}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.0/schema/cel-functions.md" section="Standard Functions" %}}
