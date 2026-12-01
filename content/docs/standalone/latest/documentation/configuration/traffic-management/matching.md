@@ -267,7 +267,7 @@ routes:
 
 ### Method matching
 
-Optionally restrict matches to specific HTTP methods.
+Optionally restrict matches to specific HTTP methods. The method comparison is exact and case-sensitive. Write standard methods in uppercase, such as `GET` and `POST`. A route with `method: get` does not match a `GET` request.
 
 ```json
 { "method": { "method": "GET" } }
@@ -507,7 +507,22 @@ routes:
       status: 200
 ```
 
-Agentgateway compares the hostname before any other match condition. First, agentgateway checks the routes that list the exact host of the request. Then, agentgateway checks the routes with a wildcard hostname that covers the host. Last, agentgateway checks the routes without `hostnames`. In this example, a request to `api.example.com/health` goes to the `items-api` route, not to the `health` route, even though `/health` is the more specific path. A request for a host that no route lists, such as `example.com`, can match only the routes without `hostnames`. If none of those routes match, the request fails with a `404` response.
+Agentgateway compares the hostname before any other match condition. In this example, a request to `api.example.com/health` goes to the `items-api` route, not to the `health` route, even though `/health` is the more specific path. A request for a host that no route lists, such as `example.com`, can match only the routes without `hostnames`. If none of those routes match, the request fails with a `404` response. For the full order of the match conditions, see [Route precedence](#route-precedence).
+
+### Route precedence {#route-precedence}
+
+When more than one route matches a request, the most specific match handles the request. Matches are compared in the following order.
+
+1. The hostname. A route with an exact hostname match comes before a route with a wildcard hostname match, such as `*.example.com`. A longer wildcard, such as `*.api.example.com`, comes before a shorter wildcard, such as `*.example.com`. A wildcard hostname match comes before a route without `hostnames`.
+2. The path match type. An `exact` match comes before a `pathPrefix` or `regex` match. A `pathPrefix` match and a `regex` match rank the same.
+3. The path length. A longer path comes before a shorter path. For a `regex` match, the length is the length of the regular expression, not of the path that it matches. As a result, a `regex` match with a long expression can come before a `pathPrefix` match with a short path.
+4. The method. A match with a `method` comes before a match without one.
+5. The number of header matches. More header matches come first.
+6. The number of query parameter matches. More query parameter matches come first.
+
+A method match outranks a header match. For example, one route matches the `/headers` path prefix and the `x-version: beta` header. Another route matches the `/headers` path prefix and the `GET` method. A `GET` request with the `x-version: beta` header goes to the method route. Only requests with other methods reach the header route. To let the header decide for `GET` requests, add `method: GET` to the header route as well.
+
+If two matches are equal in every step, do not rely on the order of the routes in the configuration file to pick the route. Make one of the matches more specific instead.
 
 ## TCP routes
 
