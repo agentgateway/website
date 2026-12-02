@@ -166,7 +166,7 @@ routes:
       name: openai
       provider:
         openAI:
-          model: gpt-3.5-turbo
+          model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
   policies:
     backendAuth:
       key: "$OPENAI_API_KEY"

@@ -8,7 +8,7 @@ enableGitInfo: true
 frontmatter:
   lastmod: ["lastmod", ":git", "date", "publishDate"]
 canonifyURLs: true
-title: "agentgateway | Agent Connectivity Solved"
+title: "agentgateway | AI Gateway for LLMs, MCPs & Agents"
 
 outputs:
   home: [HTML, RSS, llms]
@@ -244,12 +244,12 @@ params:
   # are still written out, because omitting `sections` means "every section" and
   # would silently claim any section added later ships these too.
   versions:
-    - version: "1.8.x"
+    - version: "1.9.x"
       dropdown: "main"
       linkVersion: "main"
       sections: ["kubernetes", "standalone"]
-    - version: "1.7.x"
-      dropdown: "1.7 (latest)"
+    - version: "1.8.x"
+      dropdown: "1.8 (latest)"
       linkVersion: "latest"
       sections: ["kubernetes", "standalone"]
 

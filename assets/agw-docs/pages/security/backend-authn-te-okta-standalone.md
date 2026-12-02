@@ -22,7 +22,7 @@ Okta uses the standard RFC 8693 grant, so you configure it with the generic `oau
 ## Before you begin
 
 1. [Install the agentgateway binary]({{< link-hextra path="/documentation/setup/install/binary/" >}}).
-2. Install [Docker](https://docs.docker.com/get-started/get-docker/) to run a sample backend.
+2. Install [Docker](https://docs.docker.com/get-docker/) to run a sample backend.
 3. Get administrator access to an Okta org that has the NHI Authentication Tokens SKU, which is required for on-behalf-of token exchange. Note that the free Okta Integrator plan does not include access to this feature. 
 4. Install [`jq`](https://jqlang.org/download/).
 

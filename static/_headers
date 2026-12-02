@@ -1,0 +1,5 @@
+# Cloudflare Pages response headers.
+# Serve the Windows installer as text so `irm https://agentgateway.dev/install.ps1 | iex`
+# gets a string on both Windows PowerShell 5.1 and PowerShell 7.
+/install.ps1
+  Content-Type: text/plain; charset=utf-8

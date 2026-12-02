@@ -20,7 +20,7 @@ For the complete example, you need:
 - A running {{< reuse "agw-docs/snippets/agentgateway.md" >}} installation on the Docker host, with metrics
   on the default port `15020`. To install {{< reuse "agw-docs/snippets/agentgateway.md" >}}, see
   [Install]({{< link-hextra path="/documentation/setup/install/" >}}).
-- [Docker](https://docs.docker.com/get-started/get-docker/) with
+- [Docker](https://docs.docker.com/get-docker/) with
   [Docker Compose](https://docs.docker.com/compose/install/) v2, and `curl`.
 - Free loopback ports `3000` for the {{< reuse "agw-docs/snippets/agentgateway.md" >}} LLM listener, `18080` for the
   demo model, and `4318` for OTLP ingestion.

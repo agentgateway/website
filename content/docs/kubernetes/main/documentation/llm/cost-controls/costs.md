@@ -284,6 +284,8 @@ OpenAI and Azure `fast` request values map to `priority`. An Anthropic fast-mode
 
 Unlisted providers or tiers leave `llm.serviceTier` unset.
 
+Responses from Claude models on Azure AI Foundry follow the Azure row, not the Anthropic row. Because `standard` is not an Azure tier name, a Claude response that reports `standard` leaves `llm.serviceTier` unset. The request still uses `standard` rates.
+
 For Bedrock tier requests and the response header used to detect the tier, see [Service tier]({{< link-hextra path="/integrations/llm/providers/bedrock/#service-tier" >}}).
 
 To record the tier in the access log, follow these steps.
@@ -408,7 +410,7 @@ To view the metric, port-forward the proxy and query the metrics endpoint:
 3. Review the metrics.
 
    ```
-   agentgateway_cost_catalog_lookups_total{status="NoCatalog",gen_ai_operation_name="chat",gen_ai_system="openai",gen_ai_request_model="gpt-3.5-turbo",gen_ai_response_model="gpt-3.5-turbo-0125",bind="80/agentgateway-system/agentgateway-proxy",gateway="agentgateway-system/agentgateway-proxy",listener="http",route="agentgateway-system/openai",route_rule="unknown"} 1
+   agentgateway_cost_catalog_lookups_total{status="NoCatalog",gen_ai_operation_name="chat",gen_ai_system="openai",gen_ai_request_model="{{< reuse "agw-docs/snippets/openai-model.md" >}}",gen_ai_response_model="{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",bind="80/agentgateway-system/agentgateway-proxy",gateway="agentgateway-system/agentgateway-proxy",listener="http",route="agentgateway-system/openai",route_rule="unknown"} 1
    ```
 
 A rising `Missing` or `Unpriced` count means requests are flowing through models that your catalog does not price. Add the missing providers or models to your catalog and update the ConfigMap.

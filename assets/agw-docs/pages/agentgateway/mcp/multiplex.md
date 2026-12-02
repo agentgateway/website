@@ -2,8 +2,8 @@ To federate multiple MCP servers on the same gateway, you can use a label select
 
 This approach, also referred to as multiplexing, makes it easier for you to add more MCP servers by adding labels. It also lets your clients access tools from multiple MCP servers through a single endpoint and MCP connection.
 
-> [!WARNING]
-> Note that only streamable HTTP is currently supported for label selectors. If you have SSE, use a [static MCP Backend]({{< link-hextra path="/documentation/mcp/static-mcp/">}}).
+> [!NOTE]
+> Label selectors select only Service ports that set `appProtocol: agentgateway.dev/mcp` for streamable HTTP or `appProtocol: agentgateway.dev/mcp-sse` for SSE. Ports without one of these values are ignored. You can also use a [static MCP Backend]({{< link-hextra path="/documentation/mcp/static-mcp/">}}).
 
 ## Before you begin
 
@@ -159,6 +159,38 @@ Deploy multiple Model Context Protocol (MCP) servers that you want agentgateway 
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 If two or more targets resolve to the same MCP target name, only one target is kept and the others are dropped with an error. The target to keep is chosen in the following order: a static target always wins over a selected Service. Among selected Services, a Service in the same namespace as the {{< reuse "agw-docs/snippets/backend.md" >}} wins, then a Service without the `agentgateway.dev/mcp-target-name` annotation, then the oldest Service. If the Services have the same age, the namespace and Service name break the tie. For how selector target names are generated, see [Target conditions]({{< link-hextra path="/documentation/mcp/virtual/#target-conditions" >}}).
+{{< /version >}}
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}
+### Optional: Limit the wait for a slow target {#target-timeout}
+
+With `failureMode: FailOpen`, the gateway skips a target only after the call to that target fails. A target that accepts the call but is slow to respond has not failed yet, so the fanout waits for that target. By default, the gateway ends the call to a target after 10 seconds, counts the target as failed, and returns the tools from the healthy targets. To change how long the gateway waits, set a backend request timeout in an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the {{< reuse "agw-docs/snippets/backend.md" >}}.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: mcp-target-timeout
+spec:
+  targetRefs:
+  - group: {{< reuse "agw-docs/snippets/group.md" >}}
+    kind: {{< reuse "agw-docs/snippets/backend.md" >}}
+    name: mcp
+  backend:
+    http:
+      requestTimeout: 5s
+EOF
+```
+
+{{< reuse "agw-docs/snippets/review-table.md" >}}
+
+| Setting | Description |
+|---------|-------------|
+| `targetRefs` | The {{< reuse "agw-docs/snippets/backend.md" >}} that combines the MCP servers. |
+| `backend.http.requestTimeout` | The time that the gateway waits for the response to a call to a target. When the time passes, the target counts as failed. The default is 10 seconds. |
+
+A request timeout on the HTTPRoute works differently. If the route timeout passes before the targets respond, the whole call, such as `tools/list`, fails with a `504` HTTP response code, even with `FailOpen`. The client then gets no tools from the healthy targets either. Set the route request timeout to a longer time than the timeout for each target.
 {{< /version >}}
 
 ## Step 2: Route with agentgateway {#agentgateway}

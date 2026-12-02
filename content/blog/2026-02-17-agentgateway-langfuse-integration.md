@@ -52,7 +52,7 @@ AgentGateway natively emits OpenTelemetry traces for every LLM request. A lightw
 
 ## Prerequisites
 
-- [Docker](https://docs.docker.com/get-started/get-docker/) installed and running
+- [Docker](https://docs.docker.com/get-docker/) installed and running
 - [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) installed
 - [kubectl](https://kubernetes.io/docs/tasks/tools/) installed
 - [helm](https://helm.sh/docs/intro/install/) installed
