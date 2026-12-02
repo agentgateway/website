@@ -31,8 +31,25 @@
 	try { localStorage.setItem('theme', siteTheme()); } catch {}
 	new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-	// canonifyURLs rewrites data-src too, so keep only its path.
-	if (frame.dataset.src && !frame.getAttribute('src')) frame.src = location.origin + new URL(frame.dataset.src, location.href).pathname;
+	// Load the UI only when it's wanted: when the window scrolls near the screen, on Launch, or on
+	// any click inside the window (such as picking a tour). It is ~6 MB of JavaScript, so most of
+	// the homepage's first-load weight. canonifyURLs rewrites data-src too, so keep only its path.
+	const poster = $('[data-lu-poster]');
+	function loadUI() {
+		if (frame.getAttribute('src') || !frame.dataset.src) return;
+		frame.src = location.origin + new URL(frame.dataset.src, location.href).pathname;
+	}
+	frame.addEventListener('load', () => {
+		if (!frame.getAttribute('src') || !poster) return;
+		poster.style.opacity = '0';
+		setTimeout(() => poster.remove(), 300);
+	});
+	$('[data-lu-launch]')?.addEventListener('click', loadUI);
+	root.addEventListener('click', loadUI, true);
+	if ('IntersectionObserver' in window) {
+		const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); loadUI(); } }, { rootMargin: '200px 0px' });
+		io.observe(stage);
+	} else loadUI();
 
 	// Finders run inside the embedded UI. Each returns the element to highlight.
 	const byText = (selector, text) => d => [...d.querySelectorAll(selector)].find(el => el.textContent.trim() === text);

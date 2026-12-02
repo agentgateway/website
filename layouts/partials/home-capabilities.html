@@ -38,7 +38,32 @@
       <a href="/docs/" class="text-sm font-medium text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white">Read the documentation →</a>
     </div>
 
-    <div class="mt-14 grid gap-px overflow-hidden rounded-3xl border border-black/10 bg-black/10 lg:grid-cols-3 dark:border-white/10 dark:bg-white/10">
+    {{- /* The three traffic types, folded in from the former pillar cards. */}}
+    {{- $pillars := slice
+      (dict "title" "LLM Gateway" "body" "One OpenAI-compatible API for every model provider and self-hosted model." "href" "/docs/standalone/latest/documentation/llm/"
+        "logos" (slice (dict "f" "openai" "n" "OpenAI" "mono" true) (dict "f" "anthropic" "n" "Anthropic" "mono" true) (dict "f" "azure-openai" "n" "Azure OpenAI") (dict "f" "google-gemini" "n" "Gemini") (dict "f" "mistral" "n" "Mistral") (dict "f" "hugging-face" "n" "Hugging Face") (dict "f" "claude" "n" "Claude")))
+      (dict "title" "Agent connectivity" "body" "MCP servers and agent-to-agent traffic, with auth and per-tool policy." "href" "/docs/standalone/latest/documentation/mcp/"
+        "logos" (slice (dict "f" "mcp" "n" "Model Context Protocol") (dict "f" "a2a" "n" "Agent2Agent (A2A)" "mono" true) (dict "f" "github" "n" "GitHub" "mono" true) (dict "f" "figma" "n" "Figma") (dict "f" "copilot" "n" "GitHub Copilot" "mono" true) (dict "f" "openai" "n" "Codex" "mono" true)))
+      (dict "title" "Service Gateway" "body" "HTTP and gRPC, north–south and east–west, with TLS, mTLS, and OIDC." "href" "/docs/standalone/latest/"
+        "logos" (slice (dict "f" "http" "n" "HTTP" "mono" true) (dict "f" "grpc" "n" "gRPC" "wide" true) (dict "f" "kubernetes" "n" "Kubernetes") (dict "f" "istio" "n" "Istio") (dict "f" "opentelemetry" "n" "OpenTelemetry")))
+    }}
+    <div id="features" class="mt-12 grid scroll-mt-28 gap-8 border-y border-black/10 py-8 md:grid-cols-3 dark:border-white/10">
+      {{- range $pillars }}
+      <a href="{{ .href }}" class="group block">
+        <h3 class="text-lg font-semibold tracking-[-0.01em] text-neutral-950 dark:text-white">{{ .title }} <span aria-hidden="true" class="inline-block text-neutral-400 transition-transform group-hover:translate-x-0.5">→</span></h3>
+        <p class="mt-1 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">{{ .body }}</p>
+        <ul class="mt-4 flex flex-wrap items-center gap-1.5" aria-label="{{ .title }} works with">
+          {{- range .logos }}
+          <li title="{{ .n }}" class="flex h-8 items-center justify-center rounded-lg bg-neutral-100 dark:bg-white/[0.07] {{ if .wide }}px-2{{ else }}w-8{{ end }}">
+            <img src="/integrations/{{ .f }}.svg" alt="{{ .n }}" {{ if .wide }}width="40" height="16"{{ else }}width="20" height="20"{{ end }} class="{{ if .wide }}h-4 w-auto{{ else }}h-5 w-5{{ end }}{{ if .mono }} dark:invert{{ end }}" loading="lazy">
+          </li>
+          {{- end }}
+        </ul>
+      </a>
+      {{- end }}
+    </div>
+
+    <div class="mt-10 grid gap-px overflow-hidden rounded-3xl border border-black/10 bg-black/10 lg:grid-cols-3 dark:border-white/10 dark:bg-white/10">
 
       {{ partial "home-pluggable.html" . }}
 
@@ -52,12 +77,12 @@
           </div>
           <div class="mt-4 space-y-2.5">
             <div class="flex items-center gap-3">
-              <span class="flex w-44 shrink-0 items-center gap-2 text-neutral-800 dark:text-neutral-200"><img src="/integrations/anthropic.svg" alt="" class="h-4 w-4 dark:invert">claude-opus-5-5</span>
+              <span class="flex w-44 shrink-0 items-center gap-2 text-neutral-800 dark:text-neutral-200"><img width="16" height="16" src="/integrations/anthropic.svg" alt="" class="h-4 w-4 dark:invert">claude-opus-5-5</span>
               <span class="h-2.5 flex-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"><span class="block h-full w-[70%] rounded-full bg-violet-500"></span></span>
               <span class="w-10 text-right text-neutral-600 dark:text-neutral-400">70%</span>
             </div>
             <div class="flex items-center gap-3">
-              <span class="flex w-44 shrink-0 items-center gap-2 text-neutral-800 dark:text-neutral-200"><img src="/integrations/openai.svg" alt="" class="h-4 w-4 dark:invert">gpt-5.6</span>
+              <span class="flex w-44 shrink-0 items-center gap-2 text-neutral-800 dark:text-neutral-200"><img width="16" height="16" src="/integrations/openai.svg" alt="" class="h-4 w-4 dark:invert">gpt-5.6</span>
               <span class="h-2.5 flex-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"><span class="block h-full w-[30%] rounded-full bg-violet-500 opacity-60"></span></span>
               <span class="w-10 text-right text-neutral-600 dark:text-neutral-400">30%</span>
             </div>
@@ -83,7 +108,7 @@
         <div class="grid grid-cols-3 gap-3">
           {{- range slice (dict "f" "opentelemetry" "n" "OpenTelemetry") (dict "f" "grafana" "n" "Grafana") (dict "f" "prometheus" "n" "Prometheus") (dict "f" "datadog" "n" "Datadog") (dict "f" "langfuse" "n" "Langfuse") }}
           <span title="{{ .n }}" class="flex aspect-square items-center justify-center rounded-2xl bg-neutral-100/70 transition-transform group-hover:-translate-y-0.5 dark:bg-white/[0.06]">
-            <img src="/integrations/{{ .f }}.svg" alt="{{ .n }}" class="h-9 w-9" loading="lazy">
+            <img width="36" height="36" src="/integrations/{{ .f }}.svg" alt="{{ .n }}" class="h-9 w-9" loading="lazy">
           </span>
           {{- end }}
           <span class="flex aspect-square items-center justify-center rounded-2xl border border-dashed border-black/15 font-geist-mono text-[12px] text-neutral-600 dark:text-neutral-400 dark:border-white/15">+ OTLP</span>
@@ -142,7 +167,7 @@
       <!-- GOVERN: tool access -->
       <div class="{{ $card }}" data-cap="tools">
         <div class="{{ $panel }} font-geist-mono text-[12px]">
-          <div class="flex items-center gap-2 text-[12px] text-neutral-600 dark:text-neutral-400"><img src="/integrations/mcp.svg" alt="" class="h-4 w-4">tools/list · team platform</div>
+          <div class="flex items-center gap-2 text-[12px] text-neutral-600 dark:text-neutral-400"><img width="16" height="16" src="/integrations/mcp.svg" alt="" class="h-4 w-4">tools/list · team platform</div>
           <ul class="mt-3 space-y-1.5">
             {{- range slice (dict "t" "github_search_issues" "ok" true) (dict "t" "github_create_issue" "ok" true) (dict "t" "kubernetes_pods_list" "ok" true) (dict "t" "kubernetes_pods_log" "ok" true) (dict "t" "kubernetes_pods_delete" "ok" false) }}
             <li class="flex items-center justify-between rounded-lg border px-2.5 py-1.5 {{ if .ok }}border-black/[0.06] bg-white text-neutral-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-200{{ else }}border-red-500/25 bg-red-500/[0.06] text-red-700 line-through decoration-red-400/60 dark:text-red-300{{ end }}">

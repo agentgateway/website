@@ -85,39 +85,6 @@
 <!-- ============ INTERACTIVE UI ============ -->
 {{ partial "live-ui.html" . }}
 
-<!-- ============ PILLARS ============ -->
-<section id="features" class="mx-auto max-w-7xl px-6 py-32">
-  <div class="max-w-3xl">
-    <h2 class="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Everything agent traffic needs. One binary.</h2>
-    <p class="mt-4 text-lg font-light leading-relaxed text-neutral-600 dark:text-neutral-400">LLM, MCP, A2A, and service traffic through one open source data plane, with the same policies everywhere.</p>
-  </div>
-
-  {{- $pillars := slice
-    (dict "title" "LLM Gateway" "body" "An OpenAI-compatible API in front of OpenAI, Anthropic, Bedrock, Gemini, Vertex, and self-hosted models — with failover, token budgets, and prompt guards." "href" "/docs/standalone/latest/documentation/llm/"
-      "logos" (slice (dict "f" "openai" "n" "OpenAI" "mono" true) (dict "f" "anthropic" "n" "Anthropic" "mono" true) (dict "f" "azure-openai" "n" "Azure OpenAI") (dict "f" "google-gemini" "n" "Gemini") (dict "f" "mistral" "n" "Mistral") (dict "f" "hugging-face" "n" "Hugging Face") (dict "f" "claude" "n" "Claude") (dict "f" "copilot" "n" "GitHub Copilot" "mono" true)))
-    (dict "title" "Agent connectivity" "body" "Treat MCP servers like microservices. Discover, authenticate, and scope every tool call, and route agent-to-agent hops with identity and tracing." "href" "/docs/standalone/latest/documentation/mcp/"
-      "logos" (slice (dict "f" "mcp" "n" "Model Context Protocol") (dict "f" "a2a" "n" "Agent2Agent (A2A)" "mono" true) (dict "f" "github" "n" "GitHub" "mono" true) (dict "f" "figma" "n" "Figma") (dict "f" "copilot" "n" "GitHub Copilot" "mono" true) (dict "f" "claude" "n" "Claude Desktop") (dict "f" "openai" "n" "Codex" "mono" true)))
-    (dict "title" "Service Gateway" "body" "North–south and east–west traffic through a single binary, with TLS, mTLS, OIDC, and OpenTelemetry built in." "href" "/docs/standalone/latest/"
-      "logos" (slice (dict "f" "http" "n" "HTTP" "mono" true) (dict "f" "grpc" "n" "gRPC" "wide" true) (dict "f" "kubernetes" "n" "Kubernetes") (dict "f" "istio" "n" "Istio") (dict "f" "opentelemetry" "n" "OpenTelemetry")))
-  }}
-  <div class="mt-16 grid gap-px overflow-hidden rounded-3xl border border-black/10 bg-black/10 md:grid-cols-3 dark:border-white/10 dark:bg-white/10">
-    {{- range $pillars }}
-    <a href="{{ .href }}" class="group relative flex min-h-[340px] flex-col bg-white p-8 transition-colors hover:bg-neutral-50 lg:p-10 dark:bg-black dark:hover:bg-neutral-950">
-      <h3 class="text-3xl font-light tracking-[-0.02em]">{{ .title }}</h3>
-      <p class="mt-4 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">{{ .body }}</p>
-      <ul class="mt-auto flex flex-wrap items-center gap-1 pt-8" aria-label="Works with">
-        {{- range .logos }}
-        <li title="{{ .n }}" class="flex h-8 items-center justify-center rounded-lg border border-black/10 {{ if .wide }}bg-white px-2 dark:border-white/20{{ else }}w-8 bg-white dark:border-white/10 dark:bg-white/5{{ end }}">
-          <img src="/integrations/{{ .f }}.svg" alt="{{ .n }}" class="{{ if .wide }}h-4 w-auto{{ else }}h-5 w-5{{ end }}{{ if .mono }} dark:invert{{ end }}" loading="lazy">
-        </li>
-        {{- end }}
-      </ul>
-      <span class="pt-6 text-sm font-medium text-neutral-950 dark:text-white">Learn more <span aria-hidden="true" class="inline-block transition-transform group-hover:translate-x-1">→</span></span>
-    </a>
-    {{- end }}
-  </div>
-</section>
-
 <!-- ============ CAPABILITIES ============ -->
 {{ partial "home-capabilities.html" . }}
 
@@ -138,7 +105,7 @@
         Standalone
       </a>
       <a href="/docs/kubernetes/latest/documentation/quickstart/" class="inline-flex items-center gap-2 h-11 rounded-xl border border-black/[0.08] bg-white/80 px-4 text-sm font-semibold text-neutral-900 shadow-[0_1px_2px_rgba(0,0,0,0.05),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur transition hover:border-black/20 hover:bg-white dark:border-white/10 dark:bg-white/[0.06] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:hover:border-white/25 dark:hover:bg-white/10">
-        <img src="/integrations/kubernetes.svg" alt="" class="h-4 w-4">
+        <img width="16" height="16" src="/integrations/kubernetes.svg" alt="" class="h-4 w-4">
         Kubernetes
       </a>
       <a href="https://render.com/deploy?repo=https://github.com/agentgateway/agentgateway&amp;path=examples/render-deploy/render.yaml" target="_blank" rel="noopener" class="inline-flex items-center gap-2 h-11 rounded-xl border border-black/[0.08] bg-white/80 px-4 text-sm font-semibold text-neutral-900 shadow-[0_1px_2px_rgba(0,0,0,0.05),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur transition hover:border-black/20 hover:bg-white dark:border-white/10 dark:bg-white/[0.06] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:hover:border-white/25 dark:hover:bg-white/10">
@@ -157,7 +124,7 @@
       <div class="flex flex-col rounded-2xl border border-black/10 bg-white p-6 transition hover:border-black/20 hover:shadow-lg hover:shadow-violet-950/5 dark:border-white/10 dark:bg-neutral-950 dark:hover:border-white/25">
         <h3 class="flex items-center gap-2.5 text-lg font-medium">
           <span class="shrink-0 text-neutral-700 dark:text-neutral-300">{{- if eq .icon "bolt" }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
-          {{- else if eq .icon "mcp" }}<img src="/integrations/mcp.svg" alt="" class="h-5 w-5">
+          {{- else if eq .icon "mcp" }}<img width="20" height="20" src="/integrations/mcp.svg" alt="" class="h-5 w-5">
           {{- else }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
           {{- end }}</span>
           {{ .title }}
@@ -218,7 +185,7 @@
     <div class="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-black/10 bg-black/10 sm:grid-cols-4 lg:grid-cols-5 dark:border-white/10 dark:bg-white/10">
       {{- range $logos }}
       <div class="group flex h-28 flex-col items-center justify-center gap-3 bg-white dark:bg-black">
-        <img src="/integrations/{{ .f }}.svg" alt="" class="h-7 w-7 opacity-70 grayscale transition group-hover:opacity-100 group-hover:grayscale-0 dark:opacity-80 dark:brightness-0 dark:invert dark:group-hover:opacity-100" loading="lazy">
+        <img width="28" height="28" src="/integrations/{{ .f }}.svg" alt="" class="h-7 w-7 opacity-70 grayscale transition group-hover:opacity-100 group-hover:grayscale-0 dark:opacity-80 dark:brightness-0 dark:invert dark:group-hover:opacity-100" loading="lazy">
         <span class="text-xs font-medium text-neutral-600 dark:text-neutral-400">{{ .n }}</span>
       </div>
       {{- end }}

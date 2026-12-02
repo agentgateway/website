@@ -39,7 +39,17 @@
     </div>
 
     <div data-lu-stage class="relative isolate h-[640px] lg:h-[760px]">
-      <iframe data-lu-frame data-src="/live-ui/" title="agentgateway UI (interactive demo with sample data)" loading="lazy" class="absolute inset-0 h-full w-full border-0 bg-white dark:bg-[#07080c]"></iframe>
+      <iframe data-lu-frame data-src="/live-ui/" title="agentgateway UI (interactive demo with sample data)" class="absolute inset-0 h-full w-full border-0 bg-white dark:bg-[#07080c]"></iframe>
+
+      <!-- placeholder until the UI loads (on scroll into view, Launch, or any click in the window): keeps ~6 MB of JS off the first page load -->
+      {{- $poster := "/img/homepage/ui/llm-models.webp" }}
+      <div data-lu-poster class="absolute inset-0 z-10 flex items-center justify-center overflow-hidden bg-neutral-100 transition-opacity duration-300 dark:bg-[#07080c]">
+        <img src="{{ $poster }}?v={{ substr (md5 (os.ReadFile (printf "static%s" $poster))) 0 8 }}" alt="" width="2000" height="1250" loading="lazy" class="absolute inset-0 h-full w-full object-cover object-left-top opacity-50 blur-[1px]">
+        <button type="button" data-lu-launch class="relative inline-flex h-11 items-center gap-2 rounded-xl bg-neutral-950 px-5 text-sm font-semibold text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)] transition hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200">
+          <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          Launch the live UI
+        </button>
+      </div>
 
       <!-- tour: highlight ring + popover -->
       <div data-lu-ring class="pointer-events-none absolute z-20 hidden rounded-lg bg-violet-500/[0.04] ring-1 ring-violet-500/35 shadow-[0_0_0_5px_rgba(139,92,246,0.07)] transition-all duration-300 dark:bg-violet-400/[0.04] dark:ring-violet-300/30 dark:shadow-[0_0_0_5px_rgba(167,139,250,0.07)]"></div>

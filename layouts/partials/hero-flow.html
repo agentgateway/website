@@ -34,7 +34,7 @@
   <div class="absolute inset-x-0 top-0 flex flex-wrap justify-center gap-2">
     {{- range $agents }}
     <div data-flow-src style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-xl border border-black/[0.07] bg-white/70 py-1.5 pl-1.5 pr-3 text-[12.5px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(76,29,149,0.25)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-100 dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
-      <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-neutral-100 dark:bg-white/10"><img src="{{ .icon }}" alt="" class="h-3.5 w-3.5{{ if .mono }} dark:invert{{ end }}"></span>{{ .name }}
+      <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-neutral-100 dark:bg-white/10"><img width="14" height="14" src="{{ .icon }}" alt="" class="h-3.5 w-3.5{{ if .mono }} dark:invert{{ end }}"></span>{{ .name }}
     </div>
     {{- end }}
   </div>
@@ -42,8 +42,8 @@
   <!-- the gateway -->
   <div data-flow-hub class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
     <div data-flow-hub-box class="relative flex h-40 w-40 items-center justify-center rounded-full border border-transparent transition-[border-color,box-shadow] duration-300">
-      <img src="/agw-mark-color.svg" alt="" class="h-36 w-36 drop-shadow-[0_8px_24px_rgba(124,58,237,0.45)] dark:hidden">
-      <img src="/agw-mark-light.svg" alt="" class="hidden h-36 w-36 drop-shadow-[0_8px_28px_rgba(167,139,250,0.55)] dark:block">
+      <img width="144" height="144" src="/agw-mark-color.svg" alt="" class="h-36 w-36 drop-shadow-[0_8px_24px_rgba(124,58,237,0.45)] dark:hidden">
+      <img width="144" height="144" src="/agw-mark-light.svg" alt="" class="hidden h-36 w-36 drop-shadow-[0_8px_28px_rgba(167,139,250,0.55)] dark:block">
     </div>
   </div>
 
@@ -76,7 +76,7 @@
   <div class="absolute inset-x-0 bottom-0 flex flex-wrap justify-center gap-2">
     {{- range $dests }}
     <div data-flow-dst style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-xl border border-violet-500/15 bg-white/70 py-1.5 pl-1.5 pr-3 text-[12.5px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(76,29,149,0.3)] backdrop-blur-md transition-[border-color] duration-300 dark:border-violet-400/20 dark:bg-violet-500/[0.07] dark:text-neutral-100 dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
-      <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-500/10 dark:bg-violet-400/15"><img src="{{ .icon }}" alt="" class="h-3.5 w-3.5{{ if .mono }} dark:invert{{ end }}"></span>{{ .name }}
+      <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-500/10 dark:bg-violet-400/15"><img width="14" height="14" src="{{ .icon }}" alt="" class="h-3.5 w-3.5{{ if .mono }} dark:invert{{ end }}"></span>{{ .name }}
     </div>
     {{- end }}
   </div>

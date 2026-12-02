@@ -85,7 +85,7 @@
           (dict "n" "Docker" "i" "/integrations/docker.svg" "href" "/docs/standalone/latest/documentation/setup/install/docker/")
           (dict "n" "Laptops" "i" "/integrations/laptop.svg" "mono" true "href" "/docs/standalone/latest/documentation/quickstart/")
         }}
-        <a href="{{ .href }}" class="flex items-center gap-2 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[13px] font-medium text-neutral-800 transition hover:border-black/25 dark:border-white/15 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-white/30"><img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}">{{ .n }}</a>
+        <a href="{{ .href }}" class="flex items-center gap-2 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[13px] font-medium text-neutral-800 transition hover:border-black/25 dark:border-white/15 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-white/30"><img width="16" height="16" src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}">{{ .n }}</a>
         {{- end }}
       </div>
     </div>
@@ -95,23 +95,23 @@
       <div role="tabpanel" id="plug-panel-{{ $p.id }}" aria-labelledby="plug-tab-{{ $p.id }}" data-plug-panel="{{ $i }}"{{ if ne $i 0 }} hidden{{ end }}>
         <!-- diagram: source -> agentgateway -> destination -->
         <div class="relative border-y border-black/10 py-6 dark:border-white/10">
-          {{- with $p.zone }}<p class="mb-3 flex items-center gap-2 font-geist-mono text-[11px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">{{ with $p.zi }}<img src="{{ . }}" alt="" class="h-5 w-5">{{ end }}{{ . }}</p>{{ end }}
+          {{- with $p.zone }}<p class="mb-3 flex items-center gap-2 font-geist-mono text-[11px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">{{ with $p.zi }}<img width="20" height="20" src="{{ . }}" alt="" class="h-5 w-5">{{ end }}{{ . }}</p>{{ end }}
           <div class="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)]">
             <div class="flex flex-col gap-2">
-              {{- range $p.src }}<span class="{{ $node }}">{{ if .i }}<span class="{{ $tile }}"><img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}"></span>{{ end }}{{ .n }}</span>{{ end }}
+              {{- range $p.src }}<span class="{{ $node }}">{{ if .i }}<span class="{{ $tile }}"><img width="16" height="16" src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}"></span>{{ end }}{{ .n }}</span>{{ end }}
             </div>
             {{ $arrow | safeHTML }}
             <div class="mx-auto flex w-44 flex-col items-center gap-2 px-2 py-1 text-center">
               <span class="flex h-16 w-16 items-center justify-center rounded-full ring-2 ring-violet-600 ring-offset-4 ring-offset-white dark:ring-violet-400 dark:ring-offset-black">
-              <img src="/agw-mark-color.svg" alt="" class="h-9 w-9 dark:hidden">
-              <img src="/agw-mark-light.svg" alt="" class="hidden h-9 w-9 dark:block">
+              <img width="36" height="36" src="/agw-mark-color.svg" alt="" class="h-9 w-9 dark:hidden">
+              <img width="36" height="36" src="/agw-mark-light.svg" alt="" class="hidden h-9 w-9 dark:block">
               </span>
               <span class="text-[14px] font-semibold text-neutral-950 dark:text-white">agentgateway</span>
-              <span class="flex items-center gap-1 text-[12px] font-medium leading-snug text-neutral-600 dark:text-neutral-400">{{ with $p.atIcon }}<img src="{{ . }}" alt="" class="h-3.5 w-3.5">{{ end }}{{ $p.at }}</span>
+              <span class="flex items-center gap-1 text-[12px] font-medium leading-snug text-neutral-600 dark:text-neutral-400">{{ with $p.atIcon }}<img width="14" height="14" src="{{ . }}" alt="" class="h-3.5 w-3.5">{{ end }}{{ $p.at }}</span>
             </div>
             {{ $arrow | safeHTML }}
             <div class="flex flex-col gap-2">
-              {{- range $p.dst }}<span class="{{ $node }}">{{ if .i }}<span class="{{ $tile }}"><img src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}"></span>{{ end }}{{ .n }}</span>{{ end }}
+              {{- range $p.dst }}<span class="{{ $node }}">{{ if .i }}<span class="{{ $tile }}"><img width="16" height="16" src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}"></span>{{ end }}{{ .n }}</span>{{ end }}
             </div>
           </div>
         </div>
