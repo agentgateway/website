@@ -38,6 +38,9 @@ Deploy multiple Model Context Protocol (MCP) servers that you want agentgateway 
              image: node:26-alpine
              command: ["npx"]
              args: ["-y", "@modelcontextprotocol/server-everything", "streamableHttp"]
+             env:
+               - name: HOST
+                 value: "0.0.0.0"
              ports:
                - containerPort: 3001
              readinessProbe:
