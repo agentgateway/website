@@ -1,6 +1,7 @@
-# Screenshots for the "Control every model, tool, and agent call." cards (layouts/partials/home-capabilities.html).
-# Each item belongs to one card (`card`: route, observe, guardrails, identity, tools, trace,
-# budgets); the card's "See it in the UI" button opens its items in a viewer.
+# Screenshots for the homepage capability cards (Connect / Secure / Observe sections in
+# layouts/partials/home-capabilities.html).
+# Each item belongs to one card (`card`: route, tools, guardrails, identity, mcppolicy,
+# trace, analytics, budgets); the card's "See it in the UI" button opens its items in a viewer.
 # Tabs group the items for editing only; they are not rendered.
 #
 # (Previously the homepage "product tour" section.)
@@ -69,7 +70,7 @@ tabs:
         image: /img/homepage/ui/mcp-playground.webp
         href: /docs/standalone/latest/documentation/mcp/
       - title: MCP auth and guardrails
-        card: guardrails
+        card: mcppolicy
         body: Authenticate MCP clients, authorize which tools each caller can reach, and write guardrails as CEL expressions that check or rewrite tool calls in flight.
         example: 'One CEL rule, `mcp.tool.name.contains("delete")`, stops agents from deleting pods or repos until a person signs off.'
         image: /img/homepage/ui/mcp-policies.webp
@@ -109,13 +110,13 @@ tabs:
     video: ""
     items:
       - title: Analytics
-        card: observe
+        card: analytics
         body: Tokens, calls, and spend over time, broken down by model, provider, key, or the agent making the call.
         example: 'Find out which model carried most of yesterday''s tokens, and when in the day traffic peaks.'
         image: /img/homepage/ui/analytics.webp
         href: /docs/standalone/latest/documentation/llm/observability/
       - title: Every agent, by name
-        card: observe
+        card: analytics
         body: The gateway recognizes the harness behind each call, so you can see how much traffic comes from Claude Code, Codex, Copilot, Goose, kagent, or your own agents, and which ones are erroring.
         example: 'Spot that Claude Code sends twice as many requests as Copilot, or that one kagent agent is suddenly retrying in a loop.'
         image: /img/homepage/ui/analytics-users.webp
@@ -139,7 +140,7 @@ tabs:
     video: ""
     items:
       - title: Spend by model and team
-        card: budgets
+        card: analytics
         body: See where the money goes, per model, per key, per team, before the invoice does it for you.
         example: 'Learn that one coding agent on claude-opus-5-5 is a third of the bill, before finance asks.'
         image: /img/homepage/ui/analytics-cost.webp
