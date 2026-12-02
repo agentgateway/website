@@ -179,6 +179,8 @@ EOF
 
 To verify this variant, mint a user access token from your Entra tenant as the incoming token, send it through the gateway, and inspect the exchanged on-behalf-of token that the gateway forwards, as in [Verify the exchange](#verify-the-exchange).
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}To call Claude models in Azure AI Foundry as the signed-in user with this flow, see [Azure AI Foundry with Entra ID]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/idps/entra-foundry/" >}}).{{< /version >}}
+
 ## Next steps
 
 This guide uses a demo Keycloak and the httpbin sample app. To use token exchange in production:
