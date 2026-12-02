@@ -42,6 +42,8 @@ When a client closes a stateful session with `DELETE /mcp`, the proxy decodes th
 
 A `GET /mcp` request that opens the notification stream also decodes the session ID. Any proxy that has the same session key resumes the session instead of returning `HTTP 404`. This includes a single proxy that you restart with the same key.
 
+The `config.mcp.sessionTtl` setting, 30 minutes by default, is how long a session that receives no requests stays in the proxy's memory. The setting does not expire the session ID. After the TTL passes, a request that carries the session ID rebuilds the session from the ID, as long as the upstream MCP server still has its session open.
+
 Client `POST` requests to the MCP endpoint must list both `application/json` and `text/event-stream` in the `Accept` header. Clients can send the two media types as one comma-separated value or as separate `Accept` header lines. If either media type is missing, the request fails with HTTP 406.
 
 ### Session key {#session-key}

@@ -9,9 +9,9 @@
 <div class='mx-auto flex'>
     {{ partial "sidebar.html" (dict "context" . "disableSidebar" true) }}
     <article class="w-full break-words flex justify-center">
-        <main id="content" class="w-full relative overflow-hidden">
+        <main id="content" class="w-full relative overflow-hidden bg-white !pt-0 dark:bg-black [&_h1]:[text-wrap:balance] [&_h2]:[text-wrap:balance] [&_h3]:[text-wrap:balance] [&_p]:[text-wrap:pretty]">
             {{ partial "nav.html" .}}
-            {{ partial "homepage-content.html" . }}
+            {{ partial "homepage-v2.html" . }}
             {{ partial "chatbot.html" . }}
         </main>
     </article>

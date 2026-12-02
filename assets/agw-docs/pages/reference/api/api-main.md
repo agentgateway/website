@@ -4961,6 +4961,7 @@ _Appears in:_
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `auth` _[PromptGuardAuth](#promptguardauth)_ | Settings for authenticating to the prompt guard provider. |  | ExactlyOneOf: [key secretRef aws gcp azure] <br />Optional: \{\} <br /> |
+| `retry` _[Retry](#retry)_ | Retry calls to the prompt guard provider. Each attempt has its own request<br />timeout (`http.requestTimeout`), so a provider that keeps timing out can take<br />`(attempts + 1) × timeout` plus backoffs. Retries multiply with route retries. |  | Optional: \{\} <br /> |
 
 
 #### PromptGuardStreamingMode
@@ -5331,6 +5332,7 @@ Retry policy.
 
 
 _Appears in:_
+- [PromptGuardPolicy](#promptguardpolicy)
 - [Traffic](#traffic)
 
 | Field | Description | Default | Validation |

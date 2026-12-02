@@ -153,7 +153,7 @@ You can define Kubernetes overlays in the {{< reuse "agw-docs/snippets/gatewaypa
 
 ### `rawConfig`
 
-Use the `rawConfig` option to pass in raw upstream configuration to your agentgateway proxy. Note that the configuration is not automatically validated. If configuration is malformatted or includes unsupported fields, the agentgateway proxy does not start. You can run `kubectl logs deploy/agentgateway-proxy -n agentgateway-system` to view the logs of the proxy and find more information about why the configuration could not be applied. 
+Use the `rawConfig` option to pass in raw upstream configuration to your agentgateway proxy. Raw configuration is not validated when you apply it. The proxy reads the raw configuration at startup, so a change rolls out new proxy pods. If the configuration is malformatted or has unsupported fields or values, the new pods fail to start. The old pods keep serving traffic with the previous configuration. To find and fix the error before the old pods restart, see [Raw config]({{< link-hextra path="/documentation/setup/customize/options/#raw-config" >}}).
 
 1. Create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource with your custom configuration. The following example sets up a simple direct response listener on port 3000 that returns a `200 OK` response with the body `"hello!"` for requests to the `/direct` path.
 

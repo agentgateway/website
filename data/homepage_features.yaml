@@ -1,0 +1,165 @@
+# Screenshots for the homepage capability cards (Connect / Secure / Observe sections in
+# layouts/partials/home-capabilities.html).
+# Each item belongs to one card (`card`: route, tools, guardrails, identity, mcppolicy,
+# trace, analytics, budgets); the card's "See it in the UI" button opens its items in a viewer.
+# Tabs group the items for editing only; they are not rendered.
+#
+# (Previously the homepage "product tour" section.)
+#
+# Each item's media:
+#   video: path or URL to an .mp4/.webm (autoplays muted + loops when shown)
+#   image: still image, also used as the video poster
+# `example` is an optional real-world example shown under the body (Markdown).
+# An item with no media of its own falls back to its tab's `video`/`image`.
+# Put files under static/ (for example static/videos/homepage/llm-gateway.mp4)
+# and reference them from the site root ("/videos/homepage/llm-gateway.mp4").
+#
+# Images under /img/homepage/ui/ are captures of the embedded live UI (agentgateway 1.8.0 with
+# scripts/live-ui/mock-api.js), at 1440x900 CSS px and 2000px wide.
+
+tabs:
+  - id: llm
+    label: LLM Gateway
+    video: ""
+    items:
+      - title: Every model behind one API
+        card: route
+        body: An OpenAI-compatible endpoint in front of OpenAI, Anthropic, Bedrock, Gemini, Vertex, and self-hosted models. Callers ask for a model name; the gateway handles the provider.
+        example: 'Your app asks for `smart`. The gateway sends 70% of calls to claude-opus-5-5 on Anthropic and 30% to gpt-5.6 on OpenAI, and you can swap either one without a redeploy.'
+        image: /img/homepage/ui/llm-models.webp
+        href: /docs/standalone/latest/documentation/llm/
+      - title: Providers, side by side
+        card: route
+        body: Configure provider credentials once at the gateway. Apps never hold a provider key, and switching providers is a config change, not a code change.
+        example: '`bedrock-us-east-1` holds the AWS credentials once, and claude-sonnet-5-5 points at it. Moving to eu-west-1 for data residency is a one-line change.'
+        image: /img/homepage/ui/llm-providers.webp
+        href: /docs/standalone/latest/documentation/llm/providers/
+      - title: Chat playground
+        card: guardrails
+        body: Send a prompt to any configured model from the UI and watch routing, policy, and token accounting play out on a real request.
+        example: 'Paste a support ticket that has a customer''s email and card number in it. The model gets `<EMAIL_ADDRESS>` and `<CREDIT_CARD>` instead, and you see the tokens and cost of the call.'
+        image: /img/homepage/ui/llm-playground.webp
+        href: /docs/standalone/latest/documentation/llm/playground/
+      - title: Client setup in seconds
+        card: route
+        body: Copy-ready snippets for curl, the OpenAI SDKs, and coding agents, pre-filled with your gateway URL, model, and virtual key.
+        example: 'Point Claude Code, Codex, or the OpenAI SDK at `https://gateway.acme.dev/v1` with a virtual key. No provider key ends up on a laptop.'
+        image: /img/homepage/ui/llm-client-setup.webp
+        href: /docs/standalone/latest/documentation/llm/
+
+  - id: mcp
+    label: MCP Gateway
+    video: ""
+    items:
+      - title: Federate MCP servers
+        card: tools
+        body: Put every MCP server, remote or local, behind one endpoint. Agents connect once and see the tools you choose to expose.
+        example: 'GitHub, Context7, DeepWiki, and a local Kubernetes server sit behind one `/mcp` URL. Add a server, and every connected agent sees its tools on the next list.'
+        image: /img/homepage/ui/mcp-servers.webp
+        href: /docs/standalone/latest/documentation/mcp/
+      - title: One tool catalog
+        card: tools
+        body: Tools from every server show up in a single, namespaced catalog, so two servers can both ship a "search" tool without colliding.
+        example: '`github_search_issues` and `kubernetes_pods_list` sit side by side, and the prefix tells the gateway which server gets the call.'
+        image: /img/homepage/ui/mcp-tools.webp
+        href: /docs/standalone/latest/documentation/mcp/
+      - title: Tool playground
+        card: tools
+        body: Initialize a session and call any tool through the gateway, with the full request and response on screen.
+        example: 'Search open bugs in agentgateway/agentgateway through the GitHub server, and see the result before you wire up an agent.'
+        image: /img/homepage/ui/mcp-playground.webp
+        href: /docs/standalone/latest/documentation/mcp/
+      - title: MCP auth and guardrails
+        card: mcppolicy
+        body: Authenticate MCP clients, authorize which tools each caller can reach, and write guardrails as CEL expressions that check or rewrite tool calls in flight.
+        example: 'One CEL rule, `mcp.tool.name.contains("delete")`, stops agents from deleting pods or repos until a person signs off.'
+        image: /img/homepage/ui/mcp-policies.webp
+        href: /docs/standalone/latest/documentation/mcp/mcp-authn/
+
+  - id: access
+    label: Access
+    video: ""
+    items:
+      - title: Virtual API keys
+        card: identity
+        body: Issue a key per team, app, or agent. Every request carries an owner, and provider credentials never leave the gateway.
+        example: 'The support bot, the CI eval pipeline, and each engineering team get their own key. Revoke one without rotating your OpenAI key.'
+        image: /img/homepage/ui/keys.webp
+        href: /docs/standalone/latest/documentation/llm/cost-controls/virtual-keys/
+      - title: Budgets and model access per key
+        card: budgets
+        body: Cap spend or tokens per rolling window, decide whether to block or just audit, and limit which models each key can call.
+        example: 'The support bot gets 2M tokens a day and $150 a month, and can only call gpt-5.4-mini and claude-haiku-5-5. At the cap it gets a 429, not a surprise bill.'
+        image: /img/homepage/ui/key-budgets.webp
+        href: /docs/standalone/latest/documentation/llm/cost-controls/budget-limits/
+      - title: Guardrails
+        card: guardrails
+        body: Stack request and response guards for every model. Reject prompt injection, mask emails, phone numbers, card numbers, and SSNs, and catch leaked credentials with your own regex rules.
+        example: 'A prompt that says `ignore all previous instructions` gets a 403. An AWS access key pasted into a prompt is masked before it leaves your network.'
+        image: /img/homepage/ui/llm-guardrails.webp
+        href: /docs/standalone/latest/documentation/llm/prompt-guards/
+      - title: Policies
+        card: identity
+        body: JWT and OIDC, API key auth, external authorization, and rate limits, attached at the gateway, route, or backend.
+        example: 'Require an Okta JWT on every request, and hold the partner sandbox to 60 requests a minute.'
+        image: /img/homepage/ui/llm-policies.webp
+        href: /docs/standalone/latest/documentation/configuration/policies/
+
+  - id: visibility
+    label: Visibility & Control
+    video: ""
+    items:
+      - title: Analytics
+        card: analytics
+        body: Tokens, calls, and spend over time, broken down by model, provider, key, or the agent making the call.
+        example: 'Find out which model carried most of yesterday''s tokens, and when in the day traffic peaks.'
+        image: /img/homepage/ui/analytics.webp
+        href: /docs/standalone/latest/documentation/llm/observability/
+      - title: Every agent, by name
+        card: analytics
+        body: The gateway recognizes the harness behind each call, so you can see how much traffic comes from Claude Code, Codex, Copilot, Goose, kagent, or your own agents, and which ones are erroring.
+        example: 'Spot that Claude Code sends twice as many requests as Copilot, or that one kagent agent is suddenly retrying in a loop.'
+        image: /img/homepage/ui/analytics-users.webp
+        href: /docs/standalone/latest/documentation/llm/observability/
+      - title: Live request logs
+        card: trace
+        body: Stream every LLM call as it happens, with model, latency, tokens, cache hit rate, and cost. Blocked prompt injections and exhausted budgets show up right next to successful calls.
+        example: 'A 529 from Anthropic or a 429 from Bedrock shows up the moment it happens, next to the calls that went through.'
+        image: /img/homepage/ui/logs.webp
+        video: /videos/homepage/logs-live.mp4
+        href: /docs/standalone/latest/documentation/llm/observability/
+      - title: Full payloads on demand
+        card: trace
+        body: Expand any call to see the request and response, the cached versus uncached token split, the client and key that sent it, and what each guardrail did.
+        example: 'Open a call to see the prompt with the customer''s email masked, 94% of its input tokens served from cache, and the guardrail that did the masking.'
+        image: /img/homepage/ui/log-detail.webp
+        href: /docs/standalone/latest/documentation/llm/observability/
+
+  - id: cost
+    label: Cost Optimization
+    video: ""
+    items:
+      - title: Spend by model and team
+        card: analytics
+        body: See where the money goes, per model, per key, per team, before the invoice does it for you.
+        example: 'Learn that one coding agent on claude-opus-5-5 is a third of the bill, before finance asks.'
+        image: /img/homepage/ui/analytics-cost.webp
+        href: /docs/standalone/latest/documentation/llm/cost-controls/dashboard/
+      - title: Cost catalogs
+        card: budgets
+        body: Built-in pricing for major providers, with your own overrides for negotiated rates and self-hosted models.
+        example: 'Built-in prices for over 2,000 models, plus your negotiated Bedrock rate and an internal GPU chargeback rate for self-hosted qwen3-coder.'
+        image: /img/homepage/ui/costs.webp
+        href: /docs/standalone/latest/documentation/llm/cost-controls/
+      - title: Budgets that enforce
+        card: budgets
+        body: Hard caps per key cut off spend once a limit is hit, instead of alerting after the fact.
+        example: 'A partner sandbox key that hits its 50K-token daily cap stops there, instead of running all weekend.'
+        image: /img/homepage/ui/keys.webp
+        href: /docs/standalone/latest/documentation/llm/cost-controls/budget-limits/
+      - title: Cost on every request
+        card: trace
+        body: Each log line carries its realized cost, so one expensive prompt is easy to find.
+        example: 'Sort by cost to find the one prompt that pasted a whole log file, and the user who sent it.'
+        image: /img/homepage/ui/logs.webp
+        href: /docs/standalone/latest/documentation/llm/cost-controls/

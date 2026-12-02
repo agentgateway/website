@@ -24,7 +24,7 @@ For the underlying `mcpAuthentication` fields, see [MCP authentication]({{< link
 ## Before you begin {#before-you-begin}
 
 1. [Install the agentgateway binary]({{< link-hextra path="/documentation/setup/install/binary/" >}}).
-2. Install [Docker](https://docs.docker.com/get-started/get-docker/) to run authentik locally.
+2. Install [Docker](https://docs.docker.com/get-docker/) to run authentik locally.
 3. Install [Node.js](https://nodejs.org/) so that `npx` can run the sample MCP server.
 4. Install [jq](https://jqlang.org/) to read values out of authentik's API responses.
 
@@ -56,7 +56,7 @@ authentik needs PostgreSQL and Redis alongside its server and worker, so run the
        container_name: authentik-redis
 
      server:
-       image: ghcr.io/goauthentik/server:2026.8.6
+       image: ghcr.io/goauthentik/server:2026.8.7
        container_name: authentik-server
        command: server
        environment: &ak-env
@@ -79,7 +79,7 @@ authentik needs PostgreSQL and Redis alongside its server and worker, so run the
            condition: service_started
 
      worker:
-       image: ghcr.io/goauthentik/server:2026.8.6
+       image: ghcr.io/goauthentik/server:2026.8.7
        container_name: authentik-worker
        command: worker
        environment: *ak-env

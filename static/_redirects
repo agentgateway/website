@@ -14,7 +14,6 @@
 
 # Installation script shortcut
 /install https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/tools/get-agentgateway
-/install.ps1 https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/tools/get-agentgateway.ps1
 
 # JSON schema
 /schema/config https://raw.githubusercontent.com/agentgateway/agentgateway/main/schema/config.json
