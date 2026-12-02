@@ -30,9 +30,9 @@ This guide is tested with the following versions.
 
 | Component | Version |
 | --- | --- |
-| Kubernetes Gateway API | v1.6.3 |
+| Kubernetes Gateway API | v1.7.0 |
 | Gateway API Inference Extension | v1.6.2 |
-| agentgateway | v1.4.1 |
+| agentgateway | v1.8.1 |
 | KServe | v0.21.0 |
 
 You need a Kubernetes cluster, Helm, and `kubectl`.
@@ -43,7 +43,7 @@ You need a Kubernetes cluster, Helm, and `kubectl`.
 
    ```shell
    kubectl apply --server-side -f \
-     https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
+     https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
    ```
 
 2. Install cert-manager, which KServe uses for webhook certificates.
@@ -97,10 +97,12 @@ You need a Kubernetes cluster, Helm, and `kubectl`.
 
 4. Apply the final GAIE v1.6.2 CRD bundle. Applying it after the KServe chart
    updates the stable API definitions while retaining the transitional CRDs
-   that KServe needs during the migration.
+   that KServe needs during the migration. The KServe chart installs an older
+   version of the `InferencePool` CRD, so the `--force-conflicts` flag is
+   required to take over the fields that the chart manages.
 
    ```shell
-   kubectl apply --server-side -f \
+   kubectl apply --server-side --force-conflicts -f \
      https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/download/v1.6.2/manifests.yaml
    ```
 
@@ -112,12 +114,12 @@ You need a Kubernetes cluster, Helm, and `kubectl`.
      oci://cr.agentgateway.dev/charts/agentgateway-crds \
      --create-namespace \
      --namespace agentgateway-system \
-     --version v1.4.1
+     --version v1.8.1
 
    helm upgrade -i agentgateway \
      oci://cr.agentgateway.dev/charts/agentgateway \
      --namespace agentgateway-system \
-     --version v1.4.1 \
+     --version v1.8.1 \
      --set inferenceExtension.enabled=true
    ```
 
