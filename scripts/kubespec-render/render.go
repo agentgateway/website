@@ -916,7 +916,7 @@ func renderRichText(text string) string {
 // renderFieldPanelBody builds the detail card for one field WITHOUT its path.
 //
 // The path is the only part of a panel that varies between two fields of the
-// same shape, and it is already on the row as data-ks-path, so the widget fills
+// same shape, and the widget puts it on the row as data-ks-path, so it fills
 // it in when the panel is mounted. Everything else — type, required,
 // description, validation, documentation links — depends on the shape alone,
 // which lets identical bodies share one template. On the standalone config
@@ -1052,7 +1052,12 @@ func renderTree(pm *propertyMap, scope string, level int, path, widgetID string,
 		panelID := panels.intern(renderFieldPanelBody(prop, isRequired, docsByPath[normalizePath(searchPath)]))
 
 		b.WriteString(`<li class="ks-row">`)
-		fmt.Fprintf(b, `<div class="ks-row-line" id="%s" data-ks-path="%s" data-ks-panel="%s"%s>`, esc(nodeID), esc(searchPath), panelID, rowTarget)
+		// No data-ks-path here: a row's path is its ancestors' names plus its own,
+		// so the widget rebuilds it from the tree when it mounts (see
+		// renderSearchScript). Writing it out cost ~110 bytes on every field, which
+		// on the standalone config schema was 6.7 MB and pushed the page past
+		// Cloudflare Pages' 25 MiB per-file limit.
+		fmt.Fprintf(b, `<div class="ks-row-line" id="%s" data-ks-panel="%s"%s>`, esc(nodeID), panelID, rowTarget)
 		fmt.Fprintf(b, `<span class="ks-name-toggle">%s<span class="ks-name">%s</span></span>`,
 			reqMark, esc(name))
 		b.WriteString(typeControl)
@@ -1571,6 +1576,30 @@ func renderSearchScript(hostID, templateID string) string {
   const root = shadow.querySelector(".ks-schema");
   if (!root) {
     return;
+  }
+
+  // Rebuild each row's dotted path from the field names above it. The renderer
+  // leaves data-ks-path out of the HTML because it repeats every ancestor's name
+  // on every field; everything below reads it back off the row as before.
+  const assignPaths = (list, prefix) => {
+    for (const item of list.children) {
+      const line = item.firstElementChild;
+      if (!line || !line.classList.contains("ks-row-line")) {
+        continue;
+      }
+      const name = line.querySelector(".ks-name");
+      const path = prefix ? prefix + "." + (name ? name.textContent : "") : (name ? name.textContent : "");
+      line.setAttribute("data-ks-path", path);
+      const container = line.nextElementSibling;
+      const nested = container && container.firstElementChild;
+      if (nested && nested.classList.contains("ks-tree")) {
+        assignPaths(nested, path);
+      }
+    }
+  };
+  const topTree = root.querySelector(".ks-tree");
+  if (topTree) {
+    assignPaths(topTree, "");
   }
 
   // Dark mode sync: mirror Hextra's html.dark class onto the shadow root so

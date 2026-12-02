@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -76,7 +77,7 @@ $defs:
 			}
 			html := renderWidget("Configuration schema", "", "", "Schema", pm, "test", nil)
 			for _, name := range []string{"header.name", "queryParameter.name", "cookie", "expression"} {
-				if !strings.Contains(html, `data-ks-path="location.`+name+`"`) {
+				if !renderedPaths(html)["location."+name] {
 					t.Errorf("missing rendered path %s", name)
 				}
 			}
@@ -111,7 +112,7 @@ properties:
 		// The row line opens the same container the badge does. The row is only
 		// marked expandable: the container is its next sibling, so repeating the
 		// id here would cost bytes on every field for nothing.
-		`<div class="ks-row-line" id="n1" data-ks-path="spec" data-ks-panel="p1" data-ks-expandable>`,
+		`<div class="ks-row-line" id="n1" data-ks-panel="p1" data-ks-expandable>`,
 		`<button type="button" class="ks-type-toggle is-clickable" data-ks-children-target="c1" aria-controls="c1" aria-expanded="false">`,
 	} {
 		if !strings.Contains(html, want) {
@@ -120,7 +121,7 @@ properties:
 	}
 
 	// A leaf row must stay inert: no marker, so the click only selects.
-	if !strings.Contains(html, `<div class="ks-row-line" id="n0" data-ks-path="name" data-ks-panel="p0">`) {
+	if !strings.Contains(html, `<div class="ks-row-line" id="n0" data-ks-panel="p0">`) {
 		t.Error("leaf row line gained a children target")
 	}
 
@@ -196,7 +197,7 @@ $defs:
 		}
 		html := renderWidget("Configuration schema", "", "", "Schema", pm, "test", nil)
 		for _, want := range []string{"auth.key", "auth.copilot", "auth.jwtSign"} {
-			if !strings.Contains(html, `data-ks-path="`+want+`"`) {
+			if !renderedPaths(html)[want] {
 				t.Errorf("missing rendered path %s", want)
 			}
 		}
@@ -282,4 +283,55 @@ $defs:
 			t.Fatalf("variants = %q, want the fallback's single variant", got)
 		}
 	})
+}
+
+// renderedPaths rebuilds every field's dotted path from the tree's nesting, the
+// same way the widget script does in the browser: each nested ks-tree list
+// belongs to the last field name seen before it opened.
+func renderedPaths(html string) map[string]bool {
+	tok := regexp.MustCompile(`<ul class="ks-tree[^"]*">|</ul>|<span class="ks-name">([^<]*)</span>`)
+	paths := map[string]bool{}
+	var stack []string
+	last := ""
+	for _, m := range tok.FindAllStringSubmatch(html, -1) {
+		switch {
+		case strings.HasPrefix(m[0], "<ul"):
+			stack = append(stack, last)
+		case m[0] == "</ul>":
+			if len(stack) > 0 {
+				stack = stack[:len(stack)-1]
+			}
+		default:
+			parent := ""
+			if len(stack) > 0 {
+				parent = stack[len(stack)-1]
+			}
+			last = m[1]
+			if parent != "" {
+				last = parent + "." + m[1]
+			}
+			paths[last] = true
+		}
+	}
+	return paths
+}
+
+// The path is rebuilt in the browser, so the HTML must not carry it.
+func TestNoPathAttribute(t *testing.T) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(`type: object
+properties:
+  spec: {type: object, properties: {replicas: {type: integer}}}
+`), &doc); err != nil {
+		t.Fatal(err)
+	}
+	root := doc.Content[0]
+	pm := toPropertyMapWithResolver(root, nil, &schemaResolver{root: root}, nil)
+	html := renderWidget("Configuration schema", "", "", "Schema", pm, "test", nil)
+	if strings.Contains(html, `data-ks-path="`) {
+		t.Error("rows still carry data-ks-path in the HTML")
+	}
+	if p := renderedPaths(html); !p["spec"] || !p["spec.replicas"] {
+		t.Errorf("paths not recoverable from nesting: %v", p)
+	}
 }
