@@ -132,6 +132,6 @@ curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateCont
   }'
 ```
 
-Without `alt=sse`, the native Gemini API streams a JSON array instead of server-sent events. For requests that omit `alt=sse`, usage tracking and guardrails can process the stream because the upstream request is still sent as server-sent events. The client still receives the response as a JSON array.
+{{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
 
 For Gemini-specific provider settings, see the [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/" >}}) and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/" >}}) provider guides.
