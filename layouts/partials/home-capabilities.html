@@ -295,14 +295,26 @@
       <!-- OBSERVE: spend and usage analytics -->
       <div class="{{ $card }} lg:col-span-2" data-cap="analytics">
         <div class="{{ $panel }} text-[12px]">
-          <div data-an-groups class="flex flex-wrap items-center gap-1.5 font-geist-mono text-[12px] text-neutral-600 dark:text-neutral-400" role="group" aria-label="Group spend by">
-            <span>group by</span>
-            {{- range $i, $g := slice "model" "user" "harness" "key" "provider" }}<button type="button" data-an-group="{{ $g }}" aria-pressed="{{ if eq $i 0 }}true{{ else }}false{{ end }}" class="rounded-md px-2 py-0.5 transition-colors aria-pressed:bg-neutral-900 aria-pressed:text-white dark:aria-pressed:bg-white dark:aria-pressed:text-neutral-900 bg-white text-neutral-700 hover:text-neutral-950 dark:bg-white/[0.06] dark:text-neutral-300 dark:hover:text-white">{{ $g }}</button>{{ end }}
-            <span class="ml-auto">spend · last 24h</span>
+          {{- /* Single series ranked by spend: one hue, no legend. Headline total, then each row
+               is name / value / share over a thin bar; hovering a row dims the others. */}}
+          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+            <div>
+              <div class="font-geist-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">Spend · last 24h</div>
+              <div data-an-total class="mt-1 text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-neutral-950 dark:text-white">$12.75</div>
+            </div>
+            <div data-an-groups class="inline-flex flex-wrap rounded-lg bg-black/[0.04] p-0.5 font-geist-mono text-[11.5px] dark:bg-white/[0.06]" role="group" aria-label="Group spend by">
+              {{- range $i, $g := slice "model" "user" "harness" "key" "provider" }}<button type="button" data-an-group="{{ $g }}" aria-pressed="{{ if eq $i 0 }}true{{ else }}false{{ end }}" class="rounded-md px-2.5 py-1 text-neutral-500 transition-colors hover:text-neutral-900 aria-pressed:bg-white aria-pressed:text-neutral-950 aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:aria-pressed:bg-white/[0.12] dark:aria-pressed:text-white dark:aria-pressed:ring-white/10">{{ $g }}</button>{{ end }}
+            </div>
           </div>
-          <div data-an-rows class="mt-4 space-y-2.5 font-geist-mono">
-            {{- range slice (dict "m" "claude-opus-5-5" "v" "$4.29" "w" "100%") (dict "m" "smart" "v" "$3.10" "w" "72%") (dict "m" "claude-sonnet-5-5" "v" "$2.87" "w" "67%") (dict "m" "gpt-5.6" "v" "$1.91" "w" "45%") (dict "m" "gpt-5.5" "v" "$0.58" "w" "14%") }}
-            <div class="flex items-center gap-3"><span data-an-name class="w-36 shrink-0 truncate text-neutral-800 transition-opacity duration-300 dark:text-neutral-200">{{ .m }}</span><span class="h-2.5 flex-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"><span data-an-bar class="block h-full rounded-full bg-violet-500 transition-[width] duration-700 ease-out" style="width:{{ .w }}"></span></span><span data-an-val class="w-14 text-right text-neutral-600 transition-opacity duration-300 dark:text-neutral-400">{{ .v }}</span></div>
+          <div data-an-rows class="mt-5 space-y-3.5 [&:hover>div]:opacity-45 [&>div:hover]:!opacity-100">
+            {{- range slice (dict "m" "claude-opus-5-5" "v" "$4.29" "p" "34%" "w" "100%") (dict "m" "smart" "v" "$3.10" "p" "24%" "w" "72%") (dict "m" "claude-sonnet-5-5" "v" "$2.87" "p" "23%" "w" "67%") (dict "m" "gpt-5.6" "v" "$1.91" "p" "15%" "w" "45%") (dict "m" "gpt-5.5" "v" "$0.58" "p" "5%" "w" "14%") }}
+            <div class="transition-opacity duration-200">
+              <div class="flex items-baseline justify-between gap-3 text-[12.5px]">
+                <span data-an-name class="truncate font-medium text-neutral-800 transition-opacity duration-300 dark:text-neutral-200">{{ .m }}</span>
+                <span class="shrink-0 font-geist-mono tabular-nums transition-opacity duration-300" data-an-fig><span data-an-val class="text-neutral-900 dark:text-white">{{ .v }}</span><span data-an-pct class="ml-2 inline-block w-8 text-right text-neutral-400 dark:text-neutral-500">{{ .p }}</span></span>
+              </div>
+              <div class="mt-1.5 h-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.07]"><span data-an-bar class="block h-full rounded-full bg-violet-500 transition-[width] duration-700 ease-out dark:bg-violet-400" style="width:{{ .w }}"></span></div>
+            </div>
             {{- end }}
           </div>
           <script>
@@ -312,14 +324,22 @@
             var card = document.currentScript.closest('[data-cap="analytics"]');
             var btns = card.querySelectorAll('[data-an-group]'), rows = card.querySelectorAll('[data-an-rows] > div');
             var order = ['model', 'user', 'harness', 'key', 'provider'], cur = 0, timer = null, stopped = false;
+            var totalEl = card.querySelector('[data-an-total]');
             function show(g) {
               var list = DATA[g], max = list[0][1];
+              var total = list.reduce(function (t, x) { return t + x[1]; }, 0);
               btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.anGroup === g)); });
+              totalEl.textContent = '$' + total.toFixed(2);
               rows.forEach(function (r, i) {
-                var n = r.querySelector('[data-an-name]'), v = r.querySelector('[data-an-val]'), bar = r.querySelector('[data-an-bar]');
-                n.style.opacity = v.style.opacity = '0';
-                setTimeout(function () { n.textContent = list[i][0]; v.textContent = '$' + list[i][1].toFixed(2); n.style.opacity = v.style.opacity = '1'; }, 180);
-                bar.style.width = Math.max(4, Math.round(list[i][1] / max * 100)) + '%';
+                var n = r.querySelector('[data-an-name]'), f = r.querySelector('[data-an-fig]'), bar = r.querySelector('[data-an-bar]');
+                n.style.opacity = f.style.opacity = '0';
+                setTimeout(function () {
+                  n.textContent = list[i][0];
+                  r.querySelector('[data-an-val]').textContent = '$' + list[i][1].toFixed(2);
+                  r.querySelector('[data-an-pct]').textContent = Math.round(list[i][1] / total * 100) + '%';
+                  n.style.opacity = f.style.opacity = '1';
+                }, 180);
+                bar.style.width = Math.max(3, Math.round(list[i][1] / max * 100)) + '%';
               });
               cur = order.indexOf(g);
             }
