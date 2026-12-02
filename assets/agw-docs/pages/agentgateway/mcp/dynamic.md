@@ -35,6 +35,9 @@ Deploy an MCP server that you want {{< reuse "agw-docs/snippets/agentgateway.md"
              image: node:20-alpine
              command: ["npx"]
              args: ["-y", "@modelcontextprotocol/server-everything", "streamableHttp"]
+             env:
+               - name: HOST
+                 value: "0.0.0.0"
              ports:
                - containerPort: 3001
    ---
