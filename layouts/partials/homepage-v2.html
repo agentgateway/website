@@ -59,7 +59,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span data-copy-label>Copy</span>
         </button>
       </div>
-      <div class="overflow-x-auto whitespace-nowrap rounded-xl border border-black/[0.06] bg-white px-4 py-3.5 font-geist-mono text-[13px] text-neutral-800 sm:text-sm dark:border-white/[0.06] dark:bg-black/40 dark:text-neutral-200"><span data-install-prompt class="select-none text-neutral-500 dark:text-neutral-400">$ </span><span id="hp2-install">curl -sL https://agentgateway.dev/install | bash</span><span data-install-caret aria-hidden="true" class="ml-px inline-block h-[1.15em] w-[0.6ch] translate-y-[0.22em] animate-pulse bg-violet-500/70 dark:bg-violet-400/80"></span></div>
+      <div class="overflow-x-auto whitespace-nowrap rounded-xl border border-black/[0.06] bg-white px-4 py-3.5 font-geist-mono text-[13px] text-neutral-800 sm:text-sm dark:border-white/[0.06] dark:bg-black/40 dark:text-neutral-200"><span data-install-prompt class="select-none text-neutral-500 dark:text-neutral-400">$ </span><span id="hp2-install">curl -sL https://agentgateway.dev/install | bash</span></div>
     </div>
   </div>
   {{ partial "hero-flow.html" . }}
@@ -73,12 +73,21 @@
 <!-- ============ CONTRIBUTORS ============ -->
 <section class="mb-20 border-y border-black/5 py-12 dark:border-white/5">
   <p class="text-center font-geist-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 dark:text-neutral-400">Built in the open by</p>
-  <div class="mx-auto mt-8 flex max-w-6xl flex-wrap items-center justify-center gap-x-12 gap-y-8 px-6">
+  {{- /* Ticker tape: the list renders twice and the track slides by half its width
+       (keyframes in tailwind.config.js), so the loop is seamless. Pauses on hover;
+       with reduced motion it falls back to a static, wrapped row. */}}
+  <div class="group relative mt-8 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)] motion-reduce:[mask-image:none]">
+    <div class="flex w-max animate-marquee group-hover:[animation-play-state:paused] motion-reduce:w-full motion-reduce:animate-none">
+{{- range $copy := slice 0 1 }}
+      <div class="flex shrink-0 items-center gap-x-16 pr-16 motion-reduce:mx-auto motion-reduce:max-w-6xl motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-8 motion-reduce:px-6{{ if $copy }} motion-reduce:hidden{{ end }}"{{ if $copy }} aria-hidden="true"{{ end }}>
 {{- range $c := site.Data.contributors }}
-    <div class="flex items-center transition {{ if $c.color }}opacity-90 hover:opacity-100{{ else }}opacity-60 grayscale hover:opacity-100 hover:grayscale-0{{ end }}">
-      <img src="{{ $c.logo }}?v={{ substr (md5 (os.ReadFile (printf "static%s" $c.logo))) 0 8 }}" alt="{{ $c.name }}" class="{{ $c.height | default "h-7" }} w-auto{{ if not $c.color }} dark:invert{{ end }}" loading="lazy">
-    </div>
+        <div class="flex shrink-0 items-center transition {{ if $c.color }}opacity-90 hover:opacity-100{{ else }}opacity-60 grayscale hover:opacity-100 hover:grayscale-0{{ end }}">
+          <img src="{{ $c.logo }}?v={{ substr (md5 (os.ReadFile (printf "static%s" $c.logo))) 0 8 }}" alt="{{ if not $copy }}{{ $c.name }}{{ end }}" class="{{ $c.height | default "h-7" }} w-auto max-w-none{{ if not $c.color }} dark:invert{{ end }}">
+        </div>
 {{- end }}
+      </div>
+{{- end }}
+    </div>
   </div>
 </section>
 
@@ -246,22 +255,8 @@
     windows: { prompt: 'PS> ', cmd: 'irm https://agentgateway.dev/install.ps1 | iex' }
   };
   var box = document.querySelector('[data-install]');
-  var curOs = 'unix', typeTimer;
-  // Types the command out, one character at a time (instantly with reduced motion).
-  function typeCmd(cmd, delay) {
-    var out = document.getElementById('hp2-install');
-    clearTimeout(typeTimer);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { out.textContent = cmd; return; }
-    out.textContent = '';
-    var n = 0;
-    (function next() {
-      typeTimer = setTimeout(function () {
-        out.textContent = cmd.slice(0, ++n);
-        if (n < cmd.length) next();
-      }, n === 0 ? (delay || 0) : 28 + Math.random() * 45);
-    })();
-  }
-  function setOs(os, delay) {
+  var curOs = 'unix';
+  function setOs(os) {
     if (!box || !INSTALL[os]) return;
     curOs = os;
     [].forEach.call(box.querySelectorAll('[data-install-os]'), function (t) {
@@ -269,11 +264,11 @@
       t.setAttribute('data-on', String(on)); t.setAttribute('aria-selected', String(on));
     });
     box.querySelector('[data-install-prompt]').textContent = INSTALL[os].prompt;
-    typeCmd(INSTALL[os].cmd, delay);
+    document.getElementById('hp2-install').textContent = INSTALL[os].cmd;
   }
   if (box) {
     var plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '').toLowerCase();
-    setOs(plat.indexOf('win') !== -1 ? 'windows' : 'unix', 700);
+    setOs(plat.indexOf('win') !== -1 ? 'windows' : 'unix');
     [].forEach.call(box.querySelectorAll('[data-install-os]'), function (t) {
       t.addEventListener('click', function () { setOs(t.getAttribute('data-install-os')); });
     });
