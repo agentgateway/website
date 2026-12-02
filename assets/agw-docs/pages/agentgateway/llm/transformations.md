@@ -99,7 +99,7 @@ To learn more about CEL, see the following resources:
    Example output: 
    ```console {hl_lines=[5,28]}
    {
-     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "usage": {
        "prompt_tokens": 12,
        "completion_tokens": 10,
@@ -238,7 +238,7 @@ A `transformations` entry must target `max_tokens`, the name that the client sen
 
    ```console {hl_lines=[5,15]}
    {
-     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "usage": {
        "prompt_tokens": 12,
        "completion_tokens": 10,
@@ -333,8 +333,8 @@ On streamed responses, response transformations can read request-side LLM [CEL c
    content-type: application/json
    < x-requested-model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
    x-requested-model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
-   < x-actual-model: {{< reuse "agw-docs/snippets/openai-model.md" >}}-0125
-   x-actual-model: {{< reuse "agw-docs/snippets/openai-model.md" >}}-0125
+   < x-actual-model: {{< reuse "agw-docs/snippets/openai-model-version.md" >}}
+   x-actual-model: {{< reuse "agw-docs/snippets/openai-model-version.md" >}}
    ...
    ```
 
@@ -422,14 +422,14 @@ Use the [`metadata`]({{< link-hextra path="/documentation/traffic-management/tra
    ```console {hl_lines=[2,4,6]}
    < x-requested-model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
    x-requested-model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
-   < x-actual-model: {{< reuse "agw-docs/snippets/openai-model.md" >}}-0125
-   x-actual-model: {{< reuse "agw-docs/snippets/openai-model.md" >}}-0125
+   < x-actual-model: {{< reuse "agw-docs/snippets/openai-model-version.md" >}}
+   x-actual-model: {{< reuse "agw-docs/snippets/openai-model-version.md" >}}
    < x-model-fallback: true
    x-model-fallback: true
    ...
    ```
 
-   In this example, `x-model-fallback` is `true` even though no fallback occurred. The header compares the exact model strings, and the provider answers a request for `{{< reuse "agw-docs/snippets/openai-model.md" >}}` with a versioned model name, `{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125`.
+   In this example, `x-model-fallback` is `true` even though no fallback occurred. The header compares the exact model strings, and the provider answers a request for `{{< reuse "agw-docs/snippets/openai-model.md" >}}` with a versioned model name, `{{< reuse "agw-docs/snippets/openai-model-version.md" >}}`.
 {{% /version %}}
 
 ## Cleanup

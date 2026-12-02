@@ -37,8 +37,18 @@ sequenceDiagram
 
 1. **Session initialization**: When a client sends an `initialize` request, agentgateway creates a session and returns a session ID
 2. **Backend pinning**: The session is pinned to a specific backend server (important when using multiple targets)
-3. **State encoding**: The session state is encoded into the session ID using AES-256-GCM encryption
+3. **State encoding**: The session state is encoded into the session ID. With a [session key](#session-key), agentgateway encrypts the state with AES-256-GCM. Without a session key, the state is only base64-encoded, so a client can read and change the target names and upstream session IDs in the session ID.
 4. **Session resumption**: Subsequent requests with the same session ID are automatically routed to the same backend
+
+### Session key {#session-key}
+
+Set a session key in the `SESSION_KEY` environment variable or in the `config.session.key` field of your configuration file. The key is 32 random bytes encoded as 64 hexadecimal characters. The environment variable takes precedence over the configuration file.
+
+```sh
+export SESSION_KEY=$(openssl rand -hex 32)
+```
+
+Every agentgateway instance that serves the same clients needs the same key, so that each instance can decode the session IDs that the other instances issue. A session ID that the proxy cannot decode, such as an ID encrypted with a different key, is refused.
 
 ## Stateless sessions {#stateless-sessions}
 
