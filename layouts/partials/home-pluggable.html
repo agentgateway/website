@@ -80,12 +80,15 @@
       <p class="mt-7 font-geist-mono text-[11px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">Runs on</p>
       <div class="mt-2.5 flex flex-wrap gap-2">
         {{- range slice
-          (dict "n" "Kubernetes" "i" "/integrations/kubernetes.svg" "href" "/docs/standalone/latest/documentation/setup/install/kubernetes/")
-          (dict "n" "VMs & bare metal" "i" "/integrations/server.svg" "mono" true "href" "/docs/standalone/latest/documentation/setup/install/binary/")
-          (dict "n" "Docker" "i" "/integrations/docker.svg" "href" "/docs/standalone/latest/documentation/setup/install/docker/")
-          (dict "n" "Laptops" "i" "/integrations/laptop.svg" "mono" true "href" "/docs/standalone/latest/documentation/quickstart/")
+          (dict "n" "Kubernetes" "icons" (slice (dict "i" "/integrations/kubernetes.svg")) "href" "/docs/standalone/latest/documentation/setup/install/kubernetes/")
+          (dict "n" "OpenShift" "icons" (slice (dict "i" "/integrations/openshift.svg")) "href" "/docs/kubernetes/latest/documentation/setup/customize/configs/#ssc-openshift")
+          (dict "n" "VMs & bare metal" "icons" (slice (dict "i" "/integrations/server.svg" "mono" true)) "href" "/docs/standalone/latest/documentation/setup/install/binary/")
+          (dict "n" "Docker" "icons" (slice (dict "i" "/integrations/docker.svg")) "href" "/docs/standalone/latest/documentation/setup/install/docker/")
+          (dict "n" "Cloud providers" "icons" (slice (dict "i" "/integrations/aws.svg" "mono" true) (dict "i" "/integrations/azure-openai.svg") (dict "i" "/integrations/google-cloud.svg")) "href" "/docs/standalone/latest/integrations/cloud-providers/")
         }}
-        <a href="{{ .href }}" class="flex items-center gap-2 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[13px] font-medium text-neutral-800 transition hover:border-black/25 dark:border-white/15 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-white/30"><img width="16" height="16" src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}">{{ .n }}</a>
+        <a href="{{ .href }}" class="flex items-center gap-2 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[13px] font-medium text-neutral-800 transition hover:border-black/25 dark:border-white/15 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-white/30">
+          <span class="flex items-center {{ if gt (len .icons) 1 }}gap-1{{ end }}">{{ range .icons }}<img width="16" height="16" src="{{ .i }}" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}">{{ end }}</span>{{ .n }}
+        </a>
         {{- end }}
       </div>
     </div>
