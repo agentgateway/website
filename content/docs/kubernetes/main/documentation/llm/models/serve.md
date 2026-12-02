@@ -46,7 +46,7 @@ A listener serves LLM traffic only when it allows the `{{< reuse "agw-docs/snipp
          kinds:
          - group: gateway.networking.k8s.io
            kind: HTTPRoute
-         - group: agentgateway.dev
+         - group: {{< reuse "agw-docs/snippets/group.md" >}}
            kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    EOF
    ```
@@ -68,7 +68,7 @@ A listener serves LLM traffic only when it allows the `{{< reuse "agw-docs/snipp
    Example output:
 
    ```json
-   [{"group":"gateway.networking.k8s.io","kind":"HTTPRoute"},{"group":"agentgateway.dev","kind":"AgentgatewayModel"}]
+   [{"group":"gateway.networking.k8s.io","kind":"HTTPRoute"},{"group":"{{< reuse "agw-docs/snippets/group.md" >}}","kind":"{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}"}]
    ```
 
 3. Save the gateway address in an environment variable, if you have not already.
@@ -105,7 +105,7 @@ When you omit `spec.match`, the model matches `metadata.name` exactly. Clients r
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: gpt-4
@@ -169,7 +169,7 @@ Use `spec.match.model` to match more than one model name. The provider does not 
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: openai-models
@@ -240,7 +240,7 @@ Real providers require credentials. Use `spec.policies.auth` to read them from a
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: gpt-5-mini
@@ -354,13 +354,13 @@ The model did not attach to the listener, or it is not reachable by clients. Com
 1. Check whether the parent accepted the model. An unaccepted model reports `Accepted: False` in `status.parents`.
 
    ```sh
-   kubectl get agentgatewaymodel gpt-4 -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
+   kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} gpt-4 -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
    ```
 
    If the listener does not allow the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` route kind, the reason is `NotAllowedByListeners`. The message names the rejecting Gateway, the listener, and the allowed route kinds. For example, a listener named `http` on the `http-only` Gateway in the `default` namespace that allows only `HTTPRoute` reports the following message.
 
    ```text
-   kind AgentgatewayModel is not allowed by Gateway default/http-only listener "http" (allowed kinds: HTTPRoute)
+   kind {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} is not allowed by Gateway default/http-only listener "http" (allowed kinds: HTTPRoute)
    ```
 
 2. Check how many routes attached to the listener. This count includes every `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` that attached, whether public or internal.
@@ -382,7 +382,7 @@ The model did not attach to the listener, or it is not reachable by clients. Com
 > Remove the resources you created in this guide only if you do not plan to continue to [Route across models with virtual models]({{< link-hextra path="/documentation/llm/models/virtual/" >}}).
 
 ```sh
-kubectl delete agentgatewaymodel gpt-4 openai-models gpt-5-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl delete {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} gpt-4 openai-models gpt-5-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 kubectl delete secret openai-secret -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 ```
 

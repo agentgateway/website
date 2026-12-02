@@ -89,7 +89,7 @@ spec:
         from: All
       # Enables the listener's built-in LLM paths
       kinds:
-      - group: agentgateway.dev
+      - group: {{< reuse "agw-docs/snippets/group.md" >}}
         kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 ```
 
@@ -113,7 +113,7 @@ spec:
       namespaces:
         from: All
       kinds:
-      - group: agentgateway.dev
+      - group: {{< reuse "agw-docs/snippets/group.md" >}}
         kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
       - group: gateway.networking.k8s.io
         kind: HTTPRoute
@@ -143,7 +143,7 @@ An `HTTPRoute` is a valid parent for an `{{< reuse "agw-docs/snippets/agentgatew
 | Path matches use `PathPrefix` | An `Exact` or `RegularExpression` path match is rejected, because the router serves a set of paths under the prefix. A rule can have several matches as long as every path match uses `PathPrefix`. |
 | No `URLRewrite` or `RequestRedirect` filter on the rule | Agentgateway rewrites the prefix itself so that the provider receives the standard LLM path. Other rule-level filters, such as `RequestHeaderModifier`, and rule-level `timeouts` and `retry` are supported. |
 
-Requirements are checked per model and per parent reference. When a parent reference fails a requirement, the model reports `Accepted: False` with the reason in the condition message. Parent references that select different route rules with `sectionName` report separate conditions, even when they name the same HTTPRoute. To check, run `kubectl get agentgatewaymodel <name> -n <namespace> -o yaml` and read `status.parents`.
+Requirements are checked per model and per parent reference. When a parent reference fails a requirement, the model reports `Accepted: False` with the reason in the condition message. Parent references that select different route rules with `sectionName` report separate conditions, even when they name the same HTTPRoute. To check, run `kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} <name> -n <namespace> -o yaml` and read `status.parents`.
 
 ### Example
 
@@ -170,11 +170,11 @@ spec:
         value: /tenant-a
     # The wildcard model backend is what turns this rule into a model router
     backendRefs:
-    - group: agentgateway.dev
+    - group: {{< reuse "agw-docs/snippets/group.md" >}}
       kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
       name: "*"
 ---
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: gpt-5-mini
@@ -253,7 +253,7 @@ A model that names its provider is a concrete model. It is an `{{< reuse "agw-do
 The following example shows the pieces that a concrete model configures. Only `parentRefs` and `provider` are required.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: gpt-5-mini
@@ -318,7 +318,7 @@ A wildcard model usually pairs with a `model` transformation, because the provid
 A model resource is an alias by construction. The name that clients request is `metadata.name` or `match.model`, and the name that the provider receives comes from a `model` transformation. To publish `fast` as an alias for `{{< reuse "agw-docs/snippets/openai-model.md" >}}`, create a model named `fast` that rewrites the field.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: fast
@@ -404,7 +404,7 @@ A model that routes across other models is a virtual model. It is an `{{< reuse 
 The following example splits traffic across two concrete models by weight.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: balanced
@@ -416,7 +416,7 @@ spec:
     kind: Gateway
     name: agentgateway-proxy
     sectionName: http
-  # Routing strategy across other AgentgatewayModel resources
+  # Routing strategy across other {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources
   virtualModel:
     weighted:
       targets:
@@ -472,7 +472,7 @@ The request must include `model`, because the model router uses it to select an 
 Each `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` reports one entry in `status.parents` per parent reference, with an `Accepted` condition for the attachment and a `ResolvedRefs` condition for the references in the spec, such as virtual model targets and Secrets. Parent status includes the selected `sectionName` or `port`, so one rejected parent reference does not hide another accepted reference to the same parent resource.
 
 ```sh
-kubectl get agentgatewaymodel gpt-5-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
+kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} gpt-5-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
 ```
 
 `Accepted: False` means the parent did not accept the model, and the condition message states why. For an `HTTPRoute` parent, the message names the requirement that the route or the rule broke. For more information, see [Route requirements](#route-requirements).
