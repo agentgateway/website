@@ -43,7 +43,7 @@ You need a Kubernetes cluster, Helm, and `kubectl`.
 
    ```shell
    kubectl apply --server-side -f \
-     https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
+     https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
    ```
 
 2. Install cert-manager, which KServe uses for webhook certificates.
