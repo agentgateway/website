@@ -475,7 +475,7 @@
     var k = card.getAttribute('data-cap'), vis = card.firstElementChild;
     if (!SHOTS[k] || !vis) return;
     vis.style.cursor = 'zoom-in';
-    vis.addEventListener('click', function () { open(k); });
+    vis.addEventListener('click', function (e) { if (!e.target.closest('button, a')) open(k); });
   });
 })();
 </script>
