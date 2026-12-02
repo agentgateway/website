@@ -277,7 +277,7 @@
         <div class="grid grid-cols-3 gap-3">
           {{- range slice (dict "f" "opentelemetry" "n" "OpenTelemetry") (dict "f" "grafana" "n" "Grafana") (dict "f" "prometheus" "n" "Prometheus") (dict "f" "datadog" "n" "Datadog") (dict "f" "langfuse" "n" "Langfuse") }}
           <span title="{{ .n }}" class="flex aspect-square items-center justify-center rounded-2xl bg-neutral-100/70 transition-transform group-hover:-translate-y-0.5 dark:bg-white/[0.06]">
-            <img width="36" height="36" src="/integrations/{{ .f }}.svg" alt="{{ .n }}" class="h-9 w-9" loading="lazy">
+            <img width="36" height="36" src="/integrations/{{ .f }}.svg?v={{ printf "static/integrations/%s.svg" .f | os.ReadFile | md5 | truncate 8 "" }}" alt="{{ .n }}" class="h-9 w-9" loading="lazy">
           </span>
           {{- end }}
           <span class="flex aspect-square items-center justify-center rounded-2xl border border-dashed border-black/15 font-geist-mono text-[12px] text-neutral-600 dark:text-neutral-400 dark:border-white/15">+ OTLP</span>
