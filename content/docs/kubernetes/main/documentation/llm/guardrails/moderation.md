@@ -71,7 +71,7 @@ In this configuration, agentgateway calls the Moderation API for each request an
    curl -i "$INGRESS_GW_ADDRESS/openai" \
      -H "content-type: application/json" \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",
@@ -87,7 +87,7 @@ In this configuration, agentgateway calls the Moderation API for each request an
    curl -i "localhost:8080/openai" \
      -H "content-type: application/json" \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",
@@ -187,7 +187,7 @@ Because the gateway sets the parameter, a client cannot weaken the moderation th
    curl -i "$INGRESS_GW_ADDRESS/openai" \
      -H "content-type: application/json" \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",
@@ -203,7 +203,7 @@ Because the gateway sets the parameter, a client cannot weaken the moderation th
    curl -i "localhost:8080/openai" \
      -H "content-type: application/json" \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",

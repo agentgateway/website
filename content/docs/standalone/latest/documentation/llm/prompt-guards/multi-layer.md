@@ -35,7 +35,7 @@ llm:
   - name: "*"
     provider: openAI
     params:
-      model: gpt-3.5-turbo
+      model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
       apiKey: "$OPENAI_API_KEY"
     guardrails:
       request:

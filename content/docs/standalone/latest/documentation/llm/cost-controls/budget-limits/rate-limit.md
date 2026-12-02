@@ -1,7 +1,7 @@
 ---
 title: Rate limit token budgets
 weight: 20
-description: Cap LLM token usage with a token bucket, per user with a rate limit server or gateway-wide.
+description: Cap LLM token usage with a token bucket, gateway-wide or per user, in agentgateway's memory or in a rate limit server.
 ---
 
 Cap LLM token usage with a token bucket, per user or gateway-wide.
@@ -111,7 +111,7 @@ llm:
 
 ## Set a gateway-wide token budget
 
-For setups that do not need shared state across replicas, use `localRateLimit` instead of a remote server. A local limit is gateway-wide rather than per user, and it supports only `Seconds`, `Minutes`, and `Hours` intervals, so it cannot express a daily budget.
+For setups that do not need shared state across replicas, use `localRateLimit` instead of a remote server. A local limit keeps its buckets in the memory of one agentgateway instance. Each instance enforces the limit separately. A local limit supports only `Seconds`, `Minutes`, and `Hours` intervals and cannot express a daily budget. Without a `key`, a local limit is gateway-wide. Every request draws from the same bucket.
 
 ```yaml
 llm:
@@ -124,6 +124,36 @@ llm:
 ```
 
 For the full local rate limit walkthrough, see [Virtual key management]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#configure-token-budgets" >}}).
+
+## Set a per-key token budget without a server {#per-key-local}
+
+Add `key` to a local rate limit rule to give each caller a separate bucket. The `key` field takes a CEL expression. Each distinct value that the expression returns gets a bucket with the limits of the rule. The `apiKey.user` expression reads the `user` metadata of the API key that authenticated the request. Requests whose `key` expression returns no value or fails to evaluate share one bucket. For more information, see [Per-key limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#per-key" >}}). For a walkthrough, see [Give each key its own budget]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#per-key-budget" >}}).
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+llm:
+  policies:
+    apiKey:
+      mode: strict
+      keys:
+      - key: sk-alice-abc123def456
+        metadata:
+          user: alice
+      - key: sk-bob-xyz789uvw012
+        metadata:
+          user: bob
+    localRateLimit:
+    - maxTokens: 5000
+      tokensPerFill: 5000
+      fillInterval: 1h
+      type: tokens
+      key: apiKey.user
+  models:
+  - name: "*"
+    provider: openAI
+    params:
+      apiKey: "$OPENAI_API_KEY"
+```
 
 ## Convert a token budget to cost
 
