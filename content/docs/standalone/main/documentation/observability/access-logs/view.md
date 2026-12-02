@@ -389,12 +389,14 @@ The UI has no editor for the OTLP log field set. To remove the fields from OTLP 
 frontendPolicies:
   accessLog:
     otlp:
+      host: localhost:4317
       fields:
         remove:
           - agentgateway.user
           - agentgateway.group
           - agentgateway.session
   tracing:
+    host: localhost:4317
     remove:
       - agentgateway.user
       - agentgateway.group
