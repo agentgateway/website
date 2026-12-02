@@ -1,5 +1,7 @@
 ---
-title: agentgateway
+title: "agentgateway: AI Gateway for LLMs, MCPs & Agents"
 toc: false
-description: "The open-source gateway for AI traffic — LLM, MCP, A2A, and HTTP in one data plane."
+description: "Open source AI gateway built on MCP and A2A. Drop-in security, observability, and governance for agent-to-LLM, agent-to-tool, and agent-to-agent traffic."
+images:
+  - /og-home.png
 ---

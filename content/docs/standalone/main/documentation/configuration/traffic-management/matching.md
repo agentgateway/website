@@ -12,6 +12,8 @@ Request matching is a routing-based feature: routes and their match conditions a
 
 For routes configured with [HTTP or HTTPS listeners]({{< link-hextra path="/documentation/configuration/listeners/" >}}), you can configure the following matching conditions. These matching conditions do not apply to [TLS listeners]({{< link-hextra path="/documentation/configuration/listeners#tls-listeners" >}}), which use TCP routes and only support hostname-based matching.
 
+When a route sets `hostnames`, agentgateway compares the request host before any path, header, method, or query condition. Agentgateway checks exact hostnames first, then matching wildcard hostnames, and then routes without `hostnames`. Path specificity applies only among routes in the same hostname group.
+
 ### Path matching
 
 Match incoming requests based on their path using one of the following strategies.
@@ -265,7 +267,7 @@ routes:
 
 ### Method matching
 
-Optionally restrict matches to specific HTTP methods.
+Optionally restrict matches to specific HTTP methods. The method comparison is exact and case-sensitive. Write standard methods in uppercase, such as `GET` and `POST`. A route with `method: get` does not match a `GET` request.
 
 ```json
 { "method": { "method": "GET" } }
@@ -473,6 +475,54 @@ routes:
   backends:
   - host: api.example.com:8080
 ```
+
+### HTTP hostname matching {#http-hostname-matching}
+
+Set `hostnames` on a route to serve the route only for requests whose `Host` header names one of the hosts. Agentgateway ignores the port in the `Host` header. A hostname that starts with `*.` covers every name under that domain at any depth, but not the domain itself. For example, `*.example.com` covers `shop.example.com` and `a.b.example.com`, but not `example.com`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- name: items-api
+  hostnames:
+  - api.example.com
+  - api.example.org
+  backends:
+  - host: localhost:8080
+- name: tenant-sites
+  hostnames:
+  - "*.example.com"
+  backends:
+  - host: localhost:8081
+- name: health
+  matches:
+  - path:
+      exact: /health
+  policies:
+    directResponse:
+      body: ok
+      status: 200
+```
+
+Agentgateway compares the hostname before any other match condition. In this example, a request to `api.example.com/health` goes to the `items-api` route, not to the `health` route, even though `/health` is the more specific path. A request for a host that no route lists, such as `example.com`, can match only the routes without `hostnames`. If none of those routes match, the request fails with a `404` response. For the full order of the match conditions, see [Route precedence](#route-precedence).
+
+### Route precedence {#route-precedence}
+
+When more than one route matches a request, the most specific match handles the request. Matches are compared in the following order.
+
+1. The hostname. A route with an exact hostname match comes before a route with a wildcard hostname match, such as `*.example.com`. A longer wildcard, such as `*.api.example.com`, comes before a shorter wildcard, such as `*.example.com`. A wildcard hostname match comes before a route without `hostnames`.
+2. The path match type. An `exact` match comes before a `pathPrefix` or `regex` match. A `pathPrefix` match and a `regex` match rank the same.
+3. The path length. A longer path comes before a shorter path. For a `regex` match, the length is the length of the regular expression, not of the path that it matches. As a result, a `regex` match with a long expression can come before a `pathPrefix` match with a short path.
+4. The method. A match with a `method` comes before a match without one.
+5. The number of header matches. More header matches come first.
+6. The number of query parameter matches. More query parameter matches come first.
+
+A method match outranks a header match. For example, one route matches the `/headers` path prefix and the `x-version: beta` header. Another route matches the `/headers` path prefix and the `GET` method. A `GET` request with the `x-version: beta` header goes to the method route. Only requests with other methods reach the header route. To let the header decide for `GET` requests, add `method: GET` to the header route as well.
+
+If two matches are equal in every step, do not rely on the order of the routes in the configuration file to pick the route. Make one of the matches more specific instead.
 
 ## TCP routes
 

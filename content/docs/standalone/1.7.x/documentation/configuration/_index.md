@@ -1,0 +1,8 @@
+---
+title: Configuration
+weight: 22
+description: Entry point to configuring gateways, listeners, routes, backends, and policies in agentgateway.
+---
+
+Learn how to configure agentgateway proxies to achieve intelligent routing, security, and resilience for your agentic workloads. 
+

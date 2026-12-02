@@ -28,8 +28,8 @@ For first-class providers such as OpenAI, Anthropic, Gemini, Vertex AI, Azure,
 Bedrock, and Ollama, use the dedicated provider page unless you need explicit
 format or backend target control. Some providers expose the standard OpenAI API
 shape but have no first-class {{< reuse "agw-docs/snippets/backend.md" >}} type,
-such as Cohere, DeepSeek, Groq, Mistral, Perplexity, Together AI, and xAI. For
-these providers, use [OpenAI-compatible providers]({{< link-hextra path="/integrations/llm/providers/openai-compatible/" >}}) before using a custom provider.
+such as Cohere, CoreWeave Serverless Inference, DeepSeek, Groq, Mistral, Nebius Token Factory, Perplexity,
+Together AI, and xAI. For these providers, use [OpenAI-compatible providers]({{< link-hextra path="/integrations/llm/providers/openai-compatible/" >}}) before using a custom provider.
 
 For TypeSafe Jev with an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}},
 set `spec.provider: Typesafe` unless you need custom target control. Use
@@ -201,6 +201,32 @@ In the reply, the reasoning output of the model is dropped, so the reply has no
 `cited_text` and `encrypted_index` fields are empty strings, because the
 Responses format does not return them. File citations and `logprobs` are
 dropped. A streamed reply has no citations.
+
+### OpenAI Responses to the Completions format {#openai-responses-to-completions}
+
+When a provider declares `Completions` and omits `Responses`, agentgateway
+converts an OpenAI Responses request to Chat Completions. The conversion sends
+user message media as Chat Completions content parts.
+
+| Responses input | Chat Completions output |
+|-----------------|-------------------------|
+| `input_image` with `image_url` | `image_url` part. The conversion keeps `detail` and `prompt_cache_breakpoint`. |
+| `input_file` with `file_data`, `file_id`, or a data URL in `file_url` | `file` part. The conversion keeps `filename` and `prompt_cache_breakpoint`. |
+
+The conversion rejects the following inputs.
+
+- An `input_image` without `image_url`, such as an image that sets only `file_id`
+- An `input_file` that has no `file_data`, no `file_id`, and no data URL in
+  `file_url`. A remote URL in `file_url` is not fetched.
+- An image or file in a system, developer, or assistant message
+
+If the upstream is the OpenAI Chat Completions API, a user message that has both
+a file part and an image with a `prompt_cache_breakpoint` is rejected by OpenAI.
+
+The built-in Gemini and Vertex AI providers also convert Responses requests to
+Chat Completions, with different file rules. For details, see
+[Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
+and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
 
 ### Reasoning carryover between formats
 

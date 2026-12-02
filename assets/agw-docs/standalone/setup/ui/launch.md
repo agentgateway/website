@@ -210,6 +210,10 @@ Client Setup does not create a route, model, authentication policy, or provider 
 
 The selected model appears only in recipes that accept a model setting. For example, the Claude Desktop recipe outputs a gateway URL and API key, but does not configure a model name in Claude Desktop.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} For a model with exact header matches, Client Setup shows the required headers in the **Model** field and adds them as `-H` lines to the curl snippet.{{< /version >}}
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+To look up a custom provider in the [model cost catalog]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}), the UI uses `custom.providerOverride`. If the field is not set, the UI uses the name of the shared provider that the model references, or `custom`. Client Setup, the **Chat Playground**, and the model drawer use this lookup, such as to suggest model names for a wildcard model.
+{{< /version >}}
+
 ## Next steps
 
 * [Serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) so that UI traffic and proxy traffic do not share a port.

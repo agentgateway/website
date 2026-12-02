@@ -69,7 +69,7 @@ If the server shows as failed, check the log at `~/Library/Logs/Claude/mcp-serve
 If your gateway is reachable on a public HTTPS URL, add it as a custom connector instead. Claude connects to custom connectors from Anthropic's cloud, not from your device. Therefore, the following requirements apply.
 
 * The URL must be reachable on the public internet over HTTPS on port 443. A `localhost` URL and a URL with another port do not work.
-* Sending a custom request header, such as an `Authorization` token, is not available to every organization. For the current status and the steps, see [Add custom connectors](https://claude.com/docs/connectors/custom/add-unlisted) and [Getting started with custom connectors](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp) in the Claude docs.
+* Sending a custom request header, such as an `Authorization` token, is not available to every organization. For the current status and the steps, see [Add custom connectors](https://claude.com/docs/connectors/custom/add-unlisted) and [Getting started with custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) in the Claude docs.
 
 1. In Claude Desktop, go to **Settings** > **Connectors**, and click **Add custom connector**.
 2. Enter your MCP URL, such as `https://mcp.example.com/mcp`.
