@@ -17,9 +17,9 @@ Before adding limits, it helps to understand what agentgateway is counting. A ty
 
 This means a `requests: 5` per-second limit doesn't allow 5 tool calls per second. Instead, the limit allows roughly 1 tool call session per second (5 requests ÷ ~5 per session). Size your limits accordingly: think in sessions, not raw HTTP requests.
 
-Each `npx @modelcontextprotocol/inspector --cli` invocation runs a full MCP session. MCP Inspector {{< reuse "agw-docs/versions/mcp-inspector.md" >}} sends five POST requests (`initialize`, `notifications/initialized`, `logging/setLevel`, `tools/list`, and `tools/call`), a GET request that opens the notification stream, and a DELETE request that ends the session. That's **7 HTTP requests per tool call sequence**. With 15 total capacity (5 base + 10 burst), you get `15 ÷ 7 = 2 complete sequences` before the bucket empties.
+Each `npx @modelcontextprotocol/inspector --cli` invocation runs a full MCP session. MCP Inspector 2.16.0 sends five POST requests (`initialize`, `notifications/initialized`, `logging/setLevel`, `tools/list`, and `tools/call`), a GET request that opens the notification stream, and a DELETE request that ends the session. That's **7 HTTP requests per tool call sequence**. With 15 total capacity (5 base + 10 burst), you get `15 ÷ 7 = 2 complete sequences` before the bucket empties.
 
-This is the key insight for sizing MCP rate limits: **count sessions, not raw requests**. If your client makes 5 HTTP round-trips per tool call, a limit of `requests: 5` per second effectively allows only ~3 tool call sequences in the initial burst, not 15.
+This is the key insight for sizing MCP rate limits: **count sessions, not raw requests**. Because the MCP Inspector makes 7 HTTP requests per tool call, a limit of `requests: 5` per second with a burst of 10 effectively allows only 2 tool call sequences in the initial burst, not 15.
 
 If you need to differentiate between tool calls and other MCP operations (such as to allow unlimited `tools/list` requests but cap `tools/call` requests), use [global rate limiting with CEL descriptors](#global-per-tool) to inspect the JSON-RPC method body.
 

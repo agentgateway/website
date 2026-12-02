@@ -119,7 +119,7 @@ The following sample CEL expressions show how to limit tool access:
         ```
    3. Close the **Server Settings** window. On the `agentgateway` server card, click the toggle to connect.
 
-   4. Verify that the card shows **Connected**, because a valid token was provided in an `Authorization` header to your agentgateway proxy: 
+   4. Verify that the card shows **Connected**, because a valid token was provided in an `Authorization` header to your agentgateway proxy.
       {{< reuse-image-light src="img/mcp-github-success.png" >}}
       {{< reuse-image-dark srcDark="img/mcp-github-success-dark.png" >}}
 
@@ -218,7 +218,7 @@ The following sample CEL expressions show how to limit tool access:
       {{< reuse-image-light src="img/mcp-github-tool.png" >}}
       {{< reuse-image-dark srcDark="img/mcp-github-tool-dark.png" >}}
 
-   2. From the menu bar, click **Servers**. On the `agentgateway` server card, click the toggle to disconnect. Then, click **Settings**, expand **Custom Headers**, and replace the `Authorization` header value with the JWT token for Bob.
+   2. From the menu bar, click **Servers**. On the `agentgateway` server card, click the toggle to disconnect. Then, click **Settings**, expand **Custom Headers**, and replace the `Authorization` header value with `Bearer` and the JWT token for Bob, separated by a space.
       ```sh
       Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjU4OTE2NDUwMzIxNTk4OTQzODMiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJzb2xvLmlvIiwic3ViIjoiYm9iIiwiZXhwIjoyMDczNjcwNDgyLCJuYmYiOjE3NjYwODY0ODIsImlhdCI6MTc2NjA4NjQ4Mn0.ZHAw7nbANhnYvBBknN9_ORCQZ934Vv_vAelx8odC3bsC5Yesif7ZSsnEp9zFjGG6wBvvV3LrtuBuWx9mTYUZS6rwWUKsvDXyheZXYRmXndOqpY0gcJJaulGGqXncQDkmqDA7ZeJLG1s0a6shMXRs6BbV370mYpu8-1dZdtikyVL3pC27QNei35JhfqdYuMw1fMptTVzypx437l9j2htxqtIVgdWUc1iKD9kNKpkJ5O6SNbi6xm267jZ3V_Ns75p_UjLq7krQIUl1W0mB0ywzosFkrRcyXsBsljXec468hgHEARW2lec8FEe-i6uqRuVkFD-AeXMfPhXzqdwysjG_og
       ``` 
