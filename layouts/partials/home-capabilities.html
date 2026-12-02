@@ -94,7 +94,7 @@
         </div>
         <div class="mt-7">
           <h3 class="{{ $title }}">One API, every model, automatic failover</h3>
-          <p class="{{ $body }}">Apps call a model name. Virtual models split traffic by weight, fail over when a provider is down, and route to self-hosted models on vLLM, TGI, or Ollama.</p>
+          <p class="{{ $body }}">Apps call a model name. Virtual models split traffic by weight, fail over when a provider is down, and route to self-hosted models on vLLM, TGI, or Ollama. Speaks chat completions, Messages, Responses, embeddings, rerank, audio, and OpenAI Realtime.</p>
           <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             {{ with index $byCard "route" }}<button type="button" data-cap-open="route" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
             <a href="/docs/standalone/latest/documentation/llm/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
@@ -115,13 +115,24 @@
         </div>
         <div class="mt-7">
           <h3 class="{{ $title }}">Every MCP server and agent behind one endpoint</h3>
-          <p class="{{ $body }}">Federate remote and local MCP servers into one namespaced tool catalog, and route agent-to-agent (A2A) calls with identity and tracing.</p>
+          <p class="{{ $body }}">Federate remote and local MCP servers into one namespaced tool catalog, serve MCP Apps across them, and route agent-to-agent (A2A) calls, including to Bedrock AgentCore runtimes.</p>
           <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             {{ with index $byCard "tools" }}<button type="button" data-cap-open="tools" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
             <a href="/docs/standalone/latest/documentation/mcp/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </div>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      <span class="mr-1 text-[13px] font-medium text-neutral-600 dark:text-neutral-400">Also in connect:</span>
+      <a href="/docs/standalone/latest/documentation/llm/api-types/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Every LLM API type</a>
+      <a href="/docs/standalone/latest/documentation/configuration/resiliency/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Retries and timeouts</a>
+      <a href="/docs/standalone/latest/documentation/configuration/resiliency/mirroring/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Traffic mirroring</a>
+      <a href="/docs/standalone/latest/documentation/llm/inference/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Inference routing with llm-d</a>
+      <a href="/docs/standalone/latest/documentation/configuration/egress-proxy/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Egress proxy</a>
+      <a href="/docs/standalone/latest/documentation/agent/agentcore/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Bedrock AgentCore</a>
+      <a href="/docs/standalone/latest/documentation/mcp/apps/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">MCP Apps</a>
+      <a href="/docs/standalone/latest/documentation/configuration/import/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Migrate from LiteLLM</a>
     </div>
   </div>
 </section>
@@ -144,10 +155,16 @@
             <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="m6 10.5 2.5 2.5L14 7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ $g }}
           </div>
           {{- end }}
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-[12px] text-neutral-600 dark:text-neutral-400">Plug in</span>
+            {{- range slice (dict "f" "openai" "n" "OpenAI moderation" "mono" true) (dict "f" "bedrock" "n" "AWS Bedrock Guardrails") (dict "f" "google-cloud" "n" "Google Model Armor") (dict "f" "azure-openai" "n" "Azure AI Content Safety") (dict "f" "code" "n" "Custom webhook" "mono" true) }}
+            <span title="{{ .n }}" class="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 dark:bg-white/[0.07]"><img width="16" height="16" src="/integrations/{{ .f }}.svg" alt="{{ .n }}" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}" loading="lazy"></span>
+            {{- end }}
+          </div>
         </div>
         <div class="mt-7">
           <h3 class="{{ $title }}">Realtime guardrails</h3>
-          <p class="{{ $body }}">Request and response guards on every model and every MCP tool call, from regex and built-in PII detectors to CEL rules and external moderation.</p>
+          <p class="{{ $body }}">Request and response guards on every model and every MCP tool call. Stack regex and built-in PII detectors with OpenAI moderation, AWS Bedrock Guardrails, Google Model Armor, Azure AI Content Safety, or your own webhook.</p>
           <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             {{ with index $byCard "guardrails" }}<button type="button" data-cap-open="guardrails" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
             <a href="/docs/standalone/latest/documentation/llm/prompt-guards/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
@@ -169,7 +186,7 @@
         </div>
         <div class="mt-7">
           <h3 class="{{ $title }}">Identity at the edge</h3>
-          <p class="{{ $body }}">JWT, OIDC, API keys, and external authorization. Claims flow into routing, rate limits, and per-tool policy.</p>
+          <p class="{{ $body }}">JWT, OIDC, API keys, and external authorization. Claims flow into routing, rate limits, and per-tool policy, and token exchange with Okta, Keycloak, or Google means agents never hold backend credentials.</p>
           <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             {{ with index $byCard "identity" }}<button type="button" data-cap-open="identity" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
             <a href="/docs/standalone/latest/documentation/configuration/security/jwt-authn/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
@@ -199,6 +216,18 @@
           </div>
         </div>
       </div>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      <span class="mr-1 text-[13px] font-medium text-neutral-600 dark:text-neutral-400">Also in security:</span>
+      <a href="/docs/standalone/latest/documentation/configuration/security/authentication/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">API key, Basic, JWT, and OIDC auth</a>
+      <a href="/docs/standalone/latest/documentation/mcp/mcp-authn/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">MCP OAuth</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/authorization/external-authz/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">External authorization</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/authorization/http-authz/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">CEL authorization</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/backend-authn/token-exchange/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Token exchange (RFC 8693)</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/backend-authn/providers/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">AWS, Azure, and GCP credentials</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/backend-tls/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Backend TLS</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/cors/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">CORS and CSRF</a>
+      <a href="/docs/standalone/latest/documentation/configuration/resiliency/rate-limits/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Rate limiting</a>
     </div>
   </div>
 </section>
@@ -255,7 +284,7 @@
         </div>
         <div class="mt-7">
           <h3 class="{{ $title }}">Plug into your stack</h3>
-          <p class="{{ $body }}">OpenTelemetry traces, metrics, and logs with GenAI semantics, ready for Grafana, Prometheus, Datadog, Langfuse, or any OTLP backend.</p>
+          <p class="{{ $body }}">OpenTelemetry traces with GenAI semantics for Jaeger, Honeycomb, or Grafana Cloud, Prometheus metrics with Grafana dashboards, and access logs over OTLP or in a database.</p>
           <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             {{ with index $byCard "stack" }}<button type="button" data-cap-open="stack" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
             <a href="/docs/standalone/latest/documentation/llm/observability/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
@@ -279,7 +308,7 @@
         </div>
         <div class="mt-7">
           <h3 class="{{ $title }}">Spend and usage, sliced any way</h3>
-          <p class="{{ $body }}">Tokens, requests, and spend over time, grouped by model, user, team, key, provider, or the agent harness that sent the call. No extra pipeline to run.</p>
+          <p class="{{ $body }}">Tokens, requests, and spend over time, grouped by model, user, team, key, provider, or the agent harness that sent the call. Carry caller identity into AWS and Google Cloud billing so spend shows up per team on the provider's own bill.</p>
           <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             {{ with index $byCard "analytics" }}<button type="button" data-cap-open="analytics" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
             <a href="/docs/standalone/latest/documentation/llm/cost-controls/dashboard/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
@@ -311,6 +340,18 @@
           </div>
         </div>
       </div>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      <span class="mr-1 text-[13px] font-medium text-neutral-600 dark:text-neutral-400">Also in observability:</span>
+      <a href="/docs/standalone/latest/documentation/observability/metrics/prometheus/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Prometheus metrics</a>
+      <a href="/docs/standalone/latest/documentation/observability/metrics/grafana/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Grafana dashboards</a>
+      <a href="/docs/standalone/latest/documentation/observability/traces/configs/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Traces to Jaeger, Honeycomb, Grafana Cloud</a>
+      <a href="/docs/standalone/latest/documentation/observability/access-logs/database/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Logs in a database</a>
+      <a href="/docs/standalone/latest/documentation/observability/access-logs/export/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">OTLP log export</a>
+      <a href="/docs/standalone/latest/documentation/mcp/mcp-observability/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">MCP observability</a>
+      <a href="/docs/standalone/latest/documentation/llm/cost-controls/attribution/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Invoice-grade attribution</a>
+      <a href="/docs/standalone/latest/documentation/llm/cost-controls/budget-limits/rate-limit/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Token budgets in rate limits</a>
+      <a href="/docs/standalone/latest/documentation/operations/agctl/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">agctl CLI</a>
     </div>
   </div>
 </section>
