@@ -77,7 +77,7 @@ To estimate costs, multiply token counts by your provider's pricing. Most LLM pr
 
 Check your LLM provider's pricing page for current rates. Most providers charge separately for input tokens and output tokens, with prices varying by model and usage. Refer to the LLM provider docs.
 
-- [OpenAI pricing](https://openai.com/api/pricing/)
+- [OpenAI pricing](https://openai.com/business/pricing/)
 - [Anthropic pricing](https://claude.com/pricing)
 - [Google AI pricing](https://aistudio.google.com/docs/pricing)
 - [AWS Bedrock pricing](https://aws.amazon.com/bedrock/pricing/)

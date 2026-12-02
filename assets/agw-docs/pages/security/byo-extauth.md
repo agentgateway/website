@@ -116,7 +116,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
    curl -v "${INGRESS_GW_ADDRESS}/openai" -H content-type:application/json -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -133,7 +133,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    {{% tab name="Port-forward for local testing" %}}
    ```sh
    curl -v "localhost:8080/openai" -H content-type:application/json -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -274,7 +274,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
    curl -v "${INGRESS_GW_ADDRESS}/openai" -H content-type:application/json -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -291,7 +291,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    {{% tab name="Port-forward for local testing" %}}
    ```sh
    curl -v "localhost:8080/openai" -H content-type:application/json -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -328,7 +328,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    -H "x-ext-authz: allow" \
    -H "x-ai-api-key:N2YwMDIxZTEtNGUzNS1jNzgzLTRkYjAtYjE2YzRkZGVmNjcy" \
    -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -348,7 +348,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
     -H "x-ext-authz: allow" \
     -H "x-ai-api-key:N2YwMDIxZTEtNGUzNS1jNzgzLTRkYjAtYjE2YzRkZGVmNjcy" \
     -d '{
-     "model": "gpt-3.5-turbo",
+     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
      "messages": [
       {
         "role": "system",

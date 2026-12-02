@@ -384,6 +384,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # To start preview-on-demand.yml after a push (see the last step).
+      actions: write
     strategy:
       fail-fast: false
       matrix:
@@ -539,6 +541,19 @@ jobs:
             -m "$(printf 'Drafts-Commit: %s\nSigned-off-by: GitHub Action <action@github.com>' "${TIP}")"
           git push -q origin "HEAD:refs/heads/${BRANCH}"
           echo "- Added the new commits on \`${BRANCH}\` to ${URL}" >> "$GITHUB_STEP_SUMMARY"
+
+      # A push made with GITHUB_TOKEN starts no pull_request_target run, so
+      # preview-on-demand.yml never hears about it. Start that workflow by
+      # hand. It moves the preview to the new head if the pull request has
+      # the `preview` label, and does nothing otherwise.
+      - name: Refresh the on-demand preview
+        if: steps.guard.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          URL: ${{ matrix.pr.url }}
+        run: |
+          set -euo pipefail
+          gh workflow run preview-on-demand.yml -R "${GITHUB_REPOSITORY}" -f pr="${URL##*/}"
 
   open:
     name: Open PR

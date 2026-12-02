@@ -57,7 +57,7 @@ export OPENAI_API_KEY="${OPENAI_API_KEY:-test}"
 
 ## About regex prompt templating
 
-Regex-based prompt guards let you inspect LLM requests and responses against custom regex patterns or built-in PII detectors. Use the `reject` action to block requests that match a pattern, or the `mask` action to redact sensitive data in responses before they reach the client.
+Regex-based prompt guards let you inspect LLM requests and responses against custom regex patterns or built-in PII detectors. Use the `reject` action to block a request or a response that matches a pattern. Use the `mask` action to replace the matched text with a placeholder instead. In a request, the LLM provider receives the placeholder. In a response, the client receives the placeholder.
 
 ### Built-in prompt guard patterns {#built-in-patterns}
 
