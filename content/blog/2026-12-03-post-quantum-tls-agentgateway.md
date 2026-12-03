@@ -8,9 +8,15 @@ description: "How to secure agentgateway traffic with the hybrid X25519MLKEM768 
 
 {{< reuse-image src="img/blog/pqc-tls/hero.png" alt="Post-quantum TLS on agentgateway: the hybrid X25519MLKEM768 key exchange between client, agentgateway and upstream" >}}
 
-The NSA's December 2 advisory, [Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), tells operators to move TLS services to TLS 1.3 and turn on post-quantum key exchange where it is available, using the hybrids defined in [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024).
+## Our commitment to post-quantum cryptography in agentgateway
 
-agentgateway supports the hybrid `X25519MLKEM768`, which combines classical X25519 with ML-KEM-768 (FIPS 203). It protects against harvest-now-decrypt-later attacks: a session recorded today stays safe unless an attacker breaks both X25519 and ML-KEM.
+Traffic through an AI gateway carries prompts, tool calls, credentials and model output, and some of it needs to stay private for years. An attacker can record encrypted traffic today and decrypt it once quantum computers are strong enough. Post-quantum key exchange closes that gap now.
+
+agentgateway has supported post-quantum key exchange since v1.2.0 ([PR #1725](https://github.com/agentgateway/agentgateway/pull/1725)), and v1.8.1 turns it on by default for every HTTPS listener. Making the gateway lead with it on backend connections is merged ([PR #4670](https://github.com/agentgateway/agentgateway/pull/4670)), opt-in ML-KEM-1024 for CNSA 2.0 is in review ([PR #4677](https://github.com/agentgateway/agentgateway/pull/4677)), and ML-DSA post-quantum certificates already work.
+
+The NSA's December 2 advisory, [Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), tells operators to move TLS services to TLS 1.3 and turn on post-quantum key exchange where it is available, using the hybrids defined in [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024). This post shows how to do that on agentgateway.
+
+agentgateway supports the hybrid `X25519MLKEM768`, which combines classical X25519 with ML-KEM-768 (FIPS 203). A session recorded today stays safe unless an attacker breaks both X25519 and ML-KEM.
 
 Here is what to do, with a test after each step that proves it worked.
 
