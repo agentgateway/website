@@ -20,6 +20,7 @@ Here is what to do, with a test after each step that proves it worked.
 2. Require it on listeners where all your clients support it.
 3. Make the gateway lead with it on connections to your backends.
 4. On Kubernetes, set the same options in an `AgentgatewayPolicy`.
+5. If you follow CNSA 2.0, plan for ML-KEM-1024, which is coming as an opt-in option.
 
 You don't need to change your certificates for any of this.
 
@@ -238,6 +239,33 @@ If a backend request starts failing after you apply the policy, check the proxy 
 kubectl logs -n agentgateway-system deploy/agentgateway-proxy | grep -i "backend TLS policy"
 ```
 
+## Option: ML-KEM-1024 for CNSA 2.0
+
+`X25519MLKEM768` uses ML-KEM-768. CNSA 2.0, the NSA's algorithm suite for National Security Systems, requires the larger ML-KEM-1024 for key exchange. If you run those systems or follow CNSA 2.0, ML-KEM-1024 is the option you want.
+
+agentgateway is adding ML-KEM-1024 as an opt-in key exchange group, `MLKEM1024`, in [PR #4677](https://github.com/agentgateway/agentgateway/pull/4677). It isn't in v1.8.1, so check the release notes for the first release that includes it. It is ML-KEM-1024 on its own, not a hybrid with a classical group, and it is never used unless you list it.
+
+Once you're on that release, use the same `keyExchangeGroups` field. To require ML-KEM-1024 on a listener:
+
+```yaml
+    tls:
+      cert: certs/cert.pem
+      key: certs/key.pem
+      minTLSVersion: TLS_V1_3
+      keyExchangeGroups: [MLKEM1024]
+```
+
+The same value works on `backendTLS` and in `AgentgatewayPolicy` (`keyExchangeGroups: ["MLKEM1024"]`). Browsers don't offer ML-KEM-1024, so requiring it fits service-to-service traffic where you control both ends. OpenSSL 3.5 supports it, but doesn't offer it by default. Use the `aws-lc-rs` build: on the SymCrypt backend, `MLKEM1024` falls back to classical P-384.
+
+**Test it.** Ask for the group explicitly and check the negotiated group:
+
+```sh
+openssl s_client -connect 127.0.0.1:8443 -servername localhost \
+  -tls1_3 -groups MLKEM1024 -brief -CAfile certs/ca.pem
+```
+
+Look for `Negotiated TLS1.3 group: MLKEM1024`.
+
 ## Optional: post-quantum certificates
 
 The steps above protect the key exchange, and your ECDSA or RSA certificates can stay as they are. If you also want post-quantum signatures, agentgateway v1.8.1 supports ML-DSA-44, ML-DSA-65 and ML-DSA-87 certificates (FIPS 204) for listener certificates, backend TLS verification and mTLS client certificates. No extra configuration is needed. Generate the key with `openssl genpkey -algorithm ML-DSA-65` and use the certificate like any other.
@@ -269,5 +297,5 @@ Negotiated TLS1.3 group: X25519MLKEM768
 
 - NSA, [Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) (PP-26-4956, December 2026, Version 1.0)
 - [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024): PQ/T hybrid key agreement for TLS
-- agentgateway [PR #1725](https://github.com/agentgateway/agentgateway/pull/1725) (post-quantum key exchange), [PR #4670](https://github.com/agentgateway/agentgateway/pull/4670) (hybrid first by default for backend connections), [#3130](https://github.com/agentgateway/agentgateway/issues/3130) (ML-KEM for the SymCrypt backend)
+- agentgateway [PR #1725](https://github.com/agentgateway/agentgateway/pull/1725) (post-quantum key exchange), [PR #4670](https://github.com/agentgateway/agentgateway/pull/4670) (hybrid first by default for backend connections), [PR #4677](https://github.com/agentgateway/agentgateway/pull/4677) (opt-in ML-KEM-1024), [#3130](https://github.com/agentgateway/agentgateway/issues/3130) (ML-KEM for the SymCrypt backend)
 - [Listener TLS settings](https://agentgateway.dev/docs/kubernetes/latest/documentation/setup/listeners/tls-settings/) in the agentgateway docs
