@@ -255,7 +255,7 @@ Once you're on that release, use the same `keyExchangeGroups` field. To require 
       keyExchangeGroups: [MLKEM1024]
 ```
 
-The same value works on `backendTLS` and in `AgentgatewayPolicy` (`keyExchangeGroups: ["MLKEM1024"]`). Browsers don't offer ML-KEM-1024, so requiring it fits service-to-service traffic where you control both ends. OpenSSL 3.5 supports it, but doesn't offer it by default. Use the `aws-lc-rs` build: on the SymCrypt backend, `MLKEM1024` falls back to classical P-384.
+The same value works on `backendTLS`. For Kubernetes, check that the release notes list `MLKEM1024` for `AgentgatewayPolicy` before you use it there. Browsers don't offer ML-KEM-1024, so requiring it fits service-to-service traffic where you control both ends. OpenSSL 3.5 supports it, but doesn't offer it by default. Use the `aws-lc-rs` build, because the SymCrypt backend has no ML-KEM.
 
 **Test it.** Ask for the group explicitly and check the negotiated group:
 
