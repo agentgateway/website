@@ -4,10 +4,12 @@ weight: 10
 description: Learn how the AgentgatewayModel API provides a model-centric way to serve LLMs in Kubernetes.
 ---
 
-Learn how the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API provides a model-centric way to serve LLMs in Kubernetes.
+{{% upstream %}}
 
 > [!WARNING]
 > The `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API is a `v1alpha1` API, so it is subject to change in a future release.
+
+{{% /upstream %}}
 
 ## About
 
