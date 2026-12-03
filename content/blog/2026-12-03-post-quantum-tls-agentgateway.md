@@ -8,17 +8,15 @@ description: "How to secure agentgateway traffic with the hybrid X25519MLKEM768 
 
 {{< reuse-image src="img/blog/pqc-tls/hero.png" alt="Post-quantum TLS on agentgateway: the hybrid X25519MLKEM768 key exchange between client, agentgateway and upstream" >}}
 
-## Our commitment to post-quantum cryptography in agentgateway
+## Post-quantum support in agentgateway
 
-Traffic through an AI gateway carries prompts, tool calls, credentials and model output, and some of it needs to stay private for years. An attacker can record encrypted traffic today and decrypt it once quantum computers are strong enough. Post-quantum key exchange closes that gap now.
+Traffic through an AI gateway carries prompts, tool calls, credentials and model output, and some of it needs to stay private for years. An attacker can record encrypted traffic today and decrypt it once quantum computers are strong enough. Post-quantum key exchange protects the traffic you send today against that.
 
-agentgateway has supported post-quantum key exchange since v1.2.0 ([PR #1725](https://github.com/agentgateway/agentgateway/pull/1725)), and v1.8.1 turns it on by default for every HTTPS listener. Making the gateway lead with it on backend connections is merged ([PR #4670](https://github.com/agentgateway/agentgateway/pull/4670)), and ML-DSA post-quantum certificates already work.
+agentgateway has supported post-quantum key exchange since v1.2.0 ([PR #1725](https://github.com/agentgateway/agentgateway/pull/1725)), and v1.8.1 turns it on by default for every HTTPS listener. On backend connections, the change that makes the gateway lead with it is merged ([PR #4670](https://github.com/agentgateway/agentgateway/pull/4670)) and becomes the default in releases after v1.8.1. ML-DSA post-quantum certificates already work.
 
 The NSA's December 2 advisory, [Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), tells operators to move TLS services to TLS 1.3 and turn on post-quantum key exchange where it is available, using the hybrids defined in [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024). This post shows how to do that on agentgateway.
 
 agentgateway supports the hybrid `X25519MLKEM768`, which combines classical X25519 with ML-KEM-768 (FIPS 203). A session recorded today stays safe unless an attacker breaks both X25519 and ML-KEM.
-
-Here is what to do, with a test after each step that proves it worked.
 
 ## What to do
 
@@ -26,7 +24,7 @@ Here is what to do, with a test after each step that proves it worked.
 2. Require it on listeners where all your clients support it.
 3. Make the gateway lead with it on connections to your backends.
 
-You don't need to change your certificates for any of this. The steps are the same whether you run agentgateway as a standalone binary or on Kubernetes, so jump to [Standalone](#standalone) or [Kubernetes](#kubernetes).
+Each step ends with a test that proves it worked. You don't need to change your certificates for any of this. The steps are the same whether you run agentgateway as a standalone binary or on Kubernetes, so jump to [Standalone](#standalone) or [Kubernetes](#kubernetes).
 
 ## Before you start
 
@@ -295,7 +293,11 @@ kubectl logs -n agentgateway-system deploy/agentgateway-proxy | grep -i "backend
 
 ## Optional: post-quantum certificates
 
-The steps above protect the key exchange, and your ECDSA or RSA certificates can stay as they are. If you also want post-quantum signatures, agentgateway v1.8.1 supports ML-DSA-44, ML-DSA-65 and ML-DSA-87 certificates (FIPS 204) for listener certificates, backend TLS verification and mTLS client certificates. No extra configuration is needed. Generate the key with `openssl genpkey -algorithm ML-DSA-65` and use the certificate like any other.
+The steps above protect the key exchange, and your ECDSA or RSA certificates can stay as they are. If you also want post-quantum signatures, agentgateway v1.8.1 supports ML-DSA-44, ML-DSA-65 and ML-DSA-87 certificates (FIPS 204) for listener certificates, backend TLS verification and mTLS client certificates, with no extra configuration. Generate the key with `openssl genpkey -algorithm ML-DSA-65` and use the certificate like any other.
+
+ML-DSA certificates are a better fit for internal traffic than for public listeners right now. ML-DSA keys and signatures run to kilobytes: an ML-DSA-44 signature is 2,420 bytes, where an Ed25519 signature is 64. In [Where to Go Next with Quantum-Safe Certificates](https://bughunters.google.com/blog/next-with-quantum-safe-certificates#the-certificate-challenge), Google explains the cost: a chain of three or four certificates makes the handshake larger and slower. That is hard to absorb across the public Web PKI, so the Chrome team and others are standardizing Merkle Tree Certificates for it.
+
+With a private CA you control both ends of the connection and don't need Certificate Transparency, so you can carry the larger certificates. Google is using ML-DSA and SLH-DSA directly for its own private PKIs. If you want post-quantum signatures today, use ML-DSA for mTLS between agentgateway and your own services, and keep the ECDSA or RSA certificate on a public listener.
 
 **Test it.** Ask for an ML-DSA signature and check both the signature type and the group:
 
@@ -324,5 +326,6 @@ Negotiated TLS1.3 group: X25519MLKEM768
 
 - NSA, [Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) (PP-26-4956, December 2026, Version 1.0)
 - [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024): PQ/T hybrid key agreement for TLS
+- Google, [Where to Go Next with Quantum-Safe Certificates](https://bughunters.google.com/blog/next-with-quantum-safe-certificates): why post-quantum signatures are harder on the public Web PKI than on private PKIs
 - agentgateway [PR #1725](https://github.com/agentgateway/agentgateway/pull/1725) (post-quantum key exchange), [PR #4670](https://github.com/agentgateway/agentgateway/pull/4670) (hybrid first by default for backend connections), [#3130](https://github.com/agentgateway/agentgateway/issues/3130) (ML-KEM for the SymCrypt backend)
 - [Listener TLS settings](https://agentgateway.dev/docs/kubernetes/latest/documentation/setup/listeners/tls-settings/) in the agentgateway docs
