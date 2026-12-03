@@ -11,7 +11,8 @@
 
   Paths are measured from the rendered pills and hub, so the diagram works at any
   width (the pill rows wrap on phones). Honors prefers-reduced-motion, pauses
-  off-screen, and follows the site theme.
+  off-screen, and follows the site theme. Nothing over the canvas uses
+  backdrop-blur: the canvas redraws every frame, so every blur would too.
 */}}
 {{- $agents := slice
   (dict "name" "Users"       "icon" "/integrations/users.svg"   "d" "0s"  "mono" true)
@@ -33,7 +34,7 @@
   <!-- sources -->
   <div class="absolute inset-x-0 top-0 flex flex-wrap justify-center gap-2">
     {{- range $agents }}
-    <div data-flow-src style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-xl border border-black/[0.07] bg-white/70 py-1.5 pl-1.5 pr-3 text-[12.5px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(76,29,149,0.25)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-100 dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
+    <div data-flow-src style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-xl border border-black/[0.07] bg-white/90 py-1.5 pl-1.5 pr-3 text-[12.5px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(76,29,149,0.25)] dark:border-white/10 dark:bg-neutral-900/90 dark:text-neutral-100 dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
       <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-neutral-100 dark:bg-white/10"><img width="14" height="14" src="{{ .icon }}" alt="" class="h-3.5 w-3.5{{ if .mono }} dark:invert{{ end }}"></span>{{ .name }}
     </div>
     {{- end }}
@@ -49,13 +50,13 @@
 
   <!-- live stats cards, beside the hub -->
   <div class="absolute left-0 top-1/2 hidden w-40 -translate-y-1/2 flex-col gap-3 sm:flex">
-    <div data-flow-card class="w-full animate-float rounded-2xl border border-black/[0.07] bg-white/70 p-4 text-[12px] text-neutral-500 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(76,29,149,0.3)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-400 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)] [animation-delay:-2s]">
+    <div data-flow-card class="w-full animate-float rounded-2xl border border-black/[0.07] bg-white/90 p-4 text-[12px] text-neutral-500 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(76,29,149,0.3)] dark:border-white/10 dark:bg-neutral-900/90 dark:text-neutral-400 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)] [animation-delay:-2s]">
       <div class="mb-2.5 flex items-center gap-2 text-[11px] font-medium text-neutral-500 dark:text-neutral-400"><span class="relative flex h-1.5 w-1.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span><span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>Analytics</div>
       <div class="flex justify-between py-[3px]"><span>Requests</span><span data-stat="req" class="font-geist-mono font-medium tabular-nums text-neutral-900 dark:text-white">18,240</span></div>
       <div class="flex justify-between py-[3px]"><span>Tokens</span><span data-stat="tok" class="font-geist-mono font-medium tabular-nums text-neutral-900 dark:text-white">4.21M</span></div>
       <div class="flex justify-between py-[3px]"><span>Cache hit</span><span data-stat="cache" class="font-geist-mono font-medium tabular-nums text-violet-600 dark:text-violet-300">61%</span></div>
     </div>
-    <div data-flow-card class="w-full animate-float rounded-2xl border border-black/[0.07] bg-white/70 p-4 text-[12px] text-neutral-500 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(76,29,149,0.3)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-400 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)] [animation-delay:-5s]">
+    <div data-flow-card class="w-full animate-float rounded-2xl border border-black/[0.07] bg-white/90 p-4 text-[12px] text-neutral-500 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(76,29,149,0.3)] dark:border-white/10 dark:bg-neutral-900/90 dark:text-neutral-400 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)] [animation-delay:-5s]">
       <div class="mb-2.5 flex items-center gap-2 text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Cost &amp; control</div>
       <div class="flex justify-between py-[3px]"><span>Spend</span><span data-stat="cost" class="font-geist-mono font-medium tabular-nums text-neutral-900 dark:text-white">$212.40</span></div>
       <div class="flex justify-between py-[3px]"><span>Saved</span><span data-stat="saved" class="font-geist-mono font-medium tabular-nums text-emerald-600 dark:text-emerald-400">$131.86</span></div>
@@ -63,7 +64,7 @@
     </div>
   </div>
   <div class="absolute right-0 top-1/2 hidden w-40 -translate-y-1/2 sm:block">
-    <div data-flow-card class="w-full animate-float rounded-2xl border border-black/[0.07] bg-white/70 p-4 text-[12px] text-neutral-500 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(76,29,149,0.3)] backdrop-blur-md dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-400 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)] [animation-delay:-4s]">
+    <div data-flow-card class="w-full animate-float rounded-2xl border border-black/[0.07] bg-white/90 p-4 text-[12px] text-neutral-500 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-16px_rgba(76,29,149,0.3)] dark:border-white/10 dark:bg-neutral-900/90 dark:text-neutral-400 dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.8)] [animation-delay:-4s]">
       <div class="mb-2.5 flex items-center gap-2 text-[11px] font-medium text-neutral-500 dark:text-neutral-400"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-violet-500" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Security</div>
       <div class="flex justify-between py-[3px]"><span>Injections</span><span data-stat="blocked" class="font-geist-mono font-medium tabular-nums text-red-600 dark:text-red-400">37</span></div>
       <div class="flex justify-between py-[3px]"><span>PII masked</span><span data-stat="pii" class="font-geist-mono font-medium tabular-nums text-amber-600 dark:text-amber-400">214</span></div>
@@ -75,14 +76,14 @@
   <!-- destinations -->
   <div class="absolute inset-x-0 bottom-0 flex flex-wrap justify-center gap-2">
     {{- range $dests }}
-    <div data-flow-dst style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-xl border border-violet-500/15 bg-white/70 py-1.5 pl-1.5 pr-3 text-[12.5px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(76,29,149,0.3)] backdrop-blur-md transition-[border-color] duration-300 dark:border-violet-400/20 dark:bg-violet-500/[0.07] dark:text-neutral-100 dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
+    <div data-flow-dst style="animation-delay:{{ .d }}" class="flex animate-float items-center gap-2 rounded-xl border border-violet-500/15 bg-white/90 py-1.5 pl-1.5 pr-3 text-[12.5px] font-medium text-neutral-800 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(76,29,149,0.3)] transition-[border-color] duration-300 dark:border-violet-400/20 dark:bg-[#120f1c]/90 dark:text-neutral-100 dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
       <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-500/10 dark:bg-violet-400/15"><img width="14" height="14" src="{{ .icon }}" alt="" class="h-3.5 w-3.5{{ if .mono }} dark:invert{{ end }}"></span>{{ .name }}
     </div>
     {{- end }}
   </div>
 
   <!-- callout template, cloned by the script (kept in markup so its classes are compiled) -->
-  <span data-flow-callout class="absolute left-0 top-0 z-10 hidden whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11.5px] font-medium shadow-sm backdrop-blur-md transition-[opacity,transform] duration-700 ease-out"></span>
+  <span data-flow-callout class="absolute left-0 top-0 z-10 hidden whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11.5px] font-medium shadow-sm transition-[opacity,transform] duration-700 ease-out"></span>
 </div>
 
 <script>
@@ -110,7 +111,7 @@
   var W = 0, H = 0, dpr = 1, srcs = [], dsts = [], dstEls = [], gw = null, blockers = [];
   function layout() {
     var r = root.getBoundingClientRect();
-    W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var g = hubEl.getBoundingClientRect();

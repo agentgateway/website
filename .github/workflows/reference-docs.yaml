@@ -9,8 +9,6 @@
 name: Generate API reference docs for agentgateway
 
 on:
-  release:
-    types: [created]
   schedule:
     # Nightly at 06:00 UTC: regenerate docs for every version (incl. main) so docs don't drift from code.
     - cron: '0 6 * * *'
