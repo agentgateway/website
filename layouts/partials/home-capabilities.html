@@ -307,7 +307,7 @@
             </div>
           </div>
           <div data-an-rows class="mt-5 space-y-3.5 [&:hover>div]:opacity-45 [&>div:hover]:!opacity-100">
-            {{- range slice (dict "m" "claude-opus-5-5" "v" "$171.60" "p" "34%" "w" "100%") (dict "m" "gemini-3-pro" "v" "$124.00" "p" "24%" "w" "72%") (dict "m" "claude-sonnet-5-5" "v" "$114.80" "p" "23%" "w" "67%") (dict "m" "gpt-6.2" "v" "$76.40" "p" "15%" "w" "45%") (dict "m" "grok-4.7" "v" "$23.20" "p" "5%" "w" "14%") }}
+            {{- range slice (dict "m" "claude-opus-5-5" "v" "$171.60" "p" "34%" "w" "100%") (dict "m" "gemini-3-pro" "v" "$124.00" "p" "24%" "w" "72%") (dict "m" "anthropic.claude-sonnet-5-5" "v" "$114.80" "p" "23%" "w" "67%") (dict "m" "gpt-6.2" "v" "$76.40" "p" "15%" "w" "45%") (dict "m" "grok-4.7" "v" "$23.20" "p" "5%" "w" "14%") }}
             <div class="transition-opacity duration-200">
               <div class="flex items-baseline justify-between gap-3 text-[12.5px]">
                 <span data-an-name class="truncate font-medium text-neutral-800 transition-opacity duration-300 dark:text-neutral-200">{{ .m }}</span>
@@ -320,7 +320,7 @@
           <script>
           (function () {
             // Spend by group, from the same sample data as the screenshots. Click a group, or let it rotate.
-            var DATA = {"model": [["claude-opus-5-5", 171.6], ["gemini-3-pro", 124.0], ["claude-sonnet-5-5", 114.8], ["gpt-6.2", 76.4], ["grok-4.7", 23.2]], "user": [["maria.chen", 124.8], ["dev.patel", 99.2], ["sre-oncall", 78.8], ["support-bot", 65.6], ["ana.ruiz", 37.6]], "harness": [["Claude Code", 162.0], ["Codex", 108.4], ["GitHub Copilot", 75.2], ["kagent", 52.8], ["OpenCode", 31.6]], "key": [["Code review agent", 153.6], ["Platform team", 106.4], ["Customer support bot", 77.2], ["Search & RAG service", 48.4], ["CI eval pipeline", 28.4]], "provider": [["Anthropic", 200.8], ["OpenAI", 128.4], ["Amazon Bedrock", 114.8], ["Vertex AI", 38.4], ["Azure OpenAI", 23.2]]};
+            var DATA = {"model": [["claude-opus-5-5", 171.6], ["gemini-3-pro", 124.0], ["anthropic.claude-sonnet-5-5", 114.8], ["gpt-6.2", 76.4], ["grok-4.7", 23.2]], "user": [["maria.chen", 124.8], ["dev.patel", 99.2], ["sre-oncall", 78.8], ["support-bot", 65.6], ["ana.ruiz", 37.6]], "harness": [["Claude Code", 162.0], ["Codex", 108.4], ["GitHub Copilot", 75.2], ["kagent", 52.8], ["OpenCode", 31.6]], "key": [["Code review agent", 153.6], ["Platform team", 106.4], ["Customer support bot", 77.2], ["Search & RAG service", 48.4], ["CI eval pipeline", 28.4]], "provider": [["Anthropic", 200.8], ["OpenAI", 128.4], ["Amazon Bedrock", 114.8], ["Vertex AI", 38.4], ["Azure OpenAI", 23.2]]};
             var card = document.currentScript.closest('[data-cap="analytics"]');
             var btns = card.querySelectorAll('[data-an-group]'), rows = card.querySelectorAll('[data-an-rows] > div');
             var order = ['model', 'user', 'harness', 'key', 'provider'], cur = 0, timer = null, stopped = false;
