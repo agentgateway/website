@@ -6,6 +6,8 @@ author: "Sebastian Maniak"
 description: "agentgateway v1.8.1 already negotiates the hybrid X25519MLKEM768 key exchange on listeners. Here is how to check it with OpenSSL, enforce it, use it on backend connections, and where it stops short of CNSA 2.0."
 ---
 
+{{< reuse-image src="img/blog/pqc-tls/hero.png" alt="Post-quantum TLS on agentgateway: the hybrid X25519MLKEM768 key exchange between client, agentgateway and upstream" >}}
+
 The NSA's December 2 advisory, [Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), tells TLS operators to move to TLS 1.3 with approved crypto profiles and turn on post-quantum settings where they are available, configuring any hybrid key exchange according to [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024). On agentgateway v1.8.1, the hybrid `X25519MLKEM768` key exchange is already on for listeners, takes two lines of config to enforce, and one setting to use on backend connections. No certificate changes are needed.
 
 This post walks through it with a single agentgateway v1.8.1 binary: one HTTPS listener and one route that talks TLS to an upstream, with OpenSSL 3.5 on the other end of each handshake to confirm which key exchange group was negotiated. It also shows how to enforce the hybrid where you want it, and where this stops short of CNSA 2.0.
