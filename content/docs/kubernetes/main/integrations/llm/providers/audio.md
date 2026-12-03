@@ -162,8 +162,8 @@ Create an `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` that serves t
 
 ```yaml
 kubectl apply -f- <<EOF
-apiVersion: agentgateway.dev/v1alpha1
-kind: AgentgatewayModel
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: voxtral-small
   namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
@@ -276,7 +276,7 @@ agentgatewaymodel.agentgateway.dev/voxtral-small created
 {{< reuse "agw-docs/snippets/cleanup.md" >}}
 
 ```shell
-kubectl delete agentgatewaymodel voxtral-small -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl delete {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} voxtral-small -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 kubectl delete svc voxtral-service -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 kubectl delete deployment voxtral-vllm -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 ```
