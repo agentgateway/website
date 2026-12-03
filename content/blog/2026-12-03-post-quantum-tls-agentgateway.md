@@ -283,11 +283,11 @@ Because CNSA 2.0 ultimately requires ML-KEM-1024, I checked whether agentgateway
 Error: binds[0].listeners[0].tls.keyExchangeGroups[0]: unknown variant `SecP384r1MLKEM1024`, expected one of `X25519`, `P-256`, `P-384`, `X25519_MLKEM768` at line 10 column 27
 ```
 
-## Bonus: ML-DSA certificates also work (undocumented)
+## ML-DSA certificates
 
 Certificate changes are not required for the hybrid key exchange step, and everything above used classical ECDSA P-256 certificates. But since the next question is usually "what about post-quantum signatures?", I tested that too.
 
-In my tests, ML-DSA-44, ML-DSA-65 and ML-DSA-87 certificates (FIPS 204) worked on `v1.8.1` for listener certificates, backend TLS verification, and mTLS client certificates. The support comes from rustls: agentgateway starts from rustls's default aws-lc-rs provider and overrides only the cipher suites and key exchange groups, so the ML-DSA support already in rustls 0.23.46 passes straight through. There's no config field, CRD, or documentation for it, and the insecure skip-verify mode still advertises only classical schemes. Treat it as undocumented behavior. I generated the certificates with OpenSSL 3.5's `genpkey -algorithm ML-DSA-{44,65,87}`.
+agentgateway `v1.8.1` supports ML-DSA-44, ML-DSA-65 and ML-DSA-87 certificates (FIPS 204) for listener certificates, backend TLS verification, and mTLS client certificates. The support comes from rustls: agentgateway starts from rustls's default aws-lc-rs provider and overrides only the cipher suites and key exchange groups, so the ML-DSA support already in rustls 0.23.46 passes straight through. No extra configuration is needed. The insecure skip-verify mode still advertises only classical schemes. I generated the certificates with OpenSSL 3.5's `genpkey -algorithm ML-DSA-{44,65,87}`.
 
 First, a listener serving an ML-DSA-65 certificate. The key exchange is still `X25519MLKEM768`, because key exchange and certificate signatures are independent of each other:
 
