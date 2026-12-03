@@ -82,37 +82,38 @@ You can configure your agentgateway proxy to validate JWT tokens that are sent b
 3. Send an unauthenticated request to the MCP server. 
    {{< tabs >}}
    {{% tab name="CLI" %}}
-   1. Send a request to the MCP server.   
+   1. Send a request to the MCP server with the MCP Inspector CLI. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
       ```sh
       npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \
       --cli http://localhost:8080/mcp-github \
       --transport http \
-      --header "mcp-protocol-version: 2024-11-05" \
       --method tools/call \
       --tool-name get_me
       ```
    2. Verify that the request fails, because no JWT token was provided. {{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The error names the reason, such as `authentication failure: no bearer token found`.{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The error says only `authentication failed`. The proxy logs record the reason, such as `authentication failure: no bearer token found`.{{< /version >}}
       ```console
-      Failed to connect to MCP server: Streamable HTTP error:
-      Error POSTing to endpoint: ...
+      {"error":{"code":"auth_required","message":"Dynamic Client Registration rejected (HTTP 401): authentication failed","status":401}}
       ```
+
+      The command exits with code `3`. Because agentgateway returns a `401` response, the MCP Inspector tries to start an OAuth flow, which fails because the JWT policy does not offer one.
    {{% /tab %}}
    {{% tab name="UI" %}}
-   1. From the terminal, run the MCP Inspector command. Then, the MCP Inspector opens in your browser. If the MCP inspector tool does not open automatically, run `mcp-inspector`. 
+   1. From the terminal, run the MCP Inspector. The MCP Inspector opens in your browser. If the browser does not open, open the URL that the command prints, including the `MCP_INSPECTOR_API_TOKEN` query parameter. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
       ```sh
       npx @modelcontextprotocol/inspector@{{% reuse "agw-docs/versions/mcp-inspector.md" %}}
       ```
    
-   2. From the MCP Inspector menu, try to connect to your agentgateway address as follows:
-      * **Transport Type**: Select `Streamable HTTP`.
-      * **URL**: Enter the agentgateway address, port, and the `/mcp-github` path. If your agentgateway proxy is exposed with a LoadBalancer server, use `http://<lb-address>:8080/mcp-github`. In local test setups where you port-forwarded the agentgateway proxy on your local machine, use `http://localhost:8080/mcp-github`.
-      * Click **Connect**. 
-   
-      </br>
-      Verify that the connection fails with an error message similar to the following, because no valid JWT was provided from the MCP inspector tool (MCP client) to the agentgateway proxy. 
+   2. Add your agentgateway address as a server.
+      1. Click **Add Servers** > **+ Add manually**.
+      2. Enter the following details, and click **Add**.
+         * **Server ID**: Enter a name for the server, such as `agentgateway`.
+         * **Transport**: Select `streamable-http`.
+         * **URL**: Enter the agentgateway address, port, and the `/mcp-github` path. If your agentgateway proxy is exposed with a LoadBalancer server, use `http://<lb-address>:8080/mcp-github`. In local test setups where you port-forwarded the agentgateway proxy on your local machine, use `http://localhost:8080/mcp-github`.
+
+   3. On the `agentgateway` server card, click the toggle to connect. Verify that the card shows **Failed** with an error message similar to the following, because no valid JWT was provided from the MCP inspector tool (MCP client) to the agentgateway proxy. 
    
       ```console
-      Connection Error - Check if your MCP server is running and proxy token is correct
+      Dynamic Client Registration rejected (HTTP 401): authentication failed
       ```
    
       {{< reuse-image-light src="img/mcp-github-error.png" >}}
@@ -127,7 +128,6 @@ You can configure your agentgateway proxy to validate JWT tokens that are sent b
    npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \
    --cli http://localhost:8080/mcp-github \
    --transport http \
-   --header "mcp-protocol-version: 2024-11-05" \
    --method tools/call \
    --tool-name get_me \
    --header "Authorization: Bearer $ALICE_JWT"
@@ -146,15 +146,16 @@ You can configure your agentgateway proxy to validate JWT tokens that are sent b
    ```
    {{% /tab %}}
    {{% tab name="UI" %}}
-   1. Go back to the MCP Inspector tool and expand the **Authentication** section. Enter the following details in the **API Token Authentication** card: 
-      * **Header Name**: Enter `Authorization`. 
-      * **Bearer Token**: Enter the JWT token for Alice. 
+   1. Go back to the MCP Inspector. On the `agentgateway` server card, click **Settings**.
+   2. Expand **Custom Headers**, and click **+ Add Header**. If the card already has an `Authorization` header, update its value instead.
+      * **Header name**: Enter `Authorization`. 
+      * **Header value**: Enter `Bearer` and the JWT token for Alice, separated by a space.
         ```sh
         Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjU4OTE2NDUwMzIxNTk4OTQzODMiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJzb2xvLmlvIiwic3ViIjoiYWxpY2UiLCJleHAiOjIwNzM2NzA0ODIsIm5iZiI6MTc2NjA4NjQ4MiwiaWF0IjoxNzY2MDg2NDgyfQ.C-KYZsfWwlwRw4cKHXWmjN5bwWD80P0CVYP6-mT5sX6BH3AR1xNrOApPF9X0plwVD4_AsWzVo435j1AmgBzPwIjhHPKtxXycaKEwSEHYFesyi-XCEJtaQZZVcjOJOs-12L2ZJeM_csk9EqKKSx0oj3jj6BciqBnLn6_hK9sEtoGenEVWEdOpkjRQBxk1m-rVZNY2IvxXMuj9C7jGXv_Sn3cU5w6arXWUsdoQtYTl5tmuF15nkD3DnQfLjDyz59FTKXUR_QkhXV81amejrDSTroJ42_RLC9ABXqdMORCe-Hus-f1utLURfAYGvmnEVeYJO8BFhedTR6lFLnVS0u2Fpw
         ```
-      * Click **Connect**.
+   3. Close the **Server Settings** window. On the `agentgateway` server card, click the toggle to connect.
 
-   2. Verify that the connection now succeeds because a valid token was provided in an `Authorization` header to your agentgateway proxy: 
+   4. Verify that the card shows **Connected**, because a valid token was provided in an `Authorization` header to your agentgateway proxy.
       {{< reuse-image-light src="img/mcp-github-success.png" >}}
       {{< reuse-image-dark srcDark="img/mcp-github-success-dark.png" >}}
 
@@ -168,7 +169,6 @@ You can configure your agentgateway proxy to validate JWT tokens that are sent b
    npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \
    --cli http://localhost:8080/mcp-github \
    --transport http \
-   --header "mcp-protocol-version: 2024-11-05" \
    --method tools/call \
    --tool-name get_me \
    --header "Authorization: Bearer $BOB_JWT"
@@ -187,15 +187,16 @@ You can configure your agentgateway proxy to validate JWT tokens that are sent b
    ```
    {{% /tab %}}
    {{% tab name="UI" %}}
-   1. Go back to the MCP Inspector tool and expand the **Authentication** section. Enter the following details in the **API Token Authentication** card: 
-      * **Header Name**: Enter `Authorization`. 
-      * **Bearer Token**: Enter the JWT token for Bob. 
+   1. Go back to the MCP Inspector. On the `agentgateway` server card, click **Settings**.
+   2. Expand **Custom Headers**, and click **+ Add Header**. If the card already has an `Authorization` header, update its value instead.
+      * **Header name**: Enter `Authorization`. 
+      * **Header value**: Enter `Bearer` and the JWT token for Bob, separated by a space.
         ```sh
         Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjU4OTE2NDUwMzIxNTk4OTQzODMiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJzb2xvLmlvIiwic3ViIjoiYm9iIiwiZXhwIjoyMDczNjcwNDgyLCJuYmYiOjE3NjYwODY0ODIsImlhdCI6MTc2NjA4NjQ4Mn0.ZHAw7nbANhnYvBBknN9_ORCQZ934Vv_vAelx8odC3bsC5Yesif7ZSsnEp9zFjGG6wBvvV3LrtuBuWx9mTYUZS6rwWUKsvDXyheZXYRmXndOqpY0gcJJaulGGqXncQDkmqDA7ZeJLG1s0a6shMXRs6BbV370mYpu8-1dZdtikyVL3pC27QNei35JhfqdYuMw1fMptTVzypx437l9j2htxqtIVgdWUc1iKD9kNKpkJ5O6SNbi6xm267jZ3V_Ns75p_UjLq7krQIUl1W0mB0ywzosFkrRcyXsBsljXec468hgHEARW2lec8FEe-i6uqRuVkFD-AeXMfPhXzqdwysjG_og
         ```
-      * Click **Connect**.
+   3. Close the **Server Settings** window. On the `agentgateway` server card, click the toggle to connect.
 
-   2. Verify that you can also connect to your MCP server successfully.
+   4. Verify that the card shows **Connected** for Bob too.
       {{< reuse-image-light src="img/mcp-github-success.png" >}}
       {{< reuse-image-dark srcDark="img/mcp-github-success-dark.png" >}}
 
@@ -209,7 +210,6 @@ You can configure your agentgateway proxy to validate JWT tokens that are sent b
    npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \
    --cli http://localhost:8080/mcp-github \
    --transport http \
-   --header "mcp-protocol-version: 2024-11-05" \
    --method tools/call \
    --tool-name get_me \
    --header "Authorization: Bearer abcdefg"
@@ -217,20 +217,20 @@ You can configure your agentgateway proxy to validate JWT tokens that are sent b
 
    Verify that the connection fails, because no valid JWT token was provided. {{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The error names the reason, such as `authentication failure: the token header is malformed: Error(InvalidToken)`.{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The error says only `authentication failed`. The proxy logs record the reason, such as `authentication failure: the token header is malformed: Error(InvalidToken)`.{{< /version >}}
    ```console
-   Failed to connect to MCP server: Streamable HTTP error: 
-   Error POSTing to endpoint: ...
+   {"error":{"code":"auth_required","message":"Dynamic Client Registration rejected (HTTP 401): authentication failed","status":401}}
    ```
    {{% /tab %}}
    {{% tab name="UI" %}}
-   1. Go back to the MCP Inspector tool and expand the **Authentication** section. Enter the following details in the **API Token Authentication** card: 
-      * **Header Name**: Enter `Authorization`. 
-      * **Bearer Token**: Enter the JWT token for Alice. 
+   1. Go back to the MCP Inspector. On the `agentgateway` server card, click **Settings**.
+   2. Expand **Custom Headers**, and click **+ Add Header**. If the card already has an `Authorization` header, update its value instead.
+      * **Header name**: Enter `Authorization`. 
+      * **Header value**: Enter `Bearer` and an invalid token, separated by a space.
         ```sh
-        abcdefg
+        Bearer abcdefg
         ```
-      * Click **Connect**.
+   3. Close the **Server Settings** window. On the `agentgateway` server card, click the toggle to connect.
 
-   2. Verify that the connection fails, because no valid JWT token was provided. 
+   4. Verify that the card shows **Failed**, because the JWT token could not be validated by your agentgateway proxy.
       {{< reuse-image-light src="img/mcp-github-error.png" >}}
       {{< reuse-image-dark srcDark="img/mcp-github-error-dark.png" >}}
 
@@ -289,7 +289,6 @@ You can limit access to the MCP server based on specific JWT claims with CEL-bas
    npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \
    --cli http://localhost:8080/mcp-github \
    --transport http \
-   --header "mcp-protocol-version: 2024-11-05" \
    --method tools/call \
    --tool-name get_me \
    --header "Authorization: Bearer $ALICE_JWT"
@@ -308,15 +307,14 @@ You can limit access to the MCP server based on specific JWT claims with CEL-bas
    ```
    {{% /tab %}}
    {{% tab name="UI" %}}
-   1. In MCP Inspector tool, expand the **Authentication** section and enter the following details in the **API Token Authentication** card: 
-      * **Header Name**: Enter `Authorization`. 
-      * **Bearer Token**: Enter the JWT token for Alice. 
-        ```sh
-        Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjU4OTE2NDUwMzIxNTk4OTQzODMiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJzb2xvLmlvIiwic3ViIjoiYWxpY2UiLCJleHAiOjIwNzM2NzA0ODIsIm5iZiI6MTc2NjA4NjQ4MiwiaWF0IjoxNzY2MDg2NDgyfQ.C-KYZsfWwlwRw4cKHXWmjN5bwWD80P0CVYP6-mT5sX6BH3AR1xNrOApPF9X0plwVD4_AsWzVo435j1AmgBzPwIjhHPKtxXycaKEwSEHYFesyi-XCEJtaQZZVcjOJOs-12L2ZJeM_csk9EqKKSx0oj3jj6BciqBnLn6_hK9sEtoGenEVWEdOpkjRQBxk1m-rVZNY2IvxXMuj9C7jGXv_Sn3cU5w6arXWUsdoQtYTl5tmuF15nkD3DnQfLjDyz59FTKXUR_QkhXV81amejrDSTroJ42_RLC9ABXqdMORCe-Hus-f1utLURfAYGvmnEVeYJO8BFhedTR6lFLnVS0u2Fpw
-        ```
-      * Click **Connect**.
+   1. Go to the MCP Inspector. On the `agentgateway` server card, click the toggle to disconnect. Then, click **Settings**.
+   2. Expand **Custom Headers**, and set the `Authorization` header value to `Bearer` and the JWT token for Alice, separated by a space.
+      ```sh
+      Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjU4OTE2NDUwMzIxNTk4OTQzODMiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJzb2xvLmlvIiwic3ViIjoiYWxpY2UiLCJleHAiOjIwNzM2NzA0ODIsIm5iZiI6MTc2NjA4NjQ4MiwiaWF0IjoxNzY2MDg2NDgyfQ.C-KYZsfWwlwRw4cKHXWmjN5bwWD80P0CVYP6-mT5sX6BH3AR1xNrOApPF9X0plwVD4_AsWzVo435j1AmgBzPwIjhHPKtxXycaKEwSEHYFesyi-XCEJtaQZZVcjOJOs-12L2ZJeM_csk9EqKKSx0oj3jj6BciqBnLn6_hK9sEtoGenEVWEdOpkjRQBxk1m-rVZNY2IvxXMuj9C7jGXv_Sn3cU5w6arXWUsdoQtYTl5tmuF15nkD3DnQfLjDyz59FTKXUR_QkhXV81amejrDSTroJ42_RLC9ABXqdMORCe-Hus-f1utLURfAYGvmnEVeYJO8BFhedTR6lFLnVS0u2Fpw
+      ```
+   3. Close the **Server Settings** window, and click the toggle to connect.
 
-   2. Verify that the connection succeeds, because the JWT contains the `sub=alice` claim. 
+   4. Verify that the card shows **Connected**, because the JWT contains the `sub=alice` claim.
       {{< reuse-image-light src="img/mcp-github-success.png" >}}
       {{< reuse-image-dark srcDark="img/mcp-github-success-dark.png" >}}
 
@@ -330,7 +328,6 @@ You can limit access to the MCP server based on specific JWT claims with CEL-bas
    npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \
    --cli http://localhost:8080/mcp-github \
    --transport http \
-   --header "mcp-protocol-version: 2024-11-05" \
    --method tools/call \
    --tool-name get_me \
    --header "Authorization: Bearer $BOB_JWT"
@@ -338,20 +335,18 @@ You can limit access to the MCP server based on specific JWT claims with CEL-bas
 
    Example output: 
    ```console
-   Failed to connect to MCP server: Streamable HTTP error: 
-   Error POSTing to endpoint: authorization failed
+   {"error":{"code":"auth_required","message":"Error POSTing to endpoint: authorization failed","status":403}}
    ```
    {{% /tab %}}
    {{% tab name="UI" %}}
-   1. Go back to the MCP Inspector tool and expand the **Authentication** section. Enter the following details in the **API Token Authentication** card: 
-      * **Header Name**: Enter `Authorization`. 
-      * **Bearer Token**: Enter the JWT token for Bob. 
-        ```sh
-        Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjU4OTE2NDUwMzIxNTk4OTQzODMiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJzb2xvLmlvIiwic3ViIjoiYm9iIiwiZXhwIjoyMDczNjcwNDgyLCJuYmYiOjE3NjYwODY0ODIsImlhdCI6MTc2NjA4NjQ4Mn0.ZHAw7nbANhnYvBBknN9_ORCQZ934Vv_vAelx8odC3bsC5Yesif7ZSsnEp9zFjGG6wBvvV3LrtuBuWx9mTYUZS6rwWUKsvDXyheZXYRmXndOqpY0gcJJaulGGqXncQDkmqDA7ZeJLG1s0a6shMXRs6BbV370mYpu8-1dZdtikyVL3pC27QNei35JhfqdYuMw1fMptTVzypx437l9j2htxqtIVgdWUc1iKD9kNKpkJ5O6SNbi6xm267jZ3V_Ns75p_UjLq7krQIUl1W0mB0ywzosFkrRcyXsBsljXec468hgHEARW2lec8FEe-i6uqRuVkFD-AeXMfPhXzqdwysjG_og
-        ```
-      * Click **Connect**.
+   1. Go to the MCP Inspector. On the `agentgateway` server card, click the toggle to disconnect. Then, click **Settings**.
+   2. Expand **Custom Headers**, and set the `Authorization` header value to `Bearer` and the JWT token for Bob, separated by a space.
+      ```sh
+      Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjU4OTE2NDUwMzIxNTk4OTQzODMiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJzb2xvLmlvIiwic3ViIjoiYm9iIiwiZXhwIjoyMDczNjcwNDgyLCJuYmYiOjE3NjYwODY0ODIsImlhdCI6MTc2NjA4NjQ4Mn0.ZHAw7nbANhnYvBBknN9_ORCQZ934Vv_vAelx8odC3bsC5Yesif7ZSsnEp9zFjGG6wBvvV3LrtuBuWx9mTYUZS6rwWUKsvDXyheZXYRmXndOqpY0gcJJaulGGqXncQDkmqDA7ZeJLG1s0a6shMXRs6BbV370mYpu8-1dZdtikyVL3pC27QNei35JhfqdYuMw1fMptTVzypx437l9j2htxqtIVgdWUc1iKD9kNKpkJ5O6SNbi6xm267jZ3V_Ns75p_UjLq7krQIUl1W0mB0ywzosFkrRcyXsBsljXec468hgHEARW2lec8FEe-i6uqRuVkFD-AeXMfPhXzqdwysjG_og
+      ```
+   3. Close the **Server Settings** window, and click the toggle to connect.
 
-   2. Verify that the request fails, because the JWT does not have the `sub=alice` claim. 
+   4. Verify that the card shows **Failed**, because the JWT does not have the `sub=alice` claim.
       {{< reuse-image-light src="img/mcp-github-error.png" >}}
       {{< reuse-image-dark srcDark="img/mcp-github-error-dark.png" >}}
 

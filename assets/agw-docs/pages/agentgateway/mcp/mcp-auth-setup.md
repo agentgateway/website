@@ -158,9 +158,9 @@ With Keycloak deployed and your MCP backend configured, you can now create an {{
 
 ## Verify MCP auth
 
-1. Open the MCP inspector.
+1. Open the MCP inspector. This guide uses MCP Inspector {{< reuse "agw-docs/versions/mcp-inspector-oauth.md" >}}, because MCP Inspector 2.x rejects the OAuth callback with an issuer mismatch. For status, see [agentgateway/agentgateway#3668](https://github.com/agentgateway/agentgateway/issues/3668).
    ```sh
-   npx @modelcontextprotocol/inspector@{{% reuse "agw-docs/versions/mcp-inspector.md" %}}
+   npx @modelcontextprotocol/inspector@{{% reuse "agw-docs/versions/mcp-inspector-oauth.md" %}}
    ```
 
 2. From the MCP Inspector menu, connect to your agentgateway address as follows:
@@ -211,8 +211,8 @@ With Keycloak deployed and your MCP backend configured, you can now create an {{
    4. Click **Run Tool**.
    5. Verify that the tool call succeeds and returns the fetched content. No additional authentication is required because the token from the initial connection is reused for all tool calls within the session.
 
-      {{< reuse-image-light src="img/mcp-inspector-fetch.png" >}}
-      {{< reuse-image-dark srcDark="img/mcp-inspector-fetch-dark.png" >}}
+      {{< reuse-image-light src="img/mcp-auth-inspector-fetch.png" >}}
+      {{< reuse-image-dark srcDark="img/mcp-auth-inspector-fetch-dark.png" >}}
 
 ## Clean up
 
