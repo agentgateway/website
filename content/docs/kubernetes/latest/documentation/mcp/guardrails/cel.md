@@ -28,6 +28,8 @@ Deploy the MCP `everything` reference server. Its `echo` tool returns the messag
 
 The Service uses `appProtocol: agentgateway.dev/mcp` so that agentgateway can select it as an MCP target.
 
+The `HOST` environment variable makes the server listen on all interfaces. By default, the server listens only on `127.0.0.1`, so neither the readiness probe nor agentgateway can reach it.
+
 ```yaml
 kubectl apply -f- <<EOF
 apiVersion: apps/v1
@@ -51,6 +53,9 @@ spec:
           image: node:26-alpine
           command: ["npx"]
           args: ["-y", "@modelcontextprotocol/server-everything@2.4.0", "streamableHttp"]
+          env:
+            - name: HOST
+              value: "0.0.0.0"
           ports:
             - containerPort: 3001
           readinessProbe:

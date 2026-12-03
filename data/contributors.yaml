@@ -43,7 +43,6 @@
 - name: Salesforce
   logo: /logos/salesforce.svg
   height: h-10
-  color: true
 
 - name: Huawei
   logo: /logos/huawei.svg

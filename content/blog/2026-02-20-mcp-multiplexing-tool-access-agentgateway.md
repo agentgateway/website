@@ -129,7 +129,7 @@ spec:
       - name: mcp-server-everything
         image: node:20-alpine
         command: ["npx"]
-        args: ["-y", "@modelcontextprotocol/server-everything", "streamableHttp"]
+        args: ["-y", "@modelcontextprotocol/server-everything@2025.12.18", "streamableHttp"]
         ports:
         - containerPort: 3001
 ---
@@ -302,7 +302,7 @@ kubectl port-forward -n agentgateway-system deployment/mcp-gateway 8080:80
 ### Test with MCP Inspector
 
 ```bash
-npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}}
+npx @modelcontextprotocol/inspector@0.22.0
 ```
 
 Connect with:

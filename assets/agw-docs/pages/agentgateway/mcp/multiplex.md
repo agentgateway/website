@@ -37,7 +37,10 @@ Deploy multiple Model Context Protocol (MCP) servers that you want agentgateway 
            - name: mcp-server-everything
              image: node:26-alpine
              command: ["npx"]
-             args: ["-y", "@modelcontextprotocol/server-everything", "streamableHttp"]
+             args: ["-y", "@modelcontextprotocol/server-everything@2.4.0", "streamableHttp"]
+             env:
+               - name: HOST
+                 value: "0.0.0.0"
              ports:
                - containerPort: 3001
              readinessProbe:
@@ -300,27 +303,30 @@ Use the [MCP Inspector tool](https://modelcontextprotocol.io/docs/tools/inspecto
    {{% /tab %}}
    {{< /tabs >}}
 
-2. From the terminal, run the MCP Inspector command. Then, the MCP Inspector opens in your browser.
+2. From the terminal, run the MCP Inspector. The MCP Inspector opens in your browser. If the browser does not open, open the URL that the command prints, including the `MCP_INSPECTOR_API_TOKEN` query parameter. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
    
    ```sh
    npx @modelcontextprotocol/inspector@{{% reuse "agw-docs/versions/mcp-inspector.md" %}}
    ```
    
-3. From the MCP Inspector menu, connect to your agentgateway address as follows:
-   * **Transport Type**: Select `Streamable HTTP`.
-   * **URL**: Enter the agentgateway address and the `/mcp` path, such as `${INGRESS_GW_ADDRESS}/mcp` or `http://localhost:8080/mcp`.
-   * Click **Connect**.
+3. Add your agentgateway address as a server, and connect to it.
+   1. Click **Add Servers** > **+ Add manually**.
+   2. Enter the following details, and click **Add**.
+      * **Server ID**: Enter a name for the server, such as `agentgateway`.
+      * **Transport**: Select `streamable-http`.
+      * **URL**: Enter the agentgateway address and the `/mcp` path, such as `${INGRESS_GW_ADDRESS}/mcp` or `http://localhost:8080/mcp`.
+   3. On the `agentgateway` server card, click the toggle. Verify that the card shows **Connected**.
 
-4. From the menu bar, click the **Tools** tab, and then **List tools**. Verify that you see the tools from both servers. The name of the tools are prepended with the names of the MCP servers that you set up in the {{< reuse "agw-docs/snippets/backend.md" >}}.
-   * **`mcp-server-everything-3001_*`**: Tools from the `server-everything` MCP server, like `echo`, `add`, etc.
+4. From the menu bar, click **Tools**. Verify that you see the tools from both servers. The names of the tools are prefixed with the names of the MCP targets that you set up in the {{< reuse "agw-docs/snippets/backend.md" >}}.
+   * **`mcp-server-everything-3001_*`**: Tools from the `server-everything` MCP server, such as `echo` and `get-sum`.
    * **`mcp-website-fetcher_fetch`**: The `fetch` tool from the website fetcher MCP server.
 
    {{< reuse-image-light src="img/mcp-multiplex.png" >}}
    {{< reuse-image-dark srcDark="img/mcp-multiplex-dark.png" >}}
 
-5. Test the federated tools:
-   * **Test the `mcp-server-everything-3001_echo` tool**: Click **List Tools** and select the `echo` tool. In the **Message** field, enter any string, such as `Hello world`, and click **Run Tool**. Verify that your string is echoed back. 
-   * **Test the `mcp-website-fetcher_fetch` tool**: Click **List Tools** and select the `fetch` tool. In the **url** field, enter a website URL, such as `https://lipsum.com/`, and click **Run Tool**.
+5. Test the federated tools. To find a tool in the list, enter its name in the **Search tools** field.
+   * **Test the `mcp-server-everything-3001_echo` tool**: Select the tool. In the **message** field, enter any string, such as `Hello world`, and click **Execute Tool**. Verify that the **Results** pane shows your string. 
+   * **Test the `mcp-website-fetcher_fetch` tool**: Select the tool. In the **url** field, enter a website URL, such as `https://lipsum.com/`, and click **Execute Tool**. Verify that the **Results** pane shows the fetched content.
    
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 {{< reuse "agw-docs/pages/agentgateway/mcp/virtual-target-conditions.md" >}}
