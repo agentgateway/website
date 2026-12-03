@@ -19,7 +19,6 @@ The hybrid group, `X25519MLKEM768`, combines classical X25519 with ML-KEM-768 (F
 - **Listener (clients → agentgateway):** on by default in `v1.8.1`. If the client offers `X25519MLKEM768`, TLS 1.3 negotiates it. Classical clients fall back to `X25519`. There is nothing to enable.
 - **Enforce it on a listener:** set `minTLSVersion: TLS_V1_3` and `keyExchangeGroups: [X25519_MLKEM768]`. X25519-only clients are then rejected.
 - **Backend (agentgateway → upstream):** supported, but in `v1.8.1` the gateway sends only an X25519 key share first, so a PQC upstream answers with a HelloRetryRequest. Set `backendTLS.keyExchangeGroups: [X25519_MLKEM768, X25519]` to get the hybrid in one handshake. [PR #4670](https://github.com/agentgateway/agentgateway/pull/4670) (merged Dec 2, after `v1.8.1` was cut) makes the hybrid the first offer by default; check the release notes for the first release that includes it.
-- **Not supported:** ML-KEM-1024 and `SecP384r1MLKEM1024`. The config is rejected with "unknown variant".
 - **Certificates:** no change needed for the hybrid key exchange. The lab uses ordinary ECDSA P-256 certificates.
 
 ## What the advisory asks for, and what this post is not
