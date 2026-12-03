@@ -3,7 +3,7 @@ title: "Post-quantum TLS on agentgateway: how to turn it on and prove it works"
 category: "Tutorial"
 publishDate: 2026-12-03
 author: "Sebastian Maniak"
-description: "How to secure agentgateway traffic with the hybrid X25519MLKEM768 key exchange, on listeners and backend connections, and how to prove each step with OpenSSL."
+description: "How to secure agentgateway traffic with the hybrid X25519MLKEM768 key exchange, on listeners and backend connections, standalone or on Kubernetes, and how to prove each step with OpenSSL."
 ---
 
 {{< reuse-image src="img/blog/pqc-tls/hero.png" alt="Post-quantum TLS on agentgateway: the hybrid X25519MLKEM768 key exchange between client, agentgateway and upstream" >}}
@@ -16,25 +16,28 @@ Here is what to do, with a test after each step that proves it worked.
 
 ## What to do
 
-1. Confirm your listeners negotiate the hybrid. In v1.8.1 they already do.
+1. Check that your listeners negotiate the hybrid. In v1.8.1 they already do.
 2. Require it on listeners where all your clients support it.
 3. Make the gateway lead with it on connections to your backends.
-4. On Kubernetes, set the same options in an `AgentgatewayPolicy`.
-5. If you follow CNSA 2.0, plan for ML-KEM-1024, which is coming as an opt-in option.
+4. If you follow CNSA 2.0, plan for ML-KEM-1024, which is coming as an opt-in option.
 
-You don't need to change your certificates for any of this.
+You don't need to change your certificates for any of this. The steps are the same whether you run agentgateway as a standalone binary or on Kubernetes, so jump to [Standalone](#standalone) or [Kubernetes](#kubernetes).
 
 ## Before you start
 
-You need agentgateway v1.8.1 built with the `aws-lc-rs` crypto backend. The official release binaries are. Check yours:
+You need agentgateway v1.8.1 built with the `aws-lc-rs` crypto backend. The official release builds use it. The optional SymCrypt backend has no ML-KEM, so the hybrid isn't available there ([#3130](https://github.com/agentgateway/agentgateway/issues/3130)).
+
+To run the tests you need OpenSSL 3.5 or newer on your machine, because earlier versions can't offer `X25519MLKEM768`.
+
+## Standalone
+
+Check that your binary uses `aws-lc-rs`:
 
 ```sh
 ./agentgateway --version
 ```
 
-Look for `"crypto_backend": "aws-lc-rs"` in the output. The optional SymCrypt backend has no ML-KEM, so the hybrid isn't available there ([#3130](https://github.com/agentgateway/agentgateway/issues/3130)).
-
-To run the tests you need OpenSSL 3.5 or newer, because earlier versions can't offer `X25519MLKEM768`. Create a throwaway CA and a certificate for `localhost`:
+Look for `"crypto_backend": "aws-lc-rs"` in the output. Then create a throwaway CA and a certificate for `localhost` for the tests:
 
 ```sh
 mkdir -p certs && cd certs
@@ -48,7 +51,7 @@ openssl x509 -req -in leaf.csr -CA ca.pem -CAkey ca-key.pem -CAcreateserial \
 cd ..
 ```
 
-## Step 1: Check that your listener negotiates the hybrid
+### Step 1: Check that your listener negotiates the hybrid
 
 There is nothing to turn on. Any HTTPS listener in v1.8.1 offers the hybrid. Save this as `config-frontend.yaml`:
 
@@ -104,7 +107,7 @@ Run the same command with `-groups X25519` and you get `Peer Temp Key: X25519, 2
 
 {{< reuse-image src="img/blog/pqc-tls/listener-x25519-fallback.png" alt="openssl s_client offering only X25519 connects with a classical X25519 key exchange" >}}
 
-## Step 2: Require post-quantum on a listener
+### Step 2: Require post-quantum on a listener
 
 Add two lines to the listener's `tls` block:
 
@@ -133,7 +136,7 @@ ssl/tls alert handshake failure ... SSL alert number 40
 
 Check your clients before you turn this on in production. Clients that only offer X25519 or secp256r1 get the same alert, and TLS 1.2 clients can't connect at all. Browsers, Go, and curl built on OpenSSL 3.5 or newer already offer the hybrid. A safe way to roll it out is to add an enforced listener on a separate port and move clients to it.
 
-## Step 3: Use post-quantum on connections to your backends
+### Step 3: Use post-quantum on connections to your backends
 
 When agentgateway calls an upstream, the gateway is the TLS client. In v1.8.1 it sends an X25519 key share first. An upstream that prefers the hybrid has to ask for a retry, which costs a round trip, and an upstream that follows the client's order settles on plain X25519. Make the gateway lead with the hybrid by setting `keyExchangeGroups` on `backendTLS`. Save this as `config-backend.yaml`:
 
@@ -181,13 +184,73 @@ The proof is one ClientHello, no retry, and `X25519MLKEM768` in the ServerHello.
 
 `keyExchangeGroups` works on `backendTLS` in route policies, per-backend policies and AI provider policies. It can't be combined with `spiffe` in the same backend TLS block.
 
-## Step 4: On Kubernetes
+### Option: ML-KEM-1024
 
-On Kubernetes, the same settings go in an `AgentgatewayPolicy`. Listener settings live under `spec.frontend.tls`, and `minTLSVersion: TLS_V1_3` becomes `minProtocolVersion: "1.3"`. The group names are the same.
+`X25519MLKEM768` uses ML-KEM-768. CNSA 2.0, the NSA's algorithm suite for National Security Systems, requires the larger ML-KEM-1024 for key exchange. If you run those systems or follow CNSA 2.0, ML-KEM-1024 is the option you want.
 
-Require the hybrid on every listener of a Gateway:
+agentgateway is adding ML-KEM-1024 as an opt-in key exchange group, `MLKEM1024`, in [PR #4677](https://github.com/agentgateway/agentgateway/pull/4677). It isn't in v1.8.1, so check the release notes for the first release that includes it. It is ML-KEM-1024 on its own, not a hybrid with a classical group, and it is never used unless you list it.
+
+Once you're on that release, require it on a listener with the same `keyExchangeGroups` field:
 
 ```yaml
+    tls:
+      cert: certs/cert.pem
+      key: certs/key.pem
+      minTLSVersion: TLS_V1_3
+      keyExchangeGroups: [MLKEM1024]
+```
+
+The same value works on `backendTLS`. Browsers don't offer ML-KEM-1024, so requiring it fits service-to-service traffic where you control both ends. OpenSSL 3.5 supports it, but doesn't offer it by default.
+
+**Test it.** Ask for the group explicitly:
+
+```sh
+openssl s_client -connect 127.0.0.1:8443 -servername localhost \
+  -tls1_3 -groups MLKEM1024 -brief -CAfile certs/ca.pem
+```
+
+Look for `Negotiated TLS1.3 group: MLKEM1024`.
+
+## Kubernetes
+
+On Kubernetes, the same settings go in an `AgentgatewayPolicy`. Listener settings live under `spec.frontend.tls`, backend settings under `spec.backend.tls`, and `minTLSVersion: TLS_V1_3` becomes `minProtocolVersion: "1.3"`. The group names are the same as in the standalone config.
+
+The examples assume a Gateway named `agentgateway-proxy` in the `agentgateway-system` namespace with an HTTPS listener on port 443. For the tests, set your Gateway's external address, the hostname on its certificate, and the CA that signed it:
+
+```sh
+export GW_ADDRESS=$(kubectl get gateway agentgateway-proxy -n agentgateway-system \
+  -o jsonpath='{.status.addresses[0].value}')
+export GW_HOST=www.example.com
+export GW_CA=ca.pem
+```
+
+### Step 1: Check that your Gateway negotiates the hybrid
+
+There is nothing to turn on. An HTTPS listener on the v1.8.1 proxy offers the hybrid by default.
+
+**Test it.** Connect with a client that offers the hybrid:
+
+```sh
+openssl s_client -connect $GW_ADDRESS:443 -servername $GW_HOST \
+  -tls1_3 -groups X25519MLKEM768 -brief -CAfile $GW_CA
+```
+
+You should see:
+
+```text
+Protocol version: TLSv1.3
+Verification: OK
+Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+As with the standalone binary, older clients still connect and fall back to a classical group.
+
+### Step 2: Require post-quantum on the Gateway
+
+Apply a policy that targets the Gateway. It covers every listener on it:
+
+```yaml
+kubectl apply -f- <<EOF
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayPolicy
 metadata:
@@ -202,11 +265,28 @@ spec:
     tls:
       minProtocolVersion: "1.3"
       keyExchangeGroups: ["X25519_MLKEM768"]
+EOF
 ```
 
-Lead with the hybrid on connections to an upstream Service:
+**Test it.** The command from Step 1 still connects with `X25519MLKEM768`. A classical client is refused with alert 40:
+
+```sh
+openssl s_client -connect $GW_ADDRESS:443 -servername $GW_HOST \
+  -tls1_3 -groups X25519 -brief -CAfile $GW_CA
+```
+
+```text
+ssl/tls alert handshake failure ... SSL alert number 40
+```
+
+The same rollout advice applies: check your clients first, because X25519-only, secp256r1-only and TLS 1.2 clients can no longer connect.
+
+### Step 3: Use post-quantum on connections to your backends
+
+Apply a policy that targets the upstream Service and port, next to your other backend TLS settings:
 
 ```yaml
+kubectl apply -f- <<EOF
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayPolicy
 metadata:
@@ -224,47 +304,22 @@ spec:
       - name: my-upstream-ca
       sni: my-upstream.example.com
       keyExchangeGroups: ["X25519_MLKEM768", "X25519"]
+EOF
 ```
 
-**Test it.** Point `openssl s_client` at your Gateway's address and hostname, and look for the same `Negotiated TLS1.3 group: X25519MLKEM768` line as in Step 1:
+**Test it.** Send a request through the Gateway and confirm it still returns `200`. To see the key exchange itself, run an OpenSSL server with `-trace` as the upstream, as in the standalone Step 3, and look for `X25519MLKEM768` in the ServerHello.
 
-```sh
-openssl s_client -connect <gateway-address>:443 -servername <your-hostname> \
-  -tls1_3 -groups X25519MLKEM768 -brief
-```
-
-If a backend request starts failing after you apply the policy, check the proxy logs. When the crypto provider doesn't support a listed group, or the policy also sets `certificateSource: SPIFFE`, the proxy rejects the backend TLS settings and every request to that backend fails, even though the policy status says `Accepted`:
+If requests to the backend start failing after you apply the policy, check the proxy logs. When the crypto provider doesn't support a listed group, or the policy also sets `certificateSource: SPIFFE`, the proxy rejects the backend TLS settings and every request to that backend fails, even though the policy status says `Accepted`:
 
 ```sh
 kubectl logs -n agentgateway-system deploy/agentgateway-proxy | grep -i "backend TLS policy"
 ```
 
-## Option: ML-KEM-1024 for CNSA 2.0
+### Option: ML-KEM-1024
 
-`X25519MLKEM768` uses ML-KEM-768. CNSA 2.0, the NSA's algorithm suite for National Security Systems, requires the larger ML-KEM-1024 for key exchange. If you run those systems or follow CNSA 2.0, ML-KEM-1024 is the option you want.
+Opt-in ML-KEM-1024 is coming in [PR #4677](https://github.com/agentgateway/agentgateway/pull/4677). See the [standalone option](#option-ml-kem-1024) for what it is and who it's for. Once the release notes list `MLKEM1024` for `AgentgatewayPolicy`, set it in the same field, `keyExchangeGroups: ["MLKEM1024"]`, under `spec.frontend.tls` or `spec.backend.tls`.
 
-agentgateway is adding ML-KEM-1024 as an opt-in key exchange group, `MLKEM1024`, in [PR #4677](https://github.com/agentgateway/agentgateway/pull/4677). It isn't in v1.8.1, so check the release notes for the first release that includes it. It is ML-KEM-1024 on its own, not a hybrid with a classical group, and it is never used unless you list it.
-
-Once you're on that release, use the same `keyExchangeGroups` field. To require ML-KEM-1024 on a listener:
-
-```yaml
-    tls:
-      cert: certs/cert.pem
-      key: certs/key.pem
-      minTLSVersion: TLS_V1_3
-      keyExchangeGroups: [MLKEM1024]
-```
-
-The same value works on `backendTLS`. For Kubernetes, check that the release notes list `MLKEM1024` for `AgentgatewayPolicy` before you use it there. Browsers don't offer ML-KEM-1024, so requiring it fits service-to-service traffic where you control both ends. OpenSSL 3.5 supports it, but doesn't offer it by default. Use the `aws-lc-rs` build, because the SymCrypt backend has no ML-KEM.
-
-**Test it.** Ask for the group explicitly and check the negotiated group:
-
-```sh
-openssl s_client -connect 127.0.0.1:8443 -servername localhost \
-  -tls1_3 -groups MLKEM1024 -brief -CAfile certs/ca.pem
-```
-
-Look for `Negotiated TLS1.3 group: MLKEM1024`.
+**Test it.** Run `openssl s_client` against your Gateway with `-groups MLKEM1024` and look for `Negotiated TLS1.3 group: MLKEM1024`.
 
 ## Optional: post-quantum certificates
 
@@ -287,11 +342,11 @@ Negotiated TLS1.3 group: X25519MLKEM768
 
 ## Checklist
 
-- `./agentgateway --version` shows `"crypto_backend": "aws-lc-rs"`.
-- `openssl s_client -groups X25519MLKEM768` against your listener shows `Negotiated TLS1.3 group: X25519MLKEM768`.
+- You're running the `aws-lc-rs` build of agentgateway v1.8.1.
+- `openssl s_client -groups X25519MLKEM768` against your listener or Gateway shows `Negotiated TLS1.3 group: X25519MLKEM768`.
 - You checked which clients can't offer the hybrid before enforcing it.
 - With enforcement on, `openssl s_client -groups X25519` is refused with alert 40.
-- `backendTLS` has `keyExchangeGroups: [X25519_MLKEM768, X25519]`, and `s_server -trace` shows a single ClientHello and `X25519MLKEM768`.
+- Backend TLS lists `X25519_MLKEM768` first (`backendTLS` standalone, `spec.backend.tls` on Kubernetes), and the upstream negotiates `X25519MLKEM768`.
 
 ## References
 
