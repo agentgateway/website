@@ -21,13 +21,13 @@ When a backend request fails, agentgateway can be configured to *{{< gloss "Retr
 {{< tabs >}}
 {{< tab name="Simplified (MCP)" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   policies:
     retry:
-      # total number of attempts allowed.
-      # Note: 1 attempt implies no retries; the initial attempt is included in the count.
+      # Maximum number of retries after the original request.
+      # Note: A value of 3 allows up to 3 retries after the initial attempt.
       attempts: 3
       # Optional; if set, a delay between each additional attempt
       backoff: 500ms
@@ -43,15 +43,15 @@ mcp:
 {{< /tab >}}
 {{< tab name="Routing-based" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
 routes:
 - policies:
     retry:
-      # total number of attempts allowed.
-      # Note: 1 attempt implies no retries; the initial attempt is included in the count.
+      # Maximum number of retries after the original request.
+      # Note: A value of 3 allows up to 3 retries after the initial attempt.
       attempts: 3
       # Optional; if set, a delay between each additional attempt
       backoff: 500ms
@@ -72,15 +72,15 @@ routes:
 #   * That failed requests are actually retried at runtime — requires a backend
 #     that returns the retry-able codes the page omits to drive the behavior.
 cat <<'EOF' > config.yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
 routes:
 - policies:
     retry:
-      # total number of attempts allowed.
-      # Note: 1 attempt implies no retries; the initial attempt is included in the count.
+      # Maximum number of retries after the original request.
+      # Note: A value of 3 allows up to 3 retries after the initial attempt.
       attempts: 3
       # Optional; if set, a delay between each additional attempt
       backoff: 500ms
@@ -93,13 +93,13 @@ EOF
 agentgateway -f config.yaml --validate-only
 
 cat <<'EOF' > config-mcp.yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   policies:
     retry:
-      # total number of attempts allowed.
-      # Note: 1 attempt implies no retries; the initial attempt is included in the count.
+      # Maximum number of retries after the original request.
+      # Note: A value of 3 allows up to 3 retries after the initial attempt.
       attempts: 3
       # Optional; if set, a delay between each additional attempt
       backoff: 500ms

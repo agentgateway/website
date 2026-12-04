@@ -220,7 +220,7 @@ Example output:
   "id": "chatcmpl-AEHYs2B0XUlEioCduH1meERmMwBGF",
   "object": "chat.completion",
   "created": 1727967462,
-  "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+  "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
   "choices": [
     {
       "index": 0,

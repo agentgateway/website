@@ -65,7 +65,7 @@ In the body of your request to the LLM, include the `stream` parameter, such as 
 ```json
 '{
       "stream": true,
-      "model": "gpt-3.5-turbo",
+      "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
       "messages": [
         {
           "role": "system",
@@ -91,7 +91,7 @@ Google uses an HTTP stream protocol that requires special handling. {{< reuse "a
 
 For more information, see the LLM provider docs:
 
-- [Gemini](https://ai.google.dev/gemini-api/docs/text-generation#streaming-responses)
+- [Gemini](https://aistudio.google.com/docs/text-generation#streaming-responses)
 - [Vertex](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest)
 
 ## Streaming example {#example}
@@ -112,7 +112,7 @@ The following steps show how to stream a response from OpenAI.
    ```sh
    curl "http://${INGRESS_GW_ADDRESS}/openai" -H content-type:application/json  -d '{
       "stream": true,
-      "model": "gpt-3.5-turbo",
+      "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
       "messages": [
         {
           "role": "system",
@@ -130,7 +130,7 @@ The following steps show how to stream a response from OpenAI.
    ```sh
    curl "localhost:8080/openai" -H content-type:application/json  -d '{
       "stream": true,
-      "model": "gpt-3.5-turbo",
+      "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
       "messages": [
         {
           "role": "system",
@@ -149,15 +149,15 @@ The following steps show how to stream a response from OpenAI.
 2. In the output, verify that the request succeeds and that you get back a streamed response from the chat completion API.
 
    ```console
-   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"gpt-3.5-turbo-0125","choices":[{"index":0,"delta":{"role":"assistant","content":"","refusal":null},"logprobs":null,"finish_reason":null}]}
+   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"{{< reuse "agw-docs/snippets/openai-model-version.md" >}}","choices":[{"index":0,"delta":{"role":"assistant","content":"","refusal":null},"logprobs":null,"finish_reason":null}]}
 
-   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"gpt-3.5-turbo-0125","choices":[{"index":0,"delta":{"content":"You"},"logprobs":null,"finish_reason":null}]}
+   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"{{< reuse "agw-docs/snippets/openai-model-version.md" >}}","choices":[{"index":0,"delta":{"content":"You"},"logprobs":null,"finish_reason":null}]}
 
-   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"gpt-3.5-turbo-0125","choices":[{"index":0,"delta":{"content":" can"},"logprobs":null,"finish_reason":null}]}
+   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"{{< reuse "agw-docs/snippets/openai-model-version.md" >}}","choices":[{"index":0,"delta":{"content":" can"},"logprobs":null,"finish_reason":null}]}
 
-   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"gpt-3.5-turbo-0125","choices":[{"index":0,"delta":{"content":" call"},"logprobs":null,"finish_reason":null}]}
+   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"{{< reuse "agw-docs/snippets/openai-model-version.md" >}}","choices":[{"index":0,"delta":{"content":" call"},"logprobs":null,"finish_reason":null}]}
    ...
-   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"gpt-3.5-turbo-0125","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"stop"}]}
+   data: {"id":"chatcmpl-BKq9o...","object":"chat.completion.chunk","created":1744306752,"model":"{{< reuse "agw-docs/snippets/openai-model-version.md" >}}","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"stop"}]}
 
    data: [DONE]
    ```

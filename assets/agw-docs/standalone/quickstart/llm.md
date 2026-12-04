@@ -27,14 +27,14 @@ Create a `config.yaml` that defines an LLM model for OpenAI. This configuration 
 
 ```yaml
 cat > config.yaml << 'EOF'
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 
 llm:
   models:
-  - name: gpt-3.5-turbo
+  - name: {{< reuse "agw-docs/snippets/openai-model.md" >}}
     provider: openAI
     params:
-      model: gpt-3.5-turbo
+      model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
       apiKey: "$OPENAI_API_KEY"
 EOF
 ```
@@ -63,7 +63,7 @@ From another terminal, send a request to the chat completions endpoint.
 curl -s http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [{"role": "user", "content": "Say hello in one sentence."}]
   }' | jq .
 ```

@@ -2,7 +2,7 @@ Serve clients that send the native Gemini wire format, such as the Gemini and Ve
 
 ## About
 
-The [Gemini API](https://ai.google.dev/api/generate-content) addresses a model through the request path rather than the request body, as `models/{model}:generateContent`. A client that is built on the Gemini or Vertex AI SDK sends this format directly, so pointing that client at {{< reuse "agw-docs/snippets/agentgateway.md" >}} needs no OpenAI-compatible shim.
+The [Gemini API](https://aistudio.google.com/api-reference/generate-content) addresses a model through the request path rather than the request body, as `models/{model}:generateContent`. A client that is built on the Gemini or Vertex AI SDK sends this format directly, so pointing that client at {{< reuse "agw-docs/snippets/agentgateway.md" >}} needs no OpenAI-compatible shim.
 
 Two route types carry the format:
 
@@ -126,7 +126,7 @@ To estimate the size of a request before you send it, use the `:countTokens` suf
 
 ## Step 4: Stream a response
 
-Streaming uses the `:streamGenerateContent` suffix, and requires the `alt=sse` query parameter.
+Streaming uses the `:streamGenerateContent` suffix. To receive server-sent events, include the `alt=sse` query parameter.
 
 {{< tabs >}}
 {{% tab name="Cloud Provider LoadBalancer" %}}
@@ -153,17 +153,7 @@ curl -N "localhost:8080/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt
 {{% /tab %}}
 {{< /tabs >}}
 
-Without `alt=sse`, the Gemini API streams a JSON array instead of server-sent events, which {{< reuse "agw-docs/snippets/agentgateway.md" >}} cannot parse incrementally. Rather than fail partway through a response, the request is rejected before it reaches the provider.
-
-```json
-{
-  "error": {
-    "code": 400,
-    "message": "streamGenerateContent requires alt=sse; the JSON-array streaming variant is not supported",
-    "status": "INVALID_ARGUMENT"
-  }
-}
-```
+{{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
 
 ## Cleanup
 

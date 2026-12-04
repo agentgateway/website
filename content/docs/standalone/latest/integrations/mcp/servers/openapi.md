@@ -98,7 +98,7 @@ Then, connect agentgateway to the Petstore server. You can use the UI or a confi
 1. From the directory with the `openapi.json` file, create a configuration with an empty `mcp` section, and start agentgateway. You add the OpenAPI server in the UI.
    ```sh
    cat <<'EOF' > config.yaml
-   # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    mcp:
      port: 3000
      targets: []
@@ -123,7 +123,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
    ```sh
    cat <<'EOF' > config.yaml
-   # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    mcp:
      port: 3000
      policies:
@@ -180,6 +180,8 @@ Whether the UI can save depends on your storage mode. For more information, see 
 ## Tool names {#tool-names}
 
 Agentgateway generates one MCP tool for each operation in your OpenAPI spec. Each tool is named after the operation's `operationId` field. For example, an operation with `operationId: addPet` becomes an MCP tool named `addPet`. Make sure each operation in your spec defines a unique `operationId` so that the generated tool names are predictable and do not collide.
+
+Agentgateway generates the tools when it loads or reloads the configuration. If an operation cannot become a tool, the configuration fails to load. For example, an operation has no `operationId`, or the operation defines a cookie parameter, which agentgateway does not support. Agentgateway ignores cookie parameters that you define for a whole path. The error names the OpenAPI target, such as `openapi MCP target '<target-name>': information required: operation_id is required for /pets`.
 
 ## Tool response content {#tool-response-content}
 
@@ -314,7 +316,7 @@ Fetch the OpenAPI schema from a remote URL. Agentgateway retrieves the schema at
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   policies:
@@ -351,7 +353,7 @@ The UI saves the document as a multi-line string in the `schema` field, as in th
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   policies:
@@ -396,7 +398,7 @@ mcp:
 By default, operation paths use the path from the OpenAPI schema's server URL. To replace that prefix without editing the schema, set a non-root path in the target's `host` URI. If the target uses `host`/`port`/`path` or `backend`, set `path` instead.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   targets:

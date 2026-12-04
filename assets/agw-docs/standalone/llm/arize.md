@@ -48,7 +48,7 @@ Update the agentgateway configuration file that you created as part of [Before y
 For OTLP/HTTP, use the `arize-api-key` and `arize-space-id` headers.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 frontendPolicies:
   tracing:
     host: ${ARIZE_HOST}:443
@@ -87,7 +87,7 @@ frontendPolicies:
 For OTLP/gRPC, use the `api_key` and `space_id` metadata headers.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 frontendPolicies:
   tracing:
     host: ${ARIZE_HOST}:443
@@ -152,12 +152,12 @@ For more information, see [Add span and resource attributes]({{< link-hextra pat
 ## Verify the integration
 
 1. Start agentgateway with the updated configuration.
-2. Send an LLM request through agentgateway. The following example assumes that agentgateway runs locally on port `4000` and has an OpenAI-compatible provider and the `gpt-3.5-turbo` model configured.
+2. Send an LLM request through agentgateway. The following example assumes that agentgateway runs locally on port `4000` and has an OpenAI-compatible provider and the `{{< reuse "agw-docs/snippets/openai-model.md" >}}` model configured.
    ```sh
    curl http://localhost:4000/v1/chat/completions \
      -H 'content-type: application/json' \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",

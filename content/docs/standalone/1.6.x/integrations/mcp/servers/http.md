@@ -37,8 +37,18 @@ sequenceDiagram
 
 1. **Session initialization**: When a client sends an `initialize` request, agentgateway creates a session and returns a session ID
 2. **Backend pinning**: The session is pinned to a specific backend server (important when using multiple targets)
-3. **State encoding**: The session state is encoded into the session ID using AES-256-GCM encryption
+3. **State encoding**: The session state is encoded into the session ID. With a [session key](#session-key), agentgateway encrypts the state with AES-256-GCM. Without a session key, the state is only base64-encoded, so a client can read and change the target names and upstream session IDs in the session ID.
 4. **Session resumption**: Subsequent requests with the same session ID are automatically routed to the same backend
+
+### Session key {#session-key}
+
+Set a session key in the `SESSION_KEY` environment variable or in the `config.session.key` field of your configuration file. The key is 32 random bytes encoded as 64 hexadecimal characters. The environment variable takes precedence over the configuration file.
+
+```sh
+export SESSION_KEY=$(openssl rand -hex 32)
+```
+
+Every agentgateway instance that serves the same clients needs the same key, so that each instance can decode the session IDs that the other instances issue. A session ID that the proxy cannot decode, such as an ID encrypted with a different key, is refused.
 
 ## Stateless sessions {#stateless-sessions}
 
@@ -50,7 +60,7 @@ By default, agentgateway proxies streamable HTTP in **stateful** mode, as descri
 To use stateless mode, set `statefulMode` to `stateless` on the MCP configuration.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   statefulMode: stateless
@@ -82,7 +92,7 @@ When you send an `initialize` request through agentgateway in stateless mode, th
 
 {{< doc-test paths="mcp-stateless" >}}
 cat <<'EOF' > config.yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   statefulMode: stateless
@@ -144,7 +154,7 @@ A browser page on any origin can resolve a hostname it controls to `127.0.0.1` a
 Agentgateway is usually a proxy in front of other servers rather than a browser-facing localhost server, so this check is off by default. Turn it on with `dnsRebindingProtection` when you run agentgateway on a developer machine and a browser can reach the MCP port.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   dnsRebindingProtection: true
@@ -182,7 +192,7 @@ A request that fails any rule receives a `403` response with the body `MCP DNS r
 2. Create a configuration for your agentgateway to connect to your MCP server. Make sure to expose the `Mcp-Session-Id` header in the CORS configuration for session persistence.
    ```yaml
    cat <<EOF > config.yaml
-   # yaml-language-server: \$schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
    mcp:
      port: 3000
      policies:

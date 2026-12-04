@@ -1,7 +1,7 @@
 Set separate timeouts for retries. 
 
-> [!WARNING]
-> {{< reuse "agw-docs/versions/warn-experimental.md" >}}
+> [!NOTE]
+> HTTPRoute retries are in the standard channel of Gateway API version 1.7 and later. In earlier versions, retries are experimental and subject to change.
 
 ## About per-try timeouts
 
@@ -18,7 +18,7 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
 
 ## Set up per-try timeouts
 
-1. Install the experimental Kubernetes Gateway API CRDs.
+1. If you use Gateway API version 1.6 or earlier, install the experimental Kubernetes Gateway API CRDs. In version 1.7 and later, the standard channel includes retries, so you can skip this step.
    
    ```sh
    kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v{{< reuse "agw-docs/versions/k8s-gw-version-exp.md" >}}/experimental-install.yaml
@@ -27,7 +27,7 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
 2. Configure the per-try timeout. You can apply the timeout to an HTTPRoute by using a Kubernetes Gateway API-native approach. To apply it to an HTTPRoute rule or Gateway listener, use an {{< reuse "agw-docs/snippets/policy.md" >}} resource. 
    {{< tabs >}}
    {{% tab name="HTTPRoute (Kubernetes GW API)" %}}
-   Use the `timeouts.backendRequest` field to configure the per-try timeout. Note that you must set a retry policy also to configure a per-try timeout. 
+   Use the `timeouts.backendRequest` field to configure the per-try timeout. Together with a retry policy, the timeout limits each retry attempt. Without a retry policy, the timeout still applies to the single attempt. If the backend does not respond in time, the request fails with a `504` HTTP response code.
    ```yaml
    kubectl apply -f- <<EOF
    apiVersion: gateway.networking.k8s.io/v1
@@ -158,7 +158,7 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
           name: timeout 
       EOF
       ```
-   2. Create an {{< reuse "agw-docs/snippets/policy.md" >}} to configure the per-try timeout. In this example, the per-try timeout is set to 5 seconds and assigned to the `timeout` HTTPRoute rule. Note that you must set a retry policy also to apply a per-try timeout. 
+   2. Create an {{< reuse "agw-docs/snippets/policy.md" >}} to configure the per-try timeout. In this example, the policy sets a per-try timeout of 5 seconds in the `backend.http.requestTimeout` field and assigns it to the `timeout` HTTPRoute rule. The timeout applies to each attempt. Do not use the `traffic.timeouts.request` field for a per-try timeout, because that field limits the whole request, including all retries. 
       ```yaml
       kubectl apply -f- <<EOF
       apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
@@ -177,8 +177,9 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
             attempts: 3
             backoff: 1s
             codes: [517]
-          timeouts:
-            request: 5s 
+        backend:
+          http:
+            requestTimeout: 5s
       EOF
       ```
 
@@ -194,11 +195,11 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
       
       Example `jq` command:
       ```sh
-      curl -s http://localhost:15000/config_dump | jq '[.. | objects | select(has("policy") and .policy.traffic? and ((.policy.traffic.retry? != null) or (.policy.traffic.timeout? != null)) and .name.name? == "retry")] | { retry: (map(select(.policy.traffic.retry?)) | .[0]), timeout: (map(select(.policy.traffic.timeout?)) | .[0]) }'
+      curl -s http://localhost:15000/config_dump | jq '[.. | objects | select(has("policy") and .name.name? == "retry" and ((.policy.traffic.retry? != null) or (.policy.backend.http? != null)))] | { retry: (map(select(.policy.traffic.retry?)) | .[0]), timeout: (map(select(.policy.backend.http?)) | .[0]) }'
       ```
 
       Example output:
-      ```json {linenos=table,hl_lines=[19,20,21,22,23,24,25,46,47,48],filename="http://localhost:15000/config_dump"}
+      ```json {linenos=table,hl_lines=[20,21,22,23,24,25,26,47,48,49,50],filename="http://localhost:15000/config_dump"}
       {
         "retry": {
           "key": "traffic/httpbin/retry:retry:httpbin/retry/timeout",
@@ -211,7 +212,8 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
             "route": {
               "name": "retry",
               "namespace": "httpbin",
-              "ruleName": "timeout"
+              "ruleName": "timeout",
+              "kind": "HTTPRoute"
             }
           },
           "policy": {
@@ -228,7 +230,7 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
           }
         },
         "timeout": {
-          "key": "traffic/httpbin/retry:timeout:httpbin/retry/timeout",
+          "key": "httpbin/retry:backend-http:httpbin/retry/timeout",
           "name": {
             "kind": "AgentgatewayPolicy",
             "name": "retry",
@@ -238,13 +240,14 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
             "route": {
               "name": "retry",
               "namespace": "httpbin",
-              "ruleName": "timeout"
+              "ruleName": "timeout",
+              "kind": "HTTPRoute"
             }
           },
           "policy": {
-            "traffic": {
-              "phase": "route",
-              "timeout": {
+            "backend": {
+              "http": {
+                "version": null,
                 "requestTimeout": "5s"
               }
             }
@@ -279,7 +282,7 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
             port: 8000
       EOF
       ```
-   2. Create {{< reuse "agw-docs/snippets/policy.md" >}} to configure the per-try timeout. In this example, the per-try timeout is set to 5 seconds and assigned to the `http` Gateway listener that you set up as part of the [before you begin](#before-you-begin) section. Note that you must set a retry policy also to apply a per-try timeout. 
+   2. Create {{< reuse "agw-docs/snippets/policy.md" >}} to configure the per-try timeout. In this example, the policy sets a per-try timeout of 5 seconds in the `backend.http.requestTimeout` field and assigns it to the `http` Gateway listener that you set up as part of the [before you begin](#before-you-begin) section. The timeout applies to each attempt. Do not use the `traffic.timeouts.request` field for a per-try timeout, because that field limits the whole request, including all retries. 
       ```yaml
       kubectl apply -f- <<EOF
       apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
@@ -298,8 +301,9 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
             attempts: 3
             backoff: 1s
             codes: [517]
-          timeouts:
-            request: 5s
+        backend:
+          http:
+            requestTimeout: 5s
       EOF
       ```
 
@@ -315,11 +319,11 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
       
       Example `jq` command:
       ```sh
-      curl -s http://localhost:15000/config_dump | jq '[.. | objects | select(has("policy") and .policy.traffic? and ((.policy.traffic.retry? != null) or (.policy.traffic.timeout? != null)) and .name.name? == "retry")] | { retry: (map(select(.policy.traffic.retry?)) | .[0]), timeout: (map(select(.policy.traffic.timeout?)) | .[0]) }'
+      curl -s http://localhost:15000/config_dump | jq '[.. | objects | select(has("policy") and .name.name? == "retry" and ((.policy.traffic.retry? != null) or (.policy.backend.http? != null)))] | { retry: (map(select(.policy.traffic.retry?)) | .[0]), timeout: (map(select(.policy.backend.http?)) | .[0]) }'
       ```
 
       Example output:
-      ```json {linenos=table,hl_lines=[19,20,21,22,23,24,25,46,47,48],filename="http://localhost:15000/config_dump"}
+      ```json {linenos=table,hl_lines=[19,20,21,22,23,24,25,45,46,47,48],filename="http://localhost:15000/config_dump"}
       {
         "retry": {
           "key": "traffic/agentgateway-system/retry:retry:agentgateway-system/agentgateway-proxy/http",
@@ -349,7 +353,7 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
           }
         },
         "timeout": {
-          "key": "traffic/agentgateway-system/retry:timeout:agentgateway-system/agentgateway-proxy/http",
+          "key": "agentgateway-system/retry:backend-http:agentgateway-system/agentgateway-proxy/http",
           "name": {
             "kind": "AgentgatewayPolicy",
             "name": "retry",
@@ -363,9 +367,9 @@ Per-try timeouts can be configured on an HTTPRoute directly. To enable per-try t
             }
           },
           "policy": {
-            "traffic": {
-              "phase": "route",
-              "timeout": {
+            "backend": {
+              "http": {
+                "version": null,
                 "requestTimeout": "5s"
               }
             }

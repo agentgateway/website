@@ -1,10 +1,10 @@
-Use guardrail processors (`mcpGuardrails`) to inspect, rewrite, or reject Model Context Protocol (MCP) requests and responses. Write processors as Common Expression Language (CEL) expressions that run inside agentgateway, or use an external gRPC server that implements ExtMCP.
+Use guardrail processors ({{< conditional-text include-if="kubernetes" >}}`backend.mcp.guardrails`{{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}`mcpGuardrails`{{< /conditional-text >}}) to inspect, rewrite, or reject Model Context Protocol (MCP) requests and responses. Write processors as Common Expression Language (CEL) expressions that run inside agentgateway, or use an external gRPC server that implements ExtMCP.
 
 Guardrail processors are one of three ways to filter MCP traffic. To compare them with target conditions and MCP authorization, see [About MCP guardrails]({{< link-hextra path="/documentation/mcp/guardrails/about" >}}).
 
 ## About guardrail processors
 
-{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} supports {{< conditional-text include-if="kubernetes" >}}[external authorization]({{< link-hextra path="/documentation/security/extauth/basic" >}}){{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}[external authorization]({{< link-hextra path="/documentation/configuration/security/external-authz" >}}){{< /conditional-text >}} and {{< conditional-text include-if="kubernetes" >}}[external processing (ExtProc)]({{< link-hextra path="/documentation/traffic-management/extproc" >}}){{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}[external processing (ExtProc)]({{< link-hextra path="/documentation/configuration/traffic-management/extproc" >}}){{< /conditional-text >}} for HTTP traffic. These integrations require the external server to assemble the HTTP body, parse JSON-RPC, and handle MCP framing.
+{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} supports {{< conditional-text include-if="kubernetes" >}}[external authorization]({{< link-hextra path="/documentation/security/extauth/basic" >}}){{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[external authorization]({{< link-hextra path="/documentation/configuration/security/authorization/external-authz" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[external authorization]({{< link-hextra path="/documentation/configuration/security/external-authz" >}}){{< /version >}}{{< /conditional-text >}} and {{< conditional-text include-if="kubernetes" >}}[external processing (ExtProc)]({{< link-hextra path="/documentation/traffic-management/extproc" >}}){{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}[external processing (ExtProc)]({{< link-hextra path="/documentation/configuration/traffic-management/extproc" >}}){{< /conditional-text >}} for HTTP traffic. These integrations require the external server to assemble the HTTP body, parse JSON-RPC, and handle MCP framing.
 
 Guardrail processors receive the MCP method name, target, and request parameters or response result directly. They can evaluate access to tools, prompts, and resources without parsing raw HTTP.
 
@@ -180,6 +180,10 @@ The `methods` map keys are the JSON-RPC method names from the [MCP specification
 
 Method keys can be exact (`tools/call`), a prefix wildcard (`tools/*`), a suffix wildcard (`*/list`), or `*` for all methods. The most specific match wins. Methods that match no key, including unknown methods, bypass the processor.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+Request-phase processors also run for the task methods `tasks/get`, `tasks/update`, and `tasks/cancel`. Use the prefix wildcard `tasks/*` to match all three. For example, a request-phase processor for `tasks/*` can screen the input that a client sends to a running task in a `tasks/update` request. The processor receives the task ID without the target-name prefix.
+{{< /version >}}
+
 ### Phases
 
 Set a phase for each method to control when its processor runs.
@@ -199,6 +203,28 @@ The `failureMode` setting of a remote processor controls what happens when the s
 |----------|------------------|------------------|-------------|
 | Fail closed (default) | `FailClosed` | `failClosed` | Deny the request. Use when the policy server must approve every call. |
 | Fail open | `FailOpen` | `failOpen` | Allow the request. Use when availability matters more than strict enforcement. |
+
+### Timeouts {#timeouts}
+
+Agentgateway waits about 10 seconds for a remote processor to answer. A processor that does not answer in time is treated as unreachable. The [failure mode](#failure-modes) decides what happens to the call. With fail closed, the call returns an internal error. With fail open, the call goes through.
+
+{{< conditional-text include-if="standalone" >}}
+To wait less, set `policies.http.requestTimeout` on the processor.
+
+```yaml
+mcpGuardrails:
+  processors:
+  - kind: remote
+    host: "localhost:9001"
+    failureMode: failClosed
+    # Give up on the policy server after 1 second
+    policies:
+      http:
+        requestTimeout: 1s
+    methods:
+      tools/call: request
+```
+{{< /conditional-text >}}
 
 ### Ordering and multiplexing
 

@@ -36,7 +36,7 @@ The following examples are equivalent. Each one exposes two MCP servers on port 
 {{< tabs >}}
 {{% tab name="Simplified (MCP)" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   targets:
   - name: jira
@@ -49,7 +49,7 @@ mcp:
 {{% /tab %}}
 {{% tab name="Routing-based" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -86,7 +86,6 @@ Independently of the configuration mode, you choose how many endpoints your clie
 
 Multiplexing is also called federation. For a walkthrough, see [Virtual MCP]({{< link-hextra path="/integrations/mcp/servers/virtual" >}}).
 
-{{% version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 ### Select targets with conditions {#target-conditions}
 
 A virtual MCP backend can select upstream servers with a boolean CEL `condition` on each target. Agentgateway evaluates the condition with the request context before initializing or contacting that target. The `mcp.target.name` variable identifies the target being evaluated.
@@ -94,7 +93,7 @@ A virtual MCP backend can select upstream servers with a boolean CEL `condition`
 The following example lets a client select a server with the `x-mcp-target` header. A request with `x-mcp-target: engineering` includes only the `engineering` target.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   targets:
   - name: engineering
@@ -116,8 +115,6 @@ mcp:
 In routing-based configuration, set the same fields under `routes[].backends[].mcp.targets[]`. Conditions can also use authenticated request context, such as JWT claims populated by a [JWT policy]({{< link-hextra path="/documentation/configuration/security/jwt-authn/" >}}). A client-supplied selection header by itself does not establish the client's identity.
 
 If every condition is false, agentgateway presents an empty virtual MCP server. Target conditions choose which servers participate; [MCP authorization]({{< link-hextra path="/documentation/mcp/mcp-authz/" >}}) separately controls which tools and other resources a client can use after a server responds.
-
-{{% /version %}}
 
 ### When to use one endpoint {#multiplex}
 
@@ -148,7 +145,7 @@ Multiplexing changes what authentication options you have, so decide the topolog
 When you hold the credentials, set them **per target** with `policies.backendAuth`. Each target gets its own credential, so a token for one MCP server is never sent to another.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   targets:
   - name: jira
@@ -195,7 +192,7 @@ Set the duration for the keep-alive where you configure the backend: `mcp.sseKee
 {{< tabs >}}
 {{% tab name="Simplified (MCP)" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   sseKeepAlive: 10s
   targets:
@@ -206,7 +203,7 @@ mcp:
 {{% /tab %}}
 {{% tab name="Routing-based" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -234,7 +231,7 @@ routes:
 #   * That comment frames are actually emitted every 10s — requires an MCP
 #     upstream held idle past the interval, which this page does not stand up.
 cat <<'EOF' > config-mcp-keepalive.yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   sseKeepAlive: 10s
   targets:
@@ -245,7 +242,7 @@ EOF
 agentgateway -f config-mcp-keepalive.yaml --validate-only
 
 cat <<'EOF' > config-route-keepalive.yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000

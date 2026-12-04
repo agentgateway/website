@@ -56,7 +56,7 @@ Each AI provider has a different way of handling function calling. For example, 
 
 * [Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)
 * [Azure OpenAI](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/function-calling)
-* [Gemini](https://ai.google.dev/gemini-api/docs/function-calling)
+* [Gemini](https://aistudio.google.com/docs/function-calling)
 * [Mistral AI](https://docs.mistral.ai/studio/agents/agent-tools/function-calling)
 * [OpenAI](https://developers.openai.com/api/docs/guides/function-calling)
 * [Vertex AI](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest?hl=en)
@@ -170,7 +170,7 @@ Send a function call to an LLM through agentgateway. In the following steps, you
      "id": "chatcmpl-B7nLgGVMnDpc13CZ8tCBNZ8SPmcV9",
      "object": "chat.completion",
      "created": 1741197692,
-     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "choices": [
        {
          "index": 0,
@@ -294,7 +294,7 @@ Send a function call to an LLM through agentgateway. In the following steps, you
      "id": "chatcmpl-B7opYdxULQAF0xN6SK6jCIZft75xG",
      "object": "chat.completion",
      "created": 1741203388,
-     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "choices": [
        {
          "index": 0,

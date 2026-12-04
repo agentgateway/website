@@ -49,7 +49,7 @@ Axiom requires a dedicated dataset for each OpenTelemetry signal. Create two Eve
 Add the following `frontendPolicies` section to your agentgateway configuration. Axiom selects the destination dataset from the `x-axiom-dataset` header, and traces and access logs go to different datasets, so each exporter sets its own value for that header.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 frontendPolicies:
   tracing:
     host: ${AXIOM_DOMAIN}:443
@@ -161,7 +161,7 @@ Unlike traces and access logs, Axiom requires the `x-axiom-metrics-dataset` head
      -e AXIOM_DOMAIN \
      -e AXIOM_API_TOKEN \
      -e AXIOM_METRICS_DATASET \
-     otel/opentelemetry-collector-contrib:0.128.0
+     otel/opentelemetry-collector-contrib:0.166.0
    ```
 
 For production deployments, review the collector's resource limits, batching, and deployment model for your expected telemetry volume.
@@ -185,13 +185,13 @@ For per-request values such as the selected model, use span attributes instead o
 ## Verify the integration
 
 1. Start agentgateway with the updated configuration, in a terminal where the `AXIOM_*` variables are exported.
-2. Send an LLM request through agentgateway. The following example assumes that agentgateway runs locally on port `4000` and that you configured an OpenAI-compatible provider and the `gpt-3.5-turbo` model.
+2. Send an LLM request through agentgateway. The following example assumes that agentgateway runs locally on port `4000` and that you configured an OpenAI-compatible provider and the `{{< reuse "agw-docs/snippets/openai-model.md" >}}` model.
 
    ```sh
    curl http://localhost:4000/v1/chat/completions \
      -H 'content-type: application/json' \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",

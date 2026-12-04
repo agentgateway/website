@@ -51,7 +51,7 @@ sequenceDiagram
 You can choose whether you want agentgateway to forward requests if the external processing server is unavailable with the `extProc.failureMode` setting. Choose between the following modes: 
 
 * **failOpen**: Forward requests to the backend service, even if the connection to the external processing server fails. You might choose this option to ensure availability of the backend services even when the ExtProc service is down.
-* **failClosed**: Block requests if the request to the external processing server fails. This is the default behavior.
+* **failClosed (default)**: Block requests if the request to the external processing server fails. The client receives a `500` response. The request does not reach the backend. 
 
 By default, agentgateway waits 10 seconds for the external processing server to answer when opening a processing stream. When the wait runs out, the call counts as a failure and the `failureMode` setting decides what happens to the request. To use a different timeout, set `extProc.policies.http.requestTimeout`.
 
@@ -79,10 +79,12 @@ If any incompatibility causes issues for your external processing server, open a
 
 ## Setup
 
-External processing is applied at the route level.
+You can apply external processing to one route in `routes[].policies.extProc` or to every route of a gateway in `gateways.<name>.extProc`. When both are set, a request goes through both external processing servers. Each `failureMode` setting applies only to the server in the same `extProc` block. For example, a route-level `failOpen` setting does not let requests through while a gateway-level `failClosed` server is down.
+
+The following example applies external processing to one route.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -122,7 +124,7 @@ By default, ExtProc sends request headers, response headers, request trailers, a
 The following example sends headers and trailers, buffers request bodies up to the body buffer limit, skips response bodies, and allows the external processor to override later processing phases after a matching header response.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -152,7 +154,7 @@ routes:
 You can also set `processingOptions` inside a conditional ExtProc policy. Each conditional policy entry can use different phase settings.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -190,7 +192,7 @@ A dynamic backend dials whatever destination the request itself names, taken fro
 An external processor can already return Envoy's standard `dynamic_metadata` alongside its verdict, and agentgateway exposes that metadata to CEL as `extproc.*`. Set a `target` expression on the dynamic backend to dial the destination directly from that metadata, rather than making the processor rewrite the request authority to communicate it.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -211,7 +213,7 @@ routes:
 #   * That the expression resolves at request time -- that needs a running external
 #     processor that returns dynamic metadata, which this guide does not stand up.
 cat <<'EOF' > config-dynamic-target.yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -225,7 +227,7 @@ routes:
 EOF
 agentgateway -f config-dynamic-target.yaml --validate-only
 cat <<'EOF' > config-dynamic-notarget.yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000

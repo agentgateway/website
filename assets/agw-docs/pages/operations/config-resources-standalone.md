@@ -6,7 +6,7 @@ Agentgateway serves a config resource API for reading and writing config resourc
 
 The config resource API is served wherever the UI is served, and the admin address always keeps a copy of it.
 
-What `config.storage.mode` changes is where a write is stored, and whether the API lists the resource afterward. {{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}In `file` mode, agentgateway writes the resource into your config file, and a list request returns an empty array. In `hybrid` mode, agentgateway stores the resource in the database and the API lists it.{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}In `file` mode, agentgateway writes the resource into your config file, and a list request returns the resources from that file. In `hybrid` mode, agentgateway stores the resource in the database, and a list request returns the resources from the database only, not from the baseline file.{{< /version >}} For each mode, what the database holds, and how the modes differ per installation method, see [Storage modes]({{< link-hextra path="/documentation/setup/storage/" >}}).
+What `config.storage.mode` changes is where a write is stored, and whether the API lists the resource afterward. {{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}In `file` mode, agentgateway writes the resource into your config file, and a list request returns an empty array. In `hybrid` mode, agentgateway stores the resource in the database and the API lists it.{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}In `file` mode, agentgateway writes the resource into your config file, and a list request returns the resources from that file. In `hybrid` mode, agentgateway stores the resource in the database, and a list request returns {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}the resources from the database only, not from the baseline file.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}the resources from both the baseline file and the database.{{< /version >}}{{< /version >}} For each mode, what the database holds, and how the modes differ per installation method, see [Storage modes]({{< link-hextra path="/documentation/setup/storage/" >}}).
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 {{< reuse "agw-docs/snippets/standalone-hybrid-env-expansion.md" >}}
@@ -26,7 +26,7 @@ The rest of this guide uses `hybrid` mode, which supports the full set of operat
 2. Add an `apiKey` policy to `llm.policies`. Agentgateway merges database-backed keys into this policy, so the policy must exist before you create a key. Set `keys` to an empty array to start with no keys in the file. Without the policy, a create returns `409` with the message `DB-backed API keys require llm.policies.apiKey`.
 
    ```yaml
-   # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    config:
      adminAddr: "127.0.0.1:15000"
      storage:
@@ -72,6 +72,10 @@ Agentgateway supports the following resource kinds. No other kind is accepted.
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 Each kind maps to a top-level config section. For example, the `mcp.target` kind manages the entries in `mcp.targets`. An MCP target that you define inline in `routes[].backends` belongs to its `traffic.route` resource instead. Likewise, inline model and route policies belong to the resource that contains them.
 
+{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}
+In `hybrid` mode, an `llm.policy` resource can create `llm.policies` in the merged configuration even when the baseline file does not have an `llm` section or `llm.settings` resource.
+{{< /version >}}
+
 The `llm.settings` and `mcp.settings` kinds each hold one resource, with the ID `default`, that sets the top-level fields of its section. Each kind accepts the following fields:
 
 * `llm.settings`: `gateways`, `port`, and `tls`.
@@ -82,6 +86,60 @@ A write that includes any other field returns `400` with a message such as `mcp.
 In `hybrid` mode, a settings field that the config file sets is file-owned. A write that changes a file-owned field returns `409`, for example `file-owned mcp.settings/default field cannot be updated in hybrid mode: statefulMode`. A write that repeats the value from the file succeeds, and agentgateway drops that field from the stored resource.
 
 The conflict can also happen in the other order. If you save a field through the UI or API and later add the same field to the config file, agentgateway reports `config resource mcp.settings/default field <field> conflicts with file-owned configuration` when it combines the file and the stored resources. To resolve the conflict, remove the field from either the config file or the stored resource.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+### Config resource schema {#config-resource-schema}
+
+To find the JSON shape that each resource kind accepts, open the [configuration schema]({{< reuse "agw-docs/snippets/schema.md" >}}). The schema defines each kind under `$defs`, with the kind as the name, such as `$defs/mcp.target`. For policy resources, choose the schema option whose title matches the resource ID, such as `cors` or `mcpAuthorization`.
+
+### MCP endpoint resources {#mcp-endpoint-resources}
+
+The `mcp.endpoints` list serves MCP targets on more than one path. Each endpoint has its own `path`, `targets`, and `policies`, and can override the top-level MCP settings. The top-level `mcp.targets` stay on the default `/mcp` endpoint. Endpoints share the gateway binding of the `mcp` section, so `mcp.endpoints` requires `mcp.gateways` and cannot be used with `mcp.port`. If you omit both fields and a gateway named `default` exists, the `mcp` section attaches to that gateway.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+mcp:
+  gateways: [default]
+  targets:
+  - name: everything
+    stdio:
+      cmd: npx
+      args: ["@modelcontextprotocol/server-everything"]
+  endpoints:
+  - path: /sales/mcp
+    statefulMode: stateless
+    targets:
+    - name: crm
+      stdio:
+        cmd: npx
+        args: ["@modelcontextprotocol/server-everything"]
+```
+
+| Field | Description |
+| -- | -- |
+| `mcp.gateways` | The gateways that serve the default `/mcp` endpoint and every endpoint in `mcp.endpoints`. |
+| `mcp.endpoints[].path` | The path that the endpoint is served under. |
+| `mcp.endpoints[].targets` | The MCP targets of the endpoint. |
+| `mcp.endpoints[].statefulMode` | An endpoint setting that overrides the top-level `mcp.statefulMode`. Endpoints also accept `prefixMode`, `failureMode`, `sseKeepAlive`, `dnsRebindingProtection`, `server`, and `policies`. |
+
+An endpoint path must start with `/`, cannot be `/` alone, and must not contain `?` or `#`. In the config file, a trailing `/` is removed, so `/sales/mcp/` serves `/sales/mcp`. A path must not overlap another endpoint, `/.well-known`, `/sse`, or the UI and LLM paths on the same listener.
+
+You manage endpoint-scoped targets, policies, and settings through the config resource API. Use the top-level ID for the default `/mcp` endpoint. Use `<endpoint-path>:<name>` for an endpoint target or policy. Use the endpoint path as the ID for `mcp.settings`.
+
+| Resource | ID | Value |
+| -- | -- | -- |
+| Top-level MCP target | `<name>` | The target under `mcp.targets[]`. |
+| Endpoint MCP target | `<endpoint-path>:<name>` | The target under `mcp.endpoints[].targets[]`, with `endpoint: <endpoint-path>`. |
+| Top-level MCP policy | `<policy-name>` | The policy under `mcp.policies`. |
+| Endpoint MCP policy | `<endpoint-path>:<policy-name>` | The policy under `mcp.endpoints[].policies`. |
+| Top-level MCP settings | `default` | The top-level fields that the `mcp.settings` kind accepts. |
+| Endpoint MCP settings | `<endpoint-path>` | The endpoint `statefulMode`, `prefixMode`, `failureMode`, `sseKeepAlive`, `dnsRebindingProtection`, and `server` fields, with `endpoint: <endpoint-path>`. An endpoint cannot set `gateways` or `port`. |
+
+For example, an `mcp.target` resource with the value `{"name": "crm", "endpoint": "/sales/mcp", ...}` has the ID `/sales/mcp:crm`, and writes a target named `crm` into the `/sales/mcp` endpoint. A write that creates endpoint-scoped resources also creates the matching `mcp.endpoints[]` entry when needed. In a resource, the `endpoint` value must start with `/` and must not end with `/`. Otherwise, the write returns `400`.
+{{< /version >}}
 
 ## Manage resources with agctl {#agctl}
 
@@ -140,12 +198,12 @@ The CLI follows the `config.storage.mode` setting of the gateway.
 | Mode | What `get` lists | Where `apply`, `delete`, and `keys create` write |
 | -- | -- | -- |
 | `file` | The resources in the local configuration file. | The configuration file, which must be writable. Agentgateway reloads the changes. |
-| `hybrid` | The resources in the database. The baseline file is not included. | The database. File-owned resources stay in the baseline file, and agentgateway can reject a write that conflicts with them. |
+| `hybrid` | {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}The resources in the database. The baseline file is not included.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}The resources in the baseline file and in the database.{{< /version >}} | The database. File-owned resources stay in the baseline file, and agentgateway can reject a write that conflicts with them. |
 | `readOnly` | The resources in the local configuration file. | Nowhere. Agentgateway rejects writes with a `403` status. |
 
 The standalone Helm chart uses the `readonly` mode by default, which mounts a ConfigMap that the proxy cannot write. To manage resources with the CLI, use the `database` mode of the chart. For setup and ownership rules, see [Configuration storage]({{< link-hextra path="/documentation/setup/storage/" >}}).
 
-The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog. In hybrid mode, the list omits the baseline file. Startup settings and legacy `binds` configuration are not CLI resources. For the merged configuration, use the `/api/config/effective` endpoint. For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
+The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} The `llm.settings` and `mcp.settings` kinds are an exception. For each kind, `get all` lists the fields that are set in the configuration file. For `mcp.settings`, `get all` also lists each endpoint in `mcp.endpoints` that sets an endpoint setting, such as `statefulMode`.{{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} In hybrid mode, the list omits the baseline file.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} In hybrid mode, the list includes the baseline file resources, with the same omissions as file mode.{{< /version >}} Startup settings and legacy `binds` configuration are not CLI resources. For the merged configuration, use the `/api/config/effective` endpoint. For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
 
 ### List resources
 
@@ -156,6 +214,14 @@ agctl standalone get all
 agctl standalone get llm.apiKey
 agctl standalone get llm.apiKey <name-or-id> -o yaml
 ```
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+The JSON and YAML outputs include a server-managed `uid` for each resource that agentgateway stores. Use the `uid` value to identify the same resource across updates and renames. If you delete and recreate the resource, the new resource gets a different `uid`. A resource from the config file has no `uid`.
+
+Each resource also has a `source` field. The value is `file` for a resource from the config file, and `database` for a resource that agentgateway stores. The table output shows the value in the `SOURCE` column. To list the resources from one source only, add `--source file` or `--source database`.
+
+The `--no-metadata` flag omits the `uid` and the other server-managed fields, which are `source`, `revision`, `createdAt`, and `updatedAt`. It also omits the `id`, except for API keys and policies.
+{{< /version >}}
 
 ### Apply resources {#apply}
 
@@ -214,11 +280,20 @@ The `apply` command creates and updates the resources in the file. It does not d
 
 Export a resource, edit its value, and apply it again.
 
-1. Export the model without the server-managed revision and timestamp fields.
+1. Export the model without the server-managed metadata fields.
 
+   {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
    ```sh
    agctl standalone get llm.model example-model -o yaml --no-metadata > model.yaml
    ```
+   {{< /version >}}
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+   In `hybrid` mode, also add `--source database` so that the export contains only the stored resource.
+
+   ```sh
+   agctl standalone get llm.model example-model -o yaml --no-metadata --source database > model.yaml
+   ```
+   {{< /version >}}
 
 2. Edit `model.yaml`. For example, change `value.params.model` to another model that your Ollama instance serves. Keep `value.name` unchanged so that the CLI updates the same model.
 3. Apply the edited resource.
@@ -286,8 +361,9 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
    ```
    {{< /version >}}
    {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
-   Example response in `hybrid` mode. In `file` mode, the response contains only `kind`, `id`, and `value`. A key in the file that has no `agentgateway.dev/id` metadata field gets an `id` from its position in the list, such as `@index:0`.
+   Example response in `hybrid` mode. In `file` mode, the response contains only {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}`kind`, `id`, and `value`{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}`kind`, `id`, `value`, and `source`{{< /version >}}. A key in the file that has no `agentgateway.dev/id` metadata field gets an `id` from its position in the list, such as `@index:0`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} For the `uid` and `source` fields, see [List resources](#list-resources).{{< /version >}}
 
+   {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
    ```json
    {"resources": [{
      "kind": "llm.apiKey",
@@ -307,6 +383,30 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
      "updatedAt": "2026-10-20T19:51:53.830801Z"
    }]}
    ```
+   {{< /version >}}
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+   ```json
+   {"resources": [{
+     "kind": "llm.apiKey",
+     "id": "12f1bdc8-1610-4542-9d2f-6d60c1a8c4b7",
+     "uid": "943ef568-aa49-4637-9976-c16518f6a149",
+     "value": {
+       "key": "sk-agw-8a0b7a6a…",
+       "metadata": {
+         "agentgateway.dev/createdAt": 1796089349,
+         "agentgateway.dev/id": "12f1bdc8-1610-4542-9d2f-6d60c1a8c4b7",
+         "group": "engineering",
+         "name": "my-service",
+         "user": "alice"
+       }
+     },
+     "source": "database",
+     "revision": 1,
+     "createdAt": "2026-12-01T01:42:29.614060Z",
+     "updatedAt": "2026-12-01T01:42:29.614060Z"
+   }]}
+   ```
+   {{< /version >}}
    {{< /version >}}
 
 2. Create a key with a collection PUT. The body wraps one or more records in a `resources` array. Agentgateway generates the `id` and copies it into {{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}`value.metadata.id`{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}the `agentgateway.dev/id` metadata field{{< /version >}}, so do not send an `id` yourself. The request is an upsert rather than a replace, so keys that already exist are kept.
@@ -346,7 +446,7 @@ The update endpoint replaces the record rather than patching it, which leads to 
 | Server-managed metadata is kept | Agentgateway keeps the metadata fields that start with `agentgateway.dev/` when you omit them. Changing `agentgateway.dev/id` returns `400` with the message `llm.apiKey metadata field agentgateway.dev/id cannot be changed` |{{< /version >}}
 | `metadata` is replaced, not merged | Send every field that you want to keep. A field that you leave out is dropped |
 | An unknown `id` | Returns `404`. This endpoint updates only, and it does not create |
-| A successful update | `revision` increments and `createdAt` is preserved, in `hybrid` mode |
+| A successful update | `revision` increments and `createdAt` is preserved{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}, and `uid` is preserved{{< /version >}}, in `hybrid` mode |
 
 ## Propagation timing
 

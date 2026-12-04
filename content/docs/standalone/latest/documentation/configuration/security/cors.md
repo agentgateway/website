@@ -1,10 +1,10 @@
 ---
 title: CORS
-weight: 11
+weight: 50
 description: Configure Cross-Origin Resource Sharing policies to control cross-domain requests.
 ---
 
-Attaches to: {{< badge content="Route" path="/documentation/configuration/routes/">}}
+Attaches to: {{< badge content="Listener" path="/documentation/configuration/listeners/">}} {{< badge content="Route" path="/documentation/configuration/routes/">}}
 
 {{< reuse "agw-docs/snippets/config-styles-note.md" >}}
 
@@ -57,6 +57,8 @@ CORS policies are typically implemented to limit access to server resources for 
 - `allowCredentials`
 - `maxAge`
 
+Agentgateway sends the `maxAge` value in seconds. For example, `maxAge: 10m` returns the `access-control-max-age: 600` header.
+
 You can configure CORS in the UI or in your configuration file.
 
 {{< tabs >}}
@@ -65,7 +67,7 @@ The following steps add the same CORS policy as the **Simplified (LLM)** example
 
 1. Create a configuration with an LLM model, but no CORS policy. You add the policy in the UI.
    ```yaml
-   # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    llm:
      models:
      - name: "*"
@@ -97,7 +99,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 {{< tabs >}}
 {{< tab name="Simplified (LLM)" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 llm:
   policies:
     cors:
@@ -122,7 +124,7 @@ llm:
 {{< /tab >}}
 {{< tab name="Simplified (MCP)" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   policies:
@@ -148,7 +150,7 @@ mcp:
 {{< /tab >}}
 {{< tab name="Routing-based" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -175,3 +177,12 @@ routes:
 {{< /tabs >}}
 {{% /tab %}}
 {{< /tabs >}}
+
+## CORS and authentication {#authentication}
+
+A `cors` policy runs before the authentication and authorization policies at the same level, such as `jwtAuth`, `apiKey`, `basicAuth`, `extAuthz`, and `authorization`. Because the `cors` policy runs first, the following behavior applies.
+
+* A preflight request does not need credentials. The `cors` policy answers the preflight request before authentication runs.
+* When an authentication or authorization policy rejects the actual request, the error response, such as a `401` response, still has the CORS headers. The browser can read the error response instead of reporting a CORS error.
+
+Gateway policies run before route policies. Suppose that you attach the `cors` policy to a route and a strict authentication policy such as `gateways.default.jwtAuth` to the gateway. The gateway authentication policy rejects the preflight request with a `401` response without CORS headers. To let the preflight request through, also attach the `cors` policy to the gateway, in the `gateways.<name>.cors` field.

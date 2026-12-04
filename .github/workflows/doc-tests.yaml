@@ -52,6 +52,7 @@ jobs:
       test_count: ${{ steps.list.outputs.test_count }}
       dev_version: ${{ steps.dev-version.outputs.dev_version }}
       docs_tests_ref: ${{ steps.docs-tests-ref.outputs.sha }}
+      pages: ${{ steps.changed-files.outputs.files }}
     steps:
       - name: Checkout website repo
         uses: actions/checkout@v6
@@ -512,8 +513,8 @@ jobs:
       # of the Gateway API release these docs install. The experimental channel
       # is a superset of standard, so a standard-channel page cannot fail on it;
       # the trade is that an experimental-only field on a standard-channel page
-      # passes. Both version trees install the same release today, so one file
-      # serves both.
+      # passes. The check uses the release that main installs, so a latest page
+      # that uses a field from a newer release also passes.
       #
       # Core kinds (Service, Deployment, ...) go through kubeconform, against the
       # newest Kubernetes version these docs support.
@@ -522,7 +523,13 @@ jobs:
           KUBECONFORM_VERSION: v0.8.0
         run: |
           set -o pipefail
-          GWAPI=$(tr -d '[:space:]' < assets/agw-docs/versions/k8s-gw-version-exp.md)
+          # The file holds one version gate per release line. The release for main is
+          # in the gate that uses exclude-if, so a reordered gate does not change it.
+          GWAPI=$(grep -oE '\{\{< version exclude-if="[^"]*" >\}\}[0-9]+\.[0-9]+\.[0-9]+' assets/agw-docs/versions/k8s-gw-version-exp.md | grep -oE '[0-9]+\.[0-9]+\.[0-9]+$')
+          if [ "$(printf '%s\n' "$GWAPI" | wc -l)" -ne 1 ] || [ -z "$GWAPI" ]; then
+            echo "Expected one exclude-if gate with a version in k8s-gw-version-exp.md, got: '$GWAPI'" >&2
+            exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/gateway-api"
           curl -sSfL -o "$RUNNER_TEMP/gateway-api/experimental-install.yaml" \
             "https://github.com/kubernetes-sigs/gateway-api/releases/download/v${GWAPI}/experimental-install.yaml"
@@ -552,18 +559,35 @@ jobs:
       # values.schema.json, so the checker builds one from each chart's
       # values.yaml and templates; see docs-tests' doc_test_helm_values.py.
       - name: Run schema checks
+        env:
+          PAGES: ${{ needs.discover.outputs.pages }}
         run: |
           mkdir -p out/tests/generated
           HELM_CHARTS=()
+          CRD_DIRS=()
+          # On a PR, check only the pages it reaches, as kgateway.dev does. docs-tests
+          # also checks any of them that has no test yet. Otherwise, the full suite.
+          FILE_ARGS=()
+          if [ -n "$PAGES" ]; then
+            FILE_ARGS=(--file $PAGES)
+          fi
           for tree in latest main; do
             for chart in agentgateway agentgateway-standalone agentgateway-crds; do
               HELM_CHARTS+=(--helm-chart "$tree=agentgateway-$tree/controller/install/helm/$chart")
             done
+            # agentgateway#4319 moved the CRD YAMLs from templates/ to
+            # files/crds/ and made templates/crds.yaml a Helm template.
+            # Releases cut before that change still use templates/.
+            crds="agentgateway-$tree/controller/install/helm/agentgateway-crds"
+            if [ -d "$crds/files/crds" ]; then
+              CRD_DIRS+=(--crd-dir "$tree=$crds/files/crds")
+            else
+              CRD_DIRS+=(--crd-dir "$tree=$crds/templates")
+            fi
           done
           python3 docs-tests/scripts/doc_test_schema_check.py \
             --repo-root . \
-            --crd-dir latest=agentgateway-latest/controller/install/helm/agentgateway-crds/templates \
-            --crd-dir main=agentgateway-main/controller/install/helm/agentgateway-crds/templates \
+            "${CRD_DIRS[@]}" \
             --crd-dir "$GATEWAY_API_CRDS" \
             --config-schema latest=agentgateway-latest/schema/config.json \
             --config-schema main=agentgateway-main/schema/config.json \
@@ -572,6 +596,7 @@ jobs:
             --kubeconform "$KUBECONFORM" \
             --kubernetes-version "$KUBERNETES_VERSION" \
             --docs-tests-root docs-tests \
+            "${FILE_ARGS[@]}" \
             --annotation-report out/annotations/attach-report.json \
             --report-file out/tests/generated/test-results.yaml \
             --verbose

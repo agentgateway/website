@@ -10,7 +10,7 @@ Connect to an MCP server via streamable HTTP.
 
 ## About streamable HTTP
 
-Agentgateway automatically manages stateful MCP sessions when using HTTP-based transports. The session state (including backend pinning) is encoded in the session ID and persisted across requests, ensuring that subsequent tool calls in the same session are routed to the same backend server. If a client reuses a session ID on a different route to the same backend, the request uses the MCP policy settings from the new route.
+Agentgateway automatically manages stateful MCP sessions when using HTTP-based transports. The session ID encodes the session state, including the pinned backend server. Later requests in the same session go to that server. Each request uses the MCP policies and backend policies of the route that it arrives on. As a result, a configuration change reaches sessions that are already open. A client can also reuse a session ID on a different route to the same backend, and that route's policies apply.
 
 ```mermaid
 sequenceDiagram
@@ -34,11 +34,15 @@ sequenceDiagram
 1. **Session initialization**: When a client sends an `initialize` request, agentgateway creates a session and returns a session ID
 2. **Backend pinning**: The session is pinned to a specific backend server (important when using multiple targets)
 3. **State encoding**: The session state is encoded into the session ID and encrypted with AES-256-GCM. For the key that agentgateway uses, see [Session key](#session-key).
-4. **Session resumption**: Subsequent requests with the same session ID are automatically routed to the same backend. If the route changes, the MCP policy settings from the new route still apply.
+4. **Session resumption**: Subsequent requests with the same session ID are automatically routed to the same backend. Each request uses the policies of its current route.
 
 If a client sends a session ID that the proxy cannot decode, the proxy returns `HTTP 404`, and the [MCP specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#session-management) requires the client to start a new session. A session ID cannot be decoded after the session key changes. For example, a session ID fails to decode after you restart the proxy with a different key, or when proxy instances behind one load balancer use different keys. If an encrypted session ID belongs to a different MCP backend from the current request's backend, the proxy also returns `HTTP 404`. The client starts a new session on the current backend.
 
 When a client closes a stateful session with `DELETE /mcp`, the proxy decodes the session ID before it sends close requests to upstream targets. Any replica with the same session key can close the upstream sessions. Deletion is best effort. Upstream close failures still return `HTTP 202`, and those upstream sessions stay open until the target's idle timeout. If the proxy cannot rebuild a target connection from the session ID, the client receives the rebuild error.
+
+A `GET /mcp` request that opens the notification stream also decodes the session ID. Any proxy that has the same session key resumes the session instead of returning `HTTP 404`. This includes a single proxy that you restart with the same key.
+
+The `config.mcp.sessionTtl` setting, 30 minutes by default, is how long a session that receives no requests stays in the proxy's memory. The setting does not expire the session ID. After the TTL passes, a request that carries the session ID rebuilds the session from the ID, as long as the upstream MCP server still has its session open.
 
 Client `POST` requests to the MCP endpoint must list both `application/json` and `text/event-stream` in the `Accept` header. Clients can send the two media types as one comma-separated value or as separate `Accept` header lines. If either media type is missing, the request fails with HTTP 406.
 
@@ -110,7 +114,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 Set `statefulMode` to `stateless` on the MCP configuration.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   statefulMode: stateless
@@ -135,7 +139,7 @@ A browser page on any origin can resolve a hostname it controls to `127.0.0.1` a
 Agentgateway is usually a proxy in front of other servers rather than a browser-facing localhost server, so this check is off by default. Turn it on with `dnsRebindingProtection` when you run agentgateway on a developer machine and a browser can reach the MCP port.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   dnsRebindingProtection: true
@@ -178,7 +182,7 @@ Then, connect agentgateway to your MCP server. You can use the UI or a configura
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP server and the CORS policy in the UI.
    ```sh
    cat <<'EOF' > config.yaml
-   # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    mcp:
      port: 3000
      targets: []
@@ -208,7 +212,7 @@ Instead of step 5, you can click **Apply CORS** in the **Tool Playground**. That
 1. Create a configuration for your agentgateway to connect to your MCP server. Make sure to expose the `Mcp-Session-Id` header in the CORS configuration for session persistence.
    ```yaml
    cat <<EOF > config.yaml
-   # yaml-language-server: \$schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
    mcp:
      port: 3000
      policies:

@@ -36,7 +36,7 @@ In this configuration, agentgateway calls the Moderation API for each request an
 
    ```yaml
    cat <<EOF > config.yaml
-   # yaml-language-server: \$schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
    llm:
      models:
      - name: "*"
@@ -66,7 +66,7 @@ In this configuration, agentgateway calls the Moderation API for each request an
    curl -i http://localhost:4000/v1/chat/completions \
      -H "content-type: application/json" \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",
@@ -117,7 +117,7 @@ Because the gateway sets the parameter, a client cannot weaken the moderation th
 1. Create a configuration file that routes to OpenAI and sets the `moderation` field on the provider.
    ```yaml
    cat <<EOF > moderation-config.yaml
-   # yaml-language-server: \$schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
    gateways:
      default:
        port: 3000
@@ -164,7 +164,7 @@ Because the gateway sets the parameter, a client cannot weaken the moderation th
    curl -i http://localhost:3000/v1/chat/completions \
      -H "content-type: application/json" \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",

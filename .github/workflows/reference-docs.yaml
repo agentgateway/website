@@ -9,8 +9,6 @@
 name: Generate API reference docs for agentgateway
 
 on:
-  release:
-    types: [created]
   schedule:
     # Nightly at 06:00 UTC: regenerate docs for every version (incl. main) so docs don't drift from code.
     - cron: '0 6 * * *'
@@ -290,6 +288,7 @@ jobs:
           DOC_VERSION="${{ matrix.doc_version }}" \
           WEBSITE_DIR="website" \
           KGATEWAY_DIR="agentgateway/controller" \
+          AGENTGATEWAY_DIR="agentgateway" \
           python3 website/scripts/generate-ref-docs.py
 
       - name: Generate agctl CLI reference
@@ -339,7 +338,10 @@ jobs:
       - name: Generate kubespec widget HTMLs
         run: |
           LINK_VERSION="${{ matrix.link_version }}"
-          CRD_DIR="${GITHUB_WORKSPACE}/agentgateway/controller/install/helm/agentgateway-crds/templates"
+          # agentgateway#4319 moved the CRD YAMLs from templates/ to
+          # files/crds/. Releases cut before that change still use templates/.
+          CRD_DIR="${GITHUB_WORKSPACE}/agentgateway/controller/install/helm/agentgateway-crds/files/crds"
+          [ -d "$CRD_DIR" ] || CRD_DIR="${GITHUB_WORKSPACE}/agentgateway/controller/install/helm/agentgateway-crds/templates"
           DOCS_KEY_FILE="${RUNNER_TEMP}/${LINK_VERSION}-keys.json"
           RENDERED_DOCS_DIR="${GITHUB_WORKSPACE}/website/public/docs/kubernetes/${LINK_VERSION}"
           TARGET_DIR="${GITHUB_WORKSPACE}/website/assets/agw-docs/pages/reference/api/${LINK_VERSION}"
@@ -409,7 +411,7 @@ jobs:
             Generate reference documentation for agentgateway (${{ matrix.link_version }}).
 
             Source: agentgateway/agentgateway at `${{ matrix.ref }}`.
-            Updates API reference (including shared types such as CEL expression) and interactive kubespec widgets, Helm (agentgateway + agentgateway-crds for Kubernetes mode, agentgateway-standalone for standalone mode), control plane metrics, and the agctl CLI reference for the ${{ matrix.link_version }} version.
+            Updates API reference (including shared types such as CEL expression) and interactive kubespec widgets, Helm (agentgateway + agentgateway-crds for Kubernetes mode, agentgateway-standalone for standalone mode), control plane and data plane metrics, and the agctl CLI reference for the ${{ matrix.link_version }} version.
 
             This PR was created automatically by the reference-docs workflow.
 

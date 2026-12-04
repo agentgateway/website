@@ -17,9 +17,9 @@ Before adding limits, it helps to understand what agentgateway is counting. A ty
 
 This means a `requests: 5` per-second limit doesn't allow 5 tool calls per second. Instead, the limit allows roughly 1 tool call session per second (5 requests ÷ ~5 per session). Size your limits accordingly: think in sessions, not raw HTTP requests.
 
-Each `npx @modelcontextprotocol/inspector --cli` invocation sends a full MCP session sequence: `initialize` handshake → `tools/list` → `tools/call`. That's **3 HTTP requests per tool call sequence**. With 15 total capacity (5 base + 10 burst), you get `15 ÷ 3 = 5 complete sequences` before the bucket empties.
+Each `npx @modelcontextprotocol/inspector --cli` invocation runs a full MCP session. MCP Inspector 2.16.0 sends five POST requests (`initialize`, `notifications/initialized`, `logging/setLevel`, `tools/list`, and `tools/call`), a GET request that opens the notification stream, and a DELETE request that ends the session. That's **7 HTTP requests per tool call sequence**. With 15 total capacity (5 base + 10 burst), you get `15 ÷ 7 = 2 complete sequences` before the bucket empties.
 
-This is the key insight for sizing MCP rate limits: **count sessions, not raw requests**. If your client makes 5 HTTP round-trips per tool call, a limit of `requests: 5` per second effectively allows only ~3 tool call sequences in the initial burst, not 15.
+This is the key insight for sizing MCP rate limits: **count sessions, not raw requests**. Because the MCP Inspector makes 7 HTTP requests per tool call, a limit of `requests: 5` per second with a burst of 10 effectively allows only 2 tool call sequences in the initial burst, not 15.
 
 If you need to differentiate between tool calls and other MCP operations (such as to allow unlimited `tools/list` requests but cap `tools/call` requests), use [global rate limiting with CEL descriptors](#global-per-tool) to inspect the JSON-RPC method body.
 
@@ -78,13 +78,13 @@ Review the following table for example use cases and configuration guidance.
 | Allow burst for session initialization | Add `burst` because each session needs several requests before the first tool call runs. |
 | Hard ceiling across all gateway traffic | {{< reuse "agw-docs/snippets/policy.md" >}} on `Gateway`, `local[].requests`. |
 | Per-tool rate limits (e.g. tighter for expensive tools) | Global rate limit + CEL descriptors extracting `body.method` and `body.params.name`. |
-| Combine auth + rate limiting | Apply both `mcp.authentication` and `traffic.rateLimit` in the same {{< reuse "agw-docs/snippets/policy.md" >}} or use separate policies. |{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" %}}
+| Combine auth + rate limiting | Apply both {{< version include-if="1.0.x" >}}`backend.mcp.authentication`{{< /version >}}{{< version exclude-if="1.0.x" >}}`traffic.jwtAuthentication` (with the `mcp` field set){{< /version >}} and `traffic.rateLimit` in the same {{< reuse "agw-docs/snippets/policy.md" >}} or use separate policies. |{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" %}}
 | Give each caller its own limit | Add `local[].key`, such as `jwt.sub`. See [Claim-level rate limits](#claim-level). |{{% /version %}}
 
 Also, check out the rate limiting guides for other use cases:
 
 - [LLM rate limiting by token expenses]({{< link-hextra path="/documentation/llm/rate-limit" >}}).
-- [HTTP rate limiting]({{< link-hextra path="/documentation/security/rate-limit-http" >}}).
+- {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[HTTP rate limiting]({{< link-hextra path="/documentation/security/rate-limit/local" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[HTTP rate limiting]({{< link-hextra path="/documentation/security/rate-limit-http" >}}){{< /version >}}.
 
 ## Before you begin
 
@@ -138,7 +138,7 @@ Local rate limiting runs in-process on each agentgateway proxy replica. The foll
 
 3. Use an MCP client to call tools in a tight loop.
 
-   The following example assumes you have the MCP Inspector CLI installed. If prompted, install the MCP Inspector packages.
+   The following example uses the MCP Inspector CLI. If prompted, install the MCP Inspector package. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
@@ -171,42 +171,42 @@ Local rate limiting runs in-process on each agentgateway proxy replica. The foll
 
    ```
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
-   {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
-   }
-   {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
-   }
-   {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
-   }
-   Failed to call tool echo: Failed to list tools: Streamable HTTP error: Error POSTing to endpoint: rate limit exceeded
-   Failed with exit code: 1
-   Failed to connect to MCP server: Streamable HTTP error: Error POSTing to endpoint: rate limit exceeded
-   Failed with exit code: 1
+   {"error":{"code":"error","message":"rate limit exceeded"}}
+   {"error":{"code":"error","message":"rate limit exceeded"}}
    ...
    ```
 
-   The first 5 complete tool call sequences succeed before the rate limit is reached. After that, subsequent requests are rate limited.
+   The first 2 complete tool call sequences succeed before the rate limit is reached. After that, subsequent requests are rate limited, and each failed command exits with a non-zero code.
 
    {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
-   The preceding failures happen when the bucket runs out on an `initialize` or `tools/list` request. If the bucket runs out on a `tools/call` request, the client gets a tool result similar to the following. The text includes the retry time and the bucket size, which is the base rate plus the burst.
+   The preceding failures happen when the bucket runs out on an `initialize` or `tools/list` request. If the bucket runs out on a `tools/call` request, the client gets a tool result with `isError: true`, similar to the following. The text includes the retry time and the bucket size, which is the base rate plus the burst. The MCP Inspector prints the tool result, then prints an error with the `tool_is_error` code and exits with code `5`.
 
-   ```json
+   ```
    {
-     "isError": true,
      "content": [
        {
          "type": "text",
          "text": "rate limit exceeded (retry after 0s; limit 15, remaining 0)"
        }
-     ]
+     ],
+     "isError": true
    }
+   {"error":{"code":"tool_is_error","message":"Tool 'echo' returned isError:true."}}
    ```
    {{< /version >}}
 
@@ -237,7 +237,7 @@ spec:
 EOF
 ```
 
-Size a keyed limit the same way as a shared one: the bucket counts HTTP requests, not tool calls, so each client still spends roughly 3 to 5 requests per tool call session. Reading `jwt` claims requires [MCP authentication]({{< link-hextra path="/documentation/mcp/auth/" >}}) on the same traffic. Clients whose key cannot be evaluated, such as unauthenticated callers, share one bucket. {{< reuse "agw-docs/snippets/ratelimit-key-buckets.md" >}} For more information about keyed limits, see [Claim-level budget limits]({{< link-hextra path="/documentation/security/rate-limit-http/#claim-level" >}}).
+Size a keyed limit the same way as a shared one: the bucket counts HTTP requests, not tool calls, so each client still spends roughly 3 to 5 requests per tool call session. Reading `jwt` claims requires [MCP authentication]({{< link-hextra path="/documentation/mcp/auth/" >}}) on the same traffic. Clients whose key cannot be evaluated, such as unauthenticated callers, share one bucket. {{< reuse "agw-docs/snippets/ratelimit-key-buckets.md" >}} For more information about keyed limits, see {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[Claim-level budget limits]({{< link-hextra path="/documentation/security/rate-limit/local/#claim-level" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[Claim-level budget limits]({{< link-hextra path="/documentation/security/rate-limit-http/#claim-level" >}}){{< /version >}}.
 {{< /version >}}
 
 ## Per-tool rate limits with CEL descriptors {#global-per-tool}
@@ -245,7 +245,7 @@ Size a keyed limit the same way as a shared one: the bucket counts HTTP requests
 Local rate limiting treats every POST to `/mcp` identically. But some tools are more expensive than others, and so they deserve tighter limits. Global rate limiting with CEL descriptors lets you look inside the MCP request body and apply different ceilings per tool name.
 
 > [!NOTE]
-> Global rate limiting requires an external [Envoy Rate Limit service](https://github.com/envoyproxy/ratelimit) backed by Redis. For a complete guide on global rate limiting architecture and setup, see the [Global rate limiting guide]({{< link-hextra path="/documentation/security/rate-limit-global" >}}).
+> Global rate limiting requires an external [Envoy Rate Limit service](https://github.com/envoyproxy/ratelimit) backed by Redis. For a complete guide on global rate limiting architecture and setup, see the {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[Global rate limiting guide]({{< link-hextra path="/documentation/security/rate-limit/global" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[Global rate limiting guide]({{< link-hextra path="/documentation/security/rate-limit-global" >}}){{< /version >}}.
 
 The following steps show how to set up global rate limiting infrastructure and configure per-tool rate limits using CEL expressions.
 
@@ -299,7 +299,7 @@ The following steps show how to set up global rate limiting infrastructure and c
        spec:
          containers:
            - name: redis
-             image: redis:7-alpine
+             image: redis:8-alpine
              ports:
                - containerPort: 6379
    ---
@@ -481,32 +481,81 @@ The following steps show how to set up global rate limiting infrastructure and c
    ```
    # trigger-long-running-operation calls (3/min limit)
    {
-     "content": [{ "type": "text", "text": "Operation started..." }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Long running operation completed. Duration: 1 seconds, Steps: 1."
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Operation started..." }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Long running operation completed. Duration: 1 seconds, Steps: 1."
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Operation started..." }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Long running operation completed. Duration: 1 seconds, Steps: 1."
+       }
+     ]
    }
-   Failed to call tool trigger-long-running-operation: Failed to list tools: Streamable HTTP error: Error POSTing to endpoint: rate limit exceeded
-   Failed with exit code: 1
+   {
+     "content": [
+       {
+         "type": "text",
+         "text": "rate limit exceeded (retry after <seconds>s; limit 3, remaining 0)"
+       }
+     ],
+     "isError": true
+   }
+   {"error":{"code":"tool_is_error","message":"Tool 'trigger-long-running-operation' returned isError:true."}}
+   ...
 
    # echo calls (10/min limit) - all succeed
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    ```
 

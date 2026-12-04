@@ -18,7 +18,7 @@ flowchart LR
    curl -sL https://agentgateway.dev/install | bash
    ```
 
-2. Install [Docker](https://docs.docker.com/get-started/get-docker/) to run httpbin.
+2. Install [Docker](https://docs.docker.com/get-docker/) to run httpbin.
 
 ## Steps
 
@@ -68,7 +68,7 @@ Create a `config.yaml` that listens on port 3000 and routes traffic to the httpb
 
 ```yaml
 cat > config.yaml << 'EOF'
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 binds:
 - port: 3000
   listeners:

@@ -11,7 +11,7 @@ Shared guardrails under `llm.policies.guardrails` apply to every model. Model-sp
 Example configuration that combines shared and model-specific guardrails:
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 llm:
   policies:
     guardrails:
@@ -35,7 +35,7 @@ llm:
   - name: "*"
     provider: openAI
     params:
-      model: gpt-3.5-turbo
+      model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
       apiKey: "$OPENAI_API_KEY"
     guardrails:
       request:

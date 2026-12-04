@@ -24,7 +24,7 @@ For the underlying `mcpAuthentication` fields, see [MCP authentication]({{< link
 ## Before you begin {#before-you-begin}
 
 1. [Install the agentgateway binary]({{< link-hextra path="/documentation/setup/install/binary/" >}}).
-2. Install [Docker](https://docs.docker.com/get-started/get-docker/) to run Keycloak locally.
+2. Install [Docker](https://docs.docker.com/get-docker/) to run Keycloak locally.
 3. Install [Node.js](https://nodejs.org/) so that `npx` can run the sample MCP server.
 
 The steps use a local Keycloak instance so that you can complete the guide end to end. To use an existing Keycloak instance instead, skip to [Step 2](#realm) and replace `http://localhost:8080` with your Keycloak URL throughout.
@@ -189,7 +189,7 @@ MCP clients register themselves with the authorization server instead of using a
 1. Create a `config.yaml` that exposes a sample MCP server on port 3000 and protects it with the `keycloak` provider.
 
    ```yaml
-   # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    gateways:
      default:
        port: 3000

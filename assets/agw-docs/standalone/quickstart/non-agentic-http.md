@@ -14,7 +14,7 @@ flowchart LR
 
 {{< reuse "agw-docs/standalone/quickstart/install-prereq.md" >}}
 
-2. Install [Docker](https://docs.docker.com/get-started/get-docker/) to run httpbin.
+2. Install [Docker](https://docs.docker.com/get-docker/) to run httpbin.
 
 ## Steps
 
@@ -97,7 +97,7 @@ You add the gateway and route from the UI, so you can start agentgateway without
 
    ```yaml
    cat > config.yaml << 'EOF'
-   # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    gateways:
      httpbin:
        port: 3000

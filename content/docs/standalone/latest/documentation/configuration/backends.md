@@ -36,7 +36,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 The simplest form of backend is a static hostname or IP address. Static hosts are a routing-based backend, so they are configured in a `routes` entry; the simplified `llm` and `mcp` modes model only LLM providers and MCP targets. For example:
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -58,8 +58,10 @@ Use `policies.http.maxConnectionDuration` to stop reusing a connection after a f
 
 HTTP/2 PING keepalives detect upstream connections that are no longer responsive, including idle connections. Configure their interval and acknowledgment timeout globally under `config.backend`.
 
+TCP keepalive probes are on by default for backend connections. To tune the probes for one backend, set `policies.tcp.keepalives`.
+
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 config:
   backend:
     h2KeepaliveInterval: 30s
@@ -74,16 +76,71 @@ routes:
       http:
         version: HTTP/2.0
         maxConnectionDuration: 10m
+      tcp:
+        keepalives:
+          time: 60s
+          interval: 30s
+          retries: 5
 ```
 
 | Field | Description |
 | --- | --- |
 | `config.backend.h2KeepaliveInterval` | Interval between PING frames on upstream HTTP/2 connections, including idle ones. Defaults to `0s`, which disables PING keepalives. Choose an interval that the upstream server permits; some gRPC servers reject frequent PINGs. |
 | `config.backend.h2KeepaliveTimeout` | Time to wait for a PING acknowledgment before closing an unresponsive connection. Defaults to `5s` and applies only when PING keepalives are enabled. |
-| `policies.http.version` | Use HTTP/2 for this backend. PING settings do not apply to HTTP/1 connections. |
+| `policies.http.version` | Set to `HTTP/2.0` to use HTTP/2 for this backend, including for requests from HTTP/1.1 clients. Other spellings, such as `HTTP/2` or `HTTP2`, are rejected when the configuration loads. Set this field on a gRPC backend. Without the field, a gRPC request from an HTTP/1.1 client is forwarded over HTTP/1.1 and fails with gRPC status `14` (`UNAVAILABLE`). PING settings do not apply to HTTP/1 connections. |
 | `policies.http.maxConnectionDuration` | Maximum age for reusing a connection for a new request. When omitted, no maximum age is configured. In-flight requests are not interrupted. |
+| `policies.tcp.keepalives.time` | Idle time before the first TCP keepalive probe. Defaults to `3m`. |
+| `policies.tcp.keepalives.interval` | Time between TCP keepalive probes. Defaults to `3m`. |
+| `policies.tcp.keepalives.retries` | Number of unanswered probes before the connection is closed. Defaults to `9`. |
+| `policies.tcp.keepalives.enabled` | Set to `false` to turn off TCP keepalive probes for this backend. Defaults to `true`. |
 
 Changes to `config.backend` require a process restart. Per-backend connection policies reload with the rest of the routing configuration.
+
+## Reach a backend through a forward proxy {#backend-tunnel}
+
+When a backend is reachable only through an HTTP forward proxy, such as a corporate egress proxy, set the `backendTunnel` policy on the backend. Agentgateway connects to the forward proxy instead of the backend. The forward proxy resolves the backend's hostname. Agentgateway never falls back to a direct connection. While the forward proxy is unreachable, requests to the backend fail with a `503` response.
+
+The following example reaches an HTTPS backend through a forward proxy on `127.0.0.1:3128`. Agentgateway asks the forward proxy to open a CONNECT tunnel to `httpbin.org:443` and then runs TLS with the backend inside the tunnel.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: httpbin.org:443
+    policies:
+      backendTLS: {}
+      backendTunnel:
+        proxy:
+          host: 127.0.0.1:3128
+```
+
+For a plaintext HTTP backend, agentgateway sends each request to the forward proxy as a standard forward-proxy request by default, such as `GET http://httpbin.org/headers`. The forward proxy then makes the request itself. To use a CONNECT tunnel for a plaintext backend too, set `mode: connect`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: httpbin.org:80
+    policies:
+      backendTunnel:
+        proxy:
+          host: 127.0.0.1:3128
+        mode: connect
+```
+
+| Field | Description |
+| --- | --- |
+| `backendTunnel.proxy.host` | The forward proxy, as `host:port`. Unlike `config.callouts.tunnel.url`, this field does not take a URL. A value such as `http://127.0.0.1:3128` is rejected when the configuration loads. |
+| `backendTunnel.mode` | `auto` (default) opens a CONNECT tunnel for a TLS backend and sends standard forward-proxy requests for a plaintext HTTP backend. `connect` opens a CONNECT tunnel for every backend. |
+| `backendTunnel.policies.backendAuth` | Optional. Credentials for a forward proxy that requires authentication. Agentgateway sends the key in the `Proxy-Authorization` header, on the CONNECT request and on standard forward-proxy requests. |
+
+To check that requests go through the forward proxy, look at the forward proxy's access log. For example, Squid logs `CONNECT httpbin.org:443` for the first example and `CONNECT httpbin.org:80` for the second example. Squid writes a CONNECT entry only when the tunnel closes.
 
 ## MCP Servers
 
@@ -94,7 +151,7 @@ See the [MCP connectivity guide]({{< link-hextra path="/documentation/mcp/" >}})
 {{< tabs >}}
 {{< tab name="Simplified (MCP)" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   targets:
@@ -109,7 +166,7 @@ mcp:
 {{< /tab >}}
 {{< tab name="Routing-based" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -135,7 +192,7 @@ By default, MCP backends use stateful session routing, where the gateway tracks 
 {{< tabs >}}
 {{< tab name="Simplified (MCP)" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   statefulMode: stateless
@@ -149,7 +206,7 @@ mcp:
 {{< /tab >}}
 {{< tab name="Routing-based" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -176,19 +233,19 @@ See the [LLM consumption guide]({{< link-hextra path="/documentation/llm/" >}}) 
 {{< tabs >}}
 {{< tab name="Simplified (LLM)" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 llm:
   models:
   - name: openai
     provider: openAI
     params:
-      model: gpt-3.5-turbo
+      model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
       apiKey: "$OPENAI_API_KEY"
 ```
 {{< /tab >}}
 {{< tab name="Routing-based" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000
@@ -198,7 +255,7 @@ routes:
       name: openai
       provider:
         openAI:
-          model: gpt-3.5-turbo
+          model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
   policies:
     backendAuth:
       key: "$OPENAI_API_KEY"
@@ -212,9 +269,9 @@ The AWS backend routes requests to an [Amazon Bedrock AgentCore](https://aws.ama
 
 Agentgateway derives the connection details from the `agentRuntimeArn` value: requests are sent over TLS to the `bedrock-agentcore` endpoint in the runtime's AWS region, with the path set to the runtime's invocation endpoint. Agentgateway signs each request with AWS SigV4 under the `bedrock-agentcore` signing name, by using the standard [AWS credential lookup](https://docs.aws.amazon.com/sdkref/latest/guide/access.html) from the environment. To authenticate to a runtime that uses a JWT authorizer instead, set a `policies.backendAuth.key` policy, which replaces the SigV4 signing. For the steps to set up both modes, see [Connect to AWS Bedrock AgentCore]({{< link-hextra path="/documentation/agent/agentcore/" >}}).
 
-The following configuration is from the [`traffic-aws-agentcore` example](https://github.com/agentgateway/agentgateway/tree/v1.7.0/examples/traffic-aws-agentcore) in the agentgateway repository.
+The following configuration is from the [`traffic-aws-agentcore` example](https://github.com/agentgateway/agentgateway/tree/v1.8.0/examples/traffic-aws-agentcore) in the agentgateway repository.
 
-{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/examples/traffic-aws-agentcore/config.yaml" %}}
+{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/traffic-aws-agentcore/config.yaml" %}}
 
 | Setting | Description |
 | -- | -- |
@@ -229,7 +286,7 @@ When a backend resolves to more than one endpoint, agentgateway load balances ac
 A `source` CEL expression selects the value. Agentgateway hashes it and maps the hash to an endpoint with weighted rendezvous hashing, so each replica picks the same endpoint for the same value without sharing any state with the other replicas.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000

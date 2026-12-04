@@ -4,7 +4,7 @@ The `crossAppAccess` backend authentication method implements the [OAuth Identit
 
 The gateway acts as a confidential OAuth client and performs a two-leg exchange on each backend call:
 
-1. **Authenticate the user.** The inbound request carries the user's OIDC ID token, validated by the [`jwtAuth` policy]({{< link-hextra path="/documentation/configuration/security/jwt-authn/" >}}). The validated token is the subject of the exchange. The `jwtAuth` policy must validate an OIDC ID token, not an arbitrary access token, because the identity provider expects an ID token as the subject.
+1. **Authenticate the user.** The inbound request carries the user's OIDC ID token, validated by the {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[`jwtAuth` policy]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[`jwtAuth` policy]({{< link-hextra path="/documentation/configuration/security/jwt-authn/" >}}){{< /version >}}. The validated token is the subject of the exchange. The `jwtAuth` policy must validate an OIDC ID token, not an arbitrary access token, because the identity provider expects an ID token as the subject.
 2. **Exchange the token.** The gateway performs two sequential exchanges:
    1. **RFC 8693 token exchange.** The gateway calls the user's identity provider (IdP) authorization server with an [RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693) token exchange and receives an ID-JAG assertion that is bound to the resource authorization server.
    2. **RFC 7523 JWT-bearer grant.** The gateway presents the ID-JAG to the resource's authorization server with an [RFC 7523](https://datatracker.ietf.org/doc/html/rfc7523) JWT-bearer grant and receives a Bearer access token that is scoped to the downstream API.
@@ -29,7 +29,7 @@ The following walkthrough runs a complete Cross App Access flow locally, with a 
 1. Make sure that you have the following tools installed.
 
    - [agentgateway binary]({{< link-hextra path="/documentation/setup/install/binary/" >}})
-   - [Docker](https://docs.docker.com/get-started/get-docker/)
+   - [Docker](https://docs.docker.com/get-docker/)
    - `python3` and `curl`
 
 2. Clone the [agentgateway repository](https://github.com/agentgateway/agentgateway) and navigate to the example setup scripts.
@@ -157,6 +157,8 @@ Send a request through the gateway as the demo user and confirm that the downstr
    bad token  -> 401
    ```
 
+   The exchange fails closed. If agentgateway cannot reach a token endpoint, or the endpoint does not answer within 10 seconds by default, the request fails and the downstream API is not called.{{< version include-if="1.5.x" >}} The response status is `500 Internal Server Error`.{{< /version >}}{{< version exclude-if="1.5.x" >}} The response status is `502 Bad Gateway`.{{< /version >}}
+
 4. Clean up the demo when you are done. The `lsof` command stops the echo backend that runs in the background on port `9000` and the gateway on port `3030`.
 
    ```sh
@@ -185,6 +187,7 @@ The following table describes the most common `crossAppAccess` fields. For the f
 | `identityProvider` | The user's IdP authorization server token endpoint. Agentgateway sends the authenticated ID token as the RFC 8693 `subject_token`. Set the endpoint as a `host` in `host:port` form, or in `https://host` form to automatically enable TLS, and set the token endpoint `path`, which defaults to `/`. Optional connection `policies` such as `backendTLS` can be attached. |
 | `resourceAuthorizationServer` | The resource authorization server token endpoint, in the same shape as `identityProvider`. This leg uses the RFC 7523 JWT-bearer grant, with the ID-JAG from the IdP leg sent as the assertion. This is a separate client registration from the IdP one. |
 | `clientAuth` | Client authentication for each token endpoint. Supported methods are `clientSecretBasic`, `clientSecretPost`, and `privateKeyJwt`. |
+| `subjectToken` | Optional. `source` sets where agentgateway reads the subject credential. The default is the `Authorization` header with the `Bearer` prefix. A `jwtAuth` policy on the same route removes the `Authorization` header after the policy validates the token. To read the validated token instead, set `source.expression` to `jwt.rawToken.unredacted()`. `tokenType` is the RFC 8693 token type URI of the credential, such as `urn:ietf:params:oauth:token-type:access_token`. The default is an OpenID Connect ID token. |
 | `audience` | Required identifier of the resource authorization server. The issued ID-JAG is bound to this value. |
 | `resources` | Optional protected resource or API identifiers ([RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707)), sent on the token exchange leg. Configure these explicitly when the authorization server expects them. |
 | `scopes` | Optional scopes to request on the IdP leg. The authorization server might grant a subset. These scopes are the ceiling for the ID-JAG. |
@@ -235,10 +238,10 @@ clientAuth:
 The following parts of the Identity Assertion Authorization Grant draft are not yet supported:
 
 - DPoP sender-constrained tokens (RFC 9449).
-- `.well-known` endpoint discovery (RFC 8414, endpoints must be configured explicitly).
-- SAML or refresh-token subject types (only OIDC ID tokens are used as the subject).
+- `.well-known` endpoint discovery (RFC 8414, endpoints must be configured explicitly).{{% upstream %}}
+- SAML or refresh-token subject types (only OIDC ID tokens are used as the subject).{{% /upstream %}}
 
 ## Next steps
 
 - Exchange the incoming credential for a per-backend token at a single authorization server with [OAuth token exchange]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/standard/" >}}).
-- Validate incoming JWTs with the [JWT authentication]({{< link-hextra path="/documentation/configuration/security/jwt-authn/" >}}) policy.
+- Validate incoming JWTs with the {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[JWT authentication]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[JWT authentication]({{< link-hextra path="/documentation/configuration/security/jwt-authn/" >}}){{< /version >}} policy.

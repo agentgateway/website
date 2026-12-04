@@ -1,6 +1,6 @@
 ---
 title: CSRF
-weight: 11
+weight: 60
 description: Protect against cross-site request forgery attacks with origin validation.
 ---
 
@@ -34,7 +34,7 @@ sequenceDiagram
     AGW->>AGW: CSRF validation:<br/>Origin (malicioussite.com)<br/>vs Destination (api.example.com)
 
     alt Origin does NOT match destination<br/>and NOT in additionalOrigins
-        AGW-->>User: 403 Forbidden<br/>"CSRF validation failed"
+        AGW-->>User: 403 Forbidden<br/>"csrf validation failed"
         Note over User,AGW: Attack blocked
     end
 
@@ -50,18 +50,18 @@ sequenceDiagram
 
 ### Allowed requests
 
-Allowed requests are as follows.
+Requests with a safe method (`GET`, `HEAD`, `OPTIONS`) are allowed from any origin. The policy checks a request with a state-changing method in the following order.
 
-- Safe methods (`GET`, `HEAD`, `OPTIONS`) from any origin
-- Same-origin requests, where the host and port in `Origin` match `Host`, regardless of scheme
-- Requests from origins in `additionalOrigins`
-- Requests with `Sec-Fetch-Site: same-origin` or `Sec-Fetch-Site: none`
+1. If the request has a `Sec-Fetch-Site` header, the policy checks only the `Sec-Fetch-Site` header. The `same-origin` and `none` values are allowed. Any other value, such as `cross-site` or `same-site`, is allowed only when the `Origin` header is in `additionalOrigins`. For these other values, the policy does not compare `Origin` with `Host`. As a result, a `same-site` request from another subdomain is blocked unless you add the origin of the subdomain to `additionalOrigins`.
+2. If the request has no `Sec-Fetch-Site` header and no `Origin` header, the request is allowed.
+3. If the host and port in `Origin` match `Host`, regardless of scheme, the request is allowed.
+4. If `Origin` is in `additionalOrigins`, the request is allowed. Otherwise, the request is blocked.
 
 ### Blocked requests
 
-Blocked requests, which receive a `403 Forbidden` response with the message "CSRF validation failed", are as follows.
+Blocked requests, which receive a `403 Forbidden` response with the message "csrf validation failed", are as follows.
 
-- Cross-site requests with `Sec-Fetch-Site: cross-site` (unless trusted)
+- Requests with a `Sec-Fetch-Site` value other than `same-origin` or `none`, such as `cross-site` or `same-site` (unless trusted)
 - Cross-site requests where `Origin` doesn't match `Host` (unless trusted)
 - Requests without `Sec-Fetch-Site` and with `Origin: null` (unless trusted)
 - Malformed `Origin` headers in cross-site contexts
@@ -76,7 +76,7 @@ Blocked requests, which receive a `403 Forbidden` response with the message "CSR
 {{< tabs >}}
 {{< tab name="Simplified (MCP)" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 mcp:
   port: 3000
   policies:
@@ -93,7 +93,7 @@ mcp:
 {{< /tab >}}
 {{< tab name="Routing-based" >}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 3000

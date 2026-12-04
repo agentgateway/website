@@ -35,7 +35,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 {{% tab name="Config file" %}}
 For example:
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   http:
     port: 3000
@@ -68,7 +68,7 @@ The certificate and key files must exist when you save. Relative paths resolve f
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   https:
     port: 443
@@ -120,7 +120,7 @@ The UI leaves out `protocol: HTTPS` on each listener, because setting `tls` impl
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   web:
     port: 443
@@ -143,6 +143,55 @@ routes: []
 {{< /tabs >}}
 
 To attach a route to one of these listeners instead of the whole gateway, reference it as `web/discrete` or `web/wildcard` in the route's `gateways` field.
+
+### Require client certificates {#mtls}
+
+To require clients to present a certificate, which is also called mutual TLS (mTLS), set the `root` field in the listener's `tls` section. The `root` file holds the certificate authority (CA) that signs your client certificates. A client that does not present a certificate from that CA fails the TLS handshake and gets no HTTP response.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  https:
+    port: 3443
+    tls:
+      cert: ./certs/server.pem
+      key: ./certs/server.key
+      root: ./certs/ca.pem
+routes: []
+```
+
+To send a request with a client certificate, pass the certificate and its key to your client. For example, with `curl`, use the `--cert` and `--key` options.
+
+```sh
+curl --cacert ./certs/ca.pem --cert ./certs/client.pem --key ./certs/client.key https://localhost:3443/
+```
+
+### Restrict TLS versions and cipher suites {#tls-versions}
+
+By default, an HTTPS listener accepts TLS 1.2 and TLS 1.3 connections with any of the default cipher suites. To narrow these settings for one listener, set the `minTLSVersion`, `maxTLSVersion`, and `cipherSuites` fields in the listener's `tls` section. The following example accepts only TLS 1.3 connections that use the `TLS_AES_256_GCM_SHA384` cipher suite.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  https:
+    port: 3443
+    tls:
+      cert: ./certs/server.pem
+      key: ./certs/server.key
+      minTLSVersion: TLS_V1_3
+      cipherSuites:
+      - TLS_AES_256_GCM_SHA384
+routes: []
+```
+
+| Field | Description |
+| --- | --- |
+| `minTLSVersion` | The lowest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. Agentgateway supports only TLS 1.2 and TLS 1.3. The configuration schema also lists `TLS_V1_0` and `TLS_V1_1`, so an editor accepts them. However, agentgateway rejects a listener that sets either value with the `unsupported TLS version` error when it loads the file. |
+| `maxTLSVersion` | The highest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. If `minTLSVersion` is higher than `maxTLSVersion`, agentgateway rejects the listener with the `invalid TLS version range` error. |
+| `cipherSuites` | The only cipher suites that the listener accepts. For TLS 1.3, the possible values are `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256`, and `TLS_CHACHA20_POLY1305_SHA256`. For TLS 1.2, the possible values are `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`, `TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256`, `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`, and `TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256`. A list with only TLS 1.3 suites blocks every TLS 1.2 client. |
+| `keyExchangeGroups` | The only key exchange groups that the listener accepts during the TLS handshake. The possible values are `X25519`, `P-256`, `P-384`, and `X25519_MLKEM768`. If you omit the field, agentgateway uses its default groups. |
+
+A client that cannot meet these restrictions fails the TLS handshake. For example, a TLS 1.2 client gets a `protocol version` alert, and a TLS 1.3 client that offers only `TLS_AES_128_GCM_SHA256` gets a `handshake failure` alert.
 
 ### Redirect HTTP to HTTPS
 
@@ -187,7 +236,7 @@ TCP listeners are useful when serving traffic that is not HTTP based.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   tcp:
     port: 9000
@@ -234,7 +283,7 @@ A TLS listener without a certificate passes TLS through. A TLS listener with a c
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   tls:
     port: 8443

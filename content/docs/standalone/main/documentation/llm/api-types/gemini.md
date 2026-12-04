@@ -8,7 +8,7 @@ The native Gemini API (`models/{model}:generateContent`) is the wire format that
 
 ## About
 
-The [Gemini API](https://ai.google.dev/api/generate-content) addresses a model through the request path rather than the request body, as `models/{model}:generateContent`. A client that is built on the Gemini or Vertex AI SDK sends this format directly, so pointing that client at agentgateway needs no OpenAI-compatible shim.
+The [Gemini API](https://aistudio.google.com/api-reference/generate-content) addresses a model through the request path rather than the request body, as `models/{model}:generateContent`. A client that is built on the Gemini or Vertex AI SDK sends this format directly, so pointing that client at agentgateway needs no OpenAI-compatible shim.
 
 Two route types carry the format:
 
@@ -35,7 +35,7 @@ A native Gemini request that is routed to any other provider is rejected with an
 In the simplified `llm` configuration, agentgateway maps the three Gemini path suffixes to their route types, so no explicit route configuration is required.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 llm:
   models:
   - name: "*"
@@ -47,7 +47,7 @@ llm:
 In the `gateways` and `routes` format, set the route types in the `policies.ai.routes` map. This map is required in this format: traffic that matches no entry is handled as chat completions, and a Gemini request then fails to parse.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 4000
@@ -117,7 +117,7 @@ curl -X POST 'http://localhost:4000/v1beta/models/gemini-2.5-flash:countTokens' 
 
 ## Streaming
 
-Streaming uses the `:streamGenerateContent` suffix, and requires the `alt=sse` query parameter.
+Streaming uses the `:streamGenerateContent` suffix. To receive server-sent events, include the `alt=sse` query parameter.
 
 ```shell
 curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse' \
@@ -132,16 +132,6 @@ curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateCont
   }'
 ```
 
-Without `alt=sse`, the Gemini API streams a JSON array instead of server-sent events, which agentgateway cannot parse incrementally. Rather than fail partway through a response, agentgateway rejects the request before it reaches the provider.
-
-```json
-{
-  "error": {
-    "code": 400,
-    "message": "streamGenerateContent requires alt=sse; the JSON-array streaming variant is not supported",
-    "status": "INVALID_ARGUMENT"
-  }
-}
-```
+{{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
 
 For Gemini-specific provider settings, see the [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/" >}}) and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/" >}}) provider guides.

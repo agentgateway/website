@@ -1,56 +1,47 @@
 ---
-title: Decisions
+title: Decisions and SystemOne
 weight: 34
 description: Route OpenAI Decisions and TypeSafe SystemOne requests through agentgateway and track token usage.
 ---
 
-Route OpenAI Decisions and TypeSafe SystemOne API requests through {{< reuse "agw-docs/snippets/agentgateway.md" >}} to get token usage tracking and observability.
-
 ## About
 
-The OpenAI Decisions API (`/v1/decisions`) answers a list of questions about an input. Each question is a predicate, a choice, or a score. The response returns one answer per question.
-
-The TypeSafe SystemOne API (`/v1/systemone`) uses a different format for the same question types. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} translates requests and replies between the two formats to match the client and provider.
-
-Review the following behavior of Decisions and SystemOne requests.
-
-| Behavior | Detail |
-| -- | -- |
-| Model | The request must name a model, unless the provider sets a default model. |
-| Telemetry | Both formats use the telemetry operation name `decisions`. When a response includes usage fields, telemetry records the model and token usage. |
-| Policies | Request and response guardrails and the `prompts` policy do not apply to Decisions or SystemOne requests. |
+{{< reuse "agw-docs/snippets/decisions-about.md" >}}
 
 ### Supported providers {#supported-providers}
 
-These providers accept Decisions and SystemOne requests. Other providers reject them.
+The following providers accept Decisions and SystemOne API requests. Other providers, such as `anthropic`, `bedrock`, and `vertex`, reject requests in these formats with a `400` error.
+
+In the table, "Sent natively" means that the provider accepts the format, so {{< reuse "agw-docs/snippets/agentgateway.md" >}} forwards the request unchanged. "Translated" means that {{< reuse "agw-docs/snippets/agentgateway.md" >}} converts the request to the format that the provider accepts.
 
 | Provider | Decisions requests (`/v1/decisions`) | SystemOne requests (`/v1/systemone`) |
 |----------|--------------------------------------|--------------------------------------|
-| [`openAI`]({{< link-hextra path="/integrations/llm/providers/openai/" >}}) | Sent natively. | Translated to the Decisions format. |
-| [`typesafe`]({{< link-hextra path="/integrations/llm/providers/typesafe/" >}}) | Translated to the SystemOne format. | Sent natively. |
-| [`azure`]({{< link-hextra path="/integrations/llm/providers/azure/" >}}) with the `foundry` resource type | Translated to the SystemOne format. | Sent natively. |
-| [`copilot`]({{< link-hextra path="/integrations/llm/providers/copilot/" >}}) with `microsoft-decision-1` | Translated to the SystemOne format. | Sent natively. |
-| [`custom`]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `decisions`, without `systemOne` | Sent natively. | Translated to the Decisions format. |
-| [`custom`]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `systemOne`, without `decisions` | Translated to the SystemOne format. | Sent natively. |
-
-If a custom provider declares both formats, each request uses its original format.
+| [`openAI`]({{< link-hextra path="/integrations/llm/providers/openai/" >}}) | Sent natively. | Translated to the OpenAI Decisions API format. |
+| [`typesafe`]({{< link-hextra path="/integrations/llm/providers/typesafe/" >}}) | Translated to the SystemOne API format. | Sent natively. |
+| [`azure`]({{< link-hextra path="/integrations/llm/providers/azure/" >}}) with the `openAI` resource type | Sent natively. | Translated to the OpenAI Decisions API format. |
+| [`azure`]({{< link-hextra path="/integrations/llm/providers/azure/" >}}) with the `foundry` resource type | Translated to the SystemOne API format. | Sent natively. |
+| [`copilot`]({{< link-hextra path="/integrations/llm/providers/copilot/" >}}) with a non-Anthropic model that supports SystemOne, such as `microsoft-decision-1` | Translated to the SystemOne API format. | Sent natively. |
+| [`gemini`]({{< link-hextra path="/integrations/llm/providers/gemini/" >}}) | Translated to the Gemini Decisions API (`/v1beta/decisions`). | Translated to the Gemini Decisions API (`/v1beta/decisions`). |
+| [`custom`]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `decisions`, without `systemOne` | Sent natively. | Translated to the OpenAI Decisions API format. |
+| [`custom`]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `systemOne`, without `decisions` | Translated to the SystemOne API format. | Sent natively. |
+| [`custom`]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with `decisions` and `systemOne` | Sent natively. | Sent natively. |
 
 ### Custom provider requirements {#custom-provider-requirements}
 
-A `custom` provider must declare `decisions` or `systemOne` in `formats`. If `formats` is omitted or contains only other formats, both endpoints return `400`. The error names the request format and provider:
+A `custom` provider must declare at least one of `decisions` and `systemOne` in `formats`. If `formats` is omitted or contains only other formats, both endpoints return `400`. The error names the request format and provider:
 
 ```console
 failed to process LLM request: unsupported conversion: from Decisions to provider custom
 ```
 
-Version 1.6 had no Decisions or SystemOne route type. With the `llm` configuration, it passed both paths through to the provider unchanged. After upgrading, add the format your upstream server supports to `formats` to keep serving these requests.
+{{< reuse "agw-docs/snippets/decisions-format-conversion.md" >}}
 
 ## Map the Decisions route type
 
 With the simplified `llm` configuration, no route setup is needed. Agentgateway maps `/v1/decisions` to `decisions` and `/v1/systemone` to `systemOne`.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 llm:
   models:
   - name: "*"
@@ -62,7 +53,7 @@ llm:
 For a `custom` provider, declare the upstream format as `decisions` or `systemOne`. Agentgateway appends `/decisions` or `/systemone` to `baseUrl`. This example uses `decisions`.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 llm:
   models:
   - name: decisions-model
@@ -80,7 +71,7 @@ For explicit routing, use the `gateways` and `routes` configuration. Map `/v1/de
 Without this map, requests default to `completions`. A Decisions request then fails with `failed to parse Completions request`.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 4000
@@ -106,7 +97,7 @@ routes:
 | Setting | Description |
 |---------|-------------|
 | `policies.ai.routes."/v1/decisions"` | Processes requests on this path as Decisions requests. |
-| `policies.ai.routes."/v1/systemone"` | Processes requests on this path as SystemOne requests. The OpenAI provider receives them translated to the Decisions format. |
+| `policies.ai.routes."/v1/systemone"` | Processes requests on this path as SystemOne requests. The OpenAI provider receives them translated to the Decisions format. For how each field is translated, see [SystemOne API requests to OpenAI Decisions API](#systemone-to-decisions). |
 | `policies.ai.routes."*"` | Passes requests on all other paths through unchanged. |
 
 > [!TIP]

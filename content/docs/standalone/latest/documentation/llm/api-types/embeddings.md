@@ -15,7 +15,7 @@ Agentgateway supports the OpenAI-compatible Embeddings API. Requests to `/v1/emb
 In the simplified `llm` configuration, agentgateway automatically maps `/v1/embeddings` requests to the `embeddings` route type, so no explicit route configuration is required.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 llm:
   models:
   - name: "*"
@@ -27,7 +27,7 @@ llm:
 To configure the route type explicitly, use the `gateways` and `routes` format and set the `embeddings` route type in the `policies.ai.routes` map.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 gateways:
   default:
     port: 4000
@@ -44,6 +44,8 @@ routes:
     backendAuth:
       key: "$OPENAI_API_KEY"
 ```
+
+Without the `embeddings` entry, agentgateway parses a `/v1/embeddings` request as a chat completion. The request fails with a `400` response. The error message contains ``missing field `messages` ``.
 
 > [!NOTE]
 > For detailed information about model routing and configuration modes, see [Model routing and aliases]({{< link-hextra path="/documentation/llm/about/" >}}).
@@ -74,3 +76,7 @@ curl 'http://localhost:4000/v1/embeddings' \
 
 {{% /tab %}}
 {{< /tabs >}}
+
+## Amazon Bedrock Titan models {#titan}
+
+Amazon Bedrock Titan text embedding models take one string for each request. A request with an `input` array fails with a `400` response and the message `Titan requires a single string input`. Set `encoding_format` to `float` in requests to Titan. With `base64`, the response has an empty `embedding`. The OpenAI Python SDK sends `base64` unless you set the format.
