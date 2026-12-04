@@ -1,5 +1,5 @@
 ---
-title: "MCP tasks and skills through agentgateway: long-running tools and shared know-how, with routing and auth"
+title: "MCP tasks and skills through agentgateway: routing and authorization"
 category: "Feature"
 toc: true
 publishDate: 2026-12-04
@@ -8,14 +8,23 @@ image: "img/blog/mcp-tasks-skills/cover.png"
 description: "MCP 2026-07-28 added two extensions: tasks, so a long tool call returns a handle you poll instead of a connection you hold open, and skills, so servers can publish SKILL.md instructions that agents load when they need them. This post shows the problem each one solves and runs both through agentgateway v1.8.1: task polling and cancel, task IDs across two servers, skill URIs across three, and authorization rules that limit both."
 ---
 
-The setup is one agentgateway `v1.8.1` binary on my Linux box, in front of two copies of the MCP reference server (`@modelcontextprotocol/server-everything@2.4.0`) and two small skills servers I wrote with the TypeScript SDK `2.4.0`. A test client talks to the gateway with MCP protocol version `2026-07-28`. I ran every command in this post today and the screenshots are the real output.
-
-That protocol version added two extensions:
+MCP protocol version `2026-07-28` added two extensions:
 
 - Tasks (`io.modelcontextprotocol/tasks`, SEP-2663). A slow `tools/call` returns a task handle right away. The client polls it with `tasks/get`, answers it with `tasks/update`, or stops it with `tasks/cancel`.
 - Skills (`io.modelcontextprotocol/skills`, SEP-2640). A server publishes `SKILL.md` files, the procedural instructions an agent reads when it needs them, through `skills/list`, `skills/get` and `resources/read`.
 
-agentgateway has supported tasks since `v1.4.1` and skills since `v1.8.0`. `v1.8.1` didn't change either one. I'll show what problem each solves, what the gateway does with it, and the test. The official reference is the [MCP spec compatibility page](https://agentgateway.dev/docs/standalone/latest/documentation/mcp/spec-compatibility/).
+Both are simple when an agent talks to one server. I wanted to know what happens with a gateway in the middle and several servers behind one URL. Which server owns a task ID? What does a skill URI look like when two teams publish skills? Do my authorization rules still apply to the follow-up calls?
+
+So I ran both through agentgateway `v1.8.1`. What I found:
+
+- Tasks and skills work with no gateway config of their own. agentgateway has supported tasks since `v1.4.1` and skills since `v1.8.0`, and `v1.8.1` didn't change either one.
+- With more than one target, the gateway prefixes task IDs (`batch+<taskId>`) and rewrites skill URIs (`skill://platform/...`), so each follow-up request goes back to the server that owns it.
+- `mcpAuthorization` covers both, with two catches: a rule on a tool name doesn't match `tasks/get`, and a skill rule has to use the target field, because the policy doesn't see the `skill://<target>/` URI.
+- Skills-only servers next to tool servers break `tools/list` for the whole endpoint unless you set `failureMode: failOpen`.
+
+For each extension I'll show the problem it solves, what the gateway does with it, and the test.
+
+The lab is one agentgateway `v1.8.1` binary on my Linux box, in front of two copies of the MCP reference server (`@modelcontextprotocol/server-everything@2.4.0`) and two small skills servers I wrote with the TypeScript SDK `2.4.0`. A test client talks to the gateway with MCP protocol version `2026-07-28`. I ran every command in this post today and the screenshots are the real output. The official reference is the [MCP spec compatibility page](https://agentgateway.dev/docs/standalone/latest/documentation/mcp/spec-compatibility/).
 
 ## Part 1: MCP tasks
 
