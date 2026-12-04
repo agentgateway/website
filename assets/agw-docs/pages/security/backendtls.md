@@ -1080,7 +1080,7 @@ The longest matching prefix wins, and if two prefixes are the same length, `deny
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.2.x" >}}
 ## Post-quantum key exchange {#post-quantum}
 
-Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). When the gateway proxy connects to a backend, the proxy is the TLS client. The backend picks the group, but the proxy decides which key shares to send first.
+Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). `X25519MLKEM768` is the TLS group name that clients such as OpenSSL use. In the `keyExchangeGroups` field, set the group as `X25519_MLKEM768`. When the gateway proxy connects to a backend, the proxy is the TLS client. The backend picks the group, but the proxy decides which key shares to send first.
 
 {{< version include-if="1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
 By default, the proxy sends an X25519 key share first. A backend that follows the client's order settles on X25519, and a backend that prefers the hybrid needs an extra round trip to ask for it. To lead with the hybrid, list `X25519_MLKEM768` first in the `keyExchangeGroups` field of an {{< reuse "agw-docs/snippets/policy.md" >}}. Keep `X25519` in the list so that backends without ML-KEM still connect in the same handshake.
@@ -1091,9 +1091,15 @@ spec:
     tls:
       keyExchangeGroups: ["X25519_MLKEM768", "X25519"]
 ```
+
+{{< version include-if="1.6.x,1.7.x,1.8.x" >}}
+In FIPS builds, bare X25519 is not an approved group. The default groups are `P-256`, `P-384`, and `X25519_MLKEM768`, so the proxy sends a P-256 key share first. The proxy rejects a `keyExchangeGroups` list that includes `X25519`, so use `P-256` as the fallback instead, such as `["X25519_MLKEM768", "P-256"]`.
+{{< /version >}}
 {{< /version >}}
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
 By default, the proxy sends a key share for the hybrid first, so a backend that supports ML-KEM negotiates the hybrid without any configuration. The proxy also sends an X25519 key share, so a backend without ML-KEM still connects in the same handshake.
+
+In FIPS builds, bare X25519 is not an approved group. The default groups are `X25519_MLKEM768`, `P-256`, and `P-384`, so the proxy does not send an X25519 key share, and a backend without ML-KEM negotiates P-256 or P-384 instead. If a `keyExchangeGroups` list includes `X25519`, the proxy marks the policy as invalid. For more information, see [Invalid backend TLS settings](#invalid-tls-settings).
 
 To require post-quantum key exchange for a backend, list only `X25519_MLKEM768` in the `keyExchangeGroups` field of an {{< reuse "agw-docs/snippets/policy.md" >}}. Connections to a backend that does not support the hybrid then fail the TLS handshake.
 
@@ -1108,6 +1114,8 @@ spec:
 The hybrid requires the `aws-lc-rs` crypto provider that the official agentgateway builds use. For a step-by-step walkthrough, including how to verify the negotiated group, see the [Post-quantum TLS on agentgateway](https://agentgateway.dev/blog/2026-12-03-post-quantum-tls-agentgateway/) blog post.
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2.2.x" >}}
+Builds that use the SymCrypt crypto provider do not support ML-KEM. In these builds, the proxy silently replaces `X25519_MLKEM768` with X25519 and does not report an error, so `keyExchangeGroups` cannot enforce post-quantum key exchange.
+
 You cannot combine `keyExchangeGroups` with `certificateSource: SPIFFE` in the same policy.
 {{< /version >}}
 {{< /version >}}
@@ -1127,7 +1135,7 @@ The controller passes some backend TLS settings to the gateway proxy without ful
 * The `certificateSource` setting is `SPIFFE` and the `keyExchangeGroups` setting is also set. A SPIFFE certificate source gets the client identity and trust roots from the SPIFFE Workload API and does not support custom key exchange groups.
 * An entry in the `verifySubjectAltNames` setting is not a valid DNS name, IP address, or URI.
 * The `insecureSkipVerify` setting is `Hostname`, but no CA certificate can be loaded, such as when every `caCertificateRefs` entry is invalid.
-* The TLS crypto provider of the proxy does not support an entry in the `keyExchangeGroups` setting.
+* The TLS crypto provider of the proxy does not support an entry in the `keyExchangeGroups` setting, such as `X25519` in a FIPS build.
 
 Every request to the backend fails until you fix the setting. This rule also applies when you update a working policy with an invalid setting, because the proxy does not keep the previous TLS settings for that backend.
 
