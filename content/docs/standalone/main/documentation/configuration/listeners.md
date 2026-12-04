@@ -193,6 +193,45 @@ routes: []
 
 A client that cannot meet these restrictions fails the TLS handshake. For example, a TLS 1.2 client gets a `protocol version` alert, and a TLS 1.3 client that offers only `TLS_AES_128_GCM_SHA256` gets a `handshake failure` alert.
 
+### Post-quantum key exchange {#post-quantum}
+
+Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). An attacker who records the traffic must break both algorithms to decrypt it, so the traffic stays protected even after quantum computers can break X25519. `X25519MLKEM768` is the TLS group name that clients such as OpenSSL use. In the `keyExchangeGroups` field, set the group as `X25519_MLKEM768`.
+
+The hybrid is in the default key exchange groups for HTTPS listeners, so you do not need to change your configuration or certificates. Clients that offer the hybrid, such as current browsers, Go 1.24 or later, and OpenSSL 3.5 or later, including curl when it is built with OpenSSL 3.5 or later, negotiate it in TLS 1.3. Older clients fall back to a classical group. The hybrid requires the `aws-lc-rs` crypto provider that the official agentgateway builds use. To check the crypto provider of your binary, look for `"crypto_backend": "aws-lc-rs"` in the output of `agentgateway --version`.
+
+To require post-quantum key exchange, allow only TLS 1.3 and the hybrid group. Clients that cannot offer the hybrid, including all TLS 1.2 clients, then fail the TLS handshake, so check your clients before you enforce it.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  https:
+    port: 3443
+    tls:
+      cert: ./certs/server.pem
+      key: ./certs/server.key
+      minTLSVersion: TLS_V1_3
+      keyExchangeGroups:
+      - X25519_MLKEM768
+routes: []
+```
+
+Builds that use the SymCrypt crypto provider (`"crypto_backend": "symcrypt"`) do not support ML-KEM. In these builds, agentgateway silently replaces `X25519_MLKEM768` with X25519 and does not report an error, so this configuration does not enforce post-quantum key exchange.
+
+To check the negotiated group, connect with OpenSSL 3.5 or later.
+
+```sh
+openssl s_client -connect localhost:3443 -tls1_3 -groups X25519MLKEM768 -brief -CAfile ./certs/ca.pem </dev/null
+```
+
+Example output:
+
+```console
+Protocol version: TLSv1.3
+Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+For a step-by-step walkthrough, including backend connections, see the [Post-quantum TLS on agentgateway](https://agentgateway.dev/blog/2026-12-03-post-quantum-tls-agentgateway/) blog post.
+
 ### Redirect HTTP to HTTPS
 
 Listeners under one gateway share a port, so they cannot mix encrypted and plaintext traffic. To serve both HTTP and HTTPS, define a separate gateway for each, and attach a route with a `requestRedirect` policy to the HTTP gateway. The following example listens for plaintext HTTP on port 80 and redirects it to HTTPS, while serving encrypted traffic on port 443.
