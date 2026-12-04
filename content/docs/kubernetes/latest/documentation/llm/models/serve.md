@@ -105,7 +105,7 @@ When you omit `spec.match`, the model matches `metadata.name` exactly. Clients r
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: gpt-4
@@ -169,7 +169,7 @@ Use `spec.match.model` to match more than one model name. The provider does not 
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: openai-models
@@ -240,7 +240,7 @@ Real providers require credentials. Use `spec.policies.auth` to read them from a
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: gpt-5-mini
