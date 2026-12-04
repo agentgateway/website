@@ -1,5 +1,5 @@
 ---
-title: "MCP tasks and skills through agentgateway"
+title: "MCP tasks and skills through agentgateway: routing and authorization"
 category: "Feature"
 toc: true
 publishDate: 2026-12-04
