@@ -1,5 +1,5 @@
 ---
-title: "MCP tasks and skills through agentgateway: long-running tools and shared know-how, with routing and auth"
+title: "MCP tasks and skills through agentgateway"
 category: "Feature"
 toc: true
 publishDate: 2026-12-04
