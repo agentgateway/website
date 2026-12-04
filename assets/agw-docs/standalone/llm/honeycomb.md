@@ -38,7 +38,7 @@ Honeycomb authenticates OTLP exports with an Environment Ingest key in the `x-ho
 Add the following `frontendPolicies` section to your agentgateway configuration. Both exporters send the Ingest key in `x-honeycomb-team`.
 
 ```yaml
-# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
 frontendPolicies:
   tracing:
     host: ${HONEYCOMB_ENDPOINT}:443
