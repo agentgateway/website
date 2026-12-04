@@ -304,7 +304,7 @@ A custom provider reports itself as `custom` in cost lookups and telemetry, beca
 Set `custom.providerOverride` to the identity that you want agentgateway to use instead. The following {{< reuse "agw-docs/snippets/backend.md" >}} routes to a self-hosted Llama model and reports it as `vllm` rather than as `custom`.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: self-hosted-llama
@@ -340,7 +340,7 @@ address. The following example declares that the provider supports both OpenAI
 chat completions and Anthropic messages.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: ollama-custom
@@ -365,7 +365,7 @@ Use a Service `backendRef` when the LLM provider runs behind a Kubernetes
 Service in the same namespace as the {{< reuse "agw-docs/snippets/backend.md" >}}.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: local-llm
@@ -401,7 +401,7 @@ graph LR
 ```
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: qwen-inferencepool
