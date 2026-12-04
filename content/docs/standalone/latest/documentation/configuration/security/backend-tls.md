@@ -100,8 +100,6 @@ policies:
     - X25519
 ```
 
-In FIPS builds, bare X25519 is not an approved group. The default groups are `P-256`, `P-384`, and `X25519_MLKEM768`, so agentgateway sends a P-256 key share first. Agentgateway rejects a `keyExchangeGroups` list that includes `X25519`, so use `P-256` as the fallback instead.
-
 The hybrid requires the `aws-lc-rs` crypto provider that the official agentgateway builds use. Builds that use the SymCrypt crypto provider do not support ML-KEM. In these builds, agentgateway silently replaces `X25519_MLKEM768` with X25519 and does not report an error, so `keyExchangeGroups` cannot enforce post-quantum key exchange. You cannot combine `keyExchangeGroups` with the `spiffe` setting in the same `backendTLS` policy. For a step-by-step walkthrough, including how to verify the negotiated group, see the [Post-quantum TLS on agentgateway](https://agentgateway.dev/blog/2026-12-03-post-quantum-tls-agentgateway/) blog post.
 
 ## Mutual TLS and certificate rotation {#mtls-files}

@@ -91,8 +91,6 @@ Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768`
 
 By default, agentgateway sends a key share for the hybrid first, so a backend that supports ML-KEM negotiates the hybrid without any configuration. Agentgateway also sends an X25519 key share, so a backend without ML-KEM still connects in the same handshake.
 
-In FIPS builds, bare X25519 is not an approved group. The default groups are `X25519_MLKEM768`, `P-256`, and `P-384`, so agentgateway does not send an X25519 key share, and a backend without ML-KEM negotiates P-256 or P-384 instead. Agentgateway rejects a `keyExchangeGroups` list that includes `X25519`.
-
 To require post-quantum key exchange for a backend, list only `X25519_MLKEM768` in the `keyExchangeGroups` field. Connections to a backend that does not support the hybrid then fail the TLS handshake.
 
 ```yaml
