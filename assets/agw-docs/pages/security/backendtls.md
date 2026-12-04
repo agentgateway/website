@@ -1093,13 +1093,15 @@ spec:
 ```
 {{< /version >}}
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
-By default, the proxy lists `X25519MLKEM768` first and also sends an X25519 key share, so a backend that supports the hybrid negotiates it, and a backend without ML-KEM still connects in the same handshake. To change the order or restrict the groups, set the `keyExchangeGroups` field of an {{< reuse "agw-docs/snippets/policy.md" >}}. For example, the following policy offers only classical groups.
+By default, the proxy sends a key share for the hybrid first, so a backend that supports ML-KEM negotiates the hybrid without any configuration. The proxy also sends an X25519 key share, so a backend without ML-KEM still connects in the same handshake.
+
+To require post-quantum key exchange for a backend, list only `X25519_MLKEM768` in the `keyExchangeGroups` field of an {{< reuse "agw-docs/snippets/policy.md" >}}. Connections to a backend that does not support the hybrid then fail the TLS handshake.
 
 ```yaml
 spec:
   backend:
     tls:
-      keyExchangeGroups: ["X25519", "P-256", "P-384"]
+      keyExchangeGroups: ["X25519_MLKEM768"]
 ```
 {{< /version >}}
 
