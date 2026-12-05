@@ -49,7 +49,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 {{% /conditional-text %}}
 {{% conditional-text include-if="kubernetes" %}}
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: openai
@@ -109,7 +109,7 @@ Match a single model name and forward it unchanged. Add an entry for each model 
 {{% /conditional-text %}}
 {{% conditional-text include-if="kubernetes" %}}
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   # With no spec.match, clients request the model by this name
@@ -163,7 +163,7 @@ This pattern has the following limits.
 {{% /conditional-text %}}
 {{% conditional-text include-if="kubernetes" %}}
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: claude-models
@@ -214,7 +214,7 @@ Match any model name with `*` and forward it unchanged. Use this pattern to expo
 {{% /conditional-text %}}
 {{% conditional-text include-if="kubernetes" %}}
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: all-openai-models
@@ -272,7 +272,7 @@ The `params.model` field sets the model that the provider receives.
 {{% /conditional-text %}}
 {{% conditional-text include-if="kubernetes" %}}
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: fast
