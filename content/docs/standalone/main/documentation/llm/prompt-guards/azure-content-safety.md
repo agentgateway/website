@@ -57,6 +57,7 @@ The following routing-based configuration is from the [`llm-prompt-guard` exampl
 | `endpoint` | The Azure AI Content Safety endpoint hostname, such as `<resource-name>.cognitiveservices.azure.com`. |
 | `analyzeText` | Analyze text for the harmful content categories hate, self-harm, sexual, and violence, and for blocklist matches. |
 | `analyzeText.severityThreshold` | The severity level from `0` to `6` at or above which content is blocked. Defaults to `2`. |
+| `analyzeText.categoryThresholds` | Optional per-category thresholds for `hate`, `selfHarm`, `sexual`, and `violence`. Omitted categories are not blocked by category threshold checks. Mutually exclusive with `severityThreshold`. |
 | `analyzeText.blocklistNames` | Optional list of [blocklists](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/how-to/use-blocklist) to check the content against. |
 | `analyzeText.haltOnBlocklistHit` | When `true`, further analysis stops after a blocklist match. |
 | `detectJailbreak` | Detect jailbreak attempts in user prompts. Applicable to `request` guardrails only. |
@@ -76,6 +77,21 @@ To authenticate with explicit credentials instead of the environment, add a `pol
               tenant_id: <tenant-id>
               client_id: <client-id>
               client_secret: $AZURE_CLIENT_SECRET
+```
+
+Use `categoryThresholds` when each harmful content category needs a different severity threshold. Only the categories that you list are checked. Use `severityThreshold` when one threshold must apply to every category.
+
+```yaml
+guardrails:
+  request:
+  - azureContentSafety:
+      endpoint: <resource-name>.cognitiveservices.azure.com
+      analyzeText:
+        categoryThresholds:
+          hate: 4
+          selfHarm: 2
+          sexual: 4
+          violence: 6
 ```
 
 ## Guard scope {#scope}

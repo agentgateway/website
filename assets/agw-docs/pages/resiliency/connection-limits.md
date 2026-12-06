@@ -8,6 +8,39 @@ You set both limits in the `frontend` section of an {{< reuse "agw-docs/snippets
 | `frontend.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. The minimum value is `1`. | The proxy returns a `503` response with the body `request limit exceeded`, and increments the `agentgateway_requests_shed_total` metric. |
 | `frontend.tcp.maxConnections` | Active client connections. The minimum value is `1`. | The proxy closes the new connection without a response, and increments the `agentgateway_downstream_connections_shed_total` metric. |
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+To limit in-flight work for a route, model, caller, or other Common Expression Language (CEL) key, set `traffic.rateLimit.concurrency` in an {{< reuse "agw-docs/snippets/policy.md" >}}. Each proxy replica enforces its own `concurrencyLimit`. Requests over the limit are rejected with a `429` response.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: per-user-concurrency
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: agentgateway-proxy
+  traffic:
+    rateLimit:
+      concurrency:
+      - limit: 4
+        key: jwt.sub
+      - limit: 2
+        key: jwt.sub + "/" + llm.requestModel
+EOF
+```
+
+| Setting | Description |
+| -- | -- |
+| `traffic.rateLimit.concurrency[].limit` | Maximum number of in-flight requests for one key on each proxy replica. |
+| `traffic.rateLimit.concurrency[].key` | Optional CEL expression that selects the counter. Each distinct value gets a separate counter. Requests without a key, with an empty key, or with a key that cannot be evaluated share one counter. |
+
+To apply different concurrency limits under different conditions, use `traffic.rateLimit.conditional[].policy.concurrency`.
+{{< /version >}}
+
 1. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that allows 2 in-flight requests on the Gateway.
 
    ```yaml
@@ -135,6 +168,24 @@ You set both limits in the top-level `frontendPolicies` section of the configura
 | -- | -- | -- |
 | `frontendPolicies.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. The minimum value is `1`. | Agentgateway returns a `503` response with the body `request limit exceeded`, and increments the `agentgateway_requests_shed_total` metric. |
 | `frontendPolicies.tcp.maxConnections` | Active client connections. The minimum value is `1`. | Agentgateway closes the new connection without a response, and increments the `agentgateway_downstream_connections_shed_total` metric. |
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+To limit in-flight work by route, model, caller, or another Common Expression Language (CEL) key, set a `concurrencyLimit` policy on a route or on `llm.policies`. Each proxy process enforces its own `concurrencyLimit`. Requests over the limit are rejected with a `429` response.
+
+```yaml
+policies:
+  concurrencyLimit:
+  - limit: 4
+    key: jwt.sub
+  - limit: 2
+    key: jwt.sub + "/" + llm.requestModel
+```
+
+| Setting | Description |
+| -- | -- |
+| `concurrencyLimit[].limit` | Maximum number of in-flight requests for one key in this proxy process. |
+| `concurrencyLimit[].key` | Optional CEL expression that selects the counter. Each distinct value gets a separate counter. Requests without a key, with an empty key, or with a key that cannot be evaluated share one counter. |
+{{< /version >}}
 
 ## Before you begin
 

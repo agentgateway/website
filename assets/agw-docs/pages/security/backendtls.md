@@ -1116,6 +1116,23 @@ You cannot combine `keyExchangeGroups` with `certificateSource: SPIFFE` in the s
 {{< /version >}}
 {{< /version >}}
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+Set `spec.backend.tls.certificateSource: SPIFFE` on an {{< reuse "agw-docs/snippets/policy.md" >}} when the gateway proxy must get its client identity and trust bundles from the SPIFFE Workload API. With SPIFFE backend TLS, `verifySubjectAltNames` can list DNS names or SPIFFE IDs. Only SPIFFE IDs select bundles from `additionalTrustDomains`.
+
+```yaml
+spec:
+  backend:
+    tls:
+      certificateSource: SPIFFE
+      additionalTrustDomains:
+      - partner.example
+      verifySubjectAltNames:
+      - spiffe://partner.example/ns/backend/sa/app
+```
+
+If you omit `verifySubjectAltNames`, the gateway proxy accepts any SVID from the local trust domain. To accept a federated trust domain, list at least one SPIFFE ID from that trust domain in `verifySubjectAltNames`.
+{{< /version >}}
+
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 
 ## Invalid backend TLS settings {#invalid-tls-settings}
