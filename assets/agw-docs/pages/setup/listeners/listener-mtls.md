@@ -12,6 +12,23 @@ FrontendTLS supports the following configurations:
 In addition, you can choose between the following validation modes. Note that you must install version 1.5 or later of the Kubernetes Gateway API to use these capabilities. 
 * **AllowValidOnly**: A connection between a client and the gateway proxy can only be established if the gateway can validate the client's TLS certificate successfully. For an example, see the [Default configuration for all listeners](#default) guide.
 * **AllowInsecureFallback**: The gateway proxy can establish a TLS connection, even if the client TLS certificate could not be validated successfully. For an example, see the [Per port configuration](#perport) guide. 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+To source the listener certificate and trust bundles from the SPIFFE Workload API, set the `agentgateway.dev/tls-certificate-source: SPIFFE` annotation on the Gateway listener. To accept client SVIDs from federated trust domains, add the `agentgateway.dev/spiffe-additional-trust-domains` annotation with a comma-separated list of trust domain names. The listener always accepts the local trust domain.
+
+```yaml
+listeners:
+- name: https
+  protocol: HTTPS
+  port: 443
+  tls:
+    mode: Terminate
+    options:
+      agentgateway.dev/tls-certificate-source: SPIFFE
+      agentgateway.dev/spiffe-additional-trust-domains: partner.example,staging.example
+```
+
+With `agentgateway.dev/tls-certificate-source: SPIFFE`, do not set `certificateRefs` or FrontendTLS `caCertificateRefs` on the same listener. The API server rejects `agentgateway.dev/spiffe-additional-trust-domains` unless the certificate source is `SPIFFE`.
+{{< /version >}}
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 
 ### CA certificate sources {#ca-sources}
@@ -296,7 +313,7 @@ Create the default client certificate validation configuration for all Gateway l
    ```
    {{% /tab %}}
    {{< /tabs >}} 
-   
+
 
    Example output: 
    ```
@@ -798,4 +815,3 @@ kubectl delete secret https-cert -n {{< reuse "agw-docs/snippets/namespace.md" >
 kubectl delete configmap ca-cert -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 rm -rf ../example_certs
 ```
-   

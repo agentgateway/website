@@ -299,6 +299,41 @@ EOF
 
 By default, agentgateway calls `POST /request` and `POST /response` on the webhook target.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+Set `policies` next to the `webhook` guard to tune the connection that the gateway proxy opens to the webhook backend. For example, you can retry failed webhook calls. In the generated proxy configuration, these guard-level policies appear as `inlinePolicies` on the webhook.
+
+```yaml
+spec:
+  backend:
+    ai:
+      promptGuard:
+        request:
+        - webhook:
+            backendRef:
+              kind: Service
+              name: ai-guardrail-webhook
+              port: 8000
+          policies:
+            retry:
+              attempts: 2
+              codes:
+              - 503
+        response:
+        - webhook:
+            backendRef:
+              kind: Service
+              name: ai-guardrail-webhook
+              port: 8000
+          policies:
+            retry:
+              attempts: 2
+              codes:
+              - 503
+```
+
+The guard-level `policies` field applies in addition to policies on the referenced webhook backend. Regex guards do not support `policies`.
+{{< /version >}}
+
 {{< version exclude-if="1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 #### Optional: Configure the webhook timeout {#webhook-timeout}
 
