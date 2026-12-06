@@ -211,9 +211,10 @@ For example, `image/svg+xml` is text because of its `xml` suffix. Agentgateway f
 The status code changes the result as follows:
 
 * **`5xx` responses**: The client receives HTTP `500` with JSON-RPC error code `-32603` (internal error) and message `failed to send message`. Agentgateway logs the upstream status and body.
-* **All other responses, including `4xx`**: The client receives a tool result with the content types described above. The result sets `isError` to `false` and omits the HTTP status code.
+* **`4xx` responses**: The client receives a tool result with the same response content mapping. The result sets `isError` to `true` and omits the HTTP status code.
+* **All other responses**: The client receives a tool result with the same response content mapping. The result sets `isError` to `false` and omits the HTTP status code.
 
-To help a model recognize a failed call, return an error body that describes the failure.
+To help a model handle a failed call, return an error body that describes the failure.
 
 ### Example tool results {#tool-response-examples}
 
@@ -264,7 +265,7 @@ These examples show how upstream responses map to MCP tool results.
 * A `404` response with `Content-Type: text/plain` and the body `Pet not found`:
 
   ```json
-  {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"Pet not found"}],"isError":false}}
+  {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"Pet not found"}],"isError":true}}
   ```
 
 * A `500` response:
@@ -297,6 +298,10 @@ The agentgateway log identifies the parameter and cause. For example:
 ```console
 error="mcp: failed to send message: invalid request: path parameter 'petId' is missing"
 ```
+
+## Query parameters {#query-parameters}
+
+If a tool call sets a query parameter to JSON `null`, the upstream request omits that parameter. If an array query parameter contains JSON `null`, the upstream request omits that array element. The upstream request keeps `false`, `0`, and `""` as explicit query values.
 
 ## Other configurations
 
