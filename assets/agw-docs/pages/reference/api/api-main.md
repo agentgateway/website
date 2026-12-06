@@ -1055,9 +1055,29 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `severityThreshold` _integer_ | Severity at or above which content is flagged (0-6). Defaults to 2. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
+| `categoryThresholds` _[AzureContentSafetyCategoryThresholds](#azurecontentsafetycategorythresholds)_ | Per-category thresholds; omitted categories are never blocked.<br />Mutually exclusive with severityThreshold. |  | Optional: \{\} <br /> |
 | `apiVersion` _[ShortString](#shortstring)_ | Analyze Text API version. Defaults to `2024-09-01`. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `blocklistNames` _[ShortString](#shortstring) array_ | Names of custom blocklists to check. Any blocklist match flags the content. |  | MaxItems: 64 <br />MaxLength: 256 <br />MinItems: 1 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `haltOnBlocklistHit` _boolean_ | When true, further analysis stops if a blocklist is hit. |  | Optional: \{\} <br /> |
+
+
+#### AzureContentSafetyCategoryThresholds
+
+
+
+
+
+
+
+_Appears in:_
+- [AzureContentSafetyAnalyzeText](#azurecontentsafetyanalyzetext)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `hate` _integer_ | Hate category threshold (0-6). Content at or above this level is blocked. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
+| `selfHarm` _integer_ | SelfHarm category threshold (0-6). Content at or above this level is blocked. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
+| `sexual` _integer_ | Sexual category threshold (0-6). Content at or above this level is blocked. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
+| `violence` _integer_ | Violence category threshold (0-6). Content at or above this level is blocked. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
 
 
 #### AzureContentSafetyDetectJailbreak
@@ -1844,6 +1864,7 @@ _Appears in:_
 - [AwsSessionTag](#awssessiontag)
 - [CalloutCache](#calloutcache)
 - [CalloutModelRouting](#calloutmodelrouting)
+- [ConcurrencyLimit](#concurrencylimit)
 - [ConditionalModelTarget](#conditionalmodeltarget)
 - [Delay](#delay)
 - [DirectResponse](#directresponse)
@@ -2039,6 +2060,26 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `compress` _[ResponseCompression](#responsecompression)_ | Compresses response bodies when the client advertises support in Accept-Encoding.<br />Only textual content types (JSON, HTML, CSS, JavaScript, XML, plain text, SVG) with a known<br />length of at least 32 bytes are compressed, so streamed responses are sent as-is.<br />Responses that are already encoded, partial (`Content-Range`), or marked `no-transform`<br />are never compressed. |  | Optional: \{\} <br /> |
+
+
+#### ConcurrencyLimit
+
+
+
+Limits how many requests may be in flight at once for a key. A slot is taken when a request is
+admitted and released when its response has been fully sent. Counts are kept on each proxy
+instance, without coordination between instances.
+
+
+
+_Appears in:_
+- [RateLimits](#ratelimits)
+- [RateLimitsOrConditional](#ratelimitsorconditional)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `limit` _integer_ | Maximum number of in-flight requests allowed per key. Requests over the limit fail with a<br />`429` error. |  | Minimum: 1 <br />Required: \{\} <br /> |
+| `key` _[CELExpression](#celexpression)_ | CEL expression selecting the counter, for example `jwt.sub` or<br />`jwt.sub + "/" + llm.requestModel`. Each distinct value gets its own counter. Requests<br />without a key, or whose key is empty or cannot be evaluated, share one counter. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### ConditionalModelRouting
@@ -3394,6 +3435,7 @@ _Appears in:_
 | `P-256` |  |
 | `P-384` |  |
 | `X25519_MLKEM768` |  |
+| `MLKEM1024` |  |
 
 
 #### KubernetesResourceOverlay
@@ -5149,6 +5191,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `local` _[LocalRateLimit](#localratelimit) array_ | Local rate limiting policy. |  | ExactlyOneOf: [requests tokens] <br />MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `global` _[GlobalRateLimit](#globalratelimit)_ | Global rate limiting policy using an external service. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
+| `concurrency` _[ConcurrencyLimit](#concurrencylimit) array_ | Limits on in-flight requests, counted per key on each proxy instance.<br />Every rule must admit the request. |  | MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 
 
 #### RateLimitsConditional
@@ -5183,6 +5226,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `local` _[LocalRateLimit](#localratelimit) array_ | Local rate limiting policy. |  | ExactlyOneOf: [requests tokens] <br />MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `global` _[GlobalRateLimit](#globalratelimit)_ | Global rate limiting policy using an external service. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
+| `concurrency` _[ConcurrencyLimit](#concurrencylimit) array_ | Limits on in-flight requests, counted per key on each proxy instance.<br />Every rule must admit the request. |  | MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `conditional` _[RateLimitsConditional](#ratelimitsconditional) array_ | Conditional policy execution. Set this or the top-level rateLimit fields.<br />The first matching policy will be executed.<br />A single policy may be provided without a condition set; if so, it must be the last policy and will be the fallback<br />in case no conditions are met. |  | MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 
 
