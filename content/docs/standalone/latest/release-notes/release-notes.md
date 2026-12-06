@@ -227,6 +227,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
         decompress: {}
   ```
 
+- **Dynamic backend and Substrate egress handling**: Dynamic Forward Proxy destinations now use the prohibited address list, including CIDRs from `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS`, and denied destinations return HTTP `403`. Substrate egress supports WebSocket upgrades, selects credential injections by the longest safe request-path prefix, and can exchange egress tokens with RFC 8693 OAuth token exchange. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4505 -->
 - **Path normalization**: `frontendPolicies.http.normalize` normalizes request paths before routing, with `mergeSlash`, `dotSegment`, `decodeUnreserved`, `rejectEscapedSlash`, and `unescapeSlash`. For more information, see [Normalize paths before matching]({{< link-hextra path="/documentation/configuration/traffic-management/matching/#normalize-paths" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4253 -->
 - **DNS refresh interval**: `config.dns.maxTtl` caps how long a resolved address is used, for upstreams whose addresses change faster than their advertised TTL. For more information, see [Cap the DNS cache time]({{< link-hextra path="/documentation/configuration/static-configuration/#dns-max-ttl" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4304 -->
 
@@ -309,6 +310,8 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 
 **Operations**
 
+- DNS resolution failures now report the hostname and cause in JWKS loading errors and resource-refresh logs while preserving `503` and gRPC `Unavailable` responses. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4591 -->
+- During graceful shutdown, telemetry shuts down after connection draining finishes, so logs and spans emitted while requests drain can be exported. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4568 -->
 - File-backed config resource list responses now include `llm.settings` and `mcp.settings` entries for the fields set in the configuration file. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4487 -->
 - Helm installs that leave native histogram scraping disabled no longer render `scrapeNativeHistograms`, so installs can succeed with Prometheus Operator versions older than v0.88.0. Previously, the install could fail only when the PodMonitor was enabled. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4370 -->
 - In `hybrid` storage mode with PostgreSQL, a write to the resource API no longer hangs for about 30 seconds and then fails with a `500` pool timeout error after LLM traffic. The request-log database worker no longer blocks the database runtime while it waits for new records, and request-log schema migrations ignore a role-level `statement_timeout`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4398 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4448 -->
@@ -316,6 +319,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - PostgreSQL request-log storage now replaces NUL characters in text and JSON fields with `U+FFFD`, so a prompt, completion, or custom attribute no longer rolls back the batch. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4274 -->
 - The generated API reference now describes request log fields and budget status fields, including filters, analytics totals, and budget usage windows. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4444 -->
 - The LLM Settings drawer in the UI now saves in hybrid mode. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4374 -->
+- Version metadata now reads the Cargo profile from both old and new build-directory layouts, so release images no longer report `build_profile: "build"`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4595 -->
 
 **MCP**
 
