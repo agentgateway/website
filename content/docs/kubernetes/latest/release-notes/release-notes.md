@@ -173,6 +173,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 ### Traffic management {#v18-traffic-management}
 
 - **Compression**: A new `compression` policy compresses responses with gzip, brotli, deflate, or zstd, and can decompress request bodies before body-aware policies run. For more information, see [Compression]({{< link-hextra path="/documentation/traffic-management/compression/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4178 -->
+- **Dynamic backend and Substrate egress handling**: Dynamic Forward Proxy destinations now use the prohibited address list, including CIDRs from `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS`, and denied destinations return HTTP `403`. Substrate egress supports WebSocket upgrades, selects credential injections by the longest safe request-path prefix, and can exchange egress tokens with RFC 8693 OAuth token exchange. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4505 -->
 - **Path normalization**: `spec.frontend.http.normalize` on an {{< reuse "agw-docs/snippets/policy.md" >}} normalizes request paths before routing, with `MergeSlash`, `DotSegment`, `DecodeUnreserved`, `RejectEscapedSlash`, and `UnescapeSlash`. For more information, see [Normalize paths before matching]({{< link-hextra path="/documentation/traffic-management/match/path/#normalize-paths" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4253 -->
 - **DNS refresh interval**: `config.dns.maxTtl` caps how long a resolved address is used, for upstreams whose addresses change faster than their advertised TTL. For more information, see [Cap the DNS cache time]({{< link-hextra path="/documentation/setup/customize/configs/#dns-max-ttl" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4304 -->
 
@@ -236,10 +237,13 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 
 - A Gateway proxy that terminates HBONE now serves its metrics endpoint to a Prometheus instance in the same mesh. Previously, metrics scrapes over HBONE failed, so no metrics were collected. For more information, see [Data plane metrics]({{< link-hextra path="/documentation/observability/metrics/dataplane/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4118 -->
 - Database-backed access logging now starts when a PostgreSQL role sets `statement_timeout`, and the request-log database worker no longer blocks while it waits for new records. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4398 -->
+- DNS resolution failures now report the hostname and cause in JWKS loading errors and resource-refresh logs while preserving `503` and gRPC `Unavailable` responses. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4591 -->
+- During graceful shutdown, telemetry shuts down after connection draining finishes, so logs and spans emitted while requests drain can be exported. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4568 -->
 - Helm installs that leave native histogram scraping disabled no longer render `scrapeNativeHistograms`, so installs can succeed with Prometheus Operator versions older than v0.88.0. Previously, the install could fail only when the controller ServiceMonitor or the proxy PodMonitor was enabled. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4370 -->
 - The controller no longer panics when mesh configuration changes update the deployer view for a Gateway. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4195 -->
 - The generated API reference now describes request log fields and budget status fields, including filters, analytics totals, and budget usage windows. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4444 -->
 - The Kubernetes controller now rejects diagnostic feedback for an unwatched xDS resource type instead of creating state that can block a later acknowledgement. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4550 -->
+- Version metadata now reads the Cargo profile from both old and new build-directory layouts, so release images no longer report `build_profile: "build"`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4595 -->
 
 **MCP**
 
