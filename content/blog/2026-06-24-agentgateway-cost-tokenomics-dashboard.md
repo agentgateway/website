@@ -49,7 +49,7 @@ agentgateway proxies LLM traffic on port `4000` and serves its admin UI and dash
 
 ## Prerequisites
 
-- [Docker](https://docs.docker.com/get-started/get-docker/) installed and running
+- [Docker](https://docs.docker.com/get-docker/) installed and running
 - `curl`
 - An OpenAI API key
 - Python 3.11+ (or [`uv`](https://docs.astral.sh/uv/)) — used by the mock-data generator

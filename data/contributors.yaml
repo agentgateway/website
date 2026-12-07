@@ -8,9 +8,14 @@
 # Logo requirements (transparent background, one-color silhouette, sizing):
 # see CONTRIBUTING.md
 #
-#   - name:  Display name. Used for both the caption and the image alt text.
-#   - logo:  Absolute path to the file under static/. New logos belong in
-#            static/logos/; some older assets still live elsewhere.
+#   - name:   Company name, used as the image alt text. The homepage shows the
+#             logo only, so the logo itself should include the company's name.
+#   - logo:   Absolute path to the file under static/. New logos belong in
+#             static/logos/; some older assets still live elsewhere.
+#   - height: Optional Tailwind height class (default h-7), for logos whose
+#             artwork reads small at the default size.
+#   - color:  Optional. true keeps the logo in its brand colors instead of the
+#             grayscale treatment (for logos that turn into a gray blob).
 
 - name: AAIF
   logo: /aaif-light.svg
@@ -23,9 +28,11 @@
 
 - name: Alibaba
   logo: /logos/alibaba.svg
+  height: h-9
 
 - name: Adobe
   logo: /logos/adobe.svg
+  height: h-8
 
 - name: AWS
   logo: /logos/aws.svg
@@ -35,9 +42,11 @@
 
 - name: Salesforce
   logo: /logos/salesforce.svg
+  height: h-10
 
 - name: Huawei
   logo: /logos/huawei.svg
+  height: h-9
 
 - name: Amdocs
   logo: /logos/amdocs.svg

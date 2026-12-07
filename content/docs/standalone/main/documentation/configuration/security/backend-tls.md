@@ -26,6 +26,8 @@ mcp:
       cert: ./certs/cert.pem
       # For mutual TLS, the client certificate key to use.
       key: ./certs/key.pem
+      # The server name to use for SNI and certificate verification.
+      # hostname: backend.internal.example.com
       # If set, hostname verification is disabled
       # insecureHost: true
       # If set, all TLS verification is disabled
@@ -55,6 +57,8 @@ routes:
         cert: ./certs/cert.pem
         # For mutual TLS, the client certificate key to use.
         key: ./certs/key.pem
+        # The server name to use for SNI and certificate verification.
+        # hostname: backend.internal.example.com
         # If set, hostname verification is disabled
         # insecureHost: true
         # If set, all TLS verification is disabled
@@ -63,8 +67,41 @@ routes:
 {{< /tab >}}
 {{< /tabs >}}
 
+The `backendTLS` policy supports the following fields.
+
+| Field | Description |
+|-------|-------------|
+| `root` | The path to a file with the root certificate that verifies the backend certificate. If unset, agentgateway uses the system trust bundle. If set, the file replaces the system trust bundle for this backend instead of adding to the bundle, so agentgateway refuses a certificate from a public CA unless the file also holds that CA. |
+| `cert` | The path to the client certificate for mutual TLS. |
+| `key` | The path to the private key of the client certificate for mutual TLS. |
+| `hostname` | The server name that agentgateway sends as Server Name Indication (SNI) and verifies the backend certificate against. If unset, agentgateway uses the host that it connects to. |
+| `subjectAltNames` | A list of names that agentgateway accepts instead of `hostname`. Agentgateway accepts the certificate if the certificate is valid for any name in the list, and no longer checks the certificate against `hostname`. This setting does not change the SNI, so set `hostname` as well if the backend needs a specific SNI. |
+| `insecureHost` | If set to `true`, agentgateway skips only the name check. The certificate must still be signed by a trusted CA, either the CA in `root` or, if `root` is unset, a CA in the system trust bundle. Use this setting when the name cannot be listed or changes, not to trust a certificate from an unknown CA. This setting takes precedence over `subjectAltNames`. |
+| `insecure` | If set to `true`, agentgateway disables all TLS verification. |
+| `keyExchangeGroups` | The key exchange groups that agentgateway offers to the backend, in order of preference. The possible values are `X25519`, `P-256`, `P-384`, and `X25519_MLKEM768`. If omitted, agentgateway uses its default groups. For more information, see [Post-quantum key exchange](#post-quantum). |
+
+By default, agentgateway verifies the backend certificate against the host that it connects to. Set `hostname` when the certificate is issued for a different name.
+
 > [!NOTE]
 > To use TLS for a custom prompt guard webhook, set `target.policies.backendTLS` on the webhook target instead. For more information, see [Configure webhook backend policies]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/#configure-webhook-backend-policies" >}}).
+
+## Post-quantum key exchange {#post-quantum}
+
+Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). `X25519MLKEM768` is the TLS group name that clients such as OpenSSL use. In the `keyExchangeGroups` field, set the group as `X25519_MLKEM768`. When agentgateway connects to a backend, agentgateway is the TLS client. The backend picks the group, but agentgateway decides which key shares to send first.
+
+By default, agentgateway sends a key share for the hybrid first, so a backend that supports ML-KEM negotiates the hybrid without any configuration. Agentgateway also sends an X25519 key share, so a backend without ML-KEM still connects in the same handshake.
+
+To require post-quantum key exchange for a backend, list only `X25519_MLKEM768` in the `keyExchangeGroups` field. Connections to a backend that does not support the hybrid then fail the TLS handshake.
+
+```yaml
+policies:
+  backendTLS:
+    root: ./certs/root-cert.pem
+    keyExchangeGroups:
+    - X25519_MLKEM768
+```
+
+The hybrid requires the `aws-lc-rs` crypto provider that the official agentgateway builds use. Builds that use the SymCrypt crypto provider do not support ML-KEM. In these builds, agentgateway silently replaces `X25519_MLKEM768` with X25519 and does not report an error, so `keyExchangeGroups` cannot enforce post-quantum key exchange. You cannot combine `keyExchangeGroups` with the `spiffe` setting in the same `backendTLS` policy. For a step-by-step walkthrough, including how to verify the negotiated group, see the [Post-quantum TLS on agentgateway](https://agentgateway.dev/blog/2026-12-03-post-quantum-tls-agentgateway/) blog post.
 
 ## Mutual TLS and certificate rotation {#mtls-files}
 
@@ -104,6 +141,46 @@ If you replace the certificate and the key with two separate writes, agentgatewa
 
 > [!NOTE]
 > The `config.fileAccess` setting does not apply to the files that your configuration file references, such as the `root`, `cert`, and `key` files. Agentgateway loads these files at startup and when they change.
+
+## Verify the backend name {#verify-backend-name}
+
+Agentgateway checks that the backend certificate is signed by a trusted CA and is valid for a name. By default, the name is the host of the backend, such as `localhost` for a backend at `localhost:8443`. If the certificate is issued for a different name, set `hostname`. Agentgateway sends that name as the Server Name Indication (SNI) and checks the certificate against that name.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: localhost:8443
+    policies:
+      backendTLS:
+        root: ./certs/root-cert.pem
+        # Send this name as the SNI and verify the certificate against this name.
+        hostname: backend.example.com
+```
+
+If you cannot connect to the backend by a name that the certificate lists, set `subjectAltNames` instead. Agentgateway accepts the certificate when the certificate is valid for any name in the list, and no longer checks the certificate against `hostname`. A certificate that is valid only for `hostname` is refused if `hostname` is not in the list.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: localhost:8443
+    policies:
+      backendTLS:
+        root: ./certs/root-cert.pem
+        # Accept the certificate if the certificate is valid for any of these names.
+        subjectAltNames:
+        - backend.example.com
+        - backend.internal.example.com
+```
+
+If the backend certificate fails verification, agentgateway ends the connection before it sends the request and returns a `503` response. The backend does not receive the request.
 
 ## Invalid backend TLS settings {#invalid-backend-tls-settings}
 

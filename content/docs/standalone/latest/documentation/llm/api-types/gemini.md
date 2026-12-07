@@ -117,7 +117,7 @@ curl -X POST 'http://localhost:4000/v1beta/models/gemini-2.5-flash:countTokens' 
 
 ## Streaming
 
-Streaming uses the `:streamGenerateContent` suffix, and requires the `alt=sse` query parameter.
+Streaming uses the `:streamGenerateContent` suffix. To receive server-sent events, include the `alt=sse` query parameter.
 
 ```shell
 curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse' \
@@ -132,16 +132,6 @@ curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateCont
   }'
 ```
 
-Without `alt=sse`, the Gemini API streams a JSON array instead of server-sent events, which agentgateway cannot parse incrementally. Rather than fail partway through a response, agentgateway rejects the request before it reaches the provider.
-
-```json
-{
-  "error": {
-    "code": 400,
-    "message": "streamGenerateContent requires alt=sse; the JSON-array streaming variant is not supported",
-    "status": "INVALID_ARGUMENT"
-  }
-}
-```
+Without `alt=sse`, the native Gemini API streams a JSON array instead of server-sent events. For requests that omit `alt=sse`, usage tracking and guardrails can process the stream because the upstream request is still sent as server-sent events. The client still receives the response as a JSON array.
 
 For Gemini-specific provider settings, see the [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/" >}}) and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/" >}}) provider guides.

@@ -32,7 +32,7 @@ To send the requests that agentgateway makes on its own behalf, such as JWKS fet
 > [!NOTE]
 > Policies that you attach to a listener on a `tunnelProtocol: connect` bind are not applied to the CONNECT request, because tunnel mode handles the request before route matching. To authenticate clients, use route mode.
 
-By default, dynamic backends refuse to connect to loopback and link-local addresses. For more information, see [Loopback and link-local destinations](#loopback-destinations).
+By default, dynamic backends refuse to connect to loopback and link-local addresses. The check applies in both modes. In route mode, a CONNECT request to a refused destination fails with a `403` response. For more information, see [Loopback and link-local destinations](#loopback-destinations).
 
 ## Before you begin
 
@@ -422,8 +422,9 @@ The check has the following scope:
 * **Checks run after DNS resolution.** Hostnames resolving to blocked addresses, such as `localhost`, are also blocked. The check covers IPv4-mapped forms of blocked addresses, such as `::ffff:127.0.0.1`.
 * **Private networks remain reachable.** To restrict destinations in ranges such as `10.0.0.0/8` and `192.168.0.0/16`, use route `hostnames` allowlists.
 * **Only dynamic backends are checked.** A backend with a fixed address, such as `host: localhost:8080`, still connects to loopback.
+* **CONNECT requests are checked.** In both tunnel mode and route mode, a CONNECT request that a route sends to a dynamic backend is checked before agentgateway connects to the destination.
 
-A refused request fails with a `503` response and the body `backend not allowed`. The request log records the reason as `dynamic backend resolved to a loopback or link-local address`.
+A refused request fails with a `403` response and the body `backend not allowed`. The request log records the reason as `dynamic backend resolved to a prohibited address`.
 
 ### Allow loopback destinations {#allow-dynamic-loopback}
 
@@ -464,7 +465,7 @@ These steps first verify the default behavior using agentgateway's readiness end
 
    Example output:
    ```console
-   HTTP/1.1 503 Service Unavailable
+   HTTP/1.1 403 Forbidden
    content-type: text/plain
    content-length: 19
 
@@ -473,7 +474,7 @@ These steps first verify the default behavior using agentgateway's readiness end
 
    The agentgateway log records the reason.
    ```console
-   error	request gateway=default/default listener=forward route=default/local-services endpoint=localhost:15021 ... http.status=503 protocol=http error="dynamic backend resolved to a loopback or link-local address" reason=NoHealthyBackend
+   error	request gateway=default/default listener=forward route=default/local-services endpoint=localhost:15021 ... http.status=403 protocol=http error="dynamic backend resolved to a prohibited address" reason=Authorization
    ```
 
 4. Stop agentgateway. Then add the `config.backend.allowDynamicLoopback` setting to the top of the configuration file.

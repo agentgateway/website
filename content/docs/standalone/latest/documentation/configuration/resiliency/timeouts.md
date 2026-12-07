@@ -10,6 +10,8 @@ Attaches to: {{< badge content="Route" path="/documentation/configuration/routes
 
 Request {{< gloss "Timeout" >}}timeouts{{< /gloss >}} allow returning an error for requests that take too long to complete.
 
+Each timeout value needs a unit, such as `500ms` or `10s`. A value without a unit, such as `"5"`, is rejected when the configuration loads.
+
 > [!NOTE]
 > Timeouts bound how long a request might take. To stop an intermediary from closing a long-lived MCP stream that is merely idle, use `sseKeepAlive` on the MCP backend instead. For more information, see [Keep idle MCP streams alive]({{< link-hextra path="/documentation/mcp/configuration-modes#sse-keep-alive" >}}).
 
@@ -24,6 +26,8 @@ You can configure these types of timeouts on a route.
 |`responseIdleTimeout`|The maximum time to wait for the next frame from the upstream response body. Time spent processing the response body, buffering response guardrails, transforming the response, or waiting for the client to receive data does not count. Use this setting to terminate a backend that stalls mid-stream, without capping how long a legitimately long upstream response might run. The timeout is disabled when the field is unset or set to zero, and it never applies to responses that switch protocols, so upgraded WebSocket and CONNECT tunnels are not terminated by it.|
 
 The `backendRequestTimeout` deadline also applies when agentgateway buffers a body for processing, such as CEL body inspection, non-SSE MCP responses, A2A responses, or external authorization response processing. For example, if the timeout is `5s` and the response headers arrive after `1s`, buffered body reads have only the remaining `4s`.
+
+MCP targets use `backendRequestTimeout` differently by transport. Both `stdio` and HTTP targets default to 10 seconds. For a `stdio` target, the deadline covers the whole call. For an HTTP target, the deadline covers only the time to response headers, so a streamed tool call can run longer. For more information, see [Request timeout]({{< link-hextra path="/integrations/mcp/servers/stdio#request-timeout" >}}).
 
 For streaming responses, use `responseIdleTimeout` to limit how long agentgateway waits for the next upstream body frame. This idle timeout can end a stalled stream while allowing a stream that continues to send data to run longer than `backendRequestTimeout`.
 
@@ -80,7 +84,7 @@ In addition to route level timeouts, you can configure per-backend timeouts with
 | Timeout          | Description                                                                                       |
 |------------------|---------------------------------------------------------------------------------------------------|
 | `requestTimeout` | The time budget for an HTTP request to this backend, including receiving response headers and any response body that agentgateway buffers. Buffered reads use the remaining budget; streamed response bodies are not limited by this deadline. |
-| `connectTimeout` | The time from the start of a TCP connection to a backend until the connection is established.     |
+| `connectTimeout` | The time from the start of a TCP connection to a backend until the connection is established. Defaults to 11 seconds. |
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -95,4 +99,19 @@ routes:
         requestTimeout: 1s
       tcp:
         connectTimeout: 10s
+```
+
+To change the default connect timeout for every backend, set `config.backend.connectTimeout` in the [static configuration]({{< link-hextra path="/documentation/configuration/static-configuration/" >}}). The new default takes effect after you restart agentgateway. A `connectTimeout` value on a backend takes precedence over the global default.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+config:
+  backend:
+    connectTimeout: 3s
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: localhost:8080
 ```

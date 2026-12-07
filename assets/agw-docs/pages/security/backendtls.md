@@ -271,7 +271,7 @@ Create a BackendTLSPolicy for the NGINX workload.
    HTTP/1.1 200 OK
    ```
 
-   The HTTPRoute forwards the request to the NGINX server on port 8443, and the NGINX server accepts only TLS on that port. A 200 response means that the gateway proxy originated a TLS connection to the backend successfully. Without a valid BackendTLSPolicy and CA certificate, requests fail with `invalid peer certificate: UnknownIssuer`.
+   The HTTPRoute forwards the request to the NGINX server on port 8443, and the NGINX server accepts only TLS on that port. A 200 response means that the gateway proxy originated a TLS connection to the backend successfully. If the BackendTLSPolicy names a CA that did not sign the server certificate, or a hostname that the server certificate does not include, the gateway proxy rejects the server certificate and requests fail with a 503 HTTP response code. The proxy logs record the reason in the `error` field of the request. For a CA that did not sign the certificate, the error is `invalid peer certificate: UnknownIssuer`. For a hostname that the certificate does not include, the error starts with `invalid peer certificate: certificate not valid for name`.
 
    {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
    For other errors that invalid TLS settings cause, see [Invalid backend TLS settings](#invalid-tls-settings).
@@ -562,8 +562,8 @@ This section reuses the NGINX server and the `nginx-route` HTTPRoute that you cr
    |---------|-------------|
    | `targetRefs` | The Service that you want the Gateway to originate a TLS connection to. Use `sectionName` to select the port that the policy applies to. For a Service, `sectionName` must be the numeric port, such as `"8443"`, and not the name of the port. |
    | `backend.tls.caCertificateRefs` | The CA certificate source that has the certificate used to verify the backend. Set `kind` to `Secret` to read the certificate from a Kubernetes Secret, or omit `kind` to read it from a ConfigMap. The gateway does not fall back between sources, so if a Secret and a ConfigMap have the same name, only the source that the `kind` field selects is used. The certificate is read from the `ca.crt` key unless you set `key` to another key name. |
-   | `backend.tls.sni` | The Server Name Indication (SNI) value to send in the TLS handshake. If unset, the SNI is derived from the destination hostname, which does not match the NGINX server certificate in this example. |
-   | `backend.tls.verifySubjectAltNames` | The Subject Alternative Names (SANs) to verify in the server certificate. If unset, the destination hostname is used, which does not match the NGINX server certificate in this example. |
+   | `backend.tls.sni` | The Server Name Indication (SNI) value to send in the TLS handshake. If you do not set `verifySubjectAltNames`, the gateway proxy also checks the server certificate against this value. If you do not set `sni`, the gateway proxy uses the destination instead. For a Kubernetes Service, the destination is the IP address of the Service endpoint and not the DNS name of the Service, so it does not match the NGINX server certificate in this example. |
+   | `backend.tls.verifySubjectAltNames` | The Subject Alternative Names (SANs) that the server certificate must contain. When set, the gateway proxy verifies these names instead of the SNI value or the destination. If unset, the gateway proxy verifies the `sni` value, or the destination if `sni` is also unset. |
 
 4. Send a request to the NGINX server and verify that you get back a 200 HTTP response code.
 
@@ -1075,6 +1075,45 @@ kubectl patch {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} backend-mtl
 
 The longest matching prefix wins, and if two prefixes are the same length, `deny` wins. The proxy checks both the path in the policy and the file that the path resolves to, so a symbolic link cannot bypass the rules. If a `File` reference points outside the allowed paths, requests to the backend fail with a 503 HTTP response code. For more information, see [Invalid backend TLS settings](#invalid-tls-settings).
 
+{{< /version >}}
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.2.x" >}}
+## Post-quantum key exchange {#post-quantum}
+
+Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). `X25519MLKEM768` is the TLS group name that clients such as OpenSSL use. In the `keyExchangeGroups` field, set the group as `X25519_MLKEM768`. When the gateway proxy connects to a backend, the proxy is the TLS client. The backend picks the group, but the proxy decides which key shares to send first.
+
+{{< version include-if="1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
+By default, the proxy sends an X25519 key share first. A backend that follows the client's order settles on X25519, and a backend that prefers the hybrid needs an extra round trip to ask for it. To lead with the hybrid, list `X25519_MLKEM768` first in the `keyExchangeGroups` field of an {{< reuse "agw-docs/snippets/policy.md" >}}. Keep `X25519` in the list so that backends without ML-KEM still connect in the same handshake.
+
+```yaml
+spec:
+  backend:
+    tls:
+      keyExchangeGroups: ["X25519_MLKEM768", "X25519"]
+```
+{{< /version >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+By default, the proxy sends a key share for the hybrid first, so a backend that supports ML-KEM negotiates the hybrid without any configuration. The proxy also sends an X25519 key share, so a backend without ML-KEM still connects in the same handshake.
+
+To require post-quantum key exchange for a backend, list only `X25519_MLKEM768` in the `keyExchangeGroups` field of an {{< reuse "agw-docs/snippets/policy.md" >}}. Connections to a backend that does not support the hybrid then fail the TLS handshake.
+
+```yaml
+spec:
+  backend:
+    tls:
+      keyExchangeGroups: ["X25519_MLKEM768"]
+```
+{{< /version >}}
+
+{{< reuse "agw-docs/snippets/pqc-backend-fips.md" >}}
+
+The hybrid requires the `aws-lc-rs` crypto provider that the official agentgateway builds use. For a step-by-step walkthrough, including how to verify the negotiated group, see the [Post-quantum TLS on agentgateway](https://agentgateway.dev/blog/2026-12-03-post-quantum-tls-agentgateway/) blog post.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2.2.x" >}}
+Builds that use the SymCrypt crypto provider do not support ML-KEM. In these builds, the proxy silently replaces `X25519_MLKEM768` with X25519 and does not report an error, so `keyExchangeGroups` cannot enforce post-quantum key exchange.
+
+You cannot combine `keyExchangeGroups` with `certificateSource: SPIFFE` in the same policy.
+{{< /version >}}
 {{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}

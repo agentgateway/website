@@ -1,7 +1,7 @@
 ---
 title: Rate limit token budgets
 weight: 20
-description: Cap LLM token usage with a token bucket, per user with a rate limit server or gateway-wide.
+description: Cap LLM token usage with a token bucket, gateway-wide or per user, in agentgateway's memory or in a rate limit server.
 ---
 
 Cap LLM token usage with a token bucket, per user or gateway-wide.
@@ -21,7 +21,7 @@ Unlike a [per-key budget]({{< link-hextra path="/documentation/llm/cost-controls
 
 To give every user a separate budget, use `remoteRateLimit` with a descriptor that keys on the API key identity. The rate limit server then holds the per-user counters. To deploy the server, see [Deploy a rate limit server]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#deploy-a-rate-limit-server" >}}). The following examples assume that the server is reachable at `localhost:8081`.
 
-1. Configure agentgateway to send a per-user descriptor to the rate limit server. The `apiKey.user` value comes from the API key `metadata`, so agentgateway counts each user independently. To count LLM tokens rather than requests, set `type: tokens`.
+1. Configure agentgateway to send a per-user descriptor to the rate limit server. For a description of each field, see the table after the examples.
 
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -42,7 +42,8 @@ To give every user a separate budget, use `remoteRateLimit` with a descriptor th
          descriptors:
          - entries:
            - key: user_id
-             value: apiKey.user
+             # A key without a user in its metadata counts against one shared "unassigned" budget.
+             value: 'has(apiKey.user) ? apiKey.user : "unassigned"'
            type: tokens
      models:
      - name: "*"
@@ -65,9 +66,52 @@ To give every user a separate budget, use `remoteRateLimit` with a descriptor th
 
 When a user reaches their daily budget, agentgateway rejects further requests with a `429` until the bucket refills.
 
+By default, each request is charged its total token count, input plus output. To charge something else, set `cost` on the descriptor to a CEL expression. For example, `cost: llm.outputTokens` budgets only the tokens that the model generates.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+llm:
+  policies:
+    apiKey:
+      mode: strict
+      keys:
+      - key: sk-alice-abc123def456
+        metadata:
+          user: alice
+      - key: sk-bob-xyz789uvw012
+        metadata:
+          user: bob
+    remoteRateLimit:
+      host: localhost:8081
+      domain: token-budgets
+      descriptors:
+      - entries:
+        - key: user_id
+          value: 'has(apiKey.user) ? apiKey.user : "unassigned"'
+        type: tokens
+        # Charge each request only the tokens that the model generated.
+        cost: llm.outputTokens
+  models:
+  - name: "*"
+    provider: openAI
+    params:
+      apiKey: "$OPENAI_API_KEY"
+```
+
+| Field | Description |
+|-------|-------------|
+| `apiKey.mode` | How agentgateway handles requests without a valid API key. With `strict`, it rejects them. With `optional`, a request that has no API key passes and counts against the shared `unassigned` budget. |
+| `apiKey.keys[].metadata` | Values that agentgateway attaches to requests that use the key. CEL expressions read each value as `apiKey.<name>`, such as `apiKey.user`. |
+| `remoteRateLimit.host` | The address of the rate limit server. |
+| `remoteRateLimit.domain` | The domain of the limits on the rate limit server, here `token-budgets`. |
+| `remoteRateLimit.descriptors[].entries[].key` | The descriptor key that the rate limit server matches, here `user_id`. |
+| `remoteRateLimit.descriptors[].entries[].value` | A CEL expression for the descriptor value. Each user from the API key metadata gets a separate budget. The `has()` check gives a key without a `user` in its metadata the shared `unassigned` budget. Without the check, agentgateway skips the descriptor for that key, so the key has no budget at all. |
+| `remoteRateLimit.descriptors[].type` | What the descriptor counts. Use `tokens` to count LLM tokens rather than requests. |
+| `remoteRateLimit.descriptors[].cost` | Optional CEL expression that returns the amount to charge each request against the limit. Here, `llm.outputTokens` charges only the tokens that the model generated. If the expression fails, or does not return a non-negative integer, agentgateway skips the descriptor. |
+
 ## Set a gateway-wide token budget
 
-For setups that do not need shared state across replicas, use `localRateLimit` instead of a remote server. A local limit is gateway-wide rather than per user, and it supports only `Seconds`, `Minutes`, and `Hours` intervals, so it cannot express a daily budget.
+For setups that do not need shared state across replicas, use `localRateLimit` instead of a remote server. A local limit keeps its buckets in the memory of one agentgateway instance. Each instance enforces the limit separately. A local limit supports only `Seconds`, `Minutes`, and `Hours` intervals and cannot express a daily budget. Without a `key`, a local limit is gateway-wide. Every request draws from the same bucket.
 
 ```yaml
 llm:
@@ -80,6 +124,36 @@ llm:
 ```
 
 For the full local rate limit walkthrough, see [Virtual key management]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#configure-token-budgets" >}}).
+
+## Set a per-key token budget without a server {#per-key-local}
+
+Add `key` to a local rate limit rule to give each caller a separate bucket. The `key` field takes a CEL expression. Each distinct value that the expression returns gets a bucket with the limits of the rule. The `apiKey.user` expression reads the `user` metadata of the API key that authenticated the request. Requests whose `key` expression returns no value or fails to evaluate share one bucket. For more information, see [Per-key limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#per-key" >}}). For a walkthrough, see [Give each key its own budget]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#per-key-budget" >}}).
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+llm:
+  policies:
+    apiKey:
+      mode: strict
+      keys:
+      - key: sk-alice-abc123def456
+        metadata:
+          user: alice
+      - key: sk-bob-xyz789uvw012
+        metadata:
+          user: bob
+    localRateLimit:
+    - maxTokens: 5000
+      tokensPerFill: 5000
+      fillInterval: 1h
+      type: tokens
+      key: apiKey.user
+  models:
+  - name: "*"
+    provider: openAI
+    params:
+      apiKey: "$OPENAI_API_KEY"
+```
 
 ## Convert a token budget to cost
 

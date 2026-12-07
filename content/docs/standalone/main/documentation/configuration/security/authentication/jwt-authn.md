@@ -16,7 +16,7 @@ JWT authentication requires a few parameters:
 
 * The **issuer** verifies that tokens come from the specified issuer (`iss`). Agentgateway rejects a token from another issuer, and it also rejects a token that has no `iss` claim.
 * The **audiences** lists allowed audience values (`aud`). The token's `aud` claim must contain at least one of these values. Omit the field to accept any audience. An empty list also accepts any audience, and a non-empty list rejects a token that has no `aud` claim.
-* The **jwks** defines the list of public keys to verify against.
+* The **jwks** defines the list of public keys to verify against. Set `jwks.file` for a local file or `jwks.url` to fetch the keys from a URL.
 
 When a `jwtAuth` policy lists more than one entry under `providers`, agentgateway tries each provider whose `issuer` matches the token's `iss` claim and whose JWKS contains the token's `kid`, in the listed order. The first provider that validates the signature and claims accepts the token. As a result, multiple issuers can publish the same `kid` value, and several providers can share one issuer, such as providers with different `audiences`.
 
@@ -224,6 +224,58 @@ routes:
 {{< /tabs >}}
 {{% /tab %}}
 {{< /tabs >}}
+
+## Fetch the keys from a URL {#jwks-url}
+
+To use the key set that your identity provider publishes, set `jwks.url` instead of `jwks.file`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+    jwtAuth:
+      mode: strict
+      issuer: agentgateway.dev
+      audiences: [test.agentgateway.dev]
+      jwks:
+        url: http://localhost:9000/.well-known/jwks.json
+routes:
+- backends:
+  - host: localhost:8080
+```
+
+Review the following behavior of a JWKS URL.
+
+* Agentgateway fetches the key set when the configuration loads. The request uses the URL as written, including the path and query string.
+* Agentgateway fetches the key set again on a schedule. By default, the key set is refreshed every 15 minutes. A `Cache-Control: max-age` or `Expires` header in the JWKS response sets a different interval, with a minimum of 1 minute. If a refresh fails, agentgateway keeps the current keys and tries again after 15 seconds.
+* If the URL cannot be fetched at startup, agentgateway does not start and logs `failed to load JWKS: fetch <url>`.
+* A configuration reload that adds or changes a `jwks.url` value is rejected when the new URL cannot be fetched. The previous configuration keeps serving requests.
+
+## Read the token from another location {#location}
+
+By default, agentgateway reads the token from the `Authorization` header. The token is the part of the header value after the `Bearer ` prefix. After validating the token, agentgateway removes the whole `Authorization` header before forwarding the request, unless you set `preserveToken: true`. To read the token from another place, set the `location` field of the `jwtAuth` policy to exactly one of the following options.
+
+| Option | Description |
+| --- | --- |
+| `header` | Read the token from the header that `name` sets. To remove a prefix from the header value, such as `Bearer `, set `prefix`. The prefix comparison is case-insensitive. If the header value does not start with the prefix, agentgateway treats the request as a request without a token. Without `prefix`, the whole header value is the token. |
+| `queryParameter` | Read the token from the query parameter that `name` sets. |
+| `cookie` | Read the token from the cookie that `name` sets. |
+| `expression` | Read the token from the result of a CEL expression. Agentgateway does not remove a token that a CEL expression returns, as described in [Remove a token that a CEL expression reads](#expression-location). |
+
+When you set `location`, agentgateway reads the token only from the configured location and ignores a token in the `Authorization` header. In `strict` mode, a request that sends the token only in the `Authorization` header is rejected with a `401` response. After validating the token, agentgateway removes the token from the configured location before forwarding the request, unless you set `preserveToken: true`. The following example reads the token from the `x-jwt-token` header.
+
+```yaml
+jwtAuth:
+  mode: strict
+  issuer: agentgateway.dev
+  audiences: [test.agentgateway.dev]
+  jwks:
+    file: ./manifests/jwt/pub-key
+  location:
+    header:
+      name: x-jwt-token
+```
 
 ## Remove a token that a CEL expression reads {#expression-location}
 

@@ -170,7 +170,7 @@ Send a function call to an LLM through agentgateway. In the following steps, you
      "id": "chatcmpl-B7nLgGVMnDpc13CZ8tCBNZ8SPmcV9",
      "object": "chat.completion",
      "created": 1741197692,
-     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "choices": [
        {
          "index": 0,
@@ -294,7 +294,7 @@ Send a function call to an LLM through agentgateway. In the following steps, you
      "id": "chatcmpl-B7opYdxULQAF0xN6SK6jCIZft75xG",
      "object": "chat.completion",
      "created": 1741203388,
-     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}-0125",
+     "model": "{{< reuse "agw-docs/snippets/openai-model-version.md" >}}",
      "choices": [
        {
          "index": 0,

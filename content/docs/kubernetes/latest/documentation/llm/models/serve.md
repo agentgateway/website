@@ -10,7 +10,7 @@ Expose an LLM model to clients with an `{{< reuse "agw-docs/snippets/agentgatewa
 
 An `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` declares one client-facing model and attaches it to a Gateway listener. Agentgateway derives the LLM routing from the models that attach to a listener, so you do not create an {{< reuse "agw-docs/snippets/backend.md" >}} or an `HTTPRoute`.
 
-In this guide, you verify that the API is enabled, turn on LLM serving for a listener, and expose three kinds of models: an exact match, a wildcard match, and a model that authenticates to its provider with a Kubernetes Secret.
+In this guide, you turn on LLM serving for a listener and expose three kinds of models: an exact match, a wildcard match, and a model that authenticates to its provider with a Kubernetes Secret.
 
 For more information, see [About models]({{< link-hextra path="/documentation/llm/models/about/" >}}).
 
@@ -20,17 +20,6 @@ For more information, see [About models]({{< link-hextra path="/documentation/ll
 
 1. Set up an [agentgateway proxy]({{< link-hextra path="/documentation/setup/gateway/" >}}).
 2. Deploy the [httpbun mock LLM]({{< link-hextra path="/integrations/llm/providers/httpbun/" >}}). This guide routes to httpbun so that you do not need a provider API key. To use a real provider instead, remove the `baseURL` field from each model and follow [API keys]({{< link-hextra path="/documentation/llm/api-keys/" >}}).
-
-## Verify the AgentgatewayModel feature
-
-The {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} API is enabled by default. Verify that the feature is turned on in the control plane. The command returns `true`.
-
-```sh
-kubectl get deploy {{< reuse "agw-docs/snippets/helm-agentgateway.md" >}} -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
-  -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="AGW_ENABLE_AGENTGATEWAY_MODELS")].value}'
-```
-
-If the command returns any other value, the API was turned off with the `agentgatewayModels.enabled=false` Helm value. To turn it back on, upgrade the {{< reuse "agw-docs/snippets/agentgateway.md" >}} Helm release with `--set agentgatewayModels.enabled=true`.
 
 ## Enable LLM serving on a listener
 
@@ -116,7 +105,7 @@ When you omit `spec.match`, the model matches `metadata.name` exactly. Clients r
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: gpt-4
@@ -180,7 +169,7 @@ Use `spec.match.model` to match more than one model name. The provider does not 
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: openai-models
@@ -251,7 +240,7 @@ Real providers require credentials. Use `spec.policies.auth` to read them from a
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: gpt-5-mini
@@ -292,6 +281,8 @@ Each entry includes the OpenAI model object fields `id`, `object`, `created`, an
 
 Agentgateway looks up catalog metadata by provider and model name. It uses the upstream model when the model overrides it, and otherwise the model name that the client sends. An Azure deployment name that differs from the catalog ID, such as `agw-openai`, gets no metadata. To get metadata, name the deployment after the catalog ID, such as `gpt-4o`. If the model does not override the upstream model, you can also add a `model` transformation that maps the catalog ID to the deployment name. This works only for a transformation that adds or strips a fixed prefix or suffix, such as `"prod-" + llmRequest.model` for a `prod-gpt-4o` deployment. Agentgateway cannot reverse any other expression, such as a conditional or a fixed name like `agw-openai`, so the model gets no metadata. In either case, you can instead add an `azure` entry for the deployment name, with the metadata fields that you want, such as `limits`, to your own [model catalog]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}).
 
+Each entry also lists `preferred_endpoints`. This field holds the client endpoint paths that the gateway parses for the model, such as `/chat/completions`, `/responses`, or `/embeddings`. For most providers, the list holds the chat paths that the provider supports by default. For a `custom` provider, the list also includes the other paths in its `formats`. If the model's catalog entry sets [`endpoints`]({{< link-hextra path="/documentation/llm/cost-controls/costs/#catalog-endpoints" >}}), that list replaces the default, limited to the paths that the provider can serve. For Bedrock models, the chat paths are listed only if the catalog entry records output `modalities`. A wildcard that stays unexpanded lists no endpoints.
+
 To return only the first listed models, add the `limit` query parameter. To look up one model by ID, send a request to `/v1/models/<model-id>` or `/models/<model-id>`.
 
 ```sh
@@ -303,7 +294,7 @@ Example output:
 ```json
 {
   "data": [
-    {"id": "gpt-4", "object": "model", "created": 1785166485, "owned_by": "openai"},
+    {"id": "gpt-4", "object": "model", "created": 1785166485, "owned_by": "openai", "preferred_endpoints": ["/chat/completions", "/responses"]},
     {
       "id": "gpt-5-mini",
       "object": "model",
@@ -316,21 +307,24 @@ Example output:
       "max_tokens": 128000,
       "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]},
       "capabilities": {"reasoning": true, "structured_outputs": true, "tools": true, "temperature": false},
-      "supported_parameters": ["max_tokens", "reasoning", "reasoning_effort", "response_format", "structured_outputs", "tool_choice", "tools"]
+      "supported_parameters": ["max_tokens", "reasoning", "reasoning_effort", "response_format", "structured_outputs", "tool_choice", "tools"],
+      "preferred_endpoints": ["/chat/completions", "/responses"]
     },
-    {"id": "openai/gpt-4.1", "object": "model", "created": 1744588800, "owned_by": "openai", "name": "GPT-4.1", ...},
+    {"id": "openai/gpt-4.1", "object": "model", "created": 1744588800, "owned_by": "openai", "name": "GPT-4.1", ..., "preferred_endpoints": ["/chat/completions", "/responses"]},
+    {"id": "openai/text-embedding-3-small", "object": "model", "created": 1706140800, "owned_by": "openai", "name": "text-embedding-3-small", ..., "preferred_endpoints": ["/embeddings"]},
     ...
   ],
   "object": "list"
 }
 ```
 
-The built-in catalog has no metadata for `gpt-4`, so that entry has only the four OpenAI fields, and `created` is the time that the model was configured.
+The built-in catalog has no metadata for `gpt-4`, so that entry has only the four OpenAI fields and `preferred_endpoints`, and `created` is the time that the model was configured.
 
 Wildcard models expand to matching IDs from the [model catalog]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}) for their `provider`. For example, `openai/*` expands to IDs such as `openai/gpt-4o`. The catalog combines the built-in catalog with any catalogs that you configure. The discovery response uses catalog metadata for the extra fields.
 
 - **Model transformations**: Agentgateway reverses transformations that strip or add a fixed string, such as `stripPrefix("openai/")`. The list then uses the model names that clients send.
 - **Unexpanded patterns**: Agentgateway lists the pattern itself if the provider has no catalog entries. It also keeps the pattern if the model overrides the upstream model or uses a transformation that cannot be reversed.
+- **Endpoint metadata**: The `endpoints` field of a catalog entry replaces the default `preferred_endpoints` list with the paths that the model serves. It can narrow the chat paths or add other paths. For example, the built-in catalog lists only `/embeddings` for `text-embedding-3-small`.
 - **Custom providers**: To expand a wildcard, set `custom.providerOverride` to a catalog provider name, such as `openai`.
 - **Internal models**: Models with `visibility: Internal` do not appear in the list.
 
@@ -350,7 +344,6 @@ Every request fails with the following error, even for a model you created.
 
 The model did not attach to the listener, or it is not reachable by clients. Common causes include the following.
 
-- The `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API is turned off on the control plane.
 - The listener does not allow the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` route kind.
 - The `parentRefs` field does not match the Gateway name or `sectionName`.
 - The model is in a different namespace than the Gateway, and the listener restricts `allowedRoutes.namespaces`.
@@ -358,27 +351,26 @@ The model did not attach to the listener, or it is not reachable by clients. Com
 
 **How to fix it:**
 
-1. Confirm that the API is enabled. If the following command does not return `true`, turn the API back on as described in [Verify the AgentgatewayModel feature](#verify-the-agentgatewaymodel-feature).
-
-   ```sh
-   kubectl get deploy agentgateway -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
-     -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="AGW_ENABLE_AGENTGATEWAY_MODELS")].value}'
-   ```
-
-2. Check whether the parent accepted the model. An unaccepted model reports `Accepted: False` in `status.parents`.
+1. Check whether the parent accepted the model. An unaccepted model reports `Accepted: False` in `status.parents`.
 
    ```sh
    kubectl get agentgatewaymodel gpt-4 -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
    ```
 
-3. Check how many routes attached to the listener. This count includes every `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` that attached, whether public or internal.
+   If the listener does not allow the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` route kind, the reason is `NotAllowedByListeners`. The message names the rejecting Gateway, the listener, and the allowed route kinds. For example, a listener named `http` on the `http-only` Gateway in the `default` namespace that allows only `HTTPRoute` reports the following message.
+
+   ```text
+   kind AgentgatewayModel is not allowed by Gateway default/http-only listener "http" (allowed kinds: HTTPRoute)
+   ```
+
+2. Check how many routes attached to the listener. This count includes every `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` that attached, whether public or internal.
 
    ```sh
    kubectl get gateway agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
      -o jsonpath='{.status.listeners[0].attachedRoutes}'
    ```
 
-4. List the models that clients can reach. If a model is missing here but the `attachedRoutes` count includes it, the model is `Internal`.
+3. List the models that clients can reach. If a model is missing here but the `attachedRoutes` count includes it, the model is `Internal`.
 
    ```sh
    curl -s http://$INGRESS_GW_ADDRESS/v1/models
