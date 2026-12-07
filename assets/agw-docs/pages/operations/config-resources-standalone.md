@@ -420,6 +420,18 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
          }}]}'
    ```
 
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+   Omit both `key` and `keyHash` to generate the key on the server. The response returns the generated `key` once, and the stored resource keeps only `keyHash`.
+
+   ```sh
+   curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey \
+     -H 'Content-Type: application/json' \
+     -d '{"resources":[{"value":{
+           "metadata":{"name":"my-service","user":"alice","group":"engineering"}
+         }}]}'
+   ```
+   {{< /version >}}
+
 3. Update a key with a single-resource PUT to `/api/config/resources/llm.apiKey/{id}`. Send the record's existing `key` value with every update, so that the user keeps their key when other fields change. The following example changes the group.
 
    ```sh
@@ -427,6 +439,16 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
      -H 'Content-Type: application/json' \
      -d '{"value":{"key":"<existing key>","metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
    ```
+
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+   To keep the existing secret while changing metadata, you can omit both `key` and `keyHash`. To replace the secret, send either a new `key` or a new `keyHash`.
+
+   ```sh
+   curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
+     -H 'Content-Type: application/json' \
+     -d '{"value":{"metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
+   ```
+   {{< /version >}}
 
 4. Delete a key. A successful delete returns `200`. Deleting the same `id` again returns `404`.
 
@@ -440,7 +462,7 @@ The update endpoint replaces the record rather than patching it, which leads to 
 
 | Behavior | Result |
 | -- | -- |
-| `key` or `keyHash` is required | Returns `422` in `hybrid` mode, and `500` in `file` mode, with the message `data did not match any variant of untagged enum LocalAPIKey` |
+| `key` or `keyHash` is required | Returns `422` in `hybrid` mode, and `500` in `file` mode, with the message `data did not match any variant of untagged enum LocalAPIKey`{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}. On versions with server-side API key secret generation, a create request can omit both fields, and an update request without either field keeps the existing secret{{< /version >}} |
 | The record keeps its own format | Sending `keyHash` to a record that uses `key` replaces the value, and the original key no longer authenticates |{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 | `value.metadata.id` must be omitted | Returns `400` with the message `llm.apiKey resources must not include value.metadata.id`. Strip this field from a list response before you send it back |{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 | Server-managed metadata is kept | Agentgateway keeps the metadata fields that start with `agentgateway.dev/` when you omit them. Changing `agentgateway.dev/id` returns `400` with the message `llm.apiKey metadata field agentgateway.dev/id cannot be changed` |{{< /version >}}

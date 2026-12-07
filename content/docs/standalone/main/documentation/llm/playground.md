@@ -9,6 +9,8 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
 > [!NOTE]
 > The LLM playground is available in the agentgateway UI in version 1.3 and later.
 
+The playground uses the runtime endpoint for LLM traffic. If LLM traffic shares the UI listener, the playground sends requests through the UI origin and base path. Otherwise, the playground uses the configured listener port and scheme.
+
 ## Before you begin
 
 1. {{< reuse "agw-docs/snippets/prereq-agentgateway.md" >}}
