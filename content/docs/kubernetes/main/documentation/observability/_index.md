@@ -19,3 +19,5 @@ Review access logs, metrics, and traces for your agentgateway proxies. Use when 
 | **Follow one request across services.** Send traces to the tracing backend that you already run. | [Traces]({{< link-hextra path="/documentation/observability/traces/" >}}) |
 | **Check what configuration a proxy runs.** Inspect listeners, routes, policies, and models in the built-in UI. | [UI]({{< link-hextra path="/documentation/observability/ui/" >}}) |
 | **Use a specialized LLM observability platform.** Send prompt logs, cost data, and evaluations to a platform such as Langfuse or LangSmith. | [LLM observability integrations]({{< link-hextra path="/integrations/llm/observability/" >}}) |
+
+## Guides {#guides}

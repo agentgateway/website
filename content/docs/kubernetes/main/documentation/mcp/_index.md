@@ -18,3 +18,5 @@ After you expose an MCP server through agentgateway, connect an AI client to the
 | **Decide which caller can use which tool.** Allow or deny each tool based on the identity of the caller, such as a JWT claim. | [Tool access]({{< link-hextra path="/documentation/mcp/tool-access/" >}})<br>[MCP server access]({{< link-hextra path="/documentation/mcp/mcp-access/" >}}) |
 | **Protect expensive tools from overuse.** Limit how often a tool can be called. | [MCP rate limiting]({{< link-hextra path="/documentation/mcp/rate-limit/" >}}) |
 | **Screen tool calls and results.** Filter MCP requests, targets, and tools with guardrails. | [MCP guardrails]({{< link-hextra path="/documentation/mcp/guardrails/" >}}) |
+
+## Guides {#guides}

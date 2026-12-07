@@ -21,3 +21,5 @@ Route requests from your apps, agents, and coding assistants to LLM providers th
 | **Block harmful or sensitive content.** Screen prompts and responses before the content reaches the model or the caller. | [Prompt guards]({{< link-hextra path="/documentation/llm/prompt-guards/" >}}) |
 | **Stay available when a model fails.** Fail over to another model or provider when the first choice returns errors or is rate limited. | [Virtual models]({{< link-hextra path="/documentation/llm/virtual-models/" >}}) |
 | **Test a model before an app uses the model.** Send a chat request through the gateway from the UI to confirm that the provider, model, and policies work. | [LLM playground]({{< link-hextra path="/documentation/llm/playground/" >}}) |
+
+## Guides {#guides}

@@ -19,3 +19,5 @@ After you connect a tool server, connect an AI client to the tool server. See th
 | **Try a tool before an agent uses the tool.** Run a tool from the Tool Playground in the UI to check the input and result of the tool. | [MCP quickstart]({{< link-hextra path="/documentation/quickstart/mcp/" >}}) |
 | **Screen tool calls and results.** Filter MCP requests, targets, and tools with guardrails. | [MCP guardrails]({{< link-hextra path="/documentation/mcp/guardrails/" >}}) |
 | **See which tools are called.** Review metrics, traces, and logs for MCP sessions and tool calls. | [Observe MCP traffic]({{< link-hextra path="/documentation/mcp/mcp-observability/" >}}) |
+
+## Guides {#guides}

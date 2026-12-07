@@ -18,3 +18,5 @@ Route requests from your apps, agents, and coding assistants to LLM providers th
 | **Answer who spent what.** A finance team asks for last month's LLM spend. View spend and token usage over time by user, model, and provider. | [Cost dashboard]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/" >}}) |
 | **Block harmful or sensitive content.** Screen prompts and responses before the content reaches the model or the caller. | [Guardrails]({{< link-hextra path="/documentation/llm/guardrails/" >}}) |
 | **Stay available when a model fails.** Fail over to another model or provider when the first choice returns errors or is rate limited. | [Failover]({{< link-hextra path="/documentation/llm/failover/" >}}) |
+
+## Guides {#guides}
