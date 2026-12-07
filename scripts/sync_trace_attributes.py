@@ -25,10 +25,17 @@ not list yet, with an empty description for the writer to fill in on the automat
 The script exits with an error, and writes nothing, when schema/tracing.md is missing or has
 no attributes, when the page is missing, or when a release cannot be checked.
 
-In CI, Codex then drafts the empty descriptions from the upstream source. The
-`check-descriptions` command confirms that the draft changed nothing except those cells:
+In CI, Codex then drafts the empty descriptions from the upstream source, and writes a JSON
+file that cites the source line where each attribute gets its value. The `check-descriptions`
+command confirms that the draft changed nothing except those cells. It then empties each
+drafted cell whose citation does not hold up, and writes the citations that do as a Markdown
+list of links for the PR body:
 
-  sync_trace_attributes.py check-descriptions BEFORE_PAGE AFTER_PAGE NAMES_FILE
+  sync_trace_attributes.py check-descriptions BEFORE_PAGE PAGE NAMES_FILE EVIDENCE_JSON \
+      AGENTGATEWAY_DIR SUMMARY_FILE
+
+The evidence file maps each attribute name to {"file": ..., "line": ...}, with an optional
+"via" for a name that the code attaches through a constant. See evidence_problem.
 
 Environment:
   LINK_VERSION      "main" or "latest", from the workflow matrix. Only "main" is synced.
@@ -42,6 +49,7 @@ Environment:
 Run the tests: python3 -m unittest discover -s scripts -p 'test_*.py'
 """
 
+import json
 import os
 import re
 import subprocess
@@ -76,6 +84,11 @@ HUB_VERSIONS = {"2026.11.1": "1.8.x", "2026.7.1": "1.4.x", "2.3.x": "1.1.x", "2.
 REQUEST_SPAN_SINCE = {"agw.ai.original_model": "1.7.x", "error.type": "1.6.x"}
 
 SCHEMA = "schema/tracing.md"
+
+# How far from the cited line the attribute name, or its constant, can be. The name and the
+# expression that computes the value are often a few lines apart in one tuple.
+EVIDENCE_WINDOW = 15
+SOURCE_URL = "https://github.com/agentgateway/agentgateway/blob"
 
 ROW_NAME = re.compile(r"^\|\s*`([^`]+)`")
 VERSION_DIR = re.compile(r"^(\d+)\.(\d+)\.x(?:\.zip)?$")
@@ -437,27 +450,136 @@ def drafted_descriptions(before: str, after: str, names: set[str]) -> int:
     return filled
 
 
-def check_descriptions(before_path: str, after_path: str, names_path: str) -> None:
+def _defines(agentgateway_dir: str, constant: str, name: str) -> bool:
+    """Whether a line of the Rust source has both the constant and the quoted attribute name,
+    such as `const ATE_ACTOR_NAME: &str = "ate.actor.name";`."""
+    literal = f'"{name}"'
+    for root, _, files in os.walk(os.path.join(agentgateway_dir, "crates")):
+        for file in files:
+            if not file.endswith(".rs"):
+                continue
+            try:
+                with open(os.path.join(root, file), encoding="utf-8") as f:
+                    if any(constant in line and literal in line for line in f):
+                        return True
+            except (OSError, UnicodeDecodeError):
+                continue
+    return False
+
+
+def evidence_problem(agentgateway_dir: str, name: str, entry: object) -> str | None:
+    """Why the citation for an attribute does not hold up, or None when it does.
+
+    A citation holds up when its file is in the agentgateway `crates` directory, its line
+    exists, and the quoted attribute name is within EVIDENCE_WINDOW lines of that line. When
+    the code attaches the name through a constant, the citation gives the constant as "via".
+    Then the constant must be within the window, and must be defined as the attribute name
+    somewhere in the source.
+
+    This check shows that the description was drafted from the code that handles the
+    attribute. It cannot show that the description is right."""
+    if not isinstance(entry, dict):
+        return "no citation"
+    file, line, via = entry.get("file"), entry.get("line"), entry.get("via")
+    if not isinstance(file, str) or not isinstance(line, int) or isinstance(line, bool):
+        return "the citation needs a file and a line number"
+    root = os.path.realpath(agentgateway_dir)
+    path = os.path.realpath(os.path.join(root, file))
+    if os.path.isabs(file) or not path.startswith(os.path.join(root, "crates") + os.sep) or not os.path.isfile(path):
+        return f"{file} is not a file in the agentgateway crates directory"
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().split("\n")
+    except (OSError, UnicodeDecodeError):
+        return f"{file} cannot be read"
+    if not 1 <= line <= len(lines):
+        return f"{file} has no line {line}"
+    window = "\n".join(lines[max(0, line - 1 - EVIDENCE_WINDOW) : line + EVIDENCE_WINDOW])
+    if f'"{name}"' in window:
+        return None
+    if via is None:
+        return f'"{name}" is not near {file}:{line}'
+    if not isinstance(via, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", via):
+        return "the constant in the citation is not an identifier"
+    if not re.search(rf"\b{via}\b", window):
+        return f"{via} is not near {file}:{line}"
+    if not _defines(agentgateway_dir, via, name):
+        return f'{via} is not defined as "{name}" in the source'
+    return None
+
+
+def keep_cited(
+    before: str, after: str, evidence: dict, agentgateway_dir: str
+) -> tuple[str, dict[str, tuple[str, int]], dict[str, str]]:
+    """Empty each drafted description whose citation does not hold up.
+
+    Returns (page text, {kept name: (file, line)}, {emptied name: reason}). Call
+    drafted_descriptions first, because this function expects that only description cells
+    differ between the two copies of the page."""
+    kept: dict[str, tuple[str, int]] = {}
+    emptied: dict[str, str] = {}
+    lines = after.split("\n")
+    for index, (was, now) in enumerate(zip(before.split("\n"), lines)):
+        if was == now:
+            continue
+        name = ROW_NAME.match(was).group(1)
+        problem = evidence_problem(agentgateway_dir, name, evidence.get(name))
+        if problem:
+            lines[index] = was
+            emptied[name] = problem
+        else:
+            kept[name] = (os.path.normpath(evidence[name]["file"]), evidence[name]["line"])
+    return "\n".join(lines), kept, emptied
+
+
+def _commit(agentgateway_dir: str) -> str:
+    result = _git(agentgateway_dir, "rev-parse", "HEAD")
+    return result.stdout.strip() if result and result.returncode == 0 and result.stdout.strip() else "main"
+
+
+def check_descriptions(
+    before_path: str, page_path: str, names_path: str, evidence_path: str, agentgateway_dir: str, summary_path: str
+) -> None:
     with open(before_path, encoding="utf-8") as f:
         before = f.read()
-    with open(after_path, encoding="utf-8") as f:
+    with open(page_path, encoding="utf-8") as f:
         after = f.read()
     with open(names_path, encoding="utf-8") as f:
         names = {line.strip() for line in f if line.strip()}
     try:
-        filled = drafted_descriptions(before, after, names)
+        drafted = drafted_descriptions(before, after, names)
     except SyncError as error:
         _annotate("warning", f"The drafted descriptions were rejected: {error}.")
         sys.exit(1)
-    print(f"  ✓ {filled} of {len(names)} description(s) drafted. Nothing else on the page changed.")
+    try:
+        with open(evidence_path, encoding="utf-8") as f:
+            evidence = json.load(f)
+        if not isinstance(evidence, dict):
+            raise ValueError("not a JSON object")
+    except (OSError, ValueError) as error:
+        _warn(f"The evidence file could not be read ({error}), so no drafted description is kept.")
+        evidence = {}
+    text, kept, emptied = keep_cited(before, after, evidence, agentgateway_dir)
+    with open(page_path, "w", encoding="utf-8") as f:
+        f.write(text)
+    commit = _commit(agentgateway_dir)
+    with open(summary_path, "w", encoding="utf-8") as f:
+        for name, (file, line) in sorted(kept.items()):
+            f.write(f"- `{name}`: [{file}#L{line}]({SOURCE_URL}/{commit}/{file}#L{line})\n")
+    print(f"  ✓ {drafted} of {len(names)} description(s) drafted. Nothing else on the page changed.")
+    print(f"  ✓ {len(kept)} kept with a citation that holds up.")
+    for name, problem in sorted(emptied.items()):
+        print(f"  ! `{name}` emptied: {problem}")
+    if emptied:
+        _warn(f"{len(emptied)} drafted description(s) were emptied because the citation did not hold up. See the step log.")
 
 
 def main() -> None:
     if sys.argv[1:2] == ["check-descriptions"]:
-        if len(sys.argv) != 5:
-            print("Usage: sync_trace_attributes.py check-descriptions BEFORE_PAGE AFTER_PAGE NAMES_FILE")
+        if len(sys.argv) != 8:
+            print("Usage: sync_trace_attributes.py check-descriptions BEFORE_PAGE PAGE NAMES_FILE EVIDENCE_JSON AGENTGATEWAY_DIR SUMMARY_FILE")
             sys.exit(2)
-        check_descriptions(*sys.argv[2:5])
+        check_descriptions(*sys.argv[2:8])
         return
     link_version = os.environ.get("LINK_VERSION", "").strip()
     doc_version = os.environ.get("DOC_VERSION", "").strip()

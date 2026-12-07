@@ -445,5 +445,78 @@ class SyncTraceAttributesTest(unittest.TestCase):
                     sync.drafted_descriptions(self.NEW_ROWS, self.NEW_ROWS.replace(old, new), self.NEW_NAMES)
 
 
+    def _source(self):
+        """A source tree where `a2a.method` is a literal next to its value, `error.type` is
+        attached through a constant, and `request.id` is far from the line that is cited."""
+        src = os.path.join(self.agw, "crates", "agentgateway", "src")
+        os.makedirs(src)
+        self._write(os.path.join(src, "attrs.rs"), 'pub const ERROR_TYPE: &str = "error.type";\n')
+        log = ['("a2a.method",', "  log.a2a_method.display()),", "(ERROR_TYPE, log.error_type()),"]
+        log += ["// filler"] * 40 + ['("request.id", log.request_id),']
+        self._write(os.path.join(src, "log.rs"), "\n".join(log) + "\n")
+        self._write(os.path.join(self.agw, "README.md"), '"a2a.method"\n')
+
+    def test_citation_must_point_at_code_that_handles_the_attribute(self):
+        self._source()
+        log = "crates/agentgateway/src/log.rs"
+        cases = [
+            ("a2a.method", {"file": log, "line": 2}, None),
+            ("error.type", {"file": log, "line": 3, "via": "ERROR_TYPE"}, None),
+            ("a2a.method", None, "no citation"),
+            ("a2a.method", {"file": log}, "needs a file and a line"),
+            ("a2a.method", {"file": log, "line": 99}, "has no line 99"),
+            ("a2a.method", {"file": "README.md", "line": 1}, "not a file in the agentgateway crates"),
+            ("a2a.method", {"file": "crates/../README.md", "line": 1}, "not a file in the agentgateway crates"),
+            ("a2a.method", {"file": os.path.join(self.agw, log), "line": 2}, "not a file in the agentgateway crates"),
+            ("request.id", {"file": log, "line": 2}, "is not near"),
+            ("error.type", {"file": log, "line": 3}, "is not near"),
+            ("error.type", {"file": log, "line": 44, "via": "ERROR_TYPE"}, "ERROR_TYPE is not near"),
+            ("request.id", {"file": log, "line": 3, "via": "ERROR_TYPE"}, "is not defined as"),
+            ("error.type", {"file": log, "line": 3, "via": "log.error_type()"}, "not an identifier"),
+        ]
+        for name, entry, expected in cases:
+            with self.subTest(name=name, entry=entry):
+                problem = sync.evidence_problem(self.agw, name, entry)
+                if expected is None:
+                    self.assertIsNone(problem)
+                else:
+                    self.assertIn(expected, problem or "")
+
+    def test_check_descriptions_empties_the_cells_without_a_good_citation(self):
+        self._source()
+        paths = {key: os.path.join(self.tmp.name, key) for key in ("before", "page", "names", "evidence", "summary")}
+        after = (
+            self.NEW_ROWS
+            .replace("| `request.id` | Debug logging is enabled. |  |", "| `request.id` | Debug logging is enabled. | Request ID. |")
+            .replace("| `error.type` |  |  |{{", "| `error.type` |  | Error type. |{{")
+            .replace("| `a2a.method` |  |", "| `a2a.method` | A2A method. |")
+        )
+        log = "crates/agentgateway/src/log.rs"
+        evidence = '{"a2a.method": {"file": "%s", "line": 2}, "request.id": {"file": "%s", "line": 2}}' % (log, log)
+        for key, text in (("before", self.NEW_ROWS), ("page", after), ("names", "\n".join(self.NEW_NAMES)), ("evidence", evidence)):
+            self._write(paths[key], text)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            sync.check_descriptions(paths["before"], paths["page"], paths["names"], paths["evidence"], self.agw, paths["summary"])
+        with open(paths["page"], encoding="utf-8") as f:
+            page = f.read()
+        # Kept: the citation is next to the name. Emptied: a citation far from the name, and
+        # a description with no citation. The gate after the emptied cell is still there.
+        self.assertIn("| `a2a.method` | A2A method. |", page)
+        self.assertIn("| `request.id` | Debug logging is enabled. |  |\n", page)
+        self.assertIn("| `error.type` |  |  |{{< /version >}}", page)
+        with open(paths["summary"], encoding="utf-8") as f:
+            self.assertEqual(f.read(), f"- `a2a.method`: [{log}#L2]({sync.SOURCE_URL}/main/{log}#L2)\n")
+        self.assertIn("`error.type` emptied: no citation", out.getvalue())
+
+        # Without an evidence file, no drafted description is kept.
+        self._write(paths["page"], after)
+        os.remove(paths["evidence"])
+        with redirect_stdout(io.StringIO()):
+            sync.check_descriptions(paths["before"], paths["page"], paths["names"], paths["evidence"], self.agw, paths["summary"])
+        with open(paths["page"], encoding="utf-8") as f:
+            self.assertEqual(f.read(), self.NEW_ROWS)
+
+
 if __name__ == "__main__":
     unittest.main()
