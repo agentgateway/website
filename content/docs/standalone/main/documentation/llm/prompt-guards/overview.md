@@ -80,7 +80,7 @@ Request and response guards run only on route types that carry an LLM conversati
 | `passthrough` | No |
 | `detect` | No |
 
-On the route types that run guards, a streamed response is checked only when streaming guardrails are enabled. For more information, see [Streaming guardrails](#streaming-guardrails). To configure route types, see [API types]({{< link-hextra path="/documentation/llm/api-types/" >}}).
+On the route types that run guards, a streamed response is checked only when streaming guardrails are enabled. The `generateContent` route type includes Gemini and Vertex AI requests that use the Google `alt` or `$alt` query parameter. For example, the query parameter can be `$alt=json;enum-encoding=int`. For more information, see [Streaming guardrails](#streaming-guardrails). To configure route types, see [API types]({{< link-hextra path="/documentation/llm/api-types/" >}}).
 
 ## Possible actions {#actions}
 
