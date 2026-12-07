@@ -69,6 +69,10 @@ llm:
 
 {{< reuse "agw-docs/snippets/gemini-reasoning-effort.md" >}}
 
+## Send embedding batches {#embedding-batches}
+
+For Vertex AI embedding models that use the native `embedContent` API, such as `gemini-embedding-2`, an OpenAI-compatible Embeddings request can set `input` to one string or an array of strings. If `input` has more than one string, the Vertex AI request uses `batchEmbedContents`. The response contains one embedding result for each input. An empty `input` array is rejected.
+
 ## Send file content by URI {#send-file-content-by-uri}
 
 In an OpenAI-compatible Chat Completions request, you can put a `gs://`, `http://`, or `https://` URI in a `file` content part's `file_data` or `file_id`. The request to Vertex AI uses `fileData`.
