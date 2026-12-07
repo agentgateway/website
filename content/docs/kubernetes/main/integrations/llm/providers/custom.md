@@ -208,6 +208,10 @@ When a provider declares `Completions` and omits `Responses`, agentgateway
 converts an OpenAI Responses request to Chat Completions. The conversion sends
 user message media as Chat Completions content parts.
 
+If the Responses request does not have function tools after conversion, including
+when it has an empty `tools` list, the converted request omits `tools`,
+`tool_choice`, and `parallel_tool_calls`.
+
 | Responses input | Chat Completions output |
 |-----------------|-------------------------|
 | `input_image` with `image_url` | `image_url` part. The conversion keeps `detail` and `prompt_cache_breakpoint`. |
