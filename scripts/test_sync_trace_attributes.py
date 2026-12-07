@@ -250,6 +250,19 @@ class SyncTraceAttributesTest(unittest.TestCase):
         self.assertEqual(excludes["error.type"], "1.0.x,1.5.x,2026.7.1,2.3.x,2.2.x")
         self.assertEqual(excludes["agw.ai.original_model"], "1.0.x,1.5.x,1.6.x,2026.7.1,2.3.x,2.2.x")
 
+    def test_database_only_fields_are_kept_off_the_releases_before_1_8(self):
+        # The user, group, and session names are in the source from 1.3 as database log
+        # fields. They are standard attributes on the request span from 1.8.
+        names = ["agentgateway.user", "agentgateway.group", "agentgateway.session"]
+        self._write(os.path.join(self.website, "hugo.yaml"), HUGO.replace("1.8.x", "1.9.x").replace("1.7.x", "1.8.x"))
+        os.makedirs(os.path.join(self.website, "content", "docs", "kubernetes", "1.7.x"))
+        for tag in ("v1.0.0", "v1.7.0", "v1.8.0"):
+            self._release(tag, names if tag != "v1.0.0" else [])
+        excludes, unchecked = sync.exclude_lists(self.website, self.agw, "1.9.x", names)
+        self.assertEqual(unchecked, [])
+        for name in names:
+            self.assertEqual(excludes[name], "1.0.x,1.7.x,2026.7.1,2.3.x,2.2.x")
+
     def test_release_with_schema_file_ignores_the_source_search(self):
         # The 1.7 release has the generated schema, which lists `request.id` only. The source
         # also has `gen_ai.request.seed`, which is not on the request span of that release.
@@ -407,7 +420,7 @@ class SyncTraceAttributesTest(unittest.TestCase):
         with open(names_file, encoding="utf-8") as f:
             self.assertEqual(f.read().split(), ["request.id", "gen_ai.request.seed", "a2a.method"])
         with open(output_file, encoding="utf-8") as f:
-            self.assertEqual(f.read(), "added=3\n")
+            self.assertRegex(f.read(), r"^added=3\nnames_hash=[0-9a-f]{16}\n$")
 
     # The rows that a sync adds, as drafted_descriptions sees them before Codex edits the page.
     NEW_ROWS = (
@@ -437,6 +450,9 @@ class SyncTraceAttributesTest(unittest.TestCase):
             "a new line": ("| `a2a.method` |  |\n", "| `a2a.method` | Method. |\n\nA note.\n"),
             "a pipe": ("| `a2a.method` |  |", "| `a2a.method` | Method | extra |"),
             "a shortcode": ("| `a2a.method` |  |", "| `a2a.method` | {{< version >}} |"),
+            "HTML": ("| `a2a.method` |  |", "| `a2a.method` | Method <img src=x onerror=alert(1)> |"),
+            "a link": ("| `a2a.method` |  |", "| `a2a.method` | See [the spec](spec). |"),
+            "a URL": ("| `a2a.method` |  |", "| `a2a.method` | See https://example.com. |"),
         }
         for label, (old, new) in changes.items():
             with self.subTest(label):
@@ -452,6 +468,7 @@ class SyncTraceAttributesTest(unittest.TestCase):
         os.makedirs(src)
         self._write(os.path.join(src, "attrs.rs"), 'pub const ERROR_TYPE: &str = "error.type";\n')
         log = ['("a2a.method",', "  log.a2a_method.display()),", "(ERROR_TYPE, log.error_type()),"]
+        log += ['("a2a.task.state", log.state),']
         log += ["// filler"] * 40 + ['("request.id", log.request_id),']
         self._write(os.path.join(src, "log.rs"), "\n".join(log) + "\n")
         self._write(os.path.join(self.agw, "README.md"), '"a2a.method"\n')
@@ -468,11 +485,17 @@ class SyncTraceAttributesTest(unittest.TestCase):
             ("a2a.method", {"file": "README.md", "line": 1}, "not a file in the agentgateway crates"),
             ("a2a.method", {"file": "crates/../README.md", "line": 1}, "not a file in the agentgateway crates"),
             ("a2a.method", {"file": os.path.join(self.agw, log), "line": 2}, "not a file in the agentgateway crates"),
-            ("request.id", {"file": log, "line": 2}, "is not near"),
-            ("error.type", {"file": log, "line": 3}, "is not near"),
-            ("error.type", {"file": log, "line": 44, "via": "ERROR_TYPE"}, "ERROR_TYPE is not near"),
+            ("request.id", {"file": log, "line": 2}, "is not on"),
+            ("error.type", {"file": log, "line": 3}, "is not on"),
+            ("error.type", {"file": log, "line": 45, "via": "ERROR_TYPE"}, "ERROR_TYPE is not on"),
             ("request.id", {"file": log, "line": 3, "via": "ERROR_TYPE"}, "is not defined as"),
             ("error.type", {"file": log, "line": 3, "via": "log.error_type()"}, "not an identifier"),
+            # The cited line belongs to the next attribute in the list.
+            ("a2a.method", {"file": log, "line": 3}, "is also next to ERROR_TYPE"),
+            ("a2a.method", {"file": log, "line": 4}, "could be for another attribute"),
+            ("error.type", {"file": log, "line": 4, "via": "ERROR_TYPE"}, 'is also next to "a2a.task.state"'),
+            # The name comes after the cited line.
+            ("a2a.task.state", {"file": log, "line": 3}, "is not on"),
         ]
         for name, entry, expected in cases:
             with self.subTest(name=name, entry=entry):
@@ -516,6 +539,32 @@ class SyncTraceAttributesTest(unittest.TestCase):
             sync.check_descriptions(paths["before"], paths["page"], paths["names"], paths["evidence"], self.agw, paths["summary"])
         with open(paths["page"], encoding="utf-8") as f:
             self.assertEqual(f.read(), self.NEW_ROWS)
+
+
+    def test_gates_on_rows_must_be_paired(self):
+        gate = '{{< version exclude-if="1.0.x" >}}'
+        good = f"| `a` | A |{gate}\n| `b` | B |\n| `c` | C |{{{{< /version >}}}}{gate}\n| `d` | D |{{{{< /version >}}}}\n\nText.\n"
+        self.assertEqual(sync.gate_problems(good), [])
+        self.assertEqual(sync.gate_problems(PAGE), [])
+        broken = {
+            "the closing row was deleted": (f"| `d` | D |{{{{< /version >}}}}\n", "", "not closed before the table ends"),
+            "the opening row was deleted": (f"| `a` | A |{gate}\n", "", "closes a gate that is not open"),
+            "the closing half was dropped": (f"| `c` | C |{{{{< /version >}}}}{gate}", f"| `c` | C |{gate}", "opens a gate inside"),
+            "text after the last pipe": ("| `b` | B |", "| `b` | B | oops", "unexpected text"),
+        }
+        for label, (old, new, expected) in broken.items():
+            with self.subTest(label):
+                self.assertIn(old, good)
+                self.assertIn(expected, " ".join(sync.gate_problems(good.replace(old, new))))
+
+    def test_synced_page_and_the_page_in_this_repo_have_paired_gates(self):
+        self._releases()
+        self._run()
+        self.assertEqual(sync.gate_problems(self._page()), [])
+        repo_page = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), sync.PAGE)
+        if os.path.isfile(repo_page):
+            with open(repo_page, encoding="utf-8") as f:
+                self.assertEqual(sync.gate_problems(f.read()), [])
 
 
 if __name__ == "__main__":

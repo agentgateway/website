@@ -34,6 +34,11 @@ list of links for the PR body:
   sync_trace_attributes.py check-descriptions BEFORE_PAGE PAGE NAMES_FILE EVIDENCE_JSON \
       AGENTGATEWAY_DIR SUMMARY_FILE
 
+The `check-page` command checks that the gates on the table rows are still paired after a
+hand edit. The unit tests run the same check on the page in this repo:
+
+  sync_trace_attributes.py check-page [PAGE]
+
 The evidence file maps each attribute name to {"file": ..., "line": ...}, with an optional
 "via" for a name that the code attaches through a constant. See evidence_problem.
 
@@ -44,11 +49,13 @@ Environment:
   AGENTGATEWAY_DIR  agentgateway checkout that holds schema/tracing.md (default "agentgateway").
                     Release tags that the checkout does not have are fetched from its origin.
   ADDED_NAMES_FILE  Optional. The names of the added attributes are written here, one per line.
-  GITHUB_OUTPUT     Set by GitHub Actions. The script writes `added=<count>` to this file.
+  GITHUB_OUTPUT     Set by GitHub Actions. The script writes `added=<count>` and
+                    `names_hash=<hash of the added names>` to this file.
 
 Run the tests: python3 -m unittest discover -s scripts -p 'test_*.py'
 """
 
+import hashlib
 import json
 import os
 import re
@@ -81,13 +88,32 @@ HUB_VERSIONS = {"2026.11.1": "1.8.x", "2026.7.1": "1.4.x", "2.3.x": "1.1.x", "2.
 # span, so the source search is ignored for every version before the one listed here.
 #   agw.ai.original_model  A database log field from 1.3. On the request span from 1.7.
 #   error.type             On the policy child spans in 1.5. On the request span from 1.6.
-REQUEST_SPAN_SINCE = {"agw.ai.original_model": "1.7.x", "error.type": "1.6.x"}
+#   agentgateway.user, agentgateway.group, agentgateway.session
+#                          Database log fields from 1.3 (session from 1.7), which are added
+#                          after the span is sent. On the request span from 1.8, where they
+#                          became standard attributes that are added before the span is sent.
+REQUEST_SPAN_SINCE = {
+    "agw.ai.original_model": "1.7.x",
+    "error.type": "1.6.x",
+    "agentgateway.user": "1.8.x",
+    "agentgateway.group": "1.8.x",
+    "agentgateway.session": "1.8.x",
+}
 
 SCHEMA = "schema/tracing.md"
 
-# How far from the cited line the attribute name, or its constant, can be. The name and the
-# expression that computes the value are often a few lines apart in one tuple.
-EVIDENCE_WINDOW = 15
+# How many lines before the cited line the attribute name, or its constant, can be. The name
+# comes first in a tuple, and the expression that computes the value can be a few lines down.
+EVIDENCE_REACH = 10
+# Other attribute names between the name and the cited line make a citation ambiguous.
+ATTRIBUTE_LITERAL = re.compile(r'"[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+"')
+CONSTANT = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")
+# Text that a drafted description must not have: HTML, links, and URLs. The site renders raw
+# HTML, and the draft is written from a public repository.
+UNSAFE_TEXT = re.compile(r"<|\]\(|://|www\.")
+
+GATE_OPEN = re.compile(r'\{\{< version [^>]*>\}\}')
+GATE_CLOSE = "{{< /version >}}"
 SOURCE_URL = "https://github.com/agentgateway/agentgateway/blob"
 
 ROW_NAME = re.compile(r"^\|\s*`([^`]+)`")
@@ -361,6 +387,42 @@ def add_rows(text: str, missing: dict[str, list[tuple[str, str]]], excludes: dic
     return "\n".join(lines)
 
 
+def gate_problems(text: str) -> list[str]:
+    """Problems with the version gates that this script adds to table rows.
+
+    A gate opens after the last pipe of one row and closes after the last pipe of a later row
+    in the same table, so the gated rows are the ones in between plus the closing row. A hand
+    edit that deletes or moves the row with either half leaves the other half behind, which
+    hides or shows the wrong rows without any build error."""
+    problems = []
+    opened = None
+    for number, line in enumerate(text.split("\n"), start=1):
+        if not line.startswith("|"):
+            if opened:
+                problems.append(f"line {opened}: the gate that opens here is not closed before the table ends")
+                opened = None
+            continue
+        tail = line[line.rfind("|") + 1 :].strip()
+        if not tail:
+            continue
+        closes = tail.startswith(GATE_CLOSE)
+        rest = tail[len(GATE_CLOSE) :] if closes else tail
+        if rest and not GATE_OPEN.fullmatch(rest):
+            problems.append(f"line {number}: unexpected text after the last pipe: {tail}")
+            continue
+        if closes and not opened:
+            problems.append(f"line {number}: closes a gate that is not open")
+        if closes:
+            opened = None
+        if rest:
+            if opened:
+                problems.append(f"line {number}: opens a gate inside the gate from line {opened}")
+            opened = number
+    if opened:
+        problems.append(f"line {opened}: the gate that opens here is never closed")
+    return problems
+
+
 def sync(website_dir: str, agentgateway_dir: str, doc_version: str) -> list[str]:
     """Add the missing attributes to the page and return the added names. Raises SyncError,
     and leaves the page as it was, when the result could not be trusted."""
@@ -403,6 +465,9 @@ def sync(website_dir: str, agentgateway_dir: str, doc_version: str) -> list[str]
                 f"{len(names)} new attribute(s) are unknown. No rows were added. The next run tries again."
             )
         text = add_rows(text, missing, excludes)
+        problems = gate_problems(text)
+        if problems:
+            raise SyncError("The new rows would leave the page with broken gates. " + " ".join(problems))
         # add_rows skips a kind whose section it cannot find, so count what is on the page now.
         now_documented = request_span_names(text)
         missing = {k: [(n, c) for n, c in rows if n in now_documented] for k, rows in missing.items()}
@@ -446,6 +511,8 @@ def drafted_descriptions(before: str, after: str, names: set[str]) -> int:
             raise SyncError(f"line {number} (`{m.group(1)}`) changed outside the description cell")
         if not text.strip() or "{{" in text or re.search(r"(?<!\\)\|", text):
             raise SyncError(f"line {number} (`{m.group(1)}`) has a description with a pipe or a shortcode")
+        if UNSAFE_TEXT.search(text):
+            raise SyncError(f"line {number} (`{m.group(1)}`) has a description with HTML, a link, or a URL")
         filled += 1
     return filled
 
@@ -471,10 +538,11 @@ def evidence_problem(agentgateway_dir: str, name: str, entry: object) -> str | N
     """Why the citation for an attribute does not hold up, or None when it does.
 
     A citation holds up when its file is in the agentgateway `crates` directory, its line
-    exists, and the quoted attribute name is within EVIDENCE_WINDOW lines of that line. When
-    the code attaches the name through a constant, the citation gives the constant as "via".
-    Then the constant must be within the window, and must be defined as the attribute name
-    somewhere in the source.
+    exists, and the quoted attribute name is on that line or at most EVIDENCE_REACH lines
+    before it, with no other attribute name or constant in between. Without that last rule,
+    a citation of the next attribute in a list would pass. When the code attaches the name
+    through a constant, the citation gives the constant as "via". Then the same rules apply
+    to the constant, which must be defined as the attribute name somewhere in the source.
 
     This check shows that the description was drafted from the code that handles the
     attribute. It cannot show that the description is right."""
@@ -494,16 +562,19 @@ def evidence_problem(agentgateway_dir: str, name: str, entry: object) -> str | N
         return f"{file} cannot be read"
     if not 1 <= line <= len(lines):
         return f"{file} has no line {line}"
-    window = "\n".join(lines[max(0, line - 1 - EVIDENCE_WINDOW) : line + EVIDENCE_WINDOW])
-    if f'"{name}"' in window:
-        return None
-    if via is None:
-        return f'"{name}" is not near {file}:{line}'
-    if not isinstance(via, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", via):
+    if via is not None and (not isinstance(via, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", via)):
         return "the constant in the citation is not an identifier"
-    if not re.search(rf"\b{via}\b", window):
-        return f"{via} is not near {file}:{line}"
-    if not _defines(agentgateway_dir, via, name):
+    token = via or f'"{name}"'
+    has_token = re.compile(rf"\b{via}\b" if via else re.escape(token))
+    first = max(0, line - 1 - EVIDENCE_REACH)
+    at = next((i for i in range(line - 1, first - 1, -1) if has_token.search(lines[i])), None)
+    if at is None:
+        return f"{token} is not on {file}:{line} or in the {EVIDENCE_REACH} lines before it"
+    span = "\n".join(lines[at:line])
+    others = sorted((set(ATTRIBUTE_LITERAL.findall(span)) | set(CONSTANT.findall(span))) - {token})
+    if others:
+        return f"{file}:{line} is also next to {others[0]}, so the citation could be for another attribute"
+    if via and not _defines(agentgateway_dir, via, name):
         return f'{via} is not defined as "{name}" in the source'
     return None
 
@@ -581,6 +652,13 @@ def main() -> None:
             sys.exit(2)
         check_descriptions(*sys.argv[2:8])
         return
+    if sys.argv[1:2] == ["check-page"]:
+        path = sys.argv[2] if len(sys.argv) > 2 else PAGE
+        with open(path, encoding="utf-8") as f:
+            problems = gate_problems(f.read())
+        for problem in problems:
+            _annotate("error", f"{path} {problem}")
+        sys.exit(1 if problems else 0)
     link_version = os.environ.get("LINK_VERSION", "").strip()
     doc_version = os.environ.get("DOC_VERSION", "").strip()
     website_dir = os.environ.get("WEBSITE_DIR", ".")
@@ -603,6 +681,9 @@ def main() -> None:
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"added={len(added)}\n")
+            # Identifies this set of attributes, so the workflow can tell when a PR for the
+            # same set was already closed without merging.
+            f.write(f"names_hash={hashlib.sha256(' '.join(sorted(added)).encode()).hexdigest()[:16]}\n")
 
 
 if __name__ == "__main__":

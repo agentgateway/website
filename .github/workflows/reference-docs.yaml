@@ -466,15 +466,28 @@ jobs:
       # the PR is still opened, with empty descriptions.
       HAS_OPENAI_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
     steps:
+      # Only a PR from a branch of this repo counts. A PR from a fork can use the same branch
+      # name, and must not be able to pause the sync.
+      #
+      # A paused sync is easy to miss, so the run shows a warning with the age of the PR, and
+      # every 7th day the PR gets a comment.
       - name: Check for an open trace span attributes PR
         id: open-pr
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          url=$(gh pr list --repo "${{ github.repository }}" --head "$TRACE_BRANCH" --base main --state open --json url --jq '.[0].url // ""')
+          pr=$(gh pr list --repo "${{ github.repository }}" --head "$TRACE_BRANCH" --base main --state open \
+            --json url,createdAt,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not)][0] // {} | "\(.url // "") \(.createdAt // "")"')
+          read -r url created <<< "$pr" || true
           echo "url=${url}" >> "$GITHUB_OUTPUT"
-          if [ -n "$url" ]; then
-            echo "::notice title=Trace span attribute sync::Skipped because ${url} is still open. Merge or close that PR to sync again."
+          if [ -z "$url" ]; then
+            exit 0
+          fi
+          days=$(( ( $(date +%s) - $(date -d "$created" +%s) ) / 86400 ))
+          echo "::warning title=Trace span attribute sync::Paused for ${days} day(s) because ${url} is still open. New upstream attributes are not added until that PR is merged or closed."
+          if [ "$days" -gt 0 ] && [ $(( days % 7 )) -eq 0 ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            gh pr comment "$url" --body "This PR has been open for ${days} days. While it is open, the nightly reference-docs workflow does not add new trace span attributes. Merge or close this PR to sync again."
           fi
 
       # Neither checkout leaves a token on disk, because Codex runs in this workspace. The
@@ -519,6 +532,26 @@ jobs:
           # workspace, where Codex cannot write.
           cp "website/${TRACE_PAGE}" "${RUNNER_TEMP}/attribute-reference.before.md"
 
+      # A PR that was closed without merging means that somebody declined these rows. Without
+      # this step, the next nightly run would open the same PR again and pay for the same
+      # Codex draft. The PR body carries a hash of the attribute names, so the PR is opened
+      # again only when the set of attributes changes. To get the same PR back, reopen it.
+      - name: Check for a declined PR with the same attributes
+        id: declined
+        if: steps.sync.outputs.added > 0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAMES_HASH: ${{ steps.sync.outputs.names_hash }}
+        run: |
+          url=$(gh pr list --repo "${{ github.repository }}" --head "$TRACE_BRANCH" --base main --state closed --limit 20 \
+            --json url,body,mergedAt,isCrossRepository \
+            --jq "[.[] | select((.isCrossRepository | not) and .mergedAt == null and (.body | contains(\"trace-attributes-hash: ${NAMES_HASH} \")))][0].url // \"\"")
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+          if [ -n "$url" ]; then
+            echo "::warning title=Trace span attribute sync::Not opened again because ${url} was closed without merging and upstream has the same attributes. Reopen that PR to continue with it."
+            git -C website checkout -- "$TRACE_PAGE"
+          fi
+
       # The upstream source has no descriptions, so Codex reads the code that sets each new
       # attribute and drafts one. A failure here does not fail the job: the PR is opened with
       # whichever descriptions pass the check in the next step.
@@ -528,7 +561,7 @@ jobs:
       # `-c sandbox_workspace_write.network_access=true` to codex-args.
       - name: Draft descriptions (Codex)
         id: codex
-        if: steps.sync.outputs.added > 0 && env.HAS_OPENAI_KEY == 'true'
+        if: steps.sync.outputs.added > 0 && steps.declined.outputs.url == '' && env.HAS_OPENAI_KEY == 'true'
         continue-on-error: true
         timeout-minutes: 30
         uses: openai/codex-action@306c6a196a99dcc6582530c396a19d2672d5e9ec # v1.14
@@ -572,7 +605,7 @@ jobs:
               backticks when the code makes one obvious.
             - Describe only what the code shows.
             - Use plain text and backticks only. No pipe characters, no line breaks, no
-              HTML, and no Hugo shortcodes.
+              HTML, no angle brackets, no links, no URLs, and no Hugo shortcodes.
 
             Cite the code for every description that you write. Create the file
             trace-attributes-evidence.json in the current directory. It is one JSON object
@@ -584,10 +617,13 @@ jobs:
               }
 
             - "file" is relative to agentgateway/ and must be under crates/.
-            - "line" is the line number of the expression from point 1 above.
-            - The quoted attribute name must be within 15 lines of that line. If the code
-              attaches the name through a constant, give the constant as "via". Then the
-              constant must be within 15 lines of that line.
+            - "line" is the line number of the expression from point 1 above, at the place
+              where the code pairs that value with the attribute name.
+            - The quoted attribute name must be on that line, or at most 10 lines above it,
+              with no other attribute name or constant in between. Cite the first line of
+              the value expression, not a later line that is next to another attribute.
+            - If the code attaches the name through a constant, give the constant as "via".
+              Then the same rule applies to the constant in place of the quoted name.
             - A script checks every citation. A description without a citation that holds
               up is emptied, so do not write a description that you cannot cite.
 
@@ -631,7 +667,9 @@ jobs:
           fi
 
       - name: Write the PR body
-        if: steps.sync.outcome == 'success'
+        if: steps.sync.outcome == 'success' && steps.declined.outputs.url == ''
+        env:
+          NAMES_HASH: ${{ steps.sync.outputs.names_hash }}
         run: |
           body="${RUNNER_TEMP}/trace-pr-body.md"
           cat > "$body" <<'EOF'
@@ -646,6 +684,8 @@ jobs:
           - [ ] Check the version gate of each new row. A row is gated to the versions whose newest release has the attribute. For releases that predate `schema/tracing.md`, the check is a search for the attribute name in the source, so a gate can open too early for a name that was in the source before the request span emitted it.
           - [ ] Check the "Sync trace span attributes" step in the workflow run. That step lists attributes that the page documents but the request span no longer emits.
 
+          **If you move or delete a row, keep the gates paired.** A gate opens with `{{< version exclude-if="..." >}}` after the last pipe of one row and closes with `{{< /version >}}` after the last pipe of a later row. The gated rows are the ones in between, plus the closing row. Change only the text between the pipes, or move both halves together. The doc-tests check on this PR fails when a gate is left unpaired.
+
           Push your edits to this branch. While this PR is open, the nightly workflow skips the trace span attribute sync, so your edits are not overwritten. New upstream attributes are picked up in a new PR after this PR is merged or closed.
 
           This PR was created automatically by the reference-docs workflow.
@@ -654,6 +694,8 @@ jobs:
           # The heredoc is indented to fit this YAML block, and Markdown reads 4 spaces as code.
           sed -i 's/^ *//' "$body"
           echo "Workflow run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> "$body"
+          # Read by the "Check for a declined PR" step of later runs. Keep the trailing space.
+          echo "<!-- trace-attributes-hash: ${NAMES_HASH} -->" >> "$body"
           if [ -s "${RUNNER_TEMP}/trace-evidence.md" ]; then
             {
               echo
@@ -667,7 +709,7 @@ jobs:
 
       - name: Create PR for trace span attributes
         id: create-pr
-        if: steps.sync.outcome == 'success'
+        if: steps.sync.outcome == 'success' && steps.declined.outputs.url == ''
         uses: peter-evans/create-pull-request@v7
         with:
           path: website
@@ -685,7 +727,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Output PR URL
-        if: steps.sync.outcome == 'success'
+        if: steps.sync.outcome == 'success' && steps.declined.outputs.url == ''
         run: |
           if [ -n "${{ steps.create-pr.outputs.pull-request-url }}" ]; then
             echo "PR created: ${{ steps.create-pr.outputs.pull-request-url }}"
