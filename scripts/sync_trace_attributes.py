@@ -28,8 +28,8 @@ no attributes, when the page is missing, or when a release cannot be checked.
 In CI, Codex then drafts the empty descriptions from the upstream source, and writes a JSON
 file that cites the source line where each attribute gets its value. The `check-descriptions`
 command confirms that the draft changed nothing except those cells. It then empties each
-drafted cell whose citation does not hold up, and writes the citations that do as a Markdown
-list of links for the PR body:
+drafted cell that has unsafe text or whose citation does not hold up, and writes the citations
+that do as a Markdown list of links for the PR body:
 
   sync_trace_attributes.py check-descriptions BEFORE_PAGE PAGE NAMES_FILE EVIDENCE_JSON \
       AGENTGATEWAY_DIR SUMMARY_FILE
@@ -403,12 +403,16 @@ def gate_problems(text: str) -> list[str]:
                 opened = None
             continue
         tail = line[line.rfind("|") + 1 :].strip()
-        if not tail:
+        # A row without a closing pipe is valid Markdown, so other text here is not a problem.
+        if "version" not in tail or "{{" not in tail:
             continue
         closes = tail.startswith(GATE_CLOSE)
         rest = tail[len(GATE_CLOSE) :] if closes else tail
         if rest and not GATE_OPEN.fullmatch(rest):
-            problems.append(f"line {number}: unexpected text after the last pipe: {tail}")
+            problems.append(
+                f"line {number}: the text after the last pipe has a version gate and something else: {tail} "
+                "A gate goes after the closing pipe of the row, with no other text."
+            )
             continue
         if closes and not opened:
             problems.append(f"line {number}: closes a gate that is not open")
@@ -488,14 +492,15 @@ def sync(website_dir: str, agentgateway_dir: str, doc_version: str) -> list[str]
     return [n for rows in missing.values() for n, _ in rows] if added else []
 
 
-def drafted_descriptions(before: str, after: str, names: set[str]) -> int:
-    """Return how many empty descriptions of the new rows were filled in between two copies
-    of the page. Raises SyncError when anything else changed, such as a gate, an attribute
-    name, a row of an attribute that was already documented, or the number of lines."""
+def drafted_descriptions(before: str, after: str, names: set[str]) -> dict[str, str]:
+    """Return {name: drafted text} for the empty descriptions of the new rows that were filled
+    in between two copies of the page. Raises SyncError when anything else changed, such as a
+    gate, an attribute name, a row of an attribute that was already documented, or the number
+    of lines. The drafted text itself is checked row by row, in description_problem."""
     old, new = before.split("\n"), after.split("\n")
     if len(old) != len(new):
         raise SyncError(f"the page went from {len(old)} to {len(new)} lines")
-    filled = 0
+    drafted = {}
     for number, (was, now) in enumerate(zip(old, new), start=1):
         if was == now:
             continue
@@ -506,15 +511,22 @@ def drafted_descriptions(before: str, after: str, names: set[str]) -> int:
         # Everything before the description cell and after the closing pipe, which is where
         # the version gates are, must be the same.
         head, tail = was[:cut] + "| ", " |" + was[cut + 4 :]
-        text = now[len(head) : len(now) - len(tail)]
         if not now.startswith(head) or not now.endswith(tail) or len(now) < len(head) + len(tail):
             raise SyncError(f"line {number} (`{m.group(1)}`) changed outside the description cell")
-        if not text.strip() or "{{" in text or re.search(r"(?<!\\)\|", text):
-            raise SyncError(f"line {number} (`{m.group(1)}`) has a description with a pipe or a shortcode")
-        if UNSAFE_TEXT.search(text):
-            raise SyncError(f"line {number} (`{m.group(1)}`) has a description with HTML, a link, or a URL")
-        filled += 1
-    return filled
+        drafted[m.group(1)] = now[len(head) : len(now) - len(tail)]
+    return drafted
+
+
+def description_problem(text: str) -> str | None:
+    """Why a drafted description cannot go on the page, or None when it can. A problem empties
+    that one description. The other drafted descriptions are kept."""
+    if not text.strip():
+        return "the description is blank"
+    if "{{" in text or re.search(r"(?<!\\)\|", text):
+        return "the description has a pipe or a shortcode"
+    if UNSAFE_TEXT.search(text):
+        return "the description has an angle bracket, a link, or a URL"
+    return None
 
 
 def _defines(agentgateway_dir: str, constant: str, name: str) -> bool:
@@ -580,13 +592,14 @@ def evidence_problem(agentgateway_dir: str, name: str, entry: object) -> str | N
 
 
 def keep_cited(
-    before: str, after: str, evidence: dict, agentgateway_dir: str
+    before: str, after: str, drafted: dict[str, str], evidence: dict, agentgateway_dir: str
 ) -> tuple[str, dict[str, tuple[str, int]], dict[str, str]]:
-    """Empty each drafted description whose citation does not hold up.
+    """Empty each drafted description that has a problem of its own or whose citation does
+    not hold up.
 
-    Returns (page text, {kept name: (file, line)}, {emptied name: reason}). Call
-    drafted_descriptions first, because this function expects that only description cells
-    differ between the two copies of the page."""
+    Returns (page text, {kept name: (file, line)}, {emptied name: reason}). `drafted` is the
+    result of drafted_descriptions for the same two copies of the page, which also confirms
+    that only description cells differ between them."""
     kept: dict[str, tuple[str, int]] = {}
     emptied: dict[str, str] = {}
     lines = after.split("\n")
@@ -594,7 +607,7 @@ def keep_cited(
         if was == now:
             continue
         name = ROW_NAME.match(was).group(1)
-        problem = evidence_problem(agentgateway_dir, name, evidence.get(name))
+        problem = description_problem(drafted[name]) or evidence_problem(agentgateway_dir, name, evidence.get(name))
         if problem:
             lines[index] = was
             emptied[name] = problem
@@ -611,6 +624,12 @@ def _commit(agentgateway_dir: str) -> str:
 def check_descriptions(
     before_path: str, page_path: str, names_path: str, evidence_path: str, agentgateway_dir: str, summary_path: str
 ) -> None:
+    # Codex writes the page and the evidence file. A link in place of either file would make
+    # this script read or overwrite a file somewhere else.
+    for path in (page_path, evidence_path):
+        if os.path.islink(path):
+            _annotate("warning", f"The drafted descriptions were rejected: {path} is a link.")
+            sys.exit(1)
     with open(before_path, encoding="utf-8") as f:
         before = f.read()
     with open(page_path, encoding="utf-8") as f:
@@ -630,19 +649,19 @@ def check_descriptions(
     except (OSError, ValueError) as error:
         _warn(f"The evidence file could not be read ({error}), so no drafted description is kept.")
         evidence = {}
-    text, kept, emptied = keep_cited(before, after, evidence, agentgateway_dir)
+    text, kept, emptied = keep_cited(before, after, drafted, evidence, agentgateway_dir)
     with open(page_path, "w", encoding="utf-8") as f:
         f.write(text)
     commit = _commit(agentgateway_dir)
     with open(summary_path, "w", encoding="utf-8") as f:
         for name, (file, line) in sorted(kept.items()):
             f.write(f"- `{name}`: [{file}#L{line}]({SOURCE_URL}/{commit}/{file}#L{line})\n")
-    print(f"  ✓ {drafted} of {len(names)} description(s) drafted. Nothing else on the page changed.")
+    print(f"  ✓ {len(drafted)} of {len(names)} description(s) drafted. Nothing else on the page changed.")
     print(f"  ✓ {len(kept)} kept with a citation that holds up.")
     for name, problem in sorted(emptied.items()):
         print(f"  ! `{name}` emptied: {problem}")
     if emptied:
-        _warn(f"{len(emptied)} drafted description(s) were emptied because the citation did not hold up. See the step log.")
+        _warn(f"{len(emptied)} drafted description(s) were emptied. See the step log for the reason of each one.")
 
 
 def main() -> None:

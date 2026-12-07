@@ -437,8 +437,11 @@ class SyncTraceAttributesTest(unittest.TestCase):
             .replace("| `error.type` |  |  |{{", "| `error.type` |  | Error type, such as `500`. |{{")
             .replace("| `a2a.method` |  |", "| `a2a.method` | A2A method, such as `message/send`. |")
         )
-        self.assertEqual(sync.drafted_descriptions(self.NEW_ROWS, after, self.NEW_NAMES), 2)
-        self.assertEqual(sync.drafted_descriptions(self.NEW_ROWS, self.NEW_ROWS, self.NEW_NAMES), 0)
+        self.assertEqual(
+            sync.drafted_descriptions(self.NEW_ROWS, after, self.NEW_NAMES),
+            {"error.type": "Error type, such as `500`.", "a2a.method": "A2A method, such as `message/send`."},
+        )
+        self.assertEqual(sync.drafted_descriptions(self.NEW_ROWS, self.NEW_ROWS, self.NEW_NAMES), {})
 
     def test_draft_that_changes_anything_else_is_rejected(self):
         changes = {
@@ -448,11 +451,6 @@ class SyncTraceAttributesTest(unittest.TestCase):
             "a documented row": ("Gateway name", "Name of the gateway"),
             "an attribute name": ("| `a2a.method` |  |", "| `a2a.methods` | Method. |"),
             "a new line": ("| `a2a.method` |  |\n", "| `a2a.method` | Method. |\n\nA note.\n"),
-            "a pipe": ("| `a2a.method` |  |", "| `a2a.method` | Method | extra |"),
-            "a shortcode": ("| `a2a.method` |  |", "| `a2a.method` | {{< version >}} |"),
-            "HTML": ("| `a2a.method` |  |", "| `a2a.method` | Method <img src=x onerror=alert(1)> |"),
-            "a link": ("| `a2a.method` |  |", "| `a2a.method` | See [the spec](spec). |"),
-            "a URL": ("| `a2a.method` |  |", "| `a2a.method` | See https://example.com. |"),
         }
         for label, (old, new) in changes.items():
             with self.subTest(label):
@@ -460,6 +458,21 @@ class SyncTraceAttributesTest(unittest.TestCase):
                 with self.assertRaises(sync.SyncError):
                     sync.drafted_descriptions(self.NEW_ROWS, self.NEW_ROWS.replace(old, new), self.NEW_NAMES)
 
+
+    def test_unsafe_description_text_is_a_problem_of_that_row_only(self):
+        bad = {
+            "Method | extra": "pipe",
+            "{{< version >}}": "shortcode",
+            "Method <img src=x onerror=alert(1)>": "angle bracket",
+            "Count as `Option<u64>`.": "angle bracket",
+            "See [the spec](spec).": "link",
+            "See https://example.com.": "URL",
+            "  ": "blank",
+        }
+        for text, expected in bad.items():
+            with self.subTest(text):
+                self.assertIn(expected, sync.description_problem(text) or "")
+        self.assertIsNone(sync.description_problem("A2A method, such as `message/send`. Escaped \\| pipe."))
 
     def _source(self):
         """A source tree where `a2a.method` is a literal next to its value, `error.type` is
@@ -511,11 +524,14 @@ class SyncTraceAttributesTest(unittest.TestCase):
         after = (
             self.NEW_ROWS
             .replace("| `request.id` | Debug logging is enabled. |  |", "| `request.id` | Debug logging is enabled. | Request ID. |")
-            .replace("| `error.type` |  |  |{{", "| `error.type` |  | Error type. |{{")
+            .replace("| `error.type` |  |  |{{", "| `error.type` |  | Error type as `Option<String>`. |{{")
             .replace("| `a2a.method` |  |", "| `a2a.method` | A2A method. |")
         )
         log = "crates/agentgateway/src/log.rs"
-        evidence = '{"a2a.method": {"file": "%s", "line": 2}, "request.id": {"file": "%s", "line": 2}}' % (log, log)
+        evidence = (
+            '{"a2a.method": {"file": "%s", "line": 2}, "request.id": {"file": "%s", "line": 2},'
+            ' "error.type": {"file": "%s", "line": 3, "via": "ERROR_TYPE"}}' % (log, log, log)
+        )
         for key, text in (("before", self.NEW_ROWS), ("page", after), ("names", "\n".join(self.NEW_NAMES)), ("evidence", evidence)):
             self._write(paths[key], text)
         out = io.StringIO()
@@ -524,13 +540,24 @@ class SyncTraceAttributesTest(unittest.TestCase):
         with open(paths["page"], encoding="utf-8") as f:
             page = f.read()
         # Kept: the citation is next to the name. Emptied: a citation far from the name, and
-        # a description with no citation. The gate after the emptied cell is still there.
+        # a description with an angle bracket, whose citation is good. One bad description
+        # does not cost the others. The gate after the emptied cell is still there.
         self.assertIn("| `a2a.method` | A2A method. |", page)
         self.assertIn("| `request.id` | Debug logging is enabled. |  |\n", page)
         self.assertIn("| `error.type` |  |  |{{< /version >}}", page)
         with open(paths["summary"], encoding="utf-8") as f:
             self.assertEqual(f.read(), f"- `a2a.method`: [{log}#L2]({sync.SOURCE_URL}/main/{log}#L2)\n")
-        self.assertIn("`error.type` emptied: no citation", out.getvalue())
+        self.assertIn("`error.type` emptied: the description has an angle bracket", out.getvalue())
+        self.assertIn("`request.id` emptied:", out.getvalue())
+
+        # A link in place of the page is rejected before anything is read or written.
+        os.remove(paths["page"])
+        os.symlink(paths["before"], paths["page"])
+        with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()):
+            sync.check_descriptions(paths["before"], paths["page"], paths["names"], paths["evidence"], self.agw, paths["summary"])
+        with open(paths["before"], encoding="utf-8") as f:
+            self.assertEqual(f.read(), self.NEW_ROWS)
+        os.remove(paths["page"])
 
         # Without an evidence file, no drafted description is kept.
         self._write(paths["page"], after)
@@ -550,8 +577,10 @@ class SyncTraceAttributesTest(unittest.TestCase):
             "the closing row was deleted": (f"| `d` | D |{{{{< /version >}}}}\n", "", "not closed before the table ends"),
             "the opening row was deleted": (f"| `a` | A |{gate}\n", "", "closes a gate that is not open"),
             "the closing half was dropped": (f"| `c` | C |{{{{< /version >}}}}{gate}", f"| `c` | C |{gate}", "opens a gate inside"),
-            "text after the last pipe": ("| `b` | B |", "| `b` | B | oops", "unexpected text"),
+            "text next to a gate": (f"| `a` | A |{gate}", f"| `a` | A |{gate} oops", "and something else"),
         }
+        # A row without a closing pipe is valid Markdown.
+        self.assertEqual(sync.gate_problems(good.replace("| `b` | B |", "| `b` | B")), [])
         for label, (old, new, expected) in broken.items():
             with self.subTest(label):
                 self.assertIn(old, good)
