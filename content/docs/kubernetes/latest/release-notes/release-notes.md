@@ -232,6 +232,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - Requests to the GitHub Copilot provider now include the `copilot-integration-id` header, which Copilot requires for some models, such as Gemini. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4499 -->
 - Streaming LLM response transformations can read request-side CEL fields such as `llm.provider`, `llm.requestModel`, and `llm.streaming`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4241 -->
 - Streaming response guards continue to evaluate later server-sent events after an oversized event, and split CRLF, LF, and CR line endings no longer prevent those events from being checked. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4502 -->
+- Webhook guardrails read mask replies with the LLM buffer limit, so a masked conversation larger than the generic response limit is processed instead of following the guard's `failureMode`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4593 -->
 
 **Operations**
 

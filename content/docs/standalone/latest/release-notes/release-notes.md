@@ -101,6 +101,10 @@ Standalone configurations with unknown or misspelled fields under `backendAuth` 
 - **Stdio MCP request timeout**: Requests to a `stdio` MCP target now time out after 10 seconds by default, and the client receives a `504` response. In 1.7, `stdio` requests had no deadline. To give long-running tools more time, set `mcp.policies.timeout.backendRequestTimeout`. In a routing-based configuration, set `routes[].policies.timeout.backendRequestTimeout` instead. For more information, see [stdio]({{< link-hextra path="/integrations/mcp/servers/stdio/" >}}).
 - **Bcrypt cost above `14` is ignored**: Basic authentication ignores htpasswd entries whose bcrypt cost is greater than `14` when it loads credentials, so requests with the credentials of those users now get a `401` response. To restore access, rehash the affected passwords with a cost of `14` or lower.
 
+### Client-supplied metric labels are bounded {#v18-client-supplied-metric-labels-are-bounded}
+
+Metric labels whose values can come from client requests, including LLM model labels and MCP `method` and `resource`, are now bounded. After the limit is reached, new values are recorded as `_OTHER`. Set `METRICS_LABEL_VALUE_LIMIT` to raise the limit.
+
 ## 🔒 Security {#v18-security-advisories}
 
 This release fixes the following security advisories:
@@ -306,6 +310,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - Requests to the GitHub Copilot provider now include the `copilot-integration-id` header, which Copilot requires for some models, such as Gemini. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4499 -->
 - Streaming LLM response transformations can read request-side CEL fields such as `llm.provider`, `llm.requestModel`, and `llm.streaming`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4241 -->
 - Streaming response guards continue to evaluate later server-sent events after an oversized event, and split CRLF, LF, and CR line endings no longer prevent those events from being checked. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4502 -->
+- Webhook guardrails read mask replies with the LLM buffer limit, so a masked conversation larger than the generic response limit is processed instead of following the guard's `failureMode`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4593 -->
 - When you change a per-key budget's rolling window, late usage writes from older non-overlapping windows do not replace the stored budget window. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4503 -->
 
 **Operations**
@@ -319,6 +324,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - PostgreSQL request-log storage now replaces NUL characters in text and JSON fields with `U+FFFD`, so a prompt, completion, or custom attribute no longer rolls back the batch. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4274 -->
 - The generated API reference now describes request log fields and budget status fields, including filters, analytics totals, and budget usage windows. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4444 -->
 - The LLM Settings drawer in the UI now saves in hybrid mode. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4374 -->
+- Updating a missing non-policy config resource now returns a not-found error with the collection `PUT` endpoint to create it. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4560 -->
 - Version metadata now reads the Cargo profile from both old and new build-directory layouts, so release images no longer report `build_profile: "build"`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4595 -->
 
 **MCP**
