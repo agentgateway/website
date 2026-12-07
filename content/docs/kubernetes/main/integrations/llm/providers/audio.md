@@ -162,7 +162,7 @@ Create an `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` that serves t
 
 ```yaml
 kubectl apply -f- <<EOF
-apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: voxtral-small
