@@ -128,6 +128,14 @@ When an Anthropic messages request is converted to the `Responses` or the
   provider signals content filtering as `finish_reason: "content_filter"` in
   Chat Completions, and as a refusal or
   `incomplete_details.reason: "content_filter"` in Responses.
+- A buffered Chat Completions reply that includes `message.refusal` returns that
+  refusal text as a Messages text block and reports `stop_reason: "refusal"`.
+- A buffered Chat Completions reply that includes `tool_calls` reports
+  `stop_reason: "tool_use"`, even when the provider sets
+  `finish_reason: "stop"`.
+- A buffered Chat Completions reply with empty `message.content`, empty
+  `message.refusal`, and no tool calls returns an empty `content` array, not an
+  empty text block.
 - A function call with empty arguments becomes a `tool_use` block whose `input`
   is `{}`. When the reply reaches the output token limit partway through the
   arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the
@@ -171,6 +179,8 @@ from a `thinking` budget, is sent as `reasoning.effort`. A request that sets
 request without an effort uses `high` as the reasoning effort. Older OpenAI chat
 models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` also receive no
 reasoning setting, because those models reject reasoning parameters.
+
+A tool result that omits `content` is sent as an empty function output.
 
 When `output_config.effort` is omitted, a `thinking` budget maps to these
 OpenAI effort buckets.
@@ -282,6 +292,8 @@ preserves reasoning history and handles the following fields.
 |-------|--------------|
 | `output_config.effort` | Sent as `reasoning_effort`, even when the request omits `thinking`. Without `output_config.effort`, the effort comes from the `thinking` budget, using the same OpenAI effort buckets as the Responses conversion. A request that sets `thinking.type` to `disabled` sends no `reasoning_effort`. An adaptive `thinking` request without an effort sends `reasoning_effort: "high"`. Some models get a different reasoning effort, as described after this table. |
 | `tools[].strict` | Kept as set. A tool that omits `strict` is sent without it. |
+| `tool_result.content` | A tool result that omits `content` is sent as an empty tool message. |
+| `tool_choice` | Sent only when the value can require a tool. If no tools remain after conversion, `auto` and `none` are dropped, and `disable_parallel_tool_use` is dropped. A required or named tool choice is still sent, so the provider reports the missing tool. If the choice names only a server tool that Chat Completions cannot send, the request fails before it reaches the provider. |
 | `stop_sequences` | Sent as `stop`. When the reply has `finish_reason: "stop"` and a string in the vLLM `stop_reason` field or the SGLang `matched_stop` field, the Messages reply has `stop_reason: "stop_sequence"` and that string in `stop_sequence`. A numeric stop-token ID is ignored, so a natural end of turn still returns `stop_reason: "end_turn"`. |
 
 Certain models, such as `gpt-5.3`, reject a Chat Completions request that sets both a reasoning effort and tools. When an Anthropic messages client sends a request with tools to one of these models through a `Completions` provider, the request is sent with `reasoning_effort: "none"`, and any thinking that the client asked for through `thinking` or `output_config.effort` is dropped.
