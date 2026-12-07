@@ -10,8 +10,9 @@ not list yet, with an empty description for the writer to fill in on the automat
 
 - Common, LLM, and MCP attributes go at the end of the matching table on the page.
 - A2A and Substrate attributes go in their own section, created when first needed.
-- New rows are gated so they show only on the in-development version, because the page is
-  shared by every version tree.
+- New rows are gated because the page is shared by every version tree. A row shows on each
+  version whose newest release already has the attribute name in its source, so an attribute
+  that shipped several releases ago is not hidden until the in-development version.
 - Attributes that the page lists but upstream no longer emits are reported, not removed.
 
 Environment:
@@ -19,12 +20,14 @@ Environment:
   DOC_VERSION       Numbered version, such as 1.8.x.
   WEBSITE_DIR       Website checkout (default ".").
   AGENTGATEWAY_DIR  agentgateway checkout that holds schema/tracing.md (default "agentgateway").
+                    Release tags that the checkout does not have are fetched from its origin.
 
 Run the tests: python3 -m unittest discover -s scripts -p 'test_*.py'
 """
 
 import os
 import re
+import subprocess
 import sys
 
 PAGE = os.path.join("assets", "agw-docs", "pages", "observability", "traces", "attribute-reference.md")
@@ -42,9 +45,10 @@ NEW_SECTIONS = {
 # New sections go before this heading, which documents child spans, not the request span.
 CHILD_SPANS_HEADING = "## Policy call child spans"
 
-# Docs hub versions that also reuse this page. They are not in this repo's content tree, so
-# they are listed here to keep new rows off them.
-HUB_VERSIONS = ("2026.7.1", "2.3.x")
+# Docs hub versions that also reuse this page, with the version in this repo that each one
+# tracks. They are not in this repo's content tree, so a new row is kept off a hub version
+# whenever it is kept off the version that the hub version tracks.
+HUB_VERSIONS = {"2026.11.1": "1.8.x", "2026.7.1": "1.4.x", "2.3.x": "1.1.x", "2.2.x": "1.0.x"}
 
 ROW_NAME = re.compile(r"^\|\s*`([^`]+)`")
 VERSION_DIR = re.compile(r"^(\d+)\.(\d+)\.x(?:\.zip)?$")
@@ -124,9 +128,79 @@ def in_development_version(website_dir: str) -> str:
     return m.group(1).strip() if m else ""
 
 
-def exclude_list(website_dir: str, doc_version: str) -> str:
-    older = [v for v in site_versions(website_dir) if v != doc_version]
-    return ",".join(older + [v for v in HUB_VERSIONS if v not in older])
+def _git(agentgateway_dir: str, *args: str) -> subprocess.CompletedProcess | None:
+    try:
+        return subprocess.run(
+            ["git", "-C", agentgateway_dir, *args], capture_output=True, text=True, timeout=300
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def _newest_tag(tags: list[str], version: str) -> str:
+    """The newest stable release tag for a version, such as v1.8.1 for 1.8.x."""
+    major, minor = version.split(".")[:2]
+    pattern = re.compile(rf"^v{major}\.{minor}\.(\d+)$")
+    patches = [int(m.group(1)) for tag in tags if (m := pattern.match(tag))]
+    return f"v{major}.{minor}.{max(patches)}" if patches else ""
+
+
+def release_tags(agentgateway_dir: str, versions: list[str]) -> dict[str, str]:
+    """Return {version: newest release tag}. Tags that the checkout does not have, which is
+    every tag in the shallow CI checkout, are fetched from origin. A version without a release
+    tag is left out."""
+    local = _git(agentgateway_dir, "tag", "-l", "v*")
+    local_tags = local.stdout.split() if local and local.returncode == 0 else []
+    found = {v: tag for v in versions if (tag := _newest_tag(local_tags, v))}
+    absent = [v for v in versions if v not in found]
+    if not absent:
+        return found
+    remote = _git(agentgateway_dir, "ls-remote", "--tags", "--refs", "origin", "v*")
+    if not remote or remote.returncode != 0:
+        return found
+    remote_tags = [line.split("refs/tags/")[-1] for line in remote.stdout.splitlines()]
+    for version in absent:
+        tag = _newest_tag(remote_tags, version)
+        if not tag:
+            continue
+        ref = f"refs/tags/{tag}"
+        fetched = _git(agentgateway_dir, "fetch", "--quiet", "--depth", "1", "--no-tags", "origin", f"{ref}:{ref}")
+        if fetched and fetched.returncode == 0:
+            found[version] = tag
+    return found
+
+
+def names_in_release(agentgateway_dir: str, tag: str, names: list[str]) -> set[str]:
+    """The names that the source at a release tag has as a string literal."""
+    patterns = [arg for name in names for arg in ("-e", f'"{name}"')]
+    result = _git(agentgateway_dir, "grep", "-h", "-o", "-F", *patterns, tag, "--", "crates")
+    if not result or result.returncode != 0:
+        return set()
+    return {line.strip('"') for line in result.stdout.splitlines()}
+
+
+def exclude_lists(website_dir: str, agentgateway_dir: str, doc_version: str, names: list[str]) -> dict[str, str]:
+    """Return {name: exclude-if value}, which lists the versions to keep the new row off.
+
+    A row is kept off each older version whose newest release does not have the name in its
+    source. A version without a release tag to check, such as when the tags cannot be fetched,
+    counts as not having the name, so a row is hidden when its history is unknown. An empty
+    value means every version has the name, so the row needs no gate."""
+    older = [v for v in site_versions(website_dir) if v != doc_version and v not in HUB_VERSIONS]
+    tags = release_tags(agentgateway_dir, older)
+    unchecked = [v for v in older if v not in tags]
+    if unchecked:
+        print(f"  ! No release tag to check for {', '.join(unchecked)}. New rows stay off these versions.")
+    present = {v: names_in_release(agentgateway_dir, tags[v], names) for v in tags}
+    excludes = {}
+    for name in names:
+        off = [v for v in older if name not in present.get(v, set())]
+        off += [
+            hub for hub, tracked in HUB_VERSIONS.items()
+            if hub not in off and tracked != doc_version and (tracked in off or tracked not in older)
+        ]
+        excludes[name] = ",".join(off)
+    return excludes
 
 
 def _row(name: str, columns: int, condition: str) -> str:
@@ -151,11 +225,29 @@ def _table_end(lines: list[str], heading: int) -> tuple[int, int]:
     return i, columns
 
 
-def add_rows(text: str, missing: dict[str, list[tuple[str, str]]], excludes: str) -> str:
-    """Insert the missing attributes into the page text."""
+def _groups(rows: list[tuple[str, str]], columns: int, excludes: dict[str, str]) -> list[tuple[str, list[str]]]:
+    """Group the new rows by gate. The rows that show on the most versions come first."""
+    groups: dict[str, list[str]] = {}
+    for name, condition in rows:
+        groups.setdefault(excludes.get(name, ""), []).append(_row(name, columns, condition))
+    return sorted(groups.items(), key=lambda group: len(group[0].split(",")) if group[0] else 0)
+
+
+def _insert(lines: list[str], last: int, groups: list[tuple[str, list[str]]]) -> None:
+    """Insert each group of rows after lines[last]. A gate opens at the end of the previous
+    row, so the table does not break on the trees where the gate renders empty."""
+    for exclude, rows in groups:
+        if exclude:
+            lines[last] += f'{{{{< version exclude-if="{exclude}" >}}}}'
+            rows[-1] += "{{< /version >}}"
+        lines[last + 1 : last + 1] = rows
+        last += len(rows)
+
+
+def add_rows(text: str, missing: dict[str, list[tuple[str, str]]], excludes: dict[str, str]) -> str:
+    """Insert the missing attributes into the page text. `excludes` maps each attribute name
+    to its exclude-if value."""
     lines = text.split("\n")
-    open_row = f'{{{{< version exclude-if="{excludes}" >}}}}'
-    close_row = "{{< /version >}}"
 
     for kind, heading in SECTIONS.items():
         rows = missing.get(kind)
@@ -165,12 +257,7 @@ def add_rows(text: str, missing: dict[str, list[tuple[str, str]]], excludes: str
         if index is None:
             raise ValueError(f"section {heading!r} not found on the page")
         last, columns = _table_end(lines, index)
-        new = [_row(name, columns, condition) for name, condition in rows]
-        # Open the gate at the end of the previous row, so the table does not break on the
-        # trees where the gate renders empty.
-        lines[last] += open_row
-        new[-1] += close_row
-        lines[last + 1 : last + 1] = new
+        _insert(lines, last, _groups(rows, columns, excludes))
 
     for kind, heading in NEW_SECTIONS.items():
         rows = missing.get(kind)
@@ -179,19 +266,17 @@ def add_rows(text: str, missing: dict[str, list[tuple[str, str]]], excludes: str
         index = next((i for i, line in enumerate(lines) if line.startswith(heading.split(" {#")[0])), None)
         if index is not None:
             last, columns = _table_end(lines, index)
-            new = [_row(name, columns, condition) for name, condition in rows]
-            lines[last + 1 : last + 1] = new
+            _insert(lines, last, _groups(rows, columns, excludes))
             continue
-        block = [
-            f'{{{{% version exclude-if="{excludes}" %}}}}',
-            heading,
-            "",
-            "| Attribute | Description |",
-            "|-----------|-------------|",
-            *[_row(name, 2, condition) for name, condition in rows],
-            "{{% /version %}}",
-            "",
-        ]
+        # The section shows wherever its first group of rows shows. That group needs no gate
+        # of its own, and the later groups are gated inside the section.
+        groups = _groups(rows, 2, excludes)
+        section_exclude, first_rows = groups[0]
+        block = [heading, "", "| Attribute | Description |", "|-----------|-------------|", *first_rows]
+        _insert(block, len(block) - 1, groups[1:])
+        if section_exclude:
+            block = [f'{{{{% version exclude-if="{section_exclude}" %}}}}', *block, "{{% /version %}}"]
+        block.append("")
         at = next((i for i, line in enumerate(lines) if line.startswith(CHILD_SPANS_HEADING)), len(lines))
         lines[at:at] = block
 
@@ -224,7 +309,8 @@ def sync(website_dir: str, agentgateway_dir: str, doc_version: str) -> bool:
 
     added = sum(len(v) for v in missing.values())
     if added:
-        text = add_rows(text, missing, exclude_list(website_dir, doc_version))
+        names = [n for rows in missing.values() for n, _ in rows]
+        text = add_rows(text, missing, exclude_lists(website_dir, agentgateway_dir, doc_version, names))
         with open(page, "w", encoding="utf-8") as f:
             f.write(text)
         print(f"  ✓ Added {added} attribute(s) to {PAGE}:")

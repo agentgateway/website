@@ -7,6 +7,7 @@ Run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -84,7 +85,11 @@ HUGO = """params:
       linkVersion: "latest"
 """
 
-EXCLUDES = "1.0.x,1.7.x,2026.7.1,2.3.x"
+# The gate when no release can be checked: every older version, plus the hub versions that
+# track one of them or track a version that this site does not have.
+EXCLUDES = "1.0.x,1.7.x,2026.7.1,2.3.x,2.2.x"
+# The gate for a name that first appears in the 1.7 release of the _releases fixture.
+RELEASED_IN_1_7 = "1.0.x,1.1.x,1.4.x,2026.7.1,2.3.x,2.2.x"
 
 
 class SyncTraceAttributesTest(unittest.TestCase):
@@ -117,8 +122,89 @@ class SyncTraceAttributesTest(unittest.TestCase):
             sync.sync(self.website, self.agw, "1.8.x")
         return out.getvalue()
 
-    def test_exclude_list_has_every_other_version_and_hub_versions(self):
-        self.assertEqual(sync.exclude_list(self.website, "1.8.x"), EXCLUDES)
+    def _git(self, *args):
+        subprocess.run(
+            ["git", "-C", self.agw, "-c", "user.name=test", "-c", "user.email=test@example.com",
+             "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args],
+            check=True, capture_output=True,
+        )
+
+    def _release(self, tag, names):
+        """Commit a source file that has the names as string literals, then tag the commit."""
+        os.makedirs(os.path.join(self.agw, "crates"), exist_ok=True)
+        self._write(os.path.join(self.agw, "crates", "log.rs"), "".join(f'("{n}", value),\n' for n in names))
+        self._git("add", "-A")
+        self._git("commit", "-q", "--allow-empty", "-m", tag)
+        self._git("tag", tag)
+
+    def _releases(self):
+        # The hub versions track 1.0.x, 1.1.x, and 1.4.x, so the site needs those trees too.
+        for version in ("1.1.x", "1.4.x"):
+            os.makedirs(os.path.join(self.website, "content", "docs", "kubernetes", version))
+        self._git("init", "-q")
+        self._release("v1.0.0", ["a2a.method"])
+        self._release("v1.1.0", ["a2a.method"])
+        self._release("v1.4.0", ["a2a.method"])
+        self._release("v1.7.0-rc.1", ["a2a.method", "request.id", "gen_ai.request.seed"])
+        self._release("v1.7.0", ["a2a.method"])
+        self._release("v1.7.1", ["a2a.method", "request.id"])
+
+    def test_without_release_tags_every_other_version_is_excluded(self):
+        excludes = sync.exclude_lists(self.website, self.agw, "1.8.x", ["request.id"])
+        self.assertEqual(excludes, {"request.id": EXCLUDES})
+
+    def test_newest_stable_tag_is_checked_for_each_version(self):
+        self._releases()
+        self.assertEqual(
+            sync.release_tags(self.agw, ["1.0.x", "1.7.x", "1.9.x"]),
+            {"1.0.x": "v1.0.0", "1.7.x": "v1.7.1"},
+        )
+
+    def test_exclude_list_has_only_the_versions_without_the_name(self):
+        self._releases()
+        excludes = sync.exclude_lists(
+            self.website, self.agw, "1.8.x", ["a2a.method", "request.id", "gen_ai.request.seed"]
+        )
+        # In every release, so no gate.
+        self.assertEqual(excludes["a2a.method"], "")
+        # First in 1.7, so off the older versions and the hub versions that track them.
+        self.assertEqual(excludes["request.id"], RELEASED_IN_1_7)
+        # Only in a release candidate, which does not count.
+        self.assertEqual(excludes["gen_ai.request.seed"], "1.0.x,1.1.x,1.4.x,1.7.x,2026.7.1,2.3.x,2.2.x")
+
+    def test_rows_are_gated_by_the_release_that_first_has_them(self):
+        self._releases()
+        self._run()
+        page = self._page()
+        gate = f'{{{{< version exclude-if="{RELEASED_IN_1_7}" >}}}}'
+        self.assertIn(f"| `error` | Proxy errors | Proxy error message |{gate}\n", page)
+        self.assertIn("| `request.id` | Debug logging is enabled for the `request` target. |  |{{< /version >}}", page)
+        # The A2A section has a row that every version has, so the section is not gated.
+        self.assertIn("\n\n## A2A attributes {#a2a-attributes}\n", page)
+        self.assertIn("| `a2a.method` |  |\n\n## Policy call child spans", page)
+
+    def test_new_section_gates_later_rows_inside_the_section(self):
+        excludes = {"a2a.method": "1.0.x", "a2a.task.state": "1.0.x,1.7.x", "a2a.result.kind": "1.0.x,1.7.x"}
+        rows = {"A2A": [("a2a.method", ""), ("a2a.result.kind", ""), ("a2a.task.state", "")]}
+        page = sync.add_rows(PAGE, rows, excludes)
+        self.assertIn(
+            '{{% version exclude-if="1.0.x" %}}\n## A2A attributes {#a2a-attributes}\n\n'
+            "| Attribute | Description |\n|-----------|-------------|\n"
+            '| `a2a.method` |  |{{< version exclude-if="1.0.x,1.7.x" >}}\n'
+            "| `a2a.result.kind` |  |\n| `a2a.task.state` |  |{{< /version >}}\n{{% /version %}}\n",
+            page,
+        )
+
+    def test_ungated_rows_come_before_gated_rows(self):
+        excludes = {"gen_ai.request.seed": "1.0.x", "gen_ai.request.top_p": ""}
+        rows = {"LLM": [("gen_ai.request.seed", ""), ("gen_ai.request.top_p", "")]}
+        page = sync.add_rows(PAGE, rows, excludes)
+        self.assertIn(
+            "| `gen_ai.request.model` | Requested model |\n"
+            '| `gen_ai.request.top_p` |  |{{< version exclude-if="1.0.x" >}}\n'
+            "| `gen_ai.request.seed` |  |{{< /version >}}\n",
+            page,
+        )
 
     def test_in_development_version_is_first_entry(self):
         self.assertEqual(sync.in_development_version(self.website), "1.8.x")
