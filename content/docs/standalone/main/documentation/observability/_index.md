@@ -18,6 +18,17 @@ Agentgateway exposes three observability signals out of the box: **metrics**, **
   {{< card path="/documentation/observability/access-logs/" title="Access logs" subtitle="Per-request structured logs with CEL-based filtering, enrichment, and OTLP export" >}}
 {{< /cards >}}
 
+## Common use cases {#use-cases}
+
+| Use case | Start here |
+|---|---|
+| **Audit who called which model or tool.** Every request is logged with the caller, the model, the token counts, and the cost. | [View access logs]({{< link-hextra path="/documentation/observability/access-logs/view/" >}}) |
+| **Replay an agent task step by step.** Open a logged request in the UI to see the prompt, the model reply, each tool call, and the tokens spent in each step. | [View access logs in the UI]({{< link-hextra path="/documentation/observability/access-logs/view/#view-access-logs-in-the-ui" >}}) |
+| **Report LLM spend.** View spend and token usage over time by user, model, and provider. | [Cost dashboard]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/" >}}) |
+| **Watch traffic health.** Chart request rates, errors, latency, and token usage. Alert when a value crosses a threshold. | [Metrics]({{< link-hextra path="/documentation/observability/metrics/" >}})<br>[Grafana dashboard]({{< link-hextra path="/documentation/observability/metrics/grafana/" >}}) |
+| **Follow one request across services.** Send traces to the tracing backend that you already run. | [Sample tracing configurations]({{< link-hextra path="/documentation/observability/traces/configs/" >}}) |
+| **Keep user identity out of shipped logs.** Remove or rename fields before logs leave the gateway. | [Remove fields from logs]({{< link-hextra path="/documentation/observability/access-logs/view/#identity-in-logs" >}}) |
+
 ## Observability by traffic type
 
 Different traffic types expose additional signal-specific fields.
