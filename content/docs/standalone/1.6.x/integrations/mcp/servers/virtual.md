@@ -285,9 +285,9 @@ mcp:
 
 ## Target conditions {#target-conditions}
 
-Use `condition` on an MCP target to include that target only when a CEL expression returns `true` for the current request. The expression can read request attributes, such as headers, and `mcp.target.name`. When authentication is configured, it can also read the authenticated identity. In a target condition, `mcp.target.name` is set to the target under evaluation. Omit `condition` to include the target for every request.
+Use `condition` on an MCP target to include that target only when a CEL expression returns `true`. The expression can read request attributes, such as headers, and `mcp.target.name`. When authentication is configured, it can also read the authenticated identity. In a target condition, `mcp.target.name` is set to the target under evaluation. Omit `condition` to include the target for every request.
 
-Target conditions run before agentgateway initializes or contacts a target. Target conditions choose which upstream MCP servers participate in the virtual MCP request. By contrast, `mcpAuthorization` filters tools, prompts, and resources after an upstream server responds. A condition requires at least two configured targets. If every target condition returns `false`, clients see an empty virtual MCP server.
+Target conditions run before agentgateway initializes or contacts a target. Target conditions choose which upstream MCP servers participate in the virtual MCP request. By contrast, `mcpAuthorization` filters tools, prompts, and resources after an upstream server responds. A condition requires at least two configured targets. Agentgateway checks conditions when it loads the configuration. It rejects a configuration with a condition that is not valid CEL, or with a condition on the only target of a backend. If every target condition returns `false`, clients see an empty virtual MCP server.
 
 The following example always includes the `everything` target and includes the `time` target only when the request has the header `x-include-time: true`.
 
@@ -309,9 +309,12 @@ mcp:
 
 Configure your MCP client to send `x-include-time: true` on its requests, including initialization, to expose tools such as `time_get_current_time` alongside `everything_echo`. Without that header, or with a different value, only the `everything` target participates.
 
+> [!NOTE]
+> In version 1.6, agentgateway evaluates conditions when a client initializes a session. In the default stateful mode, the session keeps the targets that were selected at initialization. A client that initialized with `x-include-time: true` can still list and call the `time` tools after it stops sending the header, and a session that started without the header does not get them when the client adds it. To evaluate conditions on every request, set `statefulMode: stateless`, or upgrade to version 1.7.
+
 | Field | Description |
 | ----- | ----------- |
-| `mcp.targets[].condition` | Optional CEL expression that controls whether the target participates in the virtual MCP request. The expression must return a boolean value. |
+| `mcp.targets[].condition` | Optional CEL expression that controls whether the target participates in the virtual MCP request. The expression must return a boolean value. Agentgateway rejects a configuration whose expression is not valid CEL. |
 | `mcp.target.name` | Name of the MCP target for the current target-scoped operation, including condition evaluation. |
 
 ## Server information overrides {#server-information-overrides}

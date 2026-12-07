@@ -125,7 +125,7 @@ Use a sample ExtProc server implementation to try out the ExtProc functionality 
 
 ## Set up ExtProc
 
-You can enable ExtProc for a particular route in an HTTPRoute resource. 
+Attach the {{< reuse "agw-docs/snippets/policy.md" >}} to the Gateway to process every route of the Gateway, as in the following example, or to an HTTPRoute to process only that route. When a Gateway policy and a route policy both set `extProc`, the route's setting applies to that route, unless the Gateway policy sets `strategy.inheritance: Override`. For more information, see [Merge strategy overrides for traffic policies]({{< link-hextra path="/documentation/about/policies/target-merge/#strategy" >}}).
    
 1. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that enables external processing for the agentgateway-proxy.
    ```yaml
@@ -149,7 +149,7 @@ You can enable ExtProc for a particular route in an HTTPRoute resource.
    EOF
    ```
 
-2. Send a request to the httpbin app along the `/headers` path and provide your instructions in the `instruction` header. This example instructs the ExtProc server to add the `extproc: true` header. Verify that you get back a 200 HTTP response and that your response includes the `extproc: true` header.
+2. Send a request to the httpbin app along the `/headers` path and provide your instructions in the `instructions` header. This example instructs the ExtProc server to add the `extproc: true` header. Verify that you get back a 200 HTTP response and that your response includes the `extproc: true` header.
 
    {{< tabs >}}
 

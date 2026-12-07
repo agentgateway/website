@@ -197,7 +197,7 @@ Set a phase for each method to control when its processor runs.
 
 ### Failure modes
 
-The `failureMode` setting of a remote processor controls what happens when the server is unreachable or returns an error.
+The `failureMode` setting of a remote processor controls what happens when the server is unreachable, returns an error, or does not answer within about 10 seconds.
 
 | Behavior | Kubernetes value | Standalone value | Description |
 |----------|------------------|------------------|-------------|
@@ -235,6 +235,7 @@ Keep the following behaviors in mind when you design a policy:
 * Request-phase processors run before MCP authorization. If a processor rejects a call, MCP authorization does not run for that call.
 * Request-phase processors receive tool and prompt names without the target-name prefix. Agentgateway passes the target name separately.
 * For fanout methods such as `tools/list`, the request phase runs once before agentgateway contacts any target. The response phase runs once on the merged result, after MCP authorization removes denied items. Multiplexed names include the target-name prefix, such as `everything_echo`.
+* With two or more targets and the default tool prefixes, a processor gets the prefixed name in the `tools/list` response, such as `everything_echo`, and the target's own name in the `tools/call` request, such as `echo`. To give processors the same name in both phases, set `prefixMode: Never` on the backend. Tool names must then be unique across its targets.
 
 ### Error codes
 

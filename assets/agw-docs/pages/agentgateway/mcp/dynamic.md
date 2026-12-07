@@ -77,6 +77,8 @@ Deploy an MCP server that you want {{< reuse "agw-docs/snippets/agentgateway.md"
                  app: mcp-server-everything
    EOF
    ```
+
+   For a `selector` target, the gateway names each selected Service port `<service>-<port name>`, or `<service>-<port>` for an unnamed port, such as `mcp-server-everything-3001`. To choose the name, set the `agentgateway.dev/mcp-target-name` annotation on the Service. The `name` of the target entry is not used for the selected target name. The generated name prefixes tool and prompt names when the backend has several targets, and it is the target name that target conditions and authorization rules see.
    
 
 ## Step 2: Route with agentgateway {#agentgateway}

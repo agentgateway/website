@@ -16,7 +16,7 @@ Both local and global rate limiting support both request-based and token-based l
 
 Agentgateway reads the `usage` field from every LLM response to accumulate token counts against the configured budget. Before applying limits, keep in mind the following:
 
-**Streaming responses:** Token counts are only known after the full stream completes. The gateway cannot interrupt a response mid-stream. Token-based limits apply to *future* requests — the request that pushes you over the budget completes successfully, and the *next* request gets a 429.
+**Streaming responses:** Token counts are only known after the full stream completes. To get them, agentgateway asks the LLM to report the stream's usage by setting `stream_options.include_usage: true`, also when the client sets it to `false`, so the client receives a final usage chunk. The gateway cannot interrupt a response mid-stream. Token-based limits apply to *future* requests — the request that pushes you over the budget completes successfully, and the *next* request gets a 429.
 
 **Counting happens after the fact:** This means token budgets are approximate. With a 1000-token-per-minute limit and a single request that returns 1200 tokens, that request succeeds, you're 200 tokens over budget, and subsequent requests are blocked until the window resets.
 
@@ -189,7 +189,7 @@ Local token rate limiting runs in-process on each agentgateway proxy replica. Th
    data: [DONE]
    ```
 
-   After the stream ends, agentgateway reads the accumulated token count from the final chunk's `usage` field and updates the budget. 
+   After the stream ends, agentgateway reads the accumulated token count from the final chunk's `usage` field and updates the budget. That chunk is in the stream although the request did not ask for usage.
    
    Repeat the request a couple times. The request is rejected if the budget is exhausted.
 
