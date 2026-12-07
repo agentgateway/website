@@ -70,6 +70,10 @@ When a Chat Completions user message reaches a provider that takes the Messages 
 
 The conversion rejects file parts that it cannot send inline to the Messages provider. A `file_id`, raw base64 string, remote URL, or file part with no content returns an unsupported conversion error.
 
+## Custom tool calls on a converted route {#custom-tool-calls-on-a-converted-route}
+
+Use the OpenAI custom tool-call object in Chat Completions request history and provider replies, such as `{"type":"custom","custom":{...}}`. On converted routes, the conversion reads `custom.name` and `custom.input` and sends the call as the provider tool-use format. Converted Chat Completions replies use the same `custom` object for custom tool calls.
+
 ## Usage in converted replies
 
 Chat Completions replies follow OpenAI usage conventions, even when agentgateway converts the upstream provider response from another format. When a provider reports prompt-cache tokens, `usage.prompt_tokens` includes those tokens. When they are available, cache counts are also reported separately in fields such as `usage.prompt_tokens_details.cached_tokens`, `usage.prompt_tokens_details.cache_write_tokens`, `usage.cache_read_input_tokens`, and `usage.cache_creation_input_tokens`.

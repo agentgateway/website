@@ -113,6 +113,11 @@ it also applies to `Ollama`, `Groq`, `Huggingface`, and `XAI`.
 The Responses conversion drops extended-thinking history. Chat Completions
 preserves it.
 
+Chat Completions custom tool calls use the OpenAI `custom` object. In request
+history and provider replies on converted routes, the conversion reads
+`custom.name` and `custom.input` and maps the call to the provider tool-use
+format.
+
 Use the `openai` provider only for the OpenAI API. For other OpenAI-compatible
 servers, use a custom provider with the formats that the server supports.
 To preserve thinking history or connect to a server without `/v1/responses`,

@@ -44,6 +44,8 @@ An error such as `failed to parse Messages request` names the route type that pa
 
 Converted response usage follows the API format that the client called. Messages responses use Anthropic usage conventions. In that format, `usage.input_tokens` excludes prompt-cache tokens. Chat Completions and Responses replies use OpenAI usage conventions. In those formats, the main input count includes prompt-cache tokens. When a Gemini OpenAI-compatible response reports reasoning tokens separately from `usage.completion_tokens`, converted Messages and Responses replies include visible output and reasoning tokens in `usage.output_tokens`.
 
+Chat Completions custom tool calls use the OpenAI `custom` object. In request history and provider replies on converted routes, the conversion reads `custom.name` and `custom.input` and maps the call to the provider tool-use format.
+
 The `formats` list is optional. A model without it accepts only requests on paths that are forwarded to the provider without format conversion, such as `/v1/ocr`, `/v1/images/generations`, and `/v1/responses/compact`. A request in an LLM API format has no format to convert to and is rejected. Examples include chat completions, messages, and SystemOne requests.
 
 The following example configures a provider that exposes a Chat Completions API at the standard path.
