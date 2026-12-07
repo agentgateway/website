@@ -18,6 +18,8 @@ gen_ai.request.model=gpt-4o gen_ai.response.model=gpt-4o-2024-08-06
 gen_ai.usage.input_tokens=68 gen_ai.usage.output_tokens=298 duration=2488ms
 ```
 
+Text-format access logs quote and escape client or upstream values that contain a space, quote, backslash, or control character. These values include request paths, token claims, MCP names, and LLM model names. For other text values, the text format escapes control characters. This escaping prevents a value from adding another log line or terminal control sequence. JSON logs, OTLP exports, and request-log database records keep the raw values.
+
 LLM log lines include `gen_ai.*` fields. The route type determines `gen_ai.operation.name`, such as `chat` for Chat Completions or `embeddings` for Embeddings.
 
 - `detect` routes log the operation that the request path implies, such as `ocr` for `/v1/ocr`. They log `unknown` when agentgateway does not recognize the path.
