@@ -11,16 +11,33 @@ not list yet, with an empty description for the writer to fill in on the automat
 - Common, LLM, and MCP attributes go at the end of the matching table on the page.
 - A2A and Substrate attributes go in their own section, created when first needed.
 - New rows are gated because the page is shared by every version tree. A row shows on each
-  version whose newest release already has the attribute name in its source, so an attribute
-  that shipped several releases ago is not hidden until the in-development version.
+  version whose newest release already emits the attribute on the request span, so an
+  attribute that shipped several releases ago is not hidden until the in-development version.
+  See names_in_release for how a release is checked.
+- When the release of any version cannot be checked, no rows are written and the script exits
+  with an error. A gate that is written from a failed lookup would never be corrected, because
+  later runs only look at the names that the page does not list yet.
+- Version gates render only on the versions that hugo.yaml registers, plus the docs hub
+  versions. On the frozen trees of older versions, a gated row never shows, even when its gate
+  allows that version. Only the ungated rows show there.
 - Attributes that the page lists but upstream no longer emits are reported, not removed.
 
+The script exits with an error, and writes nothing, when schema/tracing.md is missing or has
+no attributes, when the page is missing, or when a release cannot be checked.
+
+In CI, Codex then drafts the empty descriptions from the upstream source. The
+`check-descriptions` command confirms that the draft changed nothing except those cells:
+
+  sync_trace_attributes.py check-descriptions BEFORE_PAGE AFTER_PAGE NAMES_FILE
+
 Environment:
-  LINK_VERSION      "main" or "latest". Only the in-development version is synced.
-  DOC_VERSION       Numbered version, such as 1.8.x.
+  LINK_VERSION      "main" or "latest", from the workflow matrix. Only "main" is synced.
+  DOC_VERSION       Numbered version of the main entry, such as 1.9.x.
   WEBSITE_DIR       Website checkout (default ".").
   AGENTGATEWAY_DIR  agentgateway checkout that holds schema/tracing.md (default "agentgateway").
                     Release tags that the checkout does not have are fetched from its origin.
+  ADDED_NAMES_FILE  Optional. The names of the added attributes are written here, one per line.
+  GITHUB_OUTPUT     Set by GitHub Actions. The script writes `added=<count>` to this file.
 
 Run the tests: python3 -m unittest discover -s scripts -p 'test_*.py'
 """
@@ -51,15 +68,32 @@ CHILD_SPANS_HEADING = "## Policy call child spans"
 # so update it by hand each time a hub version is added, retired, or moved to a new version.
 HUB_VERSIONS = {"2026.11.1": "1.8.x", "2026.7.1": "1.4.x", "2.3.x": "1.1.x", "2.2.x": "1.0.x"}
 
+# The release check for a release that predates schema/tracing.md looks for the attribute name
+# in the source. These names are in the source of older releases without being on the request
+# span, so the source search is ignored for every version before the one listed here.
+#   agw.ai.original_model  A database log field from 1.3. On the request span from 1.7.
+#   error.type             On the policy child spans in 1.5. On the request span from 1.6.
+REQUEST_SPAN_SINCE = {"agw.ai.original_model": "1.7.x", "error.type": "1.6.x"}
+
+SCHEMA = "schema/tracing.md"
+
 ROW_NAME = re.compile(r"^\|\s*`([^`]+)`")
 VERSION_DIR = re.compile(r"^(\d+)\.(\d+)\.x(?:\.zip)?$")
 
 
-def _warn(message: str) -> None:
-    """Print a warning that also shows as an annotation on the GitHub Actions run."""
+class SyncError(Exception):
+    """The sync cannot give a trustworthy result. Nothing is written to the page."""
+
+
+def _annotate(level: str, message: str) -> None:
+    """Print a message that also shows as an annotation on the GitHub Actions run."""
     if os.environ.get("GITHUB_ACTIONS"):
-        print(f"::warning title=Trace span attribute sync::{message}")
+        print(f"::{level} title=Trace span attribute sync::{message}")
     print(f"  ! {message}")
+
+
+def _warn(message: str) -> None:
+    _annotate("warning", message)
 
 
 def parse_generated(text: str) -> dict[str, list[tuple[str, str]]]:
@@ -124,13 +158,6 @@ def site_versions(website_dir: str) -> list[str]:
     return sorted(found, key=lambda v: tuple(int(p) for p in v.split(".")[:2]))
 
 
-def in_development_version(website_dir: str) -> str:
-    """The first entry of params.versions in hugo.yaml, which is the in-development version."""
-    with open(os.path.join(website_dir, "hugo.yaml"), encoding="utf-8") as f:
-        m = re.search(r'^\s*versions:\s*\n\s*-\s*version:\s*"?([^"\n]+)"?', f.read(), re.M)
-    return m.group(1).strip() if m else ""
-
-
 def _git(agentgateway_dir: str, *args: str) -> subprocess.CompletedProcess | None:
     try:
         return subprocess.run(
@@ -148,10 +175,16 @@ def _newest_tag(tags: list[str], version: str) -> str:
     return f"v{major}.{minor}.{max(patches)}" if patches else ""
 
 
+def _minor(version: str) -> tuple[int, int]:
+    """(1, 7) for 1.7.x or v1.7.1."""
+    major, minor = version.lstrip("v").split(".")[:2]
+    return int(major), int(minor)
+
+
 def release_tags(agentgateway_dir: str, versions: list[str]) -> dict[str, str]:
     """Return {version: newest release tag}. Tags that the checkout does not have, which is
-    every tag in the shallow CI checkout, are fetched from origin. A version without a release
-    tag is left out."""
+    every tag in the shallow CI checkout, are fetched from origin. A version whose tag cannot
+    be found or fetched is left out, and the caller treats that version as not checked."""
     local = _git(agentgateway_dir, "tag", "-l", "v*")
     local_tags = local.stdout.split() if local and local.returncode == 0 else []
     found = {v: tag for v in versions if (tag := _newest_tag(local_tags, v))}
@@ -174,23 +207,42 @@ def release_tags(agentgateway_dir: str, versions: list[str]) -> dict[str, str]:
 
 
 def names_in_release(agentgateway_dir: str, tag: str, names: list[str]) -> set[str] | None:
-    """The names that the source at a release tag has as a string literal, or None when the
-    search itself fails."""
+    """The names that are on the request span at a release tag, or None when the check fails.
+
+    A release that has schema/tracing.md gives an exact answer. An older release does not have
+    the file, so the names are searched for as string literals in its source. A name can be in
+    the source without being on the request span, such as a child span attribute or a database
+    log field. REQUEST_SPAN_SINCE corrects the known cases."""
+    listed = _git(agentgateway_dir, "ls-tree", "--name-only", tag, "--", SCHEMA)
+    if not listed or listed.returncode != 0:
+        return None
+    if listed.stdout.strip():
+        shown = _git(agentgateway_dir, "show", f"{tag}:{SCHEMA}")
+        if not shown or shown.returncode != 0:
+            return None
+        on_span = {name for rows in parse_generated(shown.stdout).values() for name, _ in rows}
+        return on_span & set(names)
     patterns = [arg for name in names for arg in ("-e", f'"{name}"')]
     result = _git(agentgateway_dir, "grep", "-h", "-o", "-F", *patterns, tag, "--", "crates")
     # git grep exits with 1 when nothing matches, which is an answer and not a failure.
     if not result or result.returncode not in (0, 1):
         return None
-    return {line.strip('"') for line in result.stdout.splitlines()}
+    found = {line.strip('"') for line in result.stdout.splitlines()}
+    release = _minor(tag)
+    return {name for name in found if name not in REQUEST_SPAN_SINCE or release >= _minor(REQUEST_SPAN_SINCE[name])}
 
 
-def exclude_lists(website_dir: str, agentgateway_dir: str, doc_version: str, names: list[str]) -> dict[str, str]:
-    """Return {name: exclude-if value}, which lists the versions to keep the new row off.
+def exclude_lists(
+    website_dir: str, agentgateway_dir: str, doc_version: str, names: list[str]
+) -> tuple[dict[str, str], list[str]]:
+    """Return ({name: exclude-if value}, [versions that could not be checked]).
 
-    A row is kept off each older version whose newest release does not have the name in its
-    source. A version that cannot be checked, such as when its release tag cannot be fetched,
-    counts as not having the name, so a row is hidden when its history is unknown. An empty
-    value means every version has the name, so the row needs no gate."""
+    The exclude-if value lists the versions to keep the new row off. A row is kept off each
+    older version whose newest release does not have the name on the request span. An empty
+    value means every version has the name, so the row needs no gate.
+
+    When any version could not be checked, such as when its release tag cannot be fetched, the
+    exclude-if values are not reliable and the caller must not write them to the page."""
     older = [v for v in site_versions(website_dir) if v != doc_version and v not in HUB_VERSIONS]
     tags = release_tags(agentgateway_dir, older)
     present = {}
@@ -199,8 +251,6 @@ def exclude_lists(website_dir: str, agentgateway_dir: str, doc_version: str, nam
         if found is not None:
             present[version] = found
     unchecked = [v for v in older if v not in present]
-    if unchecked:
-        _warn(f"Could not check the release for {', '.join(unchecked)}. New rows stay off these versions.")
     excludes = {}
     for name in names:
         off = [v for v in older if name not in present.get(v, set())]
@@ -209,7 +259,7 @@ def exclude_lists(website_dir: str, agentgateway_dir: str, doc_version: str, nam
             if hub not in off and tracked != doc_version and (tracked in off or tracked not in older)
         ]
         excludes[name] = ",".join(off)
-    return excludes
+    return excludes, unchecked
 
 
 def _row(name: str, columns: int, condition: str) -> str:
@@ -298,14 +348,20 @@ def add_rows(text: str, missing: dict[str, list[tuple[str, str]]], excludes: dic
     return "\n".join(lines)
 
 
-def sync(website_dir: str, agentgateway_dir: str, doc_version: str) -> bool:
+def sync(website_dir: str, agentgateway_dir: str, doc_version: str) -> list[str]:
+    """Add the missing attributes to the page and return the added names. Raises SyncError,
+    and leaves the page as it was, when the result could not be trusted."""
     schema = os.path.join(agentgateway_dir, "schema", "tracing.md")
-    if not os.path.isfile(schema):
-        print(f"  → No {schema}; this agentgateway ref predates the tracing schema. Skipping.")
-        return False
     page = os.path.join(website_dir, PAGE)
+    if not os.path.isfile(schema):
+        raise SyncError(f"{schema} is missing from the agentgateway checkout.")
+    if not os.path.isfile(page):
+        raise SyncError(f"{page} is missing from the website checkout.")
     with open(schema, encoding="utf-8") as f:
         generated = parse_generated(f.read())
+    emitted = {n for rows in generated.values() for n, _ in rows}
+    if not emitted:
+        raise SyncError(f"{schema} lists no attributes. The file is empty or its format changed.")
     with open(page, encoding="utf-8") as f:
         text = f.read()
 
@@ -318,17 +374,22 @@ def sync(website_dir: str, agentgateway_dir: str, doc_version: str) -> bool:
     }
     missing = {k: v for k, v in missing.items() if v}
     for kind in [k for k in missing if k not in SECTIONS and k not in NEW_SECTIONS]:
-        # A new upstream kind must not stop the other reference docs from being generated.
+        # A new upstream kind must not stop the attributes of the other kinds from being added.
         names = ", ".join(n for n, _ in missing.pop(kind))
         _warn(f"Skipped {kind} attributes ({names}): no page section for this kind. Add it to NEW_SECTIONS in {os.path.basename(__file__)}.")
 
-    emitted = {n for rows in generated.values() for n, _ in rows}
-    stale = sorted(request_span_names(text) - emitted)
+    stale = sorted(documented - emitted)
 
     added = 0
     if missing:
         names = [n for rows in missing.values() for n, _ in rows]
-        text = add_rows(text, missing, exclude_lists(website_dir, agentgateway_dir, doc_version, names))
+        excludes, unchecked = exclude_lists(website_dir, agentgateway_dir, doc_version, names)
+        if unchecked:
+            raise SyncError(
+                f"Could not check the release for {', '.join(unchecked)}, so the gates for "
+                f"{len(names)} new attribute(s) are unknown. No rows were added. The next run tries again."
+            )
+        text = add_rows(text, missing, excludes)
         # add_rows skips a kind whose section it cannot find, so count what is on the page now.
         now_documented = request_span_names(text)
         missing = {k: [(n, c) for n, c in rows if n in now_documented] for k, rows in missing.items()}
@@ -343,26 +404,83 @@ def sync(website_dir: str, agentgateway_dir: str, doc_version: str) -> bool:
     elif any(n not in documented for n in emitted):
         print(f"  ✓ No attributes added to {PAGE}. See the skipped attributes above.")
     else:
-        print(f"  ✓ {PAGE} lists every attribute in {schema}")
+        print(f"  ✓ {PAGE} lists all {len(emitted)} attributes in {schema}")
     if stale:
         print(f"  ! Listed on the page but not emitted on the request span: {', '.join(stale)}")
-    return True
+    return [n for rows in missing.values() for n, _ in rows] if added else []
+
+
+def drafted_descriptions(before: str, after: str, names: set[str]) -> int:
+    """Return how many empty descriptions of the new rows were filled in between two copies
+    of the page. Raises SyncError when anything else changed, such as a gate, an attribute
+    name, a row of an attribute that was already documented, or the number of lines."""
+    old, new = before.split("\n"), after.split("\n")
+    if len(old) != len(new):
+        raise SyncError(f"the page went from {len(old)} to {len(new)} lines")
+    filled = 0
+    for number, (was, now) in enumerate(zip(old, new), start=1):
+        if was == now:
+            continue
+        m = ROW_NAME.match(was)
+        cut = was.rfind("|  |")
+        if not m or m.group(1) not in names or cut < 0:
+            raise SyncError(f"line {number} changed, and is not the empty description of a new row")
+        # Everything before the description cell and after the closing pipe, which is where
+        # the version gates are, must be the same.
+        head, tail = was[:cut] + "| ", " |" + was[cut + 4 :]
+        text = now[len(head) : len(now) - len(tail)]
+        if not now.startswith(head) or not now.endswith(tail) or len(now) < len(head) + len(tail):
+            raise SyncError(f"line {number} (`{m.group(1)}`) changed outside the description cell")
+        if not text.strip() or "{{" in text or re.search(r"(?<!\\)\|", text):
+            raise SyncError(f"line {number} (`{m.group(1)}`) has a description with a pipe or a shortcode")
+        filled += 1
+    return filled
+
+
+def check_descriptions(before_path: str, after_path: str, names_path: str) -> None:
+    with open(before_path, encoding="utf-8") as f:
+        before = f.read()
+    with open(after_path, encoding="utf-8") as f:
+        after = f.read()
+    with open(names_path, encoding="utf-8") as f:
+        names = {line.strip() for line in f if line.strip()}
+    try:
+        filled = drafted_descriptions(before, after, names)
+    except SyncError as error:
+        _annotate("warning", f"The drafted descriptions were rejected: {error}.")
+        sys.exit(1)
+    print(f"  ✓ {filled} of {len(names)} description(s) drafted. Nothing else on the page changed.")
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["check-descriptions"]:
+        if len(sys.argv) != 5:
+            print("Usage: sync_trace_attributes.py check-descriptions BEFORE_PAGE AFTER_PAGE NAMES_FILE")
+            sys.exit(2)
+        check_descriptions(*sys.argv[2:5])
+        return
     link_version = os.environ.get("LINK_VERSION", "").strip()
     doc_version = os.environ.get("DOC_VERSION", "").strip()
     website_dir = os.environ.get("WEBSITE_DIR", ".")
     agentgateway_dir = os.environ.get("AGENTGATEWAY_DIR", "agentgateway")
-    if not doc_version:
-        print("Error: DOC_VERSION must be set (e.g. 1.8.x)")
+    if not link_version or not doc_version:
+        _annotate("error", "LINK_VERSION (main or latest) and DOC_VERSION (such as 1.9.x) must be set.")
         sys.exit(1)
-    current = in_development_version(website_dir)
-    if doc_version != current:
-        print(f"Skipping trace attributes for {link_version or doc_version}: only the in-development version ({current}) is synced.")
+    if link_version != "main":
+        print(f"Skipping trace attributes for {link_version}: only main is synced.")
         return
     print(f"Syncing trace attributes for {doc_version} from {agentgateway_dir}")
-    sync(website_dir, agentgateway_dir, doc_version)
+    try:
+        added = sync(website_dir, agentgateway_dir, doc_version)
+    except SyncError as error:
+        _annotate("error", str(error))
+        sys.exit(1)
+    if os.environ.get("ADDED_NAMES_FILE"):
+        with open(os.environ["ADDED_NAMES_FILE"], "w", encoding="utf-8") as f:
+            f.writelines(f"{name}\n" for name in added)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"added={len(added)}\n")
 
 
 if __name__ == "__main__":
