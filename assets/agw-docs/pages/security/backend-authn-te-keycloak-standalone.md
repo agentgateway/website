@@ -81,6 +81,8 @@ Keycloak uses the standard RFC 8693 grant, so you configure it with the generic 
    EOF
    ```
 
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}You can put the full token endpoint URL in `host`, such as `http://localhost:7080/realms/$REALM/protocol/openid-connect/token`. If `host` includes the path, omit `path`. Setting both makes the configuration fail to load.{{< /version >}}
+
    For a description of each setting, see [Keycloak settings](#settings).
 
 3. In a second terminal, change to the directory that has the `config.yaml` file, and run agentgateway with the configuration. Keep the first terminal for the `curl` commands, so that the `INBOUND_TOKEN` variable stays available there.

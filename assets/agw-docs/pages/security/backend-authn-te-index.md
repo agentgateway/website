@@ -50,7 +50,7 @@ Some identity providers need provider-specific settings, or have vendor-specific
 ## Configuration
 
 {{< conditional-text include-if="standalone" >}}
-The token endpoint is configured as a backend reference: a `host` in `host:port` form and, optionally, connection `policies` such as `backendTLS`. A `host` port of `443` does not enable TLS by itself, so set `policies.backendTLS` for a token endpoint that serves HTTPS.
+The token endpoint is configured as a backend reference: a `host` in `host:port` form and, optionally, connection `policies` such as `backendTLS`. A `host` port of `443` does not enable TLS by itself, so set `policies.backendTLS` for a token endpoint that serves HTTPS.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} You can include the endpoint path in `host`, such as `https://idp.example.com/token`. If `host` includes a path, omit `path`. Setting both makes the configuration fail to load.{{< /version >}}
 
 {{< reuse "agw-docs/snippets/oauth-te-fields-standalone.md" >}}
 {{< /conditional-text >}}
