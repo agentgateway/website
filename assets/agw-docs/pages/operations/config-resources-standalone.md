@@ -220,12 +220,12 @@ The JSON and YAML outputs include a server-managed `uid` for each resource that 
 
 Each resource also has a `source` field. The value is `file` for a resource from the config file, and `database` for a resource that agentgateway stores. The table output shows the value in the `SOURCE` column. To list the resources from one source only, add `--source file` or `--source database`.
 
-The `--no-metadata` flag omits the `uid` and the other server-managed fields, which are `source`, `revision`, `createdAt`, and `updatedAt`. It also omits the `id`, except for API keys and policies.
+The `--no-metadata` flag omits the `uid` and the other server-managed fields, which are `source`, `revision`, `createdAt`, and `updatedAt`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The flag also omits the `result` field that write responses set.{{< /version >}} It also omits the `id`, except for API keys and policies.
 {{< /version >}}
 
 ### Apply resources {#apply}
 
-Apply YAML or JSON resource documents to add or update configuration. Each document has a `kind` and a `value`. To update an existing API key or policy, also include its `id`. This format differs from a complete agentgateway configuration file.
+Apply YAML or JSON resource documents to add or update configuration. Each document has a `kind` and a `value`. To update an existing API key or policy, also include its `id`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} Besides `id`, use only top-level fields that the config resource API supports. The API rejects unsupported top-level fields and does not ignore them.{{< /version >}} This format differs from a complete agentgateway configuration file.
 
 1. Create a model resource. This example uses Ollama on the gateway host. Before you send requests to the model, [install Ollama and pull the model]({{< link-hextra path="/integrations/llm/providers/ollama/" >}}).
 
@@ -309,6 +309,10 @@ Export a resource, edit its value, and apply it again.
    ```
 
 The `--no-metadata` flag keeps the IDs of API keys and policies. For a hashed API key, also keep `value.keyHash`. You can send unchanged server-managed key metadata, such as `agentgateway.dev/id`, back in an update, but do not change these values. For a complete key workflow, see [Set up virtual keys (agctl)]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#agctl" >}}).
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+If the exported resource includes supported top-level fields outside `value`, `agctl standalone apply` sends those fields back with the update. When you need to preserve those resource fields, use this round-trip workflow. Do not copy only the `value` block.
+{{< /version >}}
 
 Writes reach the traffic path asynchronously, as described in [Propagation timing](#propagation-timing). A resource listing confirms that agentgateway stored the resource, not that routing or inference works. To confirm the change, send a request through the gateway.
 
