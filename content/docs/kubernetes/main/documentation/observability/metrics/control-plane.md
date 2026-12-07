@@ -18,3 +18,7 @@ aliases:
 
 {{< reuse "agw-docs/snippets/metrics-control-plane-main.md" >}}
 
+## xDS update scope {#xds-update-scope}
+
+For per-Gateway xDS resources, a change to a Gateway-owned resource updates only the proxy for that Gateway. Unscoped resources can update every subscribed proxy.
+
