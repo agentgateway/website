@@ -47,11 +47,19 @@ CHILD_SPANS_HEADING = "## Policy call child spans"
 
 # Docs hub versions that also reuse this page, with the version in this repo that each one
 # tracks. They are not in this repo's content tree, so a new row is kept off a hub version
-# whenever it is kept off the version that the hub version tracks.
+# whenever it is kept off the version that the hub version tracks. Nothing checks this table,
+# so update it by hand each time a hub version is added, retired, or moved to a new version.
 HUB_VERSIONS = {"2026.11.1": "1.8.x", "2026.7.1": "1.4.x", "2.3.x": "1.1.x", "2.2.x": "1.0.x"}
 
 ROW_NAME = re.compile(r"^\|\s*`([^`]+)`")
 VERSION_DIR = re.compile(r"^(\d+)\.(\d+)\.x(?:\.zip)?$")
+
+
+def _warn(message: str) -> None:
+    """Print a warning that also shows as an annotation on the GitHub Actions run."""
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(f"::warning title=Trace span attribute sync::{message}")
+    print(f"  ! {message}")
 
 
 def parse_generated(text: str) -> dict[str, list[tuple[str, str]]]:
@@ -69,11 +77,6 @@ def parse_generated(text: str) -> dict[str, list[tuple[str, str]]]:
             condition = cells[1] if len(cells) > 1 and cells[1] not in ("—", "-") else ""
             groups[kind].append((m.group(1), condition))
     return groups
-
-
-def page_names(text: str) -> set[str]:
-    """Every name in the first column of any table on the page."""
-    return {m.group(1) for line in text.splitlines() if (m := ROW_NAME.match(line))}
 
 
 def request_span_names(text: str) -> set[str]:
@@ -170,12 +173,14 @@ def release_tags(agentgateway_dir: str, versions: list[str]) -> dict[str, str]:
     return found
 
 
-def names_in_release(agentgateway_dir: str, tag: str, names: list[str]) -> set[str]:
-    """The names that the source at a release tag has as a string literal."""
+def names_in_release(agentgateway_dir: str, tag: str, names: list[str]) -> set[str] | None:
+    """The names that the source at a release tag has as a string literal, or None when the
+    search itself fails."""
     patterns = [arg for name in names for arg in ("-e", f'"{name}"')]
     result = _git(agentgateway_dir, "grep", "-h", "-o", "-F", *patterns, tag, "--", "crates")
-    if not result or result.returncode != 0:
-        return set()
+    # git grep exits with 1 when nothing matches, which is an answer and not a failure.
+    if not result or result.returncode not in (0, 1):
+        return None
     return {line.strip('"') for line in result.stdout.splitlines()}
 
 
@@ -183,15 +188,19 @@ def exclude_lists(website_dir: str, agentgateway_dir: str, doc_version: str, nam
     """Return {name: exclude-if value}, which lists the versions to keep the new row off.
 
     A row is kept off each older version whose newest release does not have the name in its
-    source. A version without a release tag to check, such as when the tags cannot be fetched,
+    source. A version that cannot be checked, such as when its release tag cannot be fetched,
     counts as not having the name, so a row is hidden when its history is unknown. An empty
     value means every version has the name, so the row needs no gate."""
     older = [v for v in site_versions(website_dir) if v != doc_version and v not in HUB_VERSIONS]
     tags = release_tags(agentgateway_dir, older)
-    unchecked = [v for v in older if v not in tags]
+    present = {}
+    for version in tags:
+        found = names_in_release(agentgateway_dir, tags[version], names)
+        if found is not None:
+            present[version] = found
+    unchecked = [v for v in older if v not in present]
     if unchecked:
-        print(f"  ! No release tag to check for {', '.join(unchecked)}. New rows stay off these versions.")
-    present = {v: names_in_release(agentgateway_dir, tags[v], names) for v in tags}
+        _warn(f"Could not check the release for {', '.join(unchecked)}. New rows stay off these versions.")
     excludes = {}
     for name in names:
         off = [v for v in older if name not in present.get(v, set())]
@@ -246,7 +255,7 @@ def _insert(lines: list[str], last: int, groups: list[tuple[str, list[str]]]) ->
 
 def add_rows(text: str, missing: dict[str, list[tuple[str, str]]], excludes: dict[str, str]) -> str:
     """Insert the missing attributes into the page text. `excludes` maps each attribute name
-    to its exclude-if value."""
+    to its exclude-if value. A kind whose section cannot be found is skipped with a warning."""
     lines = text.split("\n")
 
     for kind, heading in SECTIONS.items():
@@ -254,9 +263,15 @@ def add_rows(text: str, missing: dict[str, list[tuple[str, str]]], excludes: dic
         if not rows:
             continue
         index = next((i for i, line in enumerate(lines) if line.startswith(heading)), None)
-        if index is None:
-            raise ValueError(f"section {heading!r} not found on the page")
-        last, columns = _table_end(lines, index)
+        try:
+            if index is None:
+                raise ValueError(f"section {heading!r} not found on the page")
+            last, columns = _table_end(lines, index)
+        except ValueError as error:
+            # A renamed heading must not stop the other reference docs from being generated.
+            names = ", ".join(name for name, _ in rows)
+            _warn(f"Skipped {kind} attributes ({names}): {error}. Update SECTIONS in {os.path.basename(__file__)}.")
+            continue
         _insert(lines, last, _groups(rows, columns, excludes))
 
     for kind, heading in NEW_SECTIONS.items():
@@ -294,28 +309,39 @@ def sync(website_dir: str, agentgateway_dir: str, doc_version: str) -> bool:
     with open(page, encoding="utf-8") as f:
         text = f.read()
 
-    documented = page_names(text)
+    # Only the request span tables count. A name that is also in the child span table, or in a
+    # block for older versions, is still missing from the request span tables.
+    documented = request_span_names(text)
     missing = {
         kind: [(n, c) for n, c in rows if n not in documented]
         for kind, rows in generated.items()
     }
     missing = {k: v for k, v in missing.items() if v}
-    unknown = [k for k in missing if k not in SECTIONS and k not in NEW_SECTIONS]
-    if unknown:
-        raise ValueError(f"no page section for attribute kinds: {', '.join(unknown)}")
+    for kind in [k for k in missing if k not in SECTIONS and k not in NEW_SECTIONS]:
+        # A new upstream kind must not stop the other reference docs from being generated.
+        names = ", ".join(n for n, _ in missing.pop(kind))
+        _warn(f"Skipped {kind} attributes ({names}): no page section for this kind. Add it to NEW_SECTIONS in {os.path.basename(__file__)}.")
 
     emitted = {n for rows in generated.values() for n, _ in rows}
     stale = sorted(request_span_names(text) - emitted)
 
-    added = sum(len(v) for v in missing.values())
-    if added:
+    added = 0
+    if missing:
         names = [n for rows in missing.values() for n, _ in rows]
         text = add_rows(text, missing, exclude_lists(website_dir, agentgateway_dir, doc_version, names))
+        # add_rows skips a kind whose section it cannot find, so count what is on the page now.
+        now_documented = request_span_names(text)
+        missing = {k: [(n, c) for n, c in rows if n in now_documented] for k, rows in missing.items()}
+        missing = {k: v for k, v in missing.items() if v}
+        added = sum(len(v) for v in missing.values())
+    if added:
         with open(page, "w", encoding="utf-8") as f:
             f.write(text)
         print(f"  ✓ Added {added} attribute(s) to {PAGE}:")
         for kind, rows in missing.items():
             print(f"    {kind}: {', '.join(n for n, _ in rows)}")
+    elif any(n not in documented for n in emitted):
+        print(f"  ✓ No attributes added to {PAGE}. See the skipped attributes above.")
     else:
         print(f"  ✓ {PAGE} lists every attribute in {schema}")
     if stale:

@@ -242,6 +242,51 @@ class SyncTraceAttributesTest(unittest.TestCase):
         for ignored in ("http.method", "http.host", "chat"):
             self.assertNotIn(ignored, stale)
 
+    def test_name_in_child_span_table_only_is_still_added(self):
+        # The fixture page lists `http.host` in the policy child spans table only.
+        self._write(
+            os.path.join(self.agw, "schema", "tracing.md"),
+            "## Common\n\n| Attribute | Condition |\n| --- | --- |\n| `gateway` | — |\n| `http.host` | — |\n",
+        )
+        out = self._run()
+        self.assertIn("Added 1 attribute(s)", out)
+        conditional = self._page().split("## Generative AI attributes")[0]
+        self.assertIn("| `http.host` |  |  |{{< /version >}}", conditional)
+
+    def test_unknown_kind_is_skipped_with_a_warning(self):
+        with open(os.path.join(self.agw, "schema", "tracing.md"), "a", encoding="utf-8") as f:
+            f.write("\n## Realtime\n\n| Attribute | Condition |\n| --- | --- |\n| `realtime.session` | — |\n")
+        out = self._run()
+        self.assertIn("Skipped Realtime attributes (realtime.session)", out)
+        page = self._page()
+        self.assertNotIn("realtime.session", page)
+        # The kinds that do have a section are still added.
+        self.assertIn("| `gen_ai.request.seed` |  |", page)
+
+    def test_renamed_heading_skips_that_kind_only(self):
+        page_path = os.path.join(self.website, sync.PAGE)
+        self._write(page_path, PAGE.replace("## Generative AI attributes (LLM)", "## LLM attributes"))
+        out = self._run()
+        self.assertIn("Skipped LLM attributes (gen_ai.request.seed)", out)
+        self.assertIn("Added 2 attribute(s)", out)
+        page = self._page()
+        self.assertNotIn("gen_ai.request.seed", page)
+        self.assertIn("| `request.id` |", page)
+        self.assertIn("| `a2a.method` |", page)
+
+    def test_failed_release_search_keeps_rows_off_that_version(self):
+        self._releases()
+        real = sync.names_in_release
+        sync.names_in_release = lambda directory, tag, names: None if tag == "v1.0.0" else real(directory, tag, names)
+        try:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                excludes = sync.exclude_lists(self.website, self.agw, "1.8.x", ["a2a.method"])
+        finally:
+            sync.names_in_release = real
+        self.assertIn("Could not check the release for 1.0.x", out.getvalue())
+        self.assertEqual(excludes["a2a.method"], "1.0.x,2.2.x")
+
     def test_missing_schema_is_skipped(self):
         os.remove(os.path.join(self.agw, "schema", "tracing.md"))
         out = io.StringIO()
