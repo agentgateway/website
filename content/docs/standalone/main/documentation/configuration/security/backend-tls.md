@@ -89,7 +89,7 @@ By default, agentgateway verifies the backend certificate against the host that 
 
 Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). `X25519MLKEM768` is the TLS group name that clients such as OpenSSL use. In the `keyExchangeGroups` field, set the group as `X25519_MLKEM768`. When agentgateway connects to a backend, agentgateway is the TLS client. The backend picks the group, but agentgateway decides which key shares to send first.
 
-By default, agentgateway sends a key share for the hybrid first, so a backend that supports ML-KEM negotiates the hybrid without any configuration. Agentgateway also sends an X25519 key share, so a backend without ML-KEM still connects in the same handshake.
+By default, agentgateway sends a key share for the hybrid first, so a backend that supports ML-KEM negotiates the hybrid without any configuration. Agentgateway also sends an X25519 key share, so a backend without ML-KEM still connects in the same handshake. In FIPS builds, bare X25519 is not available. A backend without ML-KEM uses a HelloRetryRequest before it negotiates P-256.
 
 To require post-quantum key exchange for a backend, list only `X25519_MLKEM768` in the `keyExchangeGroups` field. Connections to a backend that does not support the hybrid then fail the TLS handshake.
 
