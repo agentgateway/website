@@ -4,10 +4,12 @@ weight: 10
 description: Learn how the AgentgatewayModel API provides a model-centric way to serve LLMs in Kubernetes.
 ---
 
-Learn how the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API provides a model-centric way to serve LLMs in Kubernetes.
+{{% upstream %}}
 
 > [!WARNING]
-> The `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API is enabled by default. It is a `v1alpha1` API, so it is subject to change in a future release. To turn it off, set the `agentgatewayModels.enabled=false` Helm value on the {{< reuse "agw-docs/snippets/agentgateway.md" >}} control plane.
+> The `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API is a `v1alpha1` API, so it is subject to change in a future release.
+
+{{% /upstream %}}
 
 ## About
 
@@ -21,6 +23,7 @@ Every model that attaches to the same parent is aggregated into a single model t
 
 - Model extraction from the request body.
 - The standard LLM API paths, such as `/v1/chat/completions`, `/v1/decisions`, `/v1/systemone`, `/v1/audio/transcriptions`, `/v1/audio/translations`, and `/v1/audio/speech`. Transcription and translation requests record the audio duration and cost. For more information, see [Audio models]({{< link-hextra path="/integrations/llm/providers/audio/#usage-and-cost" >}}).
+- Claude token-count requests on Vertex AI at `/{version}/projects/{project}/locations/{location}/publishers/anthropic/models/count-tokens:rawPredict`. The request body supplies the model.
 - Model discovery on `/v1/models`.
 - Per-model provider routing.
 - OpenAI-compatible error responses for unknown models.
@@ -88,7 +91,7 @@ spec:
         from: All
       # Enables the listener's built-in LLM paths
       kinds:
-      - group: agentgateway.dev
+      - group: {{< reuse "agw-docs/snippets/group.md" >}}
         kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 ```
 
@@ -112,7 +115,7 @@ spec:
       namespaces:
         from: All
       kinds:
-      - group: agentgateway.dev
+      - group: {{< reuse "agw-docs/snippets/group.md" >}}
         kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
       - group: gateway.networking.k8s.io
         kind: HTTPRoute
@@ -142,7 +145,7 @@ An `HTTPRoute` is a valid parent for an `{{< reuse "agw-docs/snippets/agentgatew
 | Path matches use `PathPrefix` | An `Exact` or `RegularExpression` path match is rejected, because the router serves a set of paths under the prefix. A rule can have several matches as long as every path match uses `PathPrefix`. |
 | No `URLRewrite` or `RequestRedirect` filter on the rule | Agentgateway rewrites the prefix itself so that the provider receives the standard LLM path. Other rule-level filters, such as `RequestHeaderModifier`, and rule-level `timeouts` and `retry` are supported. |
 
-Requirements are checked per model and per parent reference. When a parent reference fails a requirement, the model reports `Accepted: False` with the reason in the condition message. Parent references that select different route rules with `sectionName` report separate conditions, even when they name the same HTTPRoute. To check, run `kubectl get agentgatewaymodel <name> -n <namespace> -o yaml` and read `status.parents`.
+Requirements are checked per model and per parent reference. When a parent reference fails a requirement, the model reports `Accepted: False` with the reason in the condition message. Parent references that select different route rules with `sectionName` report separate conditions, even when they name the same HTTPRoute. To check, run `kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} <name> -n <namespace> -o yaml` and read `status.parents`.
 
 ### Example
 
@@ -169,11 +172,11 @@ spec:
         value: /tenant-a
     # The wildcard model backend is what turns this rule into a model router
     backendRefs:
-    - group: agentgateway.dev
+    - group: {{< reuse "agw-docs/snippets/group.md" >}}
       kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
       name: "*"
 ---
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: gpt-5-mini
@@ -190,7 +193,7 @@ spec:
       secretRef:
         name: openai-secret
 ---
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/policy.md" >}}
 metadata:
   name: tenant-a-auth
@@ -252,7 +255,7 @@ A model that names its provider is a concrete model. It is an `{{< reuse "agw-do
 The following example shows the pieces that a concrete model configures. Only `parentRefs` and `provider` are required.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: gpt-5-mini
@@ -314,10 +317,10 @@ A wildcard model usually pairs with a `model` transformation, because the provid
 
 ### Model aliasing
 
-A model resource is an alias by construction. The name that clients request is `metadata.name` or `match.model`, and the name that the provider receives comes from a `model` transformation. To publish `fast` as an alias for `gpt-3.5-turbo`, create a model named `fast` that rewrites the field.
+A model resource is an alias by construction. The name that clients request is `metadata.name` or `match.model`, and the name that the provider receives comes from a `model` transformation. To publish `fast` as an alias for `{{< reuse "agw-docs/snippets/openai-model.md" >}}`, create a model named `fast` that rewrites the field.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: fast
@@ -332,7 +335,7 @@ spec:
   policies:
     transformations:
     - field: model
-      expression: '"gpt-3.5-turbo"'
+      expression: '"{{< reuse "agw-docs/snippets/openai-model.md" >}}"'
 ```
 
 Each alias is a separate resource, so it can carry its own credentials, authorization rules, and guardrails. For the {{< reuse "agw-docs/snippets/backend.md" >}} equivalent, see [Model aliasing]({{< link-hextra path="/documentation/llm/alias/" >}}).
@@ -398,12 +401,12 @@ A `Custom` provider behaves differently. When you set `spec.custom.formats[].pat
 
 ## Virtual models
 
-A model that routes across other models is a virtual model. It is an `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` that sets `spec.virtualModel` instead of `spec.provider`, so it has no provider of its own. It publishes one client-facing name and selects a concrete model to serve each request.
+A model that routes across other models is a virtual model. It is an `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` that sets `spec.virtualModel` instead of `spec.provider`, so it has no provider of its own. It publishes one client-facing name and selects another model to serve each request.
 
 The following example splits traffic across two concrete models by weight.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: balanced
@@ -415,7 +418,7 @@ spec:
     kind: Gateway
     name: agentgateway-proxy
     sectionName: http
-  # Routing strategy across other AgentgatewayModel resources
+  # Routing strategy across other {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources
   virtualModel:
     weighted:
       targets:
@@ -443,12 +446,14 @@ For examples of each strategy, see [Virtual models]({{< link-hextra path="/docum
 ### Constraints
 
 - Model targets must be `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` resources in the same namespace. Cross-namespace model references are not supported.
-- Virtual models must be `Public`. The restriction stops virtual models from targeting each other, which could otherwise create routing loops.
+- Weighted, conditional, and callout virtual models can target other virtual models. Failover targets must be concrete provider models.
+- Virtual models must be `Public`. A nested virtual model is a target and must be `Public` too, so clients can also request it directly.
+- Nesting is limited to 4 levels. Past that limit, requests fail with a `404` response and the `virtual_model_not_resolved` error code. Kubernetes does not check for cycles when you apply the models, so this limit is the only guard.
 - Virtual models cannot set `spec.policies`. Configure policies on the concrete target models instead.
 
 ## Model resolution order {#agentgatewaymodel-resolution}
 
-The model value is resolved before provider-specific routing, request conversion, token-count behavior, and response conversion. First, the request model selects an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} from `spec.match.model`. A virtual model can then select a concrete target model, and `spec.policies.transformations` on the concrete model can rewrite the `model` field. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, the transformation rewrites the model ID in the path. The final resolved model is used for provider-specific behavior, such as Azure Foundry Claude routing, Bedrock endpoint selection, and Vertex Gemini path selection.
+The model value is resolved before provider-specific routing, request conversion, token-count behavior, and response conversion. First, the request model selects an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} from `spec.match.model`. A virtual model can then select a concrete target model, and `spec.policies.transformations` on the concrete model can rewrite the `model` field. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, the transformation rewrites the model ID in the path. For a Claude token-count request on Vertex AI, the model comes from the request body, not from the `count-tokens:rawPredict` path. The final resolved model is used for provider-specific behavior, such as Azure Foundry Claude routing, Bedrock endpoint selection, and Vertex Gemini path selection.
 
 The following diagram shows how the request model resolves to the model that the provider receives.
 
@@ -469,7 +474,7 @@ The request must include `model`, because the model router uses it to select an 
 Each `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` reports one entry in `status.parents` per parent reference, with an `Accepted` condition for the attachment and a `ResolvedRefs` condition for the references in the spec, such as virtual model targets and Secrets. Parent status includes the selected `sectionName` or `port`, so one rejected parent reference does not hide another accepted reference to the same parent resource.
 
 ```sh
-kubectl get agentgatewaymodel gpt-5-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
+kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} gpt-5-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
 ```
 
 `Accepted: False` means the parent did not accept the model, and the condition message states why. For an `HTTPRoute` parent, the message names the requirement that the route or the rule broke. For more information, see [Route requirements](#route-requirements).

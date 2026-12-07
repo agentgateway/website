@@ -1,0 +1,7 @@
+---
+title: Devin Desktop
+weight: 50
+description: Connect Devin Desktop (formerly Windsurf) to an MCP server exposed through agentgateway on Kubernetes
+---
+
+{{< reuse "agw-docs/pages/agentgateway/integrations/mcp-clients-k8s/devin.md" >}}

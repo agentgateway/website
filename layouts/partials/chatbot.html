@@ -12,7 +12,7 @@
   <button
     @click="toggle()"
     class="chatbot-trigger"
-    style="position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9998; display: flex; align-items: center; justify-content: center; gap: 0.75rem; padding: 0.875rem 1.5rem; font-size: 1rem; background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; border: none; border-radius: 9999px; font-weight: 500; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 18px rgba(124,58,237,0.45);"
+    style="position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9998; display: flex; align-items: center; justify-content: center; gap: 0.75rem; padding: 0.875rem 1.5rem; font-size: 1rem; background: #6d28d9; color: white; border: none; border-radius: 9999px; font-weight: 500; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 18px rgba(124,58,237,0.45);"
     onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 22px rgba(124,58,237,0.55)'"
     onmouseout="this.style.transform='';this.style.boxShadow='0 4px 18px rgba(124,58,237,0.45)'"
     aria-label="Ask AI"
@@ -621,18 +621,9 @@
   })();
 </script>
 
-<!-- Page index for @ mention autocomplete (built by Hugo at compile time) -->
-<script id="chatbot-page-index" type="application/json">
-{{- $pages := slice -}}
-{{- range where .Site.RegularPages "Section" "docs" -}}
-  {{- $parentTitle := "" -}}
-  {{- with .Parent -}}
-    {{- $parentTitle = .Title -}}
-  {{- end -}}
-  {{- $pages = $pages | append (dict "title" .Title "url" .RelPermalink "section" $parentTitle) -}}
-{{- end -}}
-{{ $pages | jsonify | safeJS }}
-</script>
+<!-- Page index for @ mention autocomplete: one JSON file per build, fetched by the chatbot -->
+{{- $pageIndexURL := partialCached "chatbot-page-index-url.html" .Site "chatbot-page-index" }}
+<script id="chatbot-page-index" type="application/json" data-src="{{ $pageIndexURL }}"></script>
 
 <!-- Bundle chatbot with Hugo Pipes (must load before Alpine) -->
 {{- $opts := dict "targetPath" "js/chatbot.bundle.js" "minify" hugo.IsProduction "target" "es2015" "format" "iife" -}}

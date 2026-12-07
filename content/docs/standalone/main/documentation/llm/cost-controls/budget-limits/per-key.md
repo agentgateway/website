@@ -142,15 +142,16 @@ The `team-a` key has a dollar budget that blocks requests when the budget is exh
 
 | Setting | Description |
 | -- | -- |
-| `config.database.url` | Connection string for the database that holds budget counts. Agentgateway supports SQLite and PostgreSQL. A budget requires this exact field, and agentgateway refuses to start without it. Setting `config.logging.database.url` instead does not satisfy the requirement, because that field configures request logging only. For the other things that the database stores, see [Configuration storage]({{< link-hextra path="/documentation/setup/storage/" >}}). |
+| `config.database.url` | Connection string for the database that holds budget counts. Agentgateway supports SQLite and PostgreSQL. A budget requires this exact field. Without the field, agentgateway does not start. Setting `config.logging.database.url` instead does not satisfy the requirement because `config.logging.database.url` configures request logging only. Agentgateway reads `config.database` only at startup. If you add the database and your first budget to a running gateway, the reload fails with `API key budgets require config.database to be configured`. The gateway keeps serving its previous configuration. Restart agentgateway to apply both. For the other things that the database stores, see [Configuration storage]({{< link-hextra path="/documentation/setup/storage/" >}}). |
 | `config.modelCatalog` | Catalog sources that price each request. A `USD` budget requires a catalog entry for every model that the key uses. A `Tokens` budget does not. |
+| `key` | The API key value. Give every entry in `apiKey.keys` a different value. When two entries have the same value, agentgateway keeps only the last entry, with its metadata and budgets. The configuration still loads without an error or a log message. |
 | `metadata.name` | Identifies the key in budget counts, logs, and the admin API. A key that has a budget requires this field. |
 | `budgets` | List of budgets that are charged independently. A key can have several budgets, such as an hourly dollar cap and a monthly dollar cap. |
 | `budgets[].name` | Names the budget within its key. The name must be unique among that key's budgets. |
 | `budgets[].limit.unit` | `USD` to cap realized cost, or `Tokens` to cap token usage. |
 | `budgets[].limit.amount` | The maximum usage for the budget. A `Tokens` amount must be a whole number. A `USD` amount takes up to nine decimal places. |
 | `budgets[].window` | Optional rolling-window block. Omit this block when the budget must keep accumulating usage and never reset. |
-| `budgets[].window.rolling` | Length of the fixed usage window, such as `1h`, `24h`, or `30d`. Windows are aligned to the Unix epoch rather than to the key's first request. |
+| `budgets[].window.rolling` | Length of the fixed usage window, such as `1h`, `24h`, or `30d`. Windows are aligned to the Unix epoch rather than to the key's first request. Changing the length of an existing budget resets its usage to zero. For more information, see [How budget windows work]({{< link-hextra path="/documentation/llm/cost-controls/budget-limits/#how-budget-windows-work" >}}). |
 | `budgets[].onBudgetExceeded` | `Block` to reject requests with a `429` after the limit is passed, or `Audit` to record the overage and allow the request. |
 | `allowedModels` | Model name patterns that can match the request's top-level model. Omit the field to leave the key unconstrained. For more information, see [Limit model access per key](#limit-model-access-per-key). |
 
@@ -252,6 +253,8 @@ agentgateway -f config.yaml
    ```json
    {"error":{"message":"budget exceeded","type":"rate_limit_error","code":"budget_exceeded"}}
    ```
+
+   The response also has a `retry-after` header with the number of seconds until the current budget window ends. A budget without a window sends no `retry-after` header.
 
    Agentgateway also writes a log line for each rejected request. A `USD` budget reports its amounts in dollars.
 

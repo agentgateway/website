@@ -28,7 +28,7 @@ For first-class providers such as OpenAI, Anthropic, Gemini, Vertex AI, Azure,
 Bedrock, and Ollama, use the dedicated provider page unless you need explicit
 format or backend target control. Some providers expose the standard OpenAI API
 shape but have no first-class {{< reuse "agw-docs/snippets/backend.md" >}} type,
-such as Cohere, DeepSeek, Groq, Mistral, Nebius Token Factory, Perplexity,
+such as Cohere, CoreWeave Serverless Inference, DeepSeek, Groq, Mistral, Nebius Token Factory, Perplexity,
 Together AI, and xAI. For these providers, use [OpenAI-compatible providers]({{< link-hextra path="/integrations/llm/providers/openai-compatible/" >}}) before using a custom provider.
 
 For TypeSafe Jev with an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}},
@@ -202,6 +202,32 @@ In the reply, the reasoning output of the model is dropped, so the reply has no
 Responses format does not return them. File citations and `logprobs` are
 dropped. A streamed reply has no citations.
 
+### OpenAI Responses to the Completions format {#openai-responses-to-completions}
+
+When a provider declares `Completions` and omits `Responses`, agentgateway
+converts an OpenAI Responses request to Chat Completions. The conversion sends
+user message media as Chat Completions content parts.
+
+| Responses input | Chat Completions output |
+|-----------------|-------------------------|
+| `input_image` with `image_url` | `image_url` part. The conversion keeps `detail` and `prompt_cache_breakpoint`. |
+| `input_file` with `file_data`, `file_id`, or a data URL in `file_url` | `file` part. The conversion keeps `filename` and `prompt_cache_breakpoint`. |
+
+The conversion rejects the following inputs.
+
+- An `input_image` without `image_url`, such as an image that sets only `file_id`
+- An `input_file` that has no `file_data`, no `file_id`, and no data URL in
+  `file_url`. A remote URL in `file_url` is not fetched.
+- An image or file in a system, developer, or assistant message
+
+If the upstream is the OpenAI Chat Completions API, a user message that has both
+a file part and an image with a `prompt_cache_breakpoint` is rejected by OpenAI.
+
+The built-in Gemini and Vertex AI providers also convert Responses requests to
+Chat Completions, with different file rules. For details, see
+[Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
+and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
+
 ### Reasoning carryover between formats
 
 Extended-thinking history is carried between the `Messages` and `Completions`
@@ -278,7 +304,7 @@ A custom provider reports itself as `custom` in cost lookups and telemetry, beca
 Set `custom.providerOverride` to the identity that you want agentgateway to use instead. The following {{< reuse "agw-docs/snippets/backend.md" >}} routes to a self-hosted Llama model and reports it as `vllm` rather than as `custom`.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: self-hosted-llama
@@ -314,7 +340,7 @@ address. The following example declares that the provider supports both OpenAI
 chat completions and Anthropic messages.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: ollama-custom
@@ -339,7 +365,7 @@ Use a Service `backendRef` when the LLM provider runs behind a Kubernetes
 Service in the same namespace as the {{< reuse "agw-docs/snippets/backend.md" >}}.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: local-llm
@@ -375,7 +401,7 @@ graph LR
 ```
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: qwen-inferencepool

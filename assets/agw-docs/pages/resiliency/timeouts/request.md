@@ -1,5 +1,9 @@
 Set the route-level timeout with an HTTPRoute or {{< reuse "agw-docs/snippets/policy.md" >}}. To ensure that your apps are available even if they are temporarily unavailable, you can use timeouts alongside [Retries]({{< link-hextra path="/documentation/resiliency/retry/" >}}).
 
+{{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+A request timeout ends when the response headers arrive. To end a response whose body stops sending data, use a [response idle timeout]({{< link-hextra path="/documentation/resiliency/timeouts/response-idle/" >}}).
+{{< /version >}}
+
 {{< reuse "agw-docs/snippets/agentgateway/prereq.md" >}}
 
 ## Set up timeouts {#timeouts}

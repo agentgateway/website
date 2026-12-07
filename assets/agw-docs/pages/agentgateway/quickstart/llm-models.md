@@ -68,7 +68,7 @@ Create an `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` resource that
 
 ```yaml
 kubectl apply -f- <<EOF
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: openai
