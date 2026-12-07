@@ -11,7 +11,7 @@ Route requests from your apps, agents, and coding assistants to LLM providers th
 | Use case | Start here |
 |---|---|
 | **Reach several providers through one endpoint.** A developer wants both Claude and GPT models without pasting provider keys into every tool. Add each provider to the gateway once, then point every client at the same gateway URL. | [LLM providers]({{< link-hextra path="/integrations/llm/providers/" >}}) |
-| **Keep provider keys on the gateway.** Store provider keys in the cluster and give each client a virtual key that you can revoke on its own. | [Manage API keys]({{< link-hextra path="/documentation/llm/api-keys/" >}})<br>[Virtual keys]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}) |
+| **Keep provider keys on the gateway.** Store provider keys in the cluster and give each client a virtual key that you can revoke without affecting other clients. | [Manage API keys]({{< link-hextra path="/documentation/llm/api-keys/" >}})<br>[Virtual keys]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}) |
 | **Connect a coding assistant or app.** Point Claude Code, Codex, Cursor, or an OpenAI SDK app at the gateway instead of at the provider. | [LLM clients]({{< link-hextra path="/integrations/llm/clients/" >}}) |
 | **Limit who can call which model.** Allow or deny requests based on the identity of the caller, such as a JWT claim. | [RBAC for LLMs]({{< link-hextra path="/documentation/llm/rbac/" >}}) |
 | **Cap what a key, user, or route spends.** An on-call agent gets a token or dollar budget that resets on a schedule. | [Budget and spend limits]({{< link-hextra path="/documentation/llm/cost-controls/budget-limits/" >}}) |

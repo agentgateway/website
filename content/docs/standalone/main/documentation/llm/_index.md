@@ -13,7 +13,7 @@ Route requests from your apps, agents, and coding assistants to LLM providers th
 | Use case | Start here |
 |---|---|
 | **Reach several providers through one endpoint.** A developer wants both Claude and GPT models without pasting provider keys into every tool. Add each provider to the gateway once, then point every client at the same gateway URL. | [LLM providers]({{< link-hextra path="/integrations/llm/providers/" >}}) |
-| **Keep provider keys on the gateway.** Give each client a virtual key that you can revoke on its own. The provider key never leaves the gateway. | [Virtual keys]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}) |
+| **Keep provider keys on the gateway.** Give each client a virtual key that you can revoke without affecting other clients. The provider key never leaves the gateway. | [Virtual keys]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}) |
 | **Connect a coding assistant or app.** Point Claude Code, Codex, Cursor, or an OpenAI SDK app at the gateway instead of at the provider. | [LLM clients]({{< link-hextra path="/integrations/llm/clients/" >}}) |
 | **Give an agent its own key, model list, and spend cap.** An on-call agent gets one key that can reach one model with a monthly dollar budget. | [Per-key budgets]({{< link-hextra path="/documentation/llm/cost-controls/budget-limits/per-key/" >}}) |
 | **Answer who spent what.** A finance team asks for last month's LLM spend. View spend and token usage over time by user, model, and provider. | [Cost dashboard]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/" >}}) |
