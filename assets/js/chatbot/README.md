@@ -155,4 +155,4 @@ A Content-Security-Policy on the site must allow
 `https://challenges.cloudflare.com` in `script-src` and `frame-src`.
 
 `browser-proof.js` is the same file in solo-io/docs, agentgateway/website and
-agentregistry-dev/website. There is no sync tool: change all three together.
+agentregistry-dev/website. No tool keeps the copies in step: change all three together.

@@ -38,6 +38,11 @@ const STORAGE_KEY = 'docs-assistant-pass';
 /** How long to wait for the Turnstile script, and for one challenge. */
 const SCRIPT_TIMEOUT_MS = 15000;
 const CHALLENGE_TIMEOUT_MS = 60000;
+/**
+ * How long to wait for POST /browser-pass, its body included. The backend
+ * gives Cloudflare's siteverify two tries of 5 seconds each.
+ */
+const PASS_TIMEOUT_MS = 20000;
 /** After a failure, send requests without a pass for this long before trying again. */
 const RETRY_AFTER_MS = 5 * 60 * 1000;
 /** Stop using a pass this long before it expires. */
@@ -146,17 +151,27 @@ function getPass(force) {
 
 async function requestPass() {
   const token = await runChallenge();
-  const response = await fetch(`${endpoint}/browser-pass`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token })
-  });
-  // 404: the backend has the proof switched off, and needs no pass.
-  if (!response.ok) throw new Error(`pass request answered HTTP ${response.status}`);
-  const body = await response.json();
-  if (!body || !body.pass) throw new Error('pass request answered without a pass');
-  storePass(body.pass, body.expiresIn || 0);
-  return body.pass;
+  // Every request waits for the shared passPromise, so a stalled exchange
+  // would stall the chat. The deadline covers the body read too: an abort
+  // rejects response.json(), and the request goes out without a pass.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PASS_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${endpoint}/browser-pass`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+      signal: controller.signal
+    });
+    // 404: the backend has the proof switched off, and needs no pass.
+    if (!response.ok) throw new Error(`pass request answered HTTP ${response.status}`);
+    const body = await response.json();
+    if (!body || !body.pass) throw new Error('pass request answered without a pass');
+    storePass(body.pass, body.expiresIn || 0);
+    return body.pass;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function loadTurnstile() {
