@@ -8,11 +8,16 @@ description: Protect MCP servers with PingFederate as the authorization server.
 
 In this guide, you register a public client for MCP clients in PingFederate and protect a sample MCP server with that client. Then, you verify that agentgateway rejects unauthenticated requests and sends MCP clients to PingFederate to sign in.
 
-The same setup applies to other identity providers that have no native provider in agentgateway and do not let MCP clients register themselves. Such a provider must serve OAuth or OpenID Connect metadata, accept the `resource` parameter, issue JSON Web Token (JWT) access tokens, and allow redirect URIs with a wildcard port.
+You can use the same setup for other identity providers that have no native provider in agentgateway and do not let MCP clients register themselves. The identity provider must meet the following requirements.
+
+- Serve OAuth or OpenID Connect discovery metadata.
+- Accept the `resource` parameter.
+- Issue JSON Web Token (JWT) access tokens.
+- Allow redirect URIs with a wildcard port.
 
 ## How agentgateway works with PingFederate {#why}
 
-MCP clients start without a client ID. They expect to get one from the authorization server through Dynamic Client Registration (DCR, [RFC 7591](https://www.rfc-editor.org/rfc/rfc7591.html)). DCR is an optional feature in PingFederate. When it is off, PingFederate still lists a `registration_endpoint` in its metadata, so MCP clients send a registration request there and stop when PingFederate answers `404`.
+MCP clients start without a client ID. They expect to get one from the authorization server through Dynamic Client Registration (DCR, [RFC 7591](https://www.rfc-editor.org/rfc/rfc7591.html)). DCR is an optional feature in PingFederate. When DCR is off, PingFederate still lists a `registration_endpoint` in its metadata. MCP clients send their registration request to that endpoint, PingFederate returns `404`, and the client stops.
 
 When you set `clientId`, agentgateway handles registration for PingFederate as follows.
 
@@ -29,7 +34,7 @@ For the underlying `mcpAuthentication` fields, see [MCP authentication]({{< link
 
 ## Before you begin {#before-you-begin}
 
-1. [Install the agentgateway binary]({{< link-hextra path="/documentation/setup/install/binary/" >}}), version 1.8.0 or later. Earlier versions pass PingFederate's `registration_endpoint` through to MCP clients when no `provider` is set.
+1. [Install the agentgateway binary]({{< link-hextra path="/documentation/setup/install/binary/" >}}), version 1.8.0 or later. When no `provider` is set, earlier versions send MCP clients to PingFederate's registration endpoint, and registration fails.
 2. Install [Node.js](https://nodejs.org/) so that `npx` can run the sample MCP server.
 3. Install [jq](https://jqlang.org/) to read values out of PingFederate's API responses.
 4. Have a PingFederate environment with the following setup. This guide was tested with PingFederate 12.3.
@@ -142,7 +147,7 @@ Create the client that agentgateway returns to MCP clients. MCP clients are publ
    | `clientAuth` | Must be `NONE`. MCP clients cannot keep a client secret, so they do not authenticate at the token endpoint. PKCE ties the authorization code to the client that requested it. |
    | `requireProofKeyForCodeExchange` | Requires PKCE on every authorization request. |
    | `grantTypes` | MCP clients use `AUTHORIZATION_CODE`. `REFRESH_TOKEN` lets them renew the access token without another sign-in. |
-   | `redirectUris` | The callback URLs of the MCP clients that you allow. The `*` in the port position accepts any local port. MCP Inspector uses the `/oauth/callback` and `/oauth/callback/debug` paths. Clients such as Claude Code use `/callback` on a port that they choose at run time. Every MCP client that connects through the gateway shares this client, so its redirect URIs decide which clients can complete a sign-in. Keep the wildcard in the port position of loopback addresses only. For an MCP client that is hosted on the web, add its exact callback URL. |
+   | `redirectUris` | The callback URLs that MCP clients can use. The `*` in the port position accepts any port. MCP Inspector uses `/oauth/callback` and `/oauth/callback/debug`. Claude Code uses `/callback` on a port that it picks at run time. All MCP clients share this one client, so this list controls which clients can sign in. Use the port wildcard on loopback addresses only. For a web-hosted MCP client, add its exact callback URL. |
    | `defaultAccessTokenManagerRef` | The JWT access token manager from [Step 1](#token-manager). |
    | `bypassApprovalPage` | Skips PingFederate's Request for Approval page. Set it to `false` if you want users to approve each client. |
 
@@ -177,7 +182,7 @@ Add the URL of your MCP server to the resource URIs of the access token manager.
 
 ## Step 4: Configure and start agentgateway {#configure}
 
-Protect a sample MCP server with the client and token settings from the previous steps. The configuration has no `provider` field, because PingFederate serves authorization server metadata at the standard path and supports resource indicators.
+Protect a sample MCP server with the client and token settings from the previous steps. The configuration has no `provider` field.
 
 1. Create a `config.yaml` that exposes a sample MCP server on port 3000 and protects it with PingFederate. Replace the issuer, audience, and JWKS URL with the values from [Step 1](#token-manager).
 
@@ -216,10 +221,10 @@ Protect a sample MCP server with the client and token settings from the previous
 
    | Setting | Description |
    | ------- | ----------- |
-   | `mcpAuthentication.issuer` | The PingFederate base URL. This value must match the `iss` claim in the token, and agentgateway fetches PingFederate's metadata from `{issuer}/.well-known/oauth-authorization-server`. |
+   | `mcpAuthentication.issuer` | The PingFederate base URL. This value must match the `iss` claim in the token. Agentgateway also fetches PingFederate's metadata from `{issuer}/.well-known/oauth-authorization-server`. |
    | `mcpAuthentication.audiences` | The `Audience Claim Value` of the access token manager. |
    | `mcpAuthentication.clientId` | The client ID of the public client that you created in PingFederate. Agentgateway returns this client to MCP clients that attempt Dynamic Client Registration. |
-   | `mcpAuthentication.jwks.url` | PingFederate's signing keys. Set this URL explicitly. Without a `provider`, agentgateway looks for keys at `{issuer}/.well-known/jwks.json`, which is a path that PingFederate does not serve. |
+   | `mcpAuthentication.jwks.url` | The URL of PingFederate's signing keys. Without a `provider`, agentgateway looks for keys at `{issuer}/.well-known/jwks.json`. PingFederate does not serve that path, so set this URL explicitly. |
    | `mcpAuthentication.resourceMetadata.resource` | The URL that MCP clients use to reach the MCP server. MCP clients send this value to PingFederate as the `resource` parameter, so it must match the resource URI from [Step 3](#resource). |
    | `mcpAuthentication.resourceMetadata.scopesSupported` | The scopes that MCP clients can request. List only scopes that PingFederate defines. |
 
@@ -267,7 +272,7 @@ Agentgateway runs in the foreground, so run the following commands in another te
    }
    ```
 
-3. Inspect the authorization server metadata that the gateway serves for that authorization server.
+3. Inspect the gateway's authorization server metadata.
 
    ```sh
    curl -s http://localhost:3000/.well-known/oauth-authorization-server/mcp \
@@ -305,15 +310,9 @@ Agentgateway runs in the foreground, so run the following commands in another te
 
 ## Step 6: Connect an MCP client {#connect}
 
-Point your MCP client at the gateway's MCP endpoint, `http://localhost:3000/mcp`. The client completes the following flow.
-
-1. The client discovers the gateway as the authorization server and registers at the endpoint that you verified in [Step 5](#verify).
-2. The client opens a browser at PingFederate's authorization endpoint. The request includes the `agentgateway-mcp` client ID, a PKCE challenge, and the MCP server URL as the `resource` parameter.
-3. The user signs in at PingFederate.
-4. PingFederate redirects the browser to the client's local callback, and the client exchanges the authorization code for an access token and a refresh token at PingFederate's token endpoint.
-5. The client sends the access token to the gateway. Agentgateway validates the token against PingFederate's keys and forwards the request to the MCP server.
-
-After the sign-in, list the tools of the sample MCP server and call the `echo` tool to confirm that requests reach the MCP server.
+1. Point your MCP client at `http://localhost:3000/mcp`. The client registers at the gateway and opens PingFederate's sign-in page in your browser. The authorization request includes the `agentgateway-mcp` client ID, a PKCE challenge, and the MCP server URL as the `resource` parameter.
+2. Sign in at PingFederate. The client exchanges the authorization code for an access token and a refresh token at PingFederate's token endpoint.
+3. List the tools of the sample MCP server, and call the `echo` tool. The call succeeds, which confirms that agentgateway accepts PingFederate's token and forwards the request to the MCP server.
 
 ## Troubleshooting {#troubleshooting}
 
@@ -329,7 +328,7 @@ Instead of the sign-in page, the browser shows a PingFederate error page with th
 
 **Why it's happening:**
 
-PingFederate does not recognize the `resource` parameter of the authorization request. The scheme, host, and port must equal those of a resource URI on the access token manager, and the path of the `resource` parameter must start with the path of that resource URI. For example, a resource URI of `http://localhost:3000/mcp` does not match a request for `http://127.0.0.1:3000/mcp` or `https://localhost:3000/mcp`.
+PingFederate does not recognize the `resource` parameter of the authorization request. PingFederate matches the `resource` parameter against the resource URIs of the access token manager. The scheme, host, and port must be identical. The path of the `resource` parameter must start with the path of the resource URI. For example, a resource URI of `http://localhost:3000/mcp` does not match a request for `http://127.0.0.1:3000/mcp` or `https://localhost:3000/mcp`.
 
 **How to fix it:**
 
@@ -347,7 +346,7 @@ The MCP client sent its registration request to PingFederate instead of the gate
 
 **How to fix it:**
 
-Check the `registration_endpoint` in the gateway's authorization server metadata, as described in [Step 5](#verify). If it points at PingFederate, confirm that `clientId` is set in `mcpAuthentication` and that you run agentgateway version 1.8.0 or later.
+Check `authorization_servers` in the protected resource metadata, as described in [Step 5](#verify). If it lists PingFederate instead of the gateway, confirm that `clientId` is set in `mcpAuthentication` and that you run agentgateway version 1.8.0 or later.
 
 ## Clean up {#cleanup}
 
