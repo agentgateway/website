@@ -150,6 +150,9 @@ For a local test without a Cloudflare account, use Cloudflare's test site keys:
 `3x00000000000000000000FF` (forces an interactive challenge). They produce the
 token `XXXX.DUMMY.TOKEN.XXXX`, which only a backend started with the test
 secret `1x0000000000000000000000000000000AA` accepts.
+On a local host (`localhost`, `127.0.0.1`, `*.localhost`) the widget uses only
+these test site keys and switches the proof off for any other key: the
+production widget does not list local hosts, so its challenge fails there.
 
 A Content-Security-Policy on the site must allow
 `https://challenges.cloudflare.com` in `script-src` and `frame-src`.

@@ -23,7 +23,14 @@
  * The widget never blocks a request because the challenge failed. It sends the
  * request without a pass and lets the backend decide: a backend that does not
  * enforce the proof answers as before, and one that does answers 403 with a
- * message for the visitor.
+ * message for the visitor. A request also waits at most FIRST_PASS_WAIT_MS
+ * for a pass that is still being made (a Managed widget can ask the visitor
+ * to click a checkbox): it then goes out without one, and the challenge goes
+ * on in the background for the next request.
+ *
+ * On a local host (localhost, 127.0.0.1, *.localhost) only Cloudflare's test
+ * site keys are used: the production widget does not list those hosts, so its
+ * challenge always fails there.
  *
  * This file is the same in solo-io/docs, agentgateway/website and
  * agentregistry-dev/website. Change all three together.
@@ -35,6 +42,13 @@ const PROOF_REQUIRED_CODE = 'browser_proof_required';
 const TURNSTILE_ACTION = 'docs-assistant';
 const STORAGE_KEY = 'docs-assistant-pass';
 
+/**
+ * How long a request waits for a pass that is not ready. Under enforce, the
+ * 403 that follows a request without a pass waits for the same challenge.
+ */
+const FIRST_PASS_WAIT_MS = 3000;
+/** Cloudflare's test site keys (1x, 2x, 3x then 20 zeros): any host. */
+const TEST_SITE_KEY = /^[123]x0{20}[A-Z]{2}$/;
 /** How long to wait for the Turnstile script, and for one challenge. */
 const SCRIPT_TIMEOUT_MS = 15000;
 const CHALLENGE_TIMEOUT_MS = 60000;
@@ -53,6 +67,8 @@ let siteKey = '';
 let scriptPromise = null;
 let passPromise = null;
 let noPassUntil = 0;
+/** The pass when sessionStorage cannot hold it (storage blocked). */
+let memoryPass = null;
 
 /**
  * Set the assistant endpoint and the Turnstile site key. An empty site key
@@ -61,6 +77,17 @@ let noPassUntil = 0;
 export function configureBrowserProof(options) {
   endpoint = (options && options.endpoint) || '';
   siteKey = ((options && options.siteKey) || '').trim();
+  if (siteKey && isLocalHost() && !TEST_SITE_KEY.test(siteKey)) siteKey = '';
+}
+
+function isLocalHost() {
+  try {
+    const host = window.location.hostname;
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' ||
+      host.endsWith('.localhost');
+  } catch (_) {
+    return false;
+  }
 }
 
 /**
@@ -70,17 +97,32 @@ export function configureBrowserProof(options) {
 export async function proofFetch(url, init) {
   if (!siteKey) return fetch(url, init);
 
-  const pass = await getPass(false);
+  const attempt = startPass(false);
+  const pass = await withinDeadline(attempt.promise, FIRST_PASS_WAIT_MS);
   const response = await fetch(url, withPass(init, pass));
   if (response.status !== 403 || !(await isProofRequired(response))) {
     return response;
   }
 
-  clearPass(pass);
+  if (pass) clearPass(pass);
+  // This request already ran a challenge, and it failed: a second one would
+  // only make the visitor wait again. The 403 carries the message.
+  if (!pass && attempt.attempted && attempt.failed) return response;
+  // Otherwise: a refused pass, a challenge still running (wait for it), or
+  // none tried lately (try one now).
   const freshPass = await getPass(true);
   // No new pass: the 403 carries the message for the visitor.
   if (!freshPass) return response;
   return fetch(url, withPass(init, freshPass));
+}
+
+/** The promise's value, or null if it takes longer than `ms`. */
+function withinDeadline(promise, ms) {
+  let timer;
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
 }
 
 function withPass(init, pass) {
@@ -100,28 +142,31 @@ async function isProofRequired(response) {
 }
 
 function readPass() {
+  let stored = null;
   try {
-    const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
-    if (stored && stored.pass && stored.expiresAt - EXPIRY_MARGIN_MS > Date.now()) {
-      return stored.pass;
-    }
+    stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
   } catch (_) { /* no storage, or not JSON */ }
+  for (const candidate of [stored, memoryPass]) {
+    if (candidate && candidate.pass && candidate.expiresAt - EXPIRY_MARGIN_MS > Date.now()) {
+      return candidate.pass;
+    }
+  }
   return null;
 }
 
 function storePass(pass, expiresInSeconds) {
+  memoryPass = { pass, expiresAt: Date.now() + expiresInSeconds * 1000 };
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
-      pass,
-      expiresAt: Date.now() + expiresInSeconds * 1000
-    }));
-  } catch (_) { /* no storage: the pass is used for this request only */ }
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(memoryPass));
+  } catch (_) { /* no storage: memoryPass holds it for this page */ }
 }
 
 /** Forget the stored pass if it is still the one the backend refused. */
 function clearPass(refused) {
+  if (!refused || (memoryPass && memoryPass.pass === refused)) memoryPass = null;
   try {
-    if (!refused || readPass() === refused) sessionStorage.removeItem(STORAGE_KEY);
+    const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+    if (!refused || (stored && stored.pass === refused)) sessionStorage.removeItem(STORAGE_KEY);
   } catch (_) { /* no storage */ }
 }
 
@@ -131,9 +176,19 @@ function clearPass(refused) {
  * that it requires one.
  */
 function getPass(force) {
+  return startPass(force).promise;
+}
+
+/**
+ * Like getPass, and says whether this call waits for a challenge
+ * (`attempted`) and, once that has settled without a pass, `failed`.
+ */
+function startPass(force) {
   const stored = readPass();
-  if (stored) return Promise.resolve(stored);
-  if (!force && Date.now() < noPassUntil) return Promise.resolve(null);
+  if (stored) return { promise: Promise.resolve(stored), attempted: false, failed: false };
+  if (!force && Date.now() < noPassUntil) {
+    return { promise: Promise.resolve(null), attempted: false, failed: false };
+  }
   if (!passPromise) {
     passPromise = requestPass()
       .catch((err) => {
@@ -146,7 +201,12 @@ function getPass(force) {
         return pass;
       });
   }
-  return passPromise;
+  const attempt = { attempted: true, failed: false };
+  attempt.promise = passPromise.then((pass) => {
+    if (!pass) attempt.failed = true;
+    return pass;
+  });
+  return attempt;
 }
 
 async function requestPass() {
