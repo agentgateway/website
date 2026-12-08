@@ -24,9 +24,18 @@
  * request without a pass and lets the backend decide: a backend that does not
  * enforce the proof answers as before, and one that does answers 403 with a
  * message for the visitor. A request also waits at most FIRST_PASS_WAIT_MS
- * for a pass that is still being made (a Managed widget can ask the visitor
- * to click a checkbox): it then goes out without one, and the challenge goes
- * on in the background for the next request.
+ * for a pass that is still being made: it then goes out without one, and the
+ * challenge goes on in the background for the next request. The exception is
+ * a challenge that asks the visitor to click a checkbox (a Managed widget can):
+ * the request then waits until the challenge ends.
+ *
+ * The page decides where the checkbox shows. Turnstile renders into an
+ * element with the attribute `data-proof-slot`, or, if the page has none, into
+ * the bottom right corner. The page hears about the challenge through the
+ * `docs-assistant-proof` event on window: `detail.state` is `interactive` when
+ * Cloudflare asks the visitor to click, and `done` when the challenge ends.
+ * The chat widgets show the slot as a card on a dark overlay over the chat,
+ * only between those two events.
  *
  * On a local host (localhost, 127.0.0.1, *.localhost) only Cloudflare's test
  * site keys are used: the production widget does not list those hosts, so its
@@ -69,6 +78,11 @@ let passPromise = null;
 let noPassUntil = 0;
 /** The pass when sessionStorage cannot hold it (storage blocked). */
 let memoryPass = null;
+/**
+ * True from the moment Cloudflare asks the visitor to click the checkbox until
+ * the pass request ends: a request waits for the pass all that time.
+ */
+let visitorAsked = false;
 
 /**
  * Set the assistant endpoint and the Turnstile site key. An empty site key
@@ -98,7 +112,7 @@ export async function proofFetch(url, init) {
   if (!siteKey) return fetch(url, init);
 
   const attempt = startPass(false);
-  const pass = await withinDeadline(attempt.promise, FIRST_PASS_WAIT_MS);
+  const pass = await waitForPass(attempt.promise);
   const response = await fetch(url, withPass(init, pass));
   if (response.status !== 403 || !(await isProofRequired(response))) {
     return response;
@@ -116,13 +130,28 @@ export async function proofFetch(url, init) {
   return fetch(url, withPass(init, freshPass));
 }
 
-/** The promise's value, or null if it takes longer than `ms`. */
-function withinDeadline(promise, ms) {
+/**
+ * The pass, or null if it takes longer than FIRST_PASS_WAIT_MS. Once the
+ * visitor has a checkbox to click, the deadline waits for the pass request
+ * to end: its own timeouts (CHALLENGE_TIMEOUT_MS, PASS_TIMEOUT_MS) end it.
+ */
+function waitForPass(promise) {
   let timer;
   const deadline = new Promise((resolve) => {
-    timer = setTimeout(() => resolve(null), ms);
+    const expire = () => {
+      if (visitorAsked) timer = setTimeout(expire, 250);
+      else resolve(null);
+    };
+    timer = setTimeout(expire, FIRST_PASS_WAIT_MS);
   });
   return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+}
+
+/** Tell the page about the challenge (see the top of this file). */
+function emit(state) {
+  try {
+    window.dispatchEvent(new CustomEvent('docs-assistant-proof', { detail: { state } }));
+  } catch (_) { /* no CustomEvent */ }
 }
 
 function withPass(init, pass) {
@@ -198,6 +227,7 @@ function startPass(force) {
       })
       .then((pass) => {
         passPromise = null;
+        visitorAsked = false;
         return pass;
       });
   }
@@ -262,18 +292,27 @@ function loadTurnstile() {
 
 /**
  * Run one challenge and resolve to its token. The widget is rendered into its
- * own element in the bottom right corner and removed afterwards. It shows
- * nothing unless Cloudflare asks the visitor to interact (a widget in Managed
- * mode can; one in Invisible mode never does).
+ * own element, in the page's `data-proof-slot` or else in the bottom right
+ * corner, and removed afterwards. It shows nothing unless Cloudflare asks the
+ * visitor to interact (a widget in Managed mode can; one in Invisible mode
+ * never does).
  */
 async function runChallenge() {
   const turnstile = await loadTurnstile();
   const container = document.createElement('div');
   container.id = `docs-assistant-turnstile-${Date.now()}`;
-  container.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;';
-  document.body.appendChild(container);
+  const slot = document.querySelector('[data-proof-slot]');
+  if (slot) {
+    slot.appendChild(container);
+  } else {
+    container.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;';
+    document.body.appendChild(container);
+  }
 
   let widgetId;
+  // Turnstile can call back after the widget is removed: ignore that, or
+  // the page would show the overlay again for a challenge that has ended.
+  let ended = false;
   try {
     return await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Turnstile challenge timed out')), CHALLENGE_TIMEOUT_MS);
@@ -295,13 +334,20 @@ async function runChallenge() {
           resolve(token);
         },
         'error-callback': (code) => fail(code),
-        'timeout-callback': () => fail('timeout')
+        'timeout-callback': () => fail('timeout'),
+        'before-interactive-callback': () => {
+          if (ended) return;
+          visitorAsked = true;
+          emit('interactive');
+        }
       });
     });
   } finally {
+    ended = true;
     try {
       if (widgetId !== undefined) turnstile.remove(widgetId);
     } catch (_) { /* already gone */ }
     container.remove();
+    emit('done');
   }
 }

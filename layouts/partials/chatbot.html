@@ -589,6 +589,29 @@
         </div>
       </div>
     </div>
+
+    <!--
+      Browser proof. The data-proof-slot element is always in the dialog, so
+      Turnstile can render into it before Cloudflare decides whether the
+      visitor must click. The overlay shows only while proofInteractive is
+      true; the question waits for the check (assets/js/chatbot/browser-proof.js).
+      It is hidden with opacity, not x-show: Turnstile must render into a
+      container that is laid out.
+    -->
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="chatbot-proof-title"
+      :aria-hidden="proofInteractive ? 'false' : 'true'"
+      class="absolute inset-0 z-30 flex items-center justify-center bg-black/50 transition-opacity duration-150"
+      :class="proofInteractive ? 'opacity-100' : 'opacity-0 pointer-events-none'"
+    >
+      <div class="flex flex-col items-center gap-3 px-6 py-5 mx-6 rounded-2xl bg-white dark:bg-gray-800 shadow-2xl border border-gray-200 dark:border-gray-700 text-center">
+        <div id="chatbot-proof-title" class="text-[15px] font-semibold text-gray-900 dark:text-gray-50">One quick check</div>
+        <p class="m-0 text-[13px] text-gray-600 dark:text-gray-300 max-w-[300px]">Confirm that you are human, and the assistant answers your question.</p>
+        <div data-proof-slot></div>
+      </div>
+    </div>
   </div>
 </div>
 

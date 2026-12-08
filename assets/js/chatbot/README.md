@@ -137,6 +137,14 @@ How it works:
    header. On a 403 with `"code": "browser_proof_required"` it takes a new pass
    and repeats the request once.
 
+If Cloudflare asks the visitor to click a checkbox, the chat dialog shows a
+dark overlay with a card, "One quick check", that holds the checkbox. The
+question waits until the check ends. Turnstile renders into the element with
+`data-proof-slot` in that card, and the widget shows the overlay only between
+the `docs-assistant-proof` events `interactive` and `done` on `window`. Most
+visitors never see it: for them the check is invisible, and a question waits
+for it at most 3 seconds.
+
 If the challenge or the pass request fails, the request goes out without a
 pass. A backend that does not enforce the proof answers as before; one that
 does answers 403 with a message that the widget shows.

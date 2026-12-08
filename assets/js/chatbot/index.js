@@ -77,6 +77,9 @@ document.addEventListener('alpine:init', () => {
     historyLimitNoteIndex: -1,
     showNewConvBanner: false,
 
+    // Cloudflare asks the visitor to click the checkbox (browser-proof.js).
+    proofInteractive: false,
+
     // Feedback
     showFeedbackModal: false,
     feedbackModalIndex: -1,
@@ -110,6 +113,11 @@ document.addEventListener('alpine:init', () => {
       configureBrowserProof({
         endpoint: AGENT_ENDPOINT,
         siteKey: (document.getElementById('chatbot-widget')?.dataset.turnstileSitekey) || '',
+      });
+      // Show the overlay only while Cloudflare asks the visitor to click.
+      // Most visitors never see it (browser-proof.js).
+      window.addEventListener('docs-assistant-proof', (e) => {
+        this.proofInteractive = !!(e.detail && e.detail.state === 'interactive');
       });
       this.streamer = new ChatStreamer(AGENT_ENDPOINT);
       this.thinkingAnimator = new ThinkingAnimator();
