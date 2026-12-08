@@ -7,7 +7,7 @@
 <style>[x-cloak] { display: none !important; }</style>
 
 <!-- Chat Bot Widget for Docs Pages -->
-<div id="chatbot-widget" x-data="chatbot" @keydown.escape.window="close()">
+<div id="chatbot-widget" x-data="chatbot" @keydown.escape.window="close()" data-turnstile-sitekey="{{ site.Params.chatbotTurnstileSiteKey }}">
   <!-- Trigger Button: compact pill, scaled up on desktop (keeps proportions) -->
   <button
     @click="toggle()"

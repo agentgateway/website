@@ -7,6 +7,7 @@
  */
 
 import { ChatStreamer, ErrorType } from './stream.js';
+import { configureBrowserProof, proofFetch } from './browser-proof.js';
 import { ThinkingAnimator, MarkdownRenderer } from './ui.js';
 import { parseMarkdown } from './markdown.js';
 
@@ -104,6 +105,12 @@ document.addEventListener('alpine:init', () => {
     // ─── Lifecycle ───────────────────────────────────────────
 
     init() {
+      // Cloudflare Turnstile site key from the site config (params
+      // chatbotTurnstileSiteKey). Empty: no browser proof, requests go as before.
+      configureBrowserProof({
+        endpoint: AGENT_ENDPOINT,
+        siteKey: (document.getElementById('chatbot-widget')?.dataset.turnstileSitekey) || '',
+      });
       this.streamer = new ChatStreamer(AGENT_ENDPOINT);
       this.thinkingAnimator = new ThinkingAnimator();
       this.markdownRenderer = new MarkdownRenderer(parseMarkdown);
@@ -1062,7 +1069,7 @@ document.addEventListener('alpine:init', () => {
 
       // Send vote to backend (fire-and-forget)
       try {
-        await fetch(`${AGENT_ENDPOINT}/feedback`, {
+        await proofFetch(`${AGENT_ENDPOINT}/feedback`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1098,7 +1105,7 @@ document.addEventListener('alpine:init', () => {
       if (!comment) return;
 
       try {
-        await fetch(`${AGENT_ENDPOINT}/feedback/comment`, {
+        await proofFetch(`${AGENT_ENDPOINT}/feedback/comment`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
