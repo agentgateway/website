@@ -60,7 +60,7 @@ Provide the token directly in the configuration for the {{< reuse "agw-docs/snip
    | `openai.model`     | The OpenAI model to use, such as `{{< reuse "agw-docs/snippets/openai-model.md" >}}`.  |
    | `policies.auth` | Configure the authentication token for the OpenAI API. The example uses an inline token.|
 
-3. Create an HTTPRoute resource that routes incoming traffic to the {{< reuse "agw-docs/snippets/backend.md" >}}. The following example sets up a route on the `/openai` path to the {{< reuse "agw-docs/snippets/backend.md" >}} that you previously created. The `URLRewrite` filter rewrites the path from `/openai` to the path of the API in the LLM provider that you want to use, `/v1/chat/completions`.
+3. Create an HTTPRoute resource that routes incoming traffic to the {{< reuse "agw-docs/snippets/backend.md" >}}. The following example sets up a route on the `/openai` path to the {{< reuse "agw-docs/snippets/backend.md" >}} that you previously created. The `URLRewrite` filter rewrites the path from `/openai` to the path of the API in the LLM provider that you want to use, `/v1/chat/completions`. This route serves chat completions requests only. Paths that the `*` key passes through, such as `/openai/v1/moderations`, reach OpenAI as `/v1/chat/completions/v1/moderations` and fail. To reach other OpenAI endpoints through the same prefix, see [Paths behind a route prefix]({{< link-hextra path="/integrations/llm/providers/multiple-endpoints/#route-prefix" >}}).
 
    ```yaml
    kubectl apply -f- <<EOF
