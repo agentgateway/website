@@ -81,9 +81,12 @@ Use the `openAI` provider only for the OpenAI API. For other OpenAI-compatible s
 
 ### Converted replies and errors
 
-These behaviors apply to both the Responses and the Chat Completions conversion.
+These behaviors apply to converted replies in the Messages format.
 
 - A reply that the provider stops for content filtering returns `stop_reason: "refusal"`, in both the buffered and the streamed form. The provider signals content filtering as `finish_reason: "content_filter"` in Chat Completions, and as a refusal or `incomplete_details.reason: "content_filter"` in Responses.
+- A buffered Chat Completions reply that includes `message.refusal` returns that refusal text as a Messages text block and reports `stop_reason: "refusal"`.
+- A buffered Chat Completions reply that includes `tool_calls` reports `stop_reason: "tool_use"`, even when the provider sets `finish_reason: "stop"`.
+- A buffered Chat Completions reply with empty `message.content`, empty `message.refusal`, and no tool calls returns an empty `content` array, not an empty text block.
 - A function call with empty arguments becomes a `tool_use` block whose `input` is `{}`. When the reply reaches the output token limit partway through the arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the partial arguments in `input` as a string instead of an object. Check `stop_reason` before you parse `input`.
 - When the provider rejects a prompt that is longer than the model's context window, the converted error message starts with `capability_rejected: prompt_too_long`, followed by the original message. Clients such as Claude Code use this marker to compact the prompt and retry. The marker is added only to an HTTP 400 error that has the `context_length_exceeded` code, or that has no code and a message that says the prompt exceeds the context window. An error that already contains `capability_rejected:` keeps its message. A Gemini or Vertex AI provider returns errors in the Google format, which does not get the marker.
 - Response usage follows Anthropic Messages conventions. The `usage.input_tokens` field excludes prompt-cache tokens. When the provider returns them, `usage.cache_read_input_tokens` and `usage.cache_creation_input_tokens` report cache tokens separately. When a Gemini OpenAI-compatible response reports reasoning tokens separately from `usage.completion_tokens`, the converted `usage.output_tokens` value includes visible output and reasoning tokens.
@@ -100,6 +103,8 @@ The Responses conversion covers a common agent subset:
 - Reasoning effort, from `output_config.effort` or from a `thinking` budget
 - Prompt cache breakpoints on system text, input text, input images, assistant text, tool result text, and tool result images. The model name must start with `gpt-`, and its major and minor version must be `5.6` or later.
 - Streaming and usage reporting
+
+A tool result that omits `content` is sent as an empty function output.
 
 The reasoning effort is sent as the Responses `reasoning.effort` field. A request that sets `thinking.type` to `disabled` sends no reasoning setting, even when `output_config.effort` is set. An adaptive `thinking` request without an effort uses `high` as the reasoning effort. Older OpenAI chat models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` also receive no reasoning setting, because those models reject reasoning parameters. The tools exception for models such as `gpt-5.3`, which the [Chat Completions conversion](#converting-to-the-chat-completions-format) applies, does not apply here.
 
@@ -148,6 +153,10 @@ Three cases do not round-trip.
 | A request that takes the Responses conversion instead | The thinking history is dropped from the converted request, with no error and no warning, so the model loses its prior reasoning. See [Converting to the Responses format](#converting-to-the-responses-format). |
 
 Function tools keep their `strict` setting. A tool that omits `strict` is sent without it.
+
+A tool result that omits `content` is sent as an empty tool message.
+
+If no tools remain after conversion, `tool_choice` is sent only when the value can require a tool. The `auto` and `none` values are dropped, and `disable_parallel_tool_use` is dropped. A required or named tool choice is still sent, so the provider reports the missing tool. If the choice names only a server tool that Chat Completions cannot send, the request fails before it reaches the provider.
 
 When a Gemini model returns a tool call, agentgateway adds a `thinking` block with empty text before the `tool_use` block. The `signature` field of that block holds the Gemini thought signature. Keep that block in the message history of the next request. Agentgateway sends the signature back to Gemini with the tool call. Gemini requires the signature to accept the tool result.
 
