@@ -35,6 +35,8 @@ The following settings are supported:
 | `handshakeTimeout` | The time it can take for the TLS handshake to complete in seconds. If not set, defaults to 15 seconds.  |{{< version exclude-if="1.0.x,1.1.x,2.2.x" >}}
 | `keyExchangeGroups` | Ordered list of key exchange groups allowed for the listener. Supported API values are `X25519`, `P-256`, `P-384`, and `X25519_MLKEM768`. If omitted, agentgateway uses the crypto provider's default groups. Availability depends on the build's crypto provider and FIPS mode. |{{< /version >}}
 
+Set all the TLS settings for a Gateway in one {{< reuse "agw-docs/snippets/policy.md" >}}. Two policies that target the same Gateway and both set `frontend.tls` are not merged field by field. Only the `tls` settings of one policy apply. The `tls` settings of the other policy are ignored as a whole. Both policies still report the `Accepted` and `Attached` conditions.
+
 {{< version exclude-if="1.0.x,1.1.x,2.2.x" >}}
 To restrict key exchange groups, add `keyExchangeGroups` under `spec.frontend.tls` in the policy. For example:
 
