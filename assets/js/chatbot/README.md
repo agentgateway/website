@@ -145,6 +145,11 @@ the `docs-assistant-proof` events `interactive` and `done` on `window`. Most
 visitors never see it: for them the check is invisible, and a question waits
 for it at most 3 seconds.
 
+While the overlay shows, it is above every other part of the dialog, the
+feedback modal included. The rest of the dialog is `inert`, so the keyboard
+cannot reach the controls under the overlay, and the focus moves to the card.
+When the check ends, the focus goes back to the question box.
+
 If the challenge or the pass request fails, the request goes out without a
 pass. A backend that does not enforce the proof answers as before; one that
 does answers 403 with a message that the widget shows.

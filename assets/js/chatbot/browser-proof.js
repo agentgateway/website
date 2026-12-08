@@ -35,7 +35,9 @@
  * `docs-assistant-proof` event on window: `detail.state` is `interactive` when
  * Cloudflare asks the visitor to click, and `done` when the challenge ends.
  * The chat widgets show the slot as a card on a dark overlay over the chat,
- * only between those two events.
+ * only between those two events. If the slot leaves the page during a
+ * challenge (the visitor closes the chat), a new widget renders into the slot
+ * when it comes back.
  *
  * On a local host (localhost, 127.0.0.1, *.localhost) only Cloudflare's test
  * site keys are used: the production widget does not list those hosts, so its
@@ -83,6 +85,8 @@ let memoryPass = null;
  * the pass request ends: a request waits for the pass all that time.
  */
 let visitorAsked = false;
+/** Gives each Turnstile container its own element id. */
+let widgetCount = 0;
 
 /**
  * Set the assistant endpoint and the Turnstile site key. An empty site key
@@ -299,20 +303,34 @@ function loadTurnstile() {
  */
 async function runChallenge() {
   const turnstile = await loadTurnstile();
-  const container = document.createElement('div');
-  container.id = `docs-assistant-turnstile-${Date.now()}`;
-  const slot = document.querySelector('[data-proof-slot]');
-  if (slot) {
-    slot.appendChild(container);
-  } else {
-    container.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;';
-    document.body.appendChild(container);
-  }
-
+  let container = null;
   let widgetId;
+  let options;
+  let observer = null;
   // Turnstile can call back after the widget is removed: ignore that, or
   // the page would show the overlay again for a challenge that has ended.
   let ended = false;
+
+  const mount = () => {
+    container = document.createElement('div');
+    container.id = `docs-assistant-turnstile-${++widgetCount}`;
+    const slot = document.querySelector('[data-proof-slot]');
+    if (slot) {
+      slot.appendChild(container);
+    } else {
+      container.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;';
+      document.body.appendChild(container);
+    }
+    widgetId = turnstile.render(`#${container.id}`, options);
+  };
+  const unmount = () => {
+    try {
+      if (widgetId !== undefined) turnstile.remove(widgetId);
+    } catch (_) { /* already gone */ }
+    widgetId = undefined;
+    if (container) container.remove();
+  };
+
   try {
     return await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Turnstile challenge timed out')), CHALLENGE_TIMEOUT_MS);
@@ -322,7 +340,7 @@ async function runChallenge() {
         // Handled: Turnstile does not log the error a second time.
         return true;
       };
-      widgetId = turnstile.render(`#${container.id}`, {
+      options = {
         sitekey: siteKey,
         action: TURNSTILE_ACTION,
         appearance: 'interaction-only',
@@ -340,14 +358,29 @@ async function runChallenge() {
           visitorAsked = true;
           emit('interactive');
         }
-      });
+      };
+      mount();
+      // A chat can remove its slot, for example when the visitor closes the
+      // chat. A widget in a removed element can never pass, so render a new
+      // one when a slot is in the page again. The challenge timeout still runs.
+      if (container.parentNode !== document.body) {
+        observer = new MutationObserver(() => {
+          if (ended || container.isConnected) return;
+          if (!document.querySelector('[data-proof-slot]')) return;
+          unmount();
+          try {
+            mount();
+          } catch (err) {
+            fail(err && err.message ? err.message : 'render');
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
     });
   } finally {
     ended = true;
-    try {
-      if (widgetId !== undefined) turnstile.remove(widgetId);
-    } catch (_) { /* already gone */ }
-    container.remove();
+    if (observer) observer.disconnect();
+    unmount();
     emit('done');
   }
 }
