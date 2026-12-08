@@ -1882,6 +1882,7 @@ _Appears in:_
 - [LocalRateLimit](#localratelimit)
 - [MCPGuardrailsExpression](#mcpguardrailsexpression)
 - [MCPGuardrailsRemote](#mcpguardrailsremote)
+- [McpListCache](#mcplistcache)
 - [McpTargetSelector](#mcptargetselector)
 - [NamespacedMetadataContext](#namespacedmetadatacontext)
 - [OAuthTokenExchange](#oauthtokenexchange)
@@ -2408,6 +2409,7 @@ _Appears in:_
 - [FrontendTLS](#frontendtls)
 - [JwtSignAuth](#jwtsignauth)
 - [Keepalive](#keepalive)
+- [McpListCache](#mcplistcache)
 - [OAuthInMemoryTokenCache](#oauthinmemorytokencache)
 - [RemoteJWKS](#remotejwks)
 - [Timeouts](#timeouts)
@@ -3922,6 +3924,23 @@ _Appears in:_
 | `Entra` |  |
 
 
+#### McpListCache
+
+
+
+
+
+
+
+_Appears in:_
+- [McpTargetSelector](#mcptargetselector)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `ttl` _[Duration](#duration)_ | How long to cache a response. Capped by the server's `ttlMs` when it<br />is positive. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Required: \{\} <br /> |
+| `key` _[CELExpression](#celexpression)_ | CEL expression identifying who may share a cached response. Requests<br />that evaluate to the same string share entries; responses are not<br />cached for requests where it does not evaluate to a string. Use verified<br />identity such as `jwt.sub`: a client-controlled value such as a request<br />header lets any client read another user's cached list. To share entries<br />across all requests, use a constant string such as `"'all'"`. |  | MaxLength: 16384 <br />MinLength: 1 <br />Required: \{\} <br /> |
+
+
 #### McpSelector
 
 
@@ -3979,6 +3998,7 @@ _Appears in:_
 | `selector` _[McpSelector](#mcpselector)_ | Label selector used to select `Service` resources.<br />Selected `Service` ports must set `appProtocol: agentgateway.dev/mcp` for<br />streamable HTTP or `appProtocol: agentgateway.dev/mcp-sse` for SSE. Ports<br />without a recognized MCP `appProtocol` value are ignored.<br />If policies are needed on a per-service basis, `AgentgatewayPolicy` can<br />target the desired `Service`. |  | Optional: \{\} <br /> |
 | `static` _[McpTarget](#mcptarget)_ | Static MCP destination. When connecting to<br />in-cluster `Service` resources, it is recommended to use `selector`<br />instead. |  | ExactlyOneOf: [host backendRef] <br />Optional: \{\} <br /> |
 | `condition` _[CELExpression](#celexpression)_ | CEL expression evaluated per request; when it evaluates to false, the<br />target is excluded from the virtual MCP. `mcp.target.name` is available.<br />With `selector`, the condition applies to each selected target. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `listCache` _[McpListCache](#mcplistcache)_ | Caching for list responses (`tools/list`, `prompts/list`, ...) that the<br />server does not mark as cacheable for everyone: responses with `private`<br />cache scope, `ttlMs: 0`, or no `ttlMs`. `ttlMs: 0` is what most SDKs send<br />by default, so it is treated like a missing hint. Responses the server<br />marks `public` with a positive `ttlMs` are always cached for that TTL.<br />With `selector`, the cache applies to each selected target. |  | Optional: \{\} <br /> |
 
 
 #### Message
