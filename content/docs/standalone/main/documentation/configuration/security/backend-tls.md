@@ -79,6 +79,8 @@ The `backendTLS` policy supports the following fields.
 | `insecureHost` | If set to `true`, agentgateway skips only the name check. The certificate must still be signed by a trusted CA, either the CA in `root` or, if `root` is unset, a CA in the system trust bundle. Use this setting when the name cannot be listed or changes, not to trust a certificate from an unknown CA. This setting takes precedence over `subjectAltNames`. |
 | `insecure` | If set to `true`, agentgateway disables all TLS verification. |
 | `keyExchangeGroups` | The key exchange groups that agentgateway offers to the backend, in order of preference. The possible values are `X25519`, `P-256`, `P-384`, and `X25519_MLKEM768`. If omitted, agentgateway uses its default groups. For more information, see [Post-quantum key exchange](#post-quantum). |
+| `spiffe` | Use the SPIFFE Workload API for the gateway's client identity and trust bundles. Mutually exclusive with `cert`, `key`, `root`, `insecure`, `insecureHost`, and `keyExchangeGroups`. |
+| `spiffe.additionalTrustDomains` | Federated trust domains whose bundles the Workload API supplies. The gateway's local trust domain is always included. |
 
 By default, agentgateway verifies the backend certificate against the host that it connects to. Set `hostname` when the certificate is issued for a different name.
 
@@ -181,6 +183,29 @@ routes:
 ```
 
 If the backend certificate fails verification, agentgateway ends the connection before it sends the request and returns a `503` response. The backend does not receive the request.
+
+## Use SPIFFE backend identities {#spiffe-backend-identities}
+
+Set `backendTLS.spiffe` when the gateway must get its client identity and trust bundles from the SPIFFE Workload API. With SPIFFE backend TLS, `subjectAltNames` can list DNS names or SPIFFE IDs. Only SPIFFE IDs select bundles from `additionalTrustDomains`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+routes:
+- backends:
+  - host: backend.example.com:443
+    policies:
+      backendTLS:
+        spiffe:
+          additionalTrustDomains:
+          - partner.example
+        subjectAltNames:
+        - spiffe://partner.example/ns/backend/sa/app
+```
+
+If you omit `subjectAltNames`, agentgateway accepts any SVID from the local trust domain. To accept a federated trust domain, list at least one SPIFFE ID from that trust domain in `subjectAltNames`.
 
 ## Invalid backend TLS settings {#invalid-backend-tls-settings}
 

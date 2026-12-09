@@ -88,6 +88,7 @@ Azure AI Content Safety guardrails are model-agnostic and can be applied to any 
    | `azureContentSafety.endpoint` | Required. The endpoint hostname of your Content Safety resource, such as `<resource-name>.cognitiveservices.azure.com`. An `https://` prefix is accepted and ignored. |
    | `azureContentSafety.analyzeText` | Analyze text for the harmful content categories hate, self-harm, sexual, and violence, and for blocklist matches. Set `analyzeText`, `detectJailbreak`, or both. At least one is required. |
    | `azureContentSafety.analyzeText.severityThreshold` | The severity level from `0` to `6` at or above which content is flagged. Defaults to `2`. |
+   | `azureContentSafety.analyzeText.categoryThresholds` | Optional per-category thresholds for `hate`, `selfHarm`, `sexual`, and `violence`. Omitted categories are not blocked by category threshold checks. Mutually exclusive with `severityThreshold`. |
    | `azureContentSafety.analyzeText.blocklistNames` | Optional list of 1 to 64 [blocklists](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/how-to/use-blocklist) to check the content against. A match on any blocklist flags the content. |
    | `azureContentSafety.analyzeText.haltOnBlocklistHit` | When `true`, further analysis stops after a blocklist match. |
    | `azureContentSafety.analyzeText.apiVersion` | The Analyze Text API version. Defaults to `2024-09-01`. |
@@ -180,6 +181,30 @@ Azure AI Content Safety guardrails are model-agnostic and can be applied to any 
    ```
 
    To return your own message or status code, set `response.message` or `response.statusCode` on the guard. For more information, see [Customize rejection responses](../overview/#customize-rejection-responses).
+
+## Set category thresholds {#category-thresholds}
+
+Use `categoryThresholds` when each harmful content category needs a different severity threshold. Only the categories that you list are checked. Use `severityThreshold` when one threshold must apply to every category.
+
+```yaml
+spec:
+  backend:
+    ai:
+      promptGuard:
+        request:
+        - azureContentSafety:
+            endpoint: <resource-name>.cognitiveservices.azure.com
+            analyzeText:
+              categoryThresholds:
+                hate: 4
+                selfHarm: 2
+                sexual: 4
+                violence: 6
+          policies:
+            auth:
+              secretRef:
+                name: azure-content-safety
+```
 
 ## Authentication
 
