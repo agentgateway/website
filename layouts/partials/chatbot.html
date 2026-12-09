@@ -276,6 +276,21 @@
     <!-- Input Container -->
     <div class="chatbot-input-container px-4 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0">
 
+      <!-- The browser check failed (browser-proof.js): what to do, and one more try -->
+      <div
+        x-show="proofFailed"
+        role="alert"
+        class="flex items-start justify-between gap-2 mb-2 px-3 py-2 bg-amber-50 dark:bg-amber-600/10 border border-amber-200 dark:border-amber-600/30 rounded-lg text-[12px] text-amber-700 dark:text-amber-400"
+      >
+        <span x-text="proofRetrying ? 'Checking your browser…' : proofFailed"></span>
+        <button
+          type="button"
+          @click="retryProof()"
+          :disabled="proofRetrying"
+          class="shrink-0 text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 font-medium bg-transparent border-none cursor-pointer p-0 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        >Try again</button>
+      </div>
+
       <!-- New conversation banner (shown after a few exchanges) -->
       <div
         x-show="showNewConvBanner"

@@ -7,7 +7,7 @@
  */
 
 import { ChatStreamer, ErrorType } from './stream.js';
-import { configureBrowserProof, prepareBrowserProof, proofFetch } from './browser-proof.js';
+import { configureBrowserProof, prepareBrowserProof, proofFetch, retryBrowserProof } from './browser-proof.js';
 import { ThinkingAnimator, MarkdownRenderer } from './ui.js';
 import { parseMarkdown } from './markdown.js';
 
@@ -87,6 +87,10 @@ document.addEventListener('alpine:init', () => {
     proofInteractive: false,
     // A question waits for the browser check (browser-proof.js).
     proofChecking: false,
+    // The browser check failed: what the visitor can do (browser-proof.js).
+    proofFailed: '',
+    // The visitor selected "Try again", and that check is not done.
+    proofRetrying: false,
 
     // Feedback
     showFeedbackModal: false,
@@ -131,6 +135,13 @@ document.addEventListener('alpine:init', () => {
         else if (state === 'done') this.proofInteractive = false;
         else if (state === 'checking') this.proofChecking = true;
         else if (state === 'checked') this.proofChecking = false;
+        else if (state === 'failed') {
+          this.proofFailed = e.detail.message || '';
+          this.proofRetrying = false;
+        } else if (state === 'passed') {
+          this.proofFailed = '';
+          this.proofRetrying = false;
+        }
       });
       this.streamer = new ChatStreamer(AGENT_ENDPOINT);
       this.thinkingAnimator = new ThinkingAnimator();
@@ -381,6 +392,12 @@ document.addEventListener('alpine:init', () => {
      * the card. When the check ends, the focus goes back to where it was
      * before the check, or else to the question box.
      */
+    /** "Try again" on the notice that the browser check failed. */
+    retryProof() {
+      this.proofRetrying = true;
+      retryBrowserProof();
+    },
+
     syncProofOverlay(shown) {
       const overlay = this.$refs.proofOverlay;
       if (!overlay) return;

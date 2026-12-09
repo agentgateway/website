@@ -159,12 +159,29 @@ feedback modal included. The rest of the dialog is `inert`, so the keyboard
 cannot reach the controls under the overlay, and the focus moves to the card.
 When the check ends, the focus goes back to the question box.
 
-If the Turnstile script cannot load, the challenge fails, or the backend
-refuses the token, the request goes out without a pass. A backend that does
-not enforce the proof answers as before. One that does answers 403, and the
-widget shows a message that tells the visitor what to do: reload the page, or
-let the network reach `challenges.cloudflare.com` (a firewall, VPN, proxy or
-content blocker can block it).
+A check can fail: the Turnstile script cannot load, Cloudflare does not accept
+the browser or the network (even after a click), the visitor does not click in
+time, or the backend refuses the token. Then:
+
+- The chat shows a notice above the message box at once. It says what to do
+  (let the network reach `challenges.cloudflare.com`: a firewall, VPN, proxy or
+  content blocker can block it) and has a "Try again" button
+  (`retryBrowserProof()`).
+- A question that waited for the check goes out without a pass. A backend that
+  does not enforce the proof answers as before. One that does answers 403, and
+  the chat shows a message that points to the button.
+- After 2 failed checks in a row in one page, only the button, or a reload,
+  starts the next check. Without this stop, a visitor whose browser Cloudflare
+  does not accept gets a new checkbox with every question, and each one fails.
+- The widget tells the backend how the check ended:
+  `POST <endpoint>/browser-pass/report?outcome=...&code=...&interactive=...&attempt=...`,
+  with no body, at most 8 times per tab. The outcomes are `failed`, `timeout`,
+  `script`, `exchange` (a token, and no pass for it) and `abandoned` (the
+  visitor left the page while asked to click). A solved check says the same in
+  the body of `POST /browser-pass` (`interactive`, `attempt`). A check that
+  fails in the browser never reaches the backend, so these reports are how the
+  backend counts the real visitors who get stuck
+  (`doc_workflow_browser_check_total`, solo-io/agent-framework).
 
 The site key is public. The matching secret key lives only in the backend
 (`TURNSTILE_SECRET_KEY` of doc-workflow, solo-io/agent-framework).

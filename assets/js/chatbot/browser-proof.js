@@ -33,9 +33,21 @@
  *     `browser_proof_required`, `proofFetch` takes a new pass and repeats the
  *     request once.
  *
- * When Turnstile cannot load, its challenge fails, or the backend refuses the
- * token, the 403 that follows carries a message that says what to do: reload
- * the page, or let the network reach challenges.cloudflare.com.
+ * When a check fails (Turnstile cannot load, its challenge fails or times out,
+ * or the backend refuses the token):
+ *
+ *   - The page hears `failed` at once, with a message that says what to do,
+ *     and shows it with a "Try again" button (`retryBrowserProof()`). A
+ *     question that waited for the check gets a 403 that points to the button.
+ *   - After MAX_AUTO_CHECKS failed checks in a row in one page, nothing starts
+ *     a check but the visitor: the button, or a reload. Without this stop, a
+ *     visitor whose browser Cloudflare does not accept gets a new checkbox
+ *     with every question, and each one fails.
+ *   - The widget tells the backend how the check ended
+ *     (`POST <endpoint>/browser-pass/report?outcome=...`, no body, at most
+ *     MAX_REPORTS per tab). A check that fails here never reaches the backend,
+ *     so this is the only way to count the real visitors who get stuck. A
+ *     solved check says the same in the body of `POST /browser-pass`.
  *
  * The page decides where the checkbox shows. Turnstile renders into an
  * element with the attribute `data-proof-slot`, or, if the page has none, into
@@ -46,6 +58,10 @@
  *   checked      that request has stopped waiting
  *   interactive  Cloudflare asks the visitor to click the checkbox
  *   done         the challenge has ended
+ *   failed       a check ended without a pass, and the page has none.
+ *                `detail.message` says what to do; `detail.stopped` is true
+ *                when only the visitor can start the next check
+ *   passed       the page has a pass (again)
  *
  * The chat widgets show the slot as a card on a dark overlay over the chat,
  * only between `interactive` and `done`. If the slot leaves the page during a
@@ -67,6 +83,8 @@ const PROOF_REQUIRED_CODE = 'browser_proof_required';
 const TURNSTILE_ACTION = 'docs-assistant';
 const STORAGE_KEY = 'docs-assistant-pass';
 const REQUIRED_KEY = 'docs-assistant-proof-required';
+const FAILURES_KEY = 'docs-assistant-proof-failures';
+const REPORTS_KEY = 'docs-assistant-proof-reports';
 
 /**
  * How long a request waits for a pass that is not ready, until the backend
@@ -99,12 +117,30 @@ const RENEW_BEFORE_MS = 5 * 60 * 1000;
 /** ...or when it has this many requests left. */
 const RENEW_REMAINING = 3;
 
+/**
+ * After this many failed checks in a row in one page, only the visitor starts
+ * the next one (`retryBrowserProof()`, or a reload).
+ */
+const MAX_AUTO_CHECKS = 2;
+/**
+ * Reports to the backend per tab. A report counts against the visitor's
+ * request quota at the gateway, so a visitor who keeps trying must not spend
+ * it on reports.
+ */
+const MAX_REPORTS = 8;
+/** Turnstile's error codes for a challenge, or a click, that took too long. */
+const TIMEOUT_CODES = ['110600', '110620'];
+
 const MESSAGE_SCRIPT =
   'The assistant could not load its browser check from challenges.cloudflare.com. ' +
-  'If a firewall, VPN, proxy or content blocker blocks that site, allow it, then reload the page.';
+  'If a firewall, VPN, proxy or content blocker blocks that site, allow it, then try again.';
 const MESSAGE_FAILED =
-  'The assistant could not verify your browser. Reload the page and try again. ' +
-  'If this keeps happening, a firewall, VPN, proxy or content blocker may block challenges.cloudflare.com.';
+  'The assistant could not verify your browser. ' +
+  'If a firewall, VPN, proxy or content blocker blocks challenges.cloudflare.com, allow it, then try again.';
+/** For the question that waited for a failed check: the page shows the cause. */
+const MESSAGE_NO_ANSWER =
+  'The assistant did not answer, because the browser check did not pass. ' +
+  'Select "Try again" above the message box, then send your question again.';
 
 let endpoint = '';
 let siteKey = '';
@@ -125,6 +161,15 @@ let lastFailure = null;
 let visitorAsked = false;
 /** Gives each Turnstile container its own element id. */
 let widgetCount = 0;
+/** Failed checks in a row in this page. A pass sets it to 0, and so does a reload. */
+let failedInPage = 0;
+/**
+ * Failed checks in a row in this tab, reloads included. The backend hears it
+ * as `attempt`: the check after one failure is attempt 2.
+ */
+let failureStreak = 0;
+/** Reports sent from this page, for when sessionStorage cannot count them. */
+let reportsInPage = 0;
 
 /**
  * Set the assistant endpoint and the Turnstile site key. An empty site key
@@ -136,6 +181,7 @@ export function configureBrowserProof(options) {
   if (siteKey && isLocalHost() && !TEST_SITE_KEY.test(siteKey)) siteKey = '';
   try {
     proofRequired = sessionStorage.getItem(REQUIRED_KEY) === '1';
+    failureStreak = parseInt(sessionStorage.getItem(FAILURES_KEY) || '0', 10) || 0;
   } catch (_) { /* no storage */ }
 }
 
@@ -153,6 +199,19 @@ export function prepareBrowserProof() {
   }
   scheduleRenewal(record);
   if (nearEnd(record)) renewInBackground();
+}
+
+/**
+ * Call when the visitor asks for another check: the "Try again" button that
+ * the page shows after `failed`. The page hears `passed` or `failed` again.
+ */
+export function retryBrowserProof() {
+  if (!siteKey) return;
+  if (usableRecord()) {
+    emit('passed');
+    return;
+  }
+  startPass(true, true);
 }
 
 function isLocalHost() {
@@ -234,10 +293,70 @@ function waitForPass(promise, limitMs) {
 }
 
 /** Tell the page about the proof (see the top of this file). */
-function emit(state) {
+function emit(state, more) {
   try {
-    window.dispatchEvent(new CustomEvent('docs-assistant-proof', { detail: { state } }));
+    const detail = Object.assign({ state }, more);
+    window.dispatchEvent(new CustomEvent('docs-assistant-proof', { detail }));
   } catch (_) { /* no CustomEvent */ }
+}
+
+/** True when checks keep failing: only the visitor starts the next one. */
+function isStopped() {
+  return failedInPage >= MAX_AUTO_CHECKS;
+}
+
+/** Tell the page that it has no pass, and what the visitor can do. */
+function announceFailure() {
+  emit('failed', {
+    message: lastFailure === 'script' ? MESSAGE_SCRIPT : MESSAGE_FAILED,
+    stopped: isStopped()
+  });
+}
+
+function setFailureStreak(count) {
+  failureStreak = count;
+  try {
+    if (count) sessionStorage.setItem(FAILURES_KEY, String(count));
+    else sessionStorage.removeItem(FAILURES_KEY);
+  } catch (_) { /* no storage */ }
+}
+
+/**
+ * Tell the backend how a check ended without a pass: `outcome` is `failed`,
+ * `timeout`, `script`, `exchange` or `abandoned`, `attempt` its place in a row
+ * of checks without a pass. The request has no body and no custom header, so
+ * the browser sends no preflight, and `keepalive` lets it leave a page that
+ * closes. Nothing waits for it, and an error is ignored.
+ */
+function report(outcome, code, attempt) {
+  if (!endpoint || reportsInPage >= MAX_REPORTS) return;
+  reportsInPage += 1;
+  try {
+    const sent = parseInt(sessionStorage.getItem(REPORTS_KEY) || '0', 10) || 0;
+    if (sent >= MAX_REPORTS) return;
+    sessionStorage.setItem(REPORTS_KEY, String(sent + 1));
+  } catch (_) { /* no storage: reportsInPage counts */ }
+  try {
+    const query = new URLSearchParams({
+      outcome,
+      interactive: visitorAsked ? '1' : '0',
+      attempt: String(attempt)
+    });
+    if (/^\d{6}$/.test(String(code || ''))) query.set('code', String(code));
+    fetch(`${endpoint}/browser-pass/report?${query}`, {
+      method: 'POST',
+      mode: 'no-cors',
+      keepalive: true
+    }).catch(() => { /* the backend is older, or the network is down */ });
+  } catch (_) { /* no fetch or URLSearchParams */ }
+}
+
+/** The outcome to report for the error that ended a check. */
+function outcomeOf(err) {
+  const kind = err && err.kind;
+  if (kind === 'script') return 'script';
+  if (kind === 'pass') return 'exchange';
+  return err && err.timeout ? 'timeout' : 'failed';
 }
 
 function withPass(init, pass) {
@@ -264,12 +383,15 @@ function markProofRequired() {
 }
 
 /**
- * The backend's 403, with a message that says what to do when this page knows
- * why it has no pass. Without a known cause, the backend's own message stays.
+ * The backend's 403, with a message that points to the "Try again" button when
+ * this page knows why it has no pass. Without a known cause, the backend's own
+ * message stays.
  */
 function explain(response) {
   if (!lastFailure) return response;
-  const message = lastFailure === 'script' ? MESSAGE_SCRIPT : MESSAGE_FAILED;
+  // The page shows the cause, with the button, next to the message box.
+  announceFailure();
+  const message = MESSAGE_NO_ANSWER;
   try {
     return new Response(JSON.stringify({ code: PROOF_REQUIRED_CODE, message }), {
       status: 403,
@@ -367,10 +489,17 @@ function getPass(force) {
 /**
  * Like getPass, and says whether this call waits for a challenge
  * (`attempted`) and, once that has settled without a pass, `failed`.
+ * `byVisitor` is the "Try again" button: it starts a check even after
+ * MAX_AUTO_CHECKS failed ones.
  */
-function startPass(force) {
+function startPass(force, byVisitor) {
   const record = usableRecord();
   if (record) return { promise: Promise.resolve(record.pass), attempted: false, failed: false };
+  // Checks keep failing: do not show the visitor one more with every question.
+  if (isStopped() && !byVisitor && !passPromise) {
+    announceFailure();
+    return { promise: Promise.resolve(null), attempted: false, failed: false };
+  }
   if (!force && !passPromise && Date.now() < noPassUntil) {
     return { promise: Promise.resolve(null), attempted: false, failed: false };
   }
@@ -389,12 +518,21 @@ function newPass() {
       .then((pass) => {
         lastFailure = null;
         noPassUntil = 0;
+        failedInPage = 0;
+        setFailureStreak(0);
+        emit('passed');
         return pass;
       })
       .catch((err) => {
         console.warn('Chatbot: browser verification failed', err);
         lastFailure = (err && err.kind) || 'challenge';
         noPassUntil = Date.now() + RETRY_AFTER_MS;
+        failedInPage += 1;
+        setFailureStreak(failureStreak + 1);
+        // `reported`: the visitor left during the check, and that was said then.
+        if (!(err && err.reported)) report(outcomeOf(err), err && err.code, failureStreak);
+        // A renewal that fails while the old pass still works needs no notice.
+        if (!usableRecord()) announceFailure();
         return null;
       })
       .then((pass) => {
@@ -419,7 +557,7 @@ function renewIfNeeded() {
 }
 
 function renewInBackground() {
-  if (passPromise || Date.now() < noPassUntil || !slotLaidOut()) return;
+  if (passPromise || isStopped() || Date.now() < noPassUntil || !slotLaidOut()) return;
   newPass();
 }
 
@@ -465,7 +603,8 @@ async function requestPass() {
       response = await fetch(`${endpoint}/browser-pass`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
+        // How the check went, for the backend's count of solved checks.
+        body: JSON.stringify({ token, interactive: visitorAsked, attempt: failureStreak + 1 }),
         signal: controller.signal
       });
       body = response.ok ? await response.json() : null;
@@ -524,6 +663,13 @@ async function runChallenge() {
   // Turnstile can call back after the widget is removed: ignore that, or
   // the page would show the overlay again for a challenge that has ended.
   let ended = false;
+  // The visitor left the page while asked to click, and the backend heard it.
+  let abandoned = false;
+  const onPageHide = () => {
+    if (ended || abandoned || !visitorAsked) return;
+    abandoned = true;
+    report('abandoned', '', failureStreak + 1);
+  };
 
   const mount = () => {
     container = document.createElement('div');
@@ -547,13 +693,17 @@ async function runChallenge() {
 
   try {
     return await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(failure('challenge', 'Turnstile challenge timed out')), CHALLENGE_TIMEOUT_MS);
-      const fail = (reason) => {
+      const fail = (reason, timedOut) => {
         clearTimeout(timer);
-        reject(failure('challenge', `Turnstile challenge failed: ${reason}`));
+        const err = failure('challenge', `Turnstile challenge failed: ${reason}`);
+        err.code = String(reason);
+        err.timeout = !!timedOut || TIMEOUT_CODES.includes(err.code);
+        err.reported = abandoned;
+        reject(err);
         // Handled: Turnstile does not log the error a second time.
         return true;
       };
+      const timer = setTimeout(() => fail('timeout', true), CHALLENGE_TIMEOUT_MS);
       options = {
         sitekey: siteKey,
         action: TURNSTILE_ACTION,
@@ -566,13 +716,14 @@ async function runChallenge() {
           resolve(token);
         },
         'error-callback': (code) => fail(code),
-        'timeout-callback': () => fail('timeout'),
+        'timeout-callback': () => fail('timeout', true),
         'before-interactive-callback': () => {
           if (ended) return;
           visitorAsked = true;
           emit('interactive');
         }
       };
+      window.addEventListener('pagehide', onPageHide);
       try {
         mount();
       } catch (err) {
@@ -598,6 +749,7 @@ async function runChallenge() {
     });
   } finally {
     ended = true;
+    window.removeEventListener('pagehide', onPageHide);
     if (observer) observer.disconnect();
     unmount();
     emit('done');
