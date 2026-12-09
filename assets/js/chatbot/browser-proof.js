@@ -157,6 +157,8 @@ let failedInPage = 0;
  * as `attempt`: the check after one failure is attempt 2.
  */
 let failureStreak = 0;
+/** The page listens for the tab to show again (see watchVisibility). */
+let watchingVisibility = false;
 
 /**
  * Set the assistant endpoint and the Turnstile site key. An empty site key
@@ -170,6 +172,22 @@ export function configureBrowserProof(options) {
     proofRequired = sessionStorage.getItem(REQUIRED_KEY) === '1';
     failureStreak = parseInt(sessionStorage.getItem(FAILURES_KEY) || '0', 10) || 0;
   } catch (_) { /* no storage */ }
+  watchVisibility();
+}
+
+/**
+ * The renewal timer does nothing when it fires in a hidden tab. So look again
+ * when the visitor comes back: renew a pass that is near its end, or make one
+ * if it expired, while the chat is open.
+ */
+function watchVisibility() {
+  if (watchingVisibility || !siteKey) return;
+  try {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') renewIfNeeded();
+    });
+    watchingVisibility = true;
+  } catch (_) { /* no document */ }
 }
 
 /**
@@ -360,11 +378,15 @@ function readRecord() {
   try {
     stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
   } catch (_) { /* no storage, or not JSON */ }
-  // The newer of the two: sessionStorage can lag behind when it is blocked.
-  if (stored && memoryPass && memoryPass.pass === stored.pass) {
+  if (!memoryPass) return stored;
+  // The same pass: the newer count of the two, because sessionStorage can lag
+  // behind when it is blocked.
+  if (stored && memoryPass.pass === stored.pass) {
     return (memoryPass.used || 0) >= (stored.used || 0) ? memoryPass : stored;
   }
-  return stored || memoryPass;
+  // Another pass in storage is an older one that a failed write left there:
+  // this page made memoryPass after it.
+  return memoryPass;
 }
 
 function writeRecord(record) {
