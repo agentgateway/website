@@ -1840,6 +1840,8 @@ _Appears in:_
 - [BufferBody](#bufferbody)
 - [ExtAuthBody](#extauthbody)
 - [FrontendHTTP](#frontendhttp)
+- [OtlpExportBatch](#otlpexportbatch)
+- [OtlpExportQueue](#otlpexportqueue)
 
 
 
@@ -1882,6 +1884,7 @@ _Appears in:_
 - [LocalRateLimit](#localratelimit)
 - [MCPGuardrailsExpression](#mcpguardrailsexpression)
 - [MCPGuardrailsRemote](#mcpguardrailsremote)
+- [McpListCache](#mcplistcache)
 - [McpTargetSelector](#mcptargetselector)
 - [NamespacedMetadataContext](#namespacedmetadatacontext)
 - [OAuthTokenExchange](#oauthtokenexchange)
@@ -2408,7 +2411,9 @@ _Appears in:_
 - [FrontendTLS](#frontendtls)
 - [JwtSignAuth](#jwtsignauth)
 - [Keepalive](#keepalive)
+- [McpListCache](#mcplistcache)
 - [OAuthInMemoryTokenCache](#oauthinmemorytokencache)
+- [OtlpExportBatch](#otlpexportbatch)
 - [RemoteJWKS](#remotejwks)
 - [Timeouts](#timeouts)
 
@@ -3922,6 +3927,23 @@ _Appears in:_
 | `Entra` |  |
 
 
+#### McpListCache
+
+
+
+
+
+
+
+_Appears in:_
+- [McpTargetSelector](#mcptargetselector)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `ttl` _[Duration](#duration)_ | How long to cache a response. Capped by the server's `ttlMs` when it<br />is positive. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Required: \{\} <br /> |
+| `key` _[CELExpression](#celexpression)_ | CEL expression identifying who may share a cached response. Requests<br />that evaluate to the same string share entries; responses are not<br />cached for requests where it does not evaluate to a string. Use verified<br />identity such as `jwt.sub`: a client-controlled value such as a request<br />header lets any client read another user's cached list. To share entries<br />across all requests, use a constant string such as `"'all'"`. |  | MaxLength: 16384 <br />MinLength: 1 <br />Required: \{\} <br /> |
+
+
 #### McpSelector
 
 
@@ -3979,6 +4001,7 @@ _Appears in:_
 | `selector` _[McpSelector](#mcpselector)_ | Label selector used to select `Service` resources.<br />Selected `Service` ports must set `appProtocol: agentgateway.dev/mcp` for<br />streamable HTTP or `appProtocol: agentgateway.dev/mcp-sse` for SSE. Ports<br />without a recognized MCP `appProtocol` value are ignored.<br />If policies are needed on a per-service basis, `AgentgatewayPolicy` can<br />target the desired `Service`. |  | Optional: \{\} <br /> |
 | `static` _[McpTarget](#mcptarget)_ | Static MCP destination. When connecting to<br />in-cluster `Service` resources, it is recommended to use `selector`<br />instead. |  | ExactlyOneOf: [host backendRef] <br />Optional: \{\} <br /> |
 | `condition` _[CELExpression](#celexpression)_ | CEL expression evaluated per request; when it evaluates to false, the<br />target is excluded from the virtual MCP. `mcp.target.name` is available.<br />With `selector`, the condition applies to each selected target. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `listCache` _[McpListCache](#mcplistcache)_ | Caching for list responses (`tools/list`, `prompts/list`, ...) that the<br />server does not mark as cacheable for everyone: responses with `private`<br />cache scope, `ttlMs: 0`, or no `ttlMs`. `ttlMs: 0` is what most SDKs send<br />by default, so it is treated like a missing hint. Responses the server<br />marks `public` with a positive `ttlMs` are always cached for that TTL.<br />With `selector`, the cache applies to each selected target. |  | Optional: \{\} <br /> |
 
 
 #### Message
@@ -4726,6 +4749,62 @@ _Appears in:_
 | `attributes` _[LogTracingAttributes](#logtracingattributes)_ | Customizations to the key-value pairs exported over OTLP.<br />If unset, the parent access log attributes are used. |  | Optional: \{\} <br /> |
 | `protocol` _[OTLPProtocol](#otlpprotocol)_ | OTLP protocol variant to use. Defaults to `GRPC`. |  | Optional: \{\} <br /> |
 | `path` _[LongString](#longstring)_ | OTLP/HTTP path to use. This is only applicable<br />when `protocol` is `HTTP`. If unset, this defaults to `/v1/logs`. |  | MaxLength: 1024 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `retry` _[Retry](#retry)_ | Retries failed exports. Connection errors, timeouts and retryable OTLP responses are<br />retried. `codes` replaces the default retryable HTTP status codes (408, 429, 502, 503,<br />504). Each attempt gets the full request timeout. When unset, exports are retried 3 times. |  | Optional: \{\} <br /> |
+| `export` _[OtlpExport](#otlpexport)_ | Batching and queueing of exports. |  | Optional: \{\} <br /> |
+
+
+#### OtlpExport
+
+
+
+Batching and queueing of OTLP exports.
+
+
+
+_Appears in:_
+- [OtlpAccessLog](#otlpaccesslog)
+- [Tracing](#tracing)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `batch` _[OtlpExportBatch](#otlpexportbatch)_ | Limits that close a batch. A batch is sent when any limit is reached. |  | Optional: \{\} <br /> |
+| `queue` _[OtlpExportQueue](#otlpexportqueue)_ | Limits on records buffered while waiting to be exported. Records over<br />these limits are dropped and counted in metrics. |  | Optional: \{\} <br /> |
+| `concurrency` _integer_ | Maximum number of export requests in flight. Defaults to 1. |  | Maximum: 64 <br />Minimum: 1 <br />Optional: \{\} <br /> |
+
+
+#### OtlpExportBatch
+
+
+
+
+
+
+
+_Appears in:_
+- [OtlpExport](#otlpexport)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `maxRecords` _integer_ | Maximum records in a batch. Defaults to 512. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `maxBytes` _[ByteSize](#bytesize)_ | Maximum encoded size of a batch. Defaults to 4Mi. A single record larger<br />than this is sent alone. |  | MaxLength: 32 <br />MinLength: 1 <br />Pattern: `^[+-]?([0-9]+(\.[0-9]*)?\|\.[0-9]+)(([KMGTPE]i)\|[numkMGTPE]\|[eE](\+?0*([0-9]\|1[0-8])\|-0*[0-9]))?$` <br />XIntOrString: \{\} <br />Optional: \{\} <br /> |
+| `interval` _[Duration](#duration)_ | Maximum time a record waits before its batch is sent. Defaults to 1s for<br />access logs and 5s for traces. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
+
+
+#### OtlpExportQueue
+
+
+
+
+
+
+
+_Appears in:_
+- [OtlpExport](#otlpexport)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `maxRecords` _integer_ | Maximum records in the queue. Defaults to 65536. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `maxBytes` _[ByteSize](#bytesize)_ | Maximum encoded size of the queue. Defaults to 64Mi. |  | MaxLength: 32 <br />MinLength: 1 <br />Pattern: `^[+-]?([0-9]+(\.[0-9]*)?\|\.[0-9]+)(([KMGTPE]i)\|[numkMGTPE]\|[eE](\+?0*([0-9]\|1[0-8])\|-0*[0-9]))?$` <br />XIntOrString: \{\} <br />Optional: \{\} <br /> |
 
 
 #### PolicyAncestorStatus
@@ -5351,7 +5430,9 @@ Retry policy.
 
 
 _Appears in:_
+- [OtlpAccessLog](#otlpaccesslog)
 - [PromptGuardPolicy](#promptguardpolicy)
+- [Tracing](#tracing)
 - [Traffic](#traffic)
 
 | Field | Description | Default | Validation |
@@ -5618,6 +5699,8 @@ _Appears in:_
 | `clientSampling` _[CELExpression](#celexpression)_ | Expression that determines the amount of client<br />sampling. Client sampling determines whether to initiate a new trace<br />span if the incoming request does have a trace already. This only<br />applies when that trace is sampled (`-01`); use `parentNotSampled` for<br />requests whose trace is not. This should<br />evaluate to a float between `0.0` and `1.0`, or a boolean (`true` or<br />`false`). If unspecified, client sampling is `100%` enabled. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `parentNotSampled` _[CELExpression](#celexpression)_ | Expression that determines whether to trace a request that arrives with<br />a `traceparent` whose sampled flag is unset (`-00`), meaning the client<br />asked for it not to be traced. When this is `true` the request is traced<br />anyway, and `-01` is sent upstream so downstream services trace it too.<br />This should evaluate to a float between `0.0` and `1.0`, or a boolean<br />(`true` or `false`). If unspecified, the client's choice is honored and<br />the request is not traced.<br />Only one of `randomSampling`, `clientSampling` and `parentNotSampled`<br />applies to any given request; the incoming `traceparent` decides which. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `filter` _[CELExpression](#celexpression)_ | Expression that determines whether a sampled span is exported.<br />This uses keep semantics: spans are exported only when the expression<br />evaluates to `true`. If unspecified, all sampled spans are exported. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `retry` _[Retry](#retry)_ | Retries failed exports. Connection errors, timeouts and retryable OTLP responses are<br />retried. `codes` replaces the default retryable HTTP status codes (408, 429, 502, 503,<br />504). Each attempt gets the full request timeout. When unset, exports are retried 3 times. |  | Optional: \{\} <br /> |
+| `export` _[OtlpExport](#otlpexport)_ | Batching and queueing of exports. |  | Optional: \{\} <br /> |
 
 
 #### Traffic
