@@ -173,15 +173,12 @@ time, or the backend refuses the token. Then:
 - After 2 failed checks in a row in one page, only the button, or a reload,
   starts the next check. Without this stop, a visitor whose browser Cloudflare
   does not accept gets a new checkbox with every question, and each one fails.
-- The widget tells the backend how the check ended:
-  `POST <endpoint>/browser-pass/report?outcome=...&code=...&interactive=...&attempt=...`,
-  with no body, at most 8 times per tab. The outcomes are `failed`, `timeout`,
-  `script`, `exchange` (a token, and no pass for it) and `abandoned` (the
-  visitor left the page while asked to click). A solved check says the same in
-  the body of `POST /browser-pass` (`interactive`, `attempt`). A check that
-  fails in the browser never reaches the backend, so these reports are how the
-  backend counts the real visitors who get stuck
-  (`doc_workflow_browser_check_total`, solo-io/agent-framework).
+- The backend hears nothing of a failed check: a route for that would be open
+  to anyone. A solved check says how it went in the body of
+  `POST /browser-pass` (`interactive`, `attempt`), next to its token, and the
+  backend counts it (`doc_workflow_browser_check_solved_total`,
+  solo-io/agent-framework). For the visitors who never pass, read Cloudflare's
+  Turnstile analytics.
 
 The site key is public. The matching secret key lives only in the backend
 (`TURNSTILE_SECRET_KEY` of doc-workflow, solo-io/agent-framework).

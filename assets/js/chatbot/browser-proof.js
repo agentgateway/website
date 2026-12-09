@@ -43,11 +43,9 @@
  *     a check but the visitor: the button, or a reload. Without this stop, a
  *     visitor whose browser Cloudflare does not accept gets a new checkbox
  *     with every question, and each one fails.
- *   - The widget tells the backend how the check ended
- *     (`POST <endpoint>/browser-pass/report?outcome=...`, no body, at most
- *     MAX_REPORTS per tab). A check that fails here never reaches the backend,
- *     so this is the only way to count the real visitors who get stuck. A
- *     solved check says the same in the body of `POST /browser-pass`.
+ *   - The backend hears nothing of a failed check: a route for that would be
+ *     open to anyone. A solved check says how it went (`interactive`,
+ *     `attempt`) in the body of `POST /browser-pass`, next to its token.
  *
  * The page decides where the checkbox shows. Turnstile renders into an
  * element with the attribute `data-proof-slot`, or, if the page has none, into
@@ -84,7 +82,6 @@ const TURNSTILE_ACTION = 'docs-assistant';
 const STORAGE_KEY = 'docs-assistant-pass';
 const REQUIRED_KEY = 'docs-assistant-proof-required';
 const FAILURES_KEY = 'docs-assistant-proof-failures';
-const REPORTS_KEY = 'docs-assistant-proof-reports';
 
 /**
  * How long a request waits for a pass that is not ready, until the backend
@@ -122,14 +119,6 @@ const RENEW_REMAINING = 3;
  * the next one (`retryBrowserProof()`, or a reload).
  */
 const MAX_AUTO_CHECKS = 2;
-/**
- * Reports to the backend per tab. A report counts against the visitor's
- * request quota at the gateway, so a visitor who keeps trying must not spend
- * it on reports.
- */
-const MAX_REPORTS = 8;
-/** Turnstile's error codes for a challenge, or a click, that took too long. */
-const TIMEOUT_CODES = ['110600', '110620'];
 
 const MESSAGE_SCRIPT =
   'The assistant could not load its browser check from challenges.cloudflare.com. ' +
@@ -168,8 +157,6 @@ let failedInPage = 0;
  * as `attempt`: the check after one failure is attempt 2.
  */
 let failureStreak = 0;
-/** Reports sent from this page, for when sessionStorage cannot count them. */
-let reportsInPage = 0;
 
 /**
  * Set the assistant endpoint and the Turnstile site key. An empty site key
@@ -319,44 +306,6 @@ function setFailureStreak(count) {
     if (count) sessionStorage.setItem(FAILURES_KEY, String(count));
     else sessionStorage.removeItem(FAILURES_KEY);
   } catch (_) { /* no storage */ }
-}
-
-/**
- * Tell the backend how a check ended without a pass: `outcome` is `failed`,
- * `timeout`, `script`, `exchange` or `abandoned`, `attempt` its place in a row
- * of checks without a pass. The request has no body and no custom header, so
- * the browser sends no preflight, and `keepalive` lets it leave a page that
- * closes. Nothing waits for it, and an error is ignored.
- */
-function report(outcome, code, attempt) {
-  if (!endpoint || reportsInPage >= MAX_REPORTS) return;
-  reportsInPage += 1;
-  try {
-    const sent = parseInt(sessionStorage.getItem(REPORTS_KEY) || '0', 10) || 0;
-    if (sent >= MAX_REPORTS) return;
-    sessionStorage.setItem(REPORTS_KEY, String(sent + 1));
-  } catch (_) { /* no storage: reportsInPage counts */ }
-  try {
-    const query = new URLSearchParams({
-      outcome,
-      interactive: visitorAsked ? '1' : '0',
-      attempt: String(attempt)
-    });
-    if (/^\d{6}$/.test(String(code || ''))) query.set('code', String(code));
-    fetch(`${endpoint}/browser-pass/report?${query}`, {
-      method: 'POST',
-      mode: 'no-cors',
-      keepalive: true
-    }).catch(() => { /* the backend is older, or the network is down */ });
-  } catch (_) { /* no fetch or URLSearchParams */ }
-}
-
-/** The outcome to report for the error that ended a check. */
-function outcomeOf(err) {
-  const kind = err && err.kind;
-  if (kind === 'script') return 'script';
-  if (kind === 'pass') return 'exchange';
-  return err && err.timeout ? 'timeout' : 'failed';
 }
 
 function withPass(init, pass) {
@@ -529,8 +478,6 @@ function newPass() {
         noPassUntil = Date.now() + RETRY_AFTER_MS;
         failedInPage += 1;
         setFailureStreak(failureStreak + 1);
-        // `reported`: the visitor left during the check, and that was said then.
-        if (!(err && err.reported)) report(outcomeOf(err), err && err.code, failureStreak);
         // A renewal that fails while the old pass still works needs no notice.
         if (!usableRecord()) announceFailure();
         return null;
@@ -663,13 +610,6 @@ async function runChallenge() {
   // Turnstile can call back after the widget is removed: ignore that, or
   // the page would show the overlay again for a challenge that has ended.
   let ended = false;
-  // The visitor left the page while asked to click, and the backend heard it.
-  let abandoned = false;
-  const onPageHide = () => {
-    if (ended || abandoned || !visitorAsked) return;
-    abandoned = true;
-    report('abandoned', '', failureStreak + 1);
-  };
 
   const mount = () => {
     container = document.createElement('div');
@@ -693,17 +633,13 @@ async function runChallenge() {
 
   try {
     return await new Promise((resolve, reject) => {
-      const fail = (reason, timedOut) => {
+      const fail = (reason) => {
         clearTimeout(timer);
-        const err = failure('challenge', `Turnstile challenge failed: ${reason}`);
-        err.code = String(reason);
-        err.timeout = !!timedOut || TIMEOUT_CODES.includes(err.code);
-        err.reported = abandoned;
-        reject(err);
+        reject(failure('challenge', `Turnstile challenge failed: ${reason}`));
         // Handled: Turnstile does not log the error a second time.
         return true;
       };
-      const timer = setTimeout(() => fail('timeout', true), CHALLENGE_TIMEOUT_MS);
+      const timer = setTimeout(() => fail('timeout'), CHALLENGE_TIMEOUT_MS);
       options = {
         sitekey: siteKey,
         action: TURNSTILE_ACTION,
@@ -716,14 +652,13 @@ async function runChallenge() {
           resolve(token);
         },
         'error-callback': (code) => fail(code),
-        'timeout-callback': () => fail('timeout', true),
+        'timeout-callback': () => fail('timeout'),
         'before-interactive-callback': () => {
           if (ended) return;
           visitorAsked = true;
           emit('interactive');
         }
       };
-      window.addEventListener('pagehide', onPageHide);
       try {
         mount();
       } catch (err) {
@@ -749,7 +684,6 @@ async function runChallenge() {
     });
   } finally {
     ended = true;
-    window.removeEventListener('pagehide', onPageHide);
     if (observer) observer.disconnect();
     unmount();
     emit('done');
