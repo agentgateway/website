@@ -1,11 +1,15 @@
 ---
 title: "Expose Strimzi Kafka Through agentgateway with TLSRoute"
 category: "Tutorial"
+image: "img/blog/kafka-strimzi-tlsroute/cover.png"
+summary: "Agents are only as useful as the context they can reach, and much of that context moves as events in Kafka. Put agentgateway in front of a Strimzi Kafka cluster and reach it from your laptop through a Gateway API TLSRoute."
 toc: true
 publishDate: 2026-12-09
 author: "Hugo Guerrero"
 description: "Use agentgateway as the single ingress for a Strimzi Kafka cluster. A TLS passthrough listener and one TLSRoute per broker let Kafka clients on your laptop reach a kind cluster on localhost:9094, with no port-forward. Includes every manifest and the commands to test it."
 ---
+
+{{< reuse-image src="img/blog/kafka-strimzi-tlsroute/cover.png" alt="Hand-drawn diagram: a Kafka client on a laptop connects to localhost:9094, agentgateway passes TLS through and routes by SNI with one TLSRoute to the Kafka bootstrap Service and one to the broker-0 Service inside a kind cluster" >}}
 
 Agents are only as useful as the context they can reach. Most of the attention goes to the models and the tools: LLM providers, MCP servers, other agents. But a lot of the context that matters most does not sit behind an API. An order shipped. A payment failed. A build broke. That context moves as **events**, and for many companies those events live in Kafka.
 
@@ -23,25 +27,7 @@ All of that assumes one boring thing works: clients can reach the cluster. This 
 
 ## What you will build
 
-```mermaid
-flowchart TD
-    client["Host<br/>kafkactl or any Kafka client"]
-    port["127.0.0.1:9094<br/>kind extraPortMappings"]
-    node["kind node :30094<br/>NodePort"]
-    gw["agentgateway Gateway kafka-gateway<br/>listener 9094, TLS Passthrough"]
-    r1["TLSRoute<br/>bootstrap.kafka.localtest.me"]
-    r2["TLSRoute<br/>broker-0.kafka.localtest.me"]
-    s1["Kafka bootstrap Service"]
-    s2["Kafka broker-0 Service"]
-
-    client -->|"TLS, SNI = hostname"| port
-    port --> node
-    node --> gw
-    gw -->|"SNI match"| r1
-    gw -->|"SNI match"| r2
-    r1 --> s1
-    r2 --> s2
-```
+{{< reuse-image src="img/blog/kafka-strimzi-tlsroute/architecture.png" alt="Hand-drawn flow: a host Kafka client connects over TLS with SNI to 127.0.0.1:9094, which kind maps to NodePort 30094 on the kind node. That reaches the agentgateway Gateway kafka-gateway, a TLS Passthrough listener on 9094. The gateway matches the SNI name and sends bootstrap.kafka.localtest.me to the bootstrap Service and broker-0.kafka.localtest.me to the broker-0 Service, each through its own TLSRoute." >}}
 
 The manifests and scripts are in [hguerrero/agentgateway-strimzi](https://github.com/hguerrero/agentgateway-strimzi).
 
