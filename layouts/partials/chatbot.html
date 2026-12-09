@@ -153,6 +153,7 @@
                   <span class="dot">•</span>
                   <span class="dot">•</span>
                 </div>
+                <span x-show="proofChecking" class="text-xs text-gray-500 dark:text-gray-400" style="margin-left: 0.5rem">Checking your browser…</span>
               </div>
 
               <!-- Response -->
@@ -612,7 +613,7 @@
     >
       <div class="flex flex-col items-center gap-3 px-6 py-5 mx-6 rounded-2xl bg-white dark:bg-gray-800 shadow-2xl border border-gray-200 dark:border-gray-700 text-center">
         <div id="chatbot-proof-title" class="text-[15px] font-semibold text-gray-900 dark:text-gray-50">One quick check</div>
-        <p class="m-0 text-[13px] text-gray-600 dark:text-gray-300 max-w-[300px]">Confirm that you are human, and the assistant answers your question.</p>
+        <p class="m-0 text-[13px] text-gray-600 dark:text-gray-300 max-w-[300px]">Confirm that you are human to chat with the assistant.</p>
         <div data-proof-slot></div>
       </div>
     </div>

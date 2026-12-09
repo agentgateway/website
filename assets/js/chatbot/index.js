@@ -7,7 +7,7 @@
  */
 
 import { ChatStreamer, ErrorType } from './stream.js';
-import { configureBrowserProof, proofFetch } from './browser-proof.js';
+import { configureBrowserProof, prepareBrowserProof, proofFetch } from './browser-proof.js';
 import { ThinkingAnimator, MarkdownRenderer } from './ui.js';
 import { parseMarkdown } from './markdown.js';
 
@@ -85,6 +85,8 @@ document.addEventListener('alpine:init', () => {
 
     // Cloudflare asks the visitor to click the checkbox (browser-proof.js).
     proofInteractive: false,
+    // A question waits for the browser check (browser-proof.js).
+    proofChecking: false,
 
     // Feedback
     showFeedbackModal: false,
@@ -121,9 +123,14 @@ document.addEventListener('alpine:init', () => {
         siteKey: (document.getElementById('chatbot-widget')?.dataset.turnstileSitekey) || '',
       });
       // Show the overlay only while Cloudflare asks the visitor to click.
-      // Most visitors never see it (browser-proof.js).
+      // Most visitors never see it. Say "Checking your browser" while a
+      // question waits for the check (browser-proof.js).
       window.addEventListener('docs-assistant-proof', (e) => {
-        this.proofInteractive = !!(e.detail && e.detail.state === 'interactive');
+        const state = e.detail && e.detail.state;
+        if (state === 'interactive') this.proofInteractive = true;
+        else if (state === 'done') this.proofInteractive = false;
+        else if (state === 'checking') this.proofChecking = true;
+        else if (state === 'checked') this.proofChecking = false;
       });
       this.streamer = new ChatStreamer(AGENT_ENDPOINT);
       this.thinkingAnimator = new ThinkingAnimator();
@@ -158,10 +165,16 @@ document.addEventListener('alpine:init', () => {
 
       this.$watch('proofInteractive', (shown) => this.syncProofOverlay(shown));
 
+      // The chat was open on the previous page: start the browser check now.
+      if (this.isOpen) this.$nextTick(() => prepareBrowserProof());
+
       this.$watch('isOpen', (open) => {
         if (open) {
           if (!this.sessionId) this.sessionId = this.generateSessionId();
           this.$nextTick(() => {
+            // Start the browser check while the visitor types, so the first
+            // question has a pass (browser-proof.js).
+            prepareBrowserProof();
             this.autoResizeInput();
             if (this.proofInteractive) this.$refs.proofOverlay?.focus();
             else this.$refs.input?.focus();
