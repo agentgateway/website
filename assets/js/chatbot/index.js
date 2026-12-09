@@ -7,8 +7,15 @@
  */
 
 import { ChatStreamer, ErrorType } from './stream.js';
+import { configureBrowserProof, proofFetch } from './browser-proof.js';
 import { ThinkingAnimator, MarkdownRenderer } from './ui.js';
 import { parseMarkdown } from './markdown.js';
+
+/**
+ * The element that had the focus when the browser-proof overlay showed. It is
+ * not in the Alpine data: Alpine would wrap the element in a proxy.
+ */
+let proofReturnFocus = null;
 
 const AGENT_ENDPOINT = 'https://assistant.docs.solo.io';
 const STORAGE_KEY = 'chatbot-state';
@@ -76,6 +83,9 @@ document.addEventListener('alpine:init', () => {
     historyLimitNoteIndex: -1,
     showNewConvBanner: false,
 
+    // Cloudflare asks the visitor to click the checkbox (browser-proof.js).
+    proofInteractive: false,
+
     // Feedback
     showFeedbackModal: false,
     feedbackModalIndex: -1,
@@ -104,6 +114,17 @@ document.addEventListener('alpine:init', () => {
     // ─── Lifecycle ───────────────────────────────────────────
 
     init() {
+      // Cloudflare Turnstile site key from the site config (params
+      // chatbotTurnstileSiteKey). Empty: no browser proof, requests go as before.
+      configureBrowserProof({
+        endpoint: AGENT_ENDPOINT,
+        siteKey: (document.getElementById('chatbot-widget')?.dataset.turnstileSitekey) || '',
+      });
+      // Show the overlay only while Cloudflare asks the visitor to click.
+      // Most visitors never see it (browser-proof.js).
+      window.addEventListener('docs-assistant-proof', (e) => {
+        this.proofInteractive = !!(e.detail && e.detail.state === 'interactive');
+      });
       this.streamer = new ChatStreamer(AGENT_ENDPOINT);
       this.thinkingAnimator = new ThinkingAnimator();
       this.markdownRenderer = new MarkdownRenderer(parseMarkdown);
@@ -135,12 +156,15 @@ document.addEventListener('alpine:init', () => {
 
       // ── Watchers ───────────────────────────────────────────
 
+      this.$watch('proofInteractive', (shown) => this.syncProofOverlay(shown));
+
       this.$watch('isOpen', (open) => {
         if (open) {
           if (!this.sessionId) this.sessionId = this.generateSessionId();
           this.$nextTick(() => {
             this.autoResizeInput();
-            this.$refs.input?.focus();
+            if (this.proofInteractive) this.$refs.proofOverlay?.focus();
+            else this.$refs.input?.focus();
           });
         } else {
           this.stopActiveStream();
@@ -336,6 +360,35 @@ document.addEventListener('alpine:init', () => {
       }
       this.isProcessing = false;
       this.saveState();
+    },
+
+    /**
+     * While the browser-proof overlay shows, the rest of the dialog is inert:
+     * the keyboard cannot reach the controls under it, and the focus moves to
+     * the card. When the check ends, the focus goes back to where it was
+     * before the check, or else to the question box.
+     */
+    syncProofOverlay(shown) {
+      const overlay = this.$refs.proofOverlay;
+      if (!overlay) return;
+      for (const el of overlay.parentElement.children) {
+        if (el !== overlay) el.inert = shown;
+      }
+      if (!this.isOpen) return;
+      const dialog = overlay.parentElement;
+      if (shown) {
+        const active = document.activeElement;
+        if (active && dialog.contains(active) && !overlay.contains(active)) proofReturnFocus = active;
+        overlay.focus();
+      } else {
+        const back = proofReturnFocus;
+        proofReturnFocus = null;
+        const active = document.activeElement;
+        if (!active || active === document.body || overlay.contains(active)) {
+          if (back && back.isConnected && back.offsetParent !== null) back.focus();
+          else this.$refs.input?.focus();
+        }
+      }
     },
 
     // ─── Open / Close / Reset ────────────────────────────────
@@ -1062,7 +1115,7 @@ document.addEventListener('alpine:init', () => {
 
       // Send vote to backend (fire-and-forget)
       try {
-        await fetch(`${AGENT_ENDPOINT}/feedback`, {
+        await proofFetch(`${AGENT_ENDPOINT}/feedback`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1098,7 +1151,7 @@ document.addEventListener('alpine:init', () => {
       if (!comment) return;
 
       try {
-        await fetch(`${AGENT_ENDPOINT}/feedback/comment`, {
+        await proofFetch(`${AGENT_ENDPOINT}/feedback/comment`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

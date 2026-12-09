@@ -35,6 +35,8 @@ The following settings are supported:
 | `handshakeTimeout` | The time it can take for the TLS handshake to complete in seconds. If not set, defaults to 15 seconds.  |{{< version exclude-if="1.0.x,1.1.x,2.2.x" >}}
 | `keyExchangeGroups` | Ordered list of key exchange groups allowed for the listener. Supported API values are `X25519`, `P-256`, `P-384`, and `X25519_MLKEM768`. If omitted, agentgateway uses the crypto provider's default groups. Availability depends on the build's crypto provider and FIPS mode. |{{< /version >}}
 
+Set all the TLS settings for a Gateway in one {{< reuse "agw-docs/snippets/policy.md" >}}. If two policies set `frontend.tls` for the same Gateway, the settings are not merged. Only the `tls` settings of the oldest policy apply, even though both policies report the `Accepted` and `Attached` conditions.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2.2.x" >}} For more information, see [Equal specificity]({{< link-hextra path="/documentation/about/policies/target-merge/#ties" >}}).{{< /version >}}
+
 {{< version exclude-if="1.0.x,1.1.x,2.2.x" >}}
 To restrict key exchange groups, add `keyExchangeGroups` under `spec.frontend.tls` in the policy. For example:
 
@@ -46,4 +48,39 @@ spec:
 ```
 
 The list replaces the default groups. Clients must support at least one of the configured groups to complete the TLS handshake.
+
+## Post-quantum key exchange {#post-quantum}
+
+Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). An attacker who records the traffic must break both algorithms to decrypt it, so the traffic stays protected even after quantum computers can break X25519. `X25519MLKEM768` is the TLS group name that clients such as OpenSSL use. In the `keyExchangeGroups` field, set the group as `X25519_MLKEM768`.
+
+The hybrid is in the default key exchange groups for listeners, so you do not need to change your configuration or certificates. Clients that offer the hybrid, such as current browsers, Go 1.24 or later, and OpenSSL 3.5 or later, including curl when it is built with OpenSSL 3.5 or later, negotiate it in TLS 1.3. Older clients fall back to a classical group. The hybrid requires the `aws-lc-rs` crypto provider that the official agentgateway builds use.
+
+To require post-quantum key exchange, allow only TLS 1.3 and the hybrid group. Clients that cannot offer the hybrid, including all TLS 1.2 clients, then fail the TLS handshake, so check your clients before you enforce it.
+
+```yaml
+spec:
+  frontend:
+    tls:
+      minProtocolVersion: "1.3"
+      keyExchangeGroups: ["X25519_MLKEM768"]
+```
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2.2.x" >}}
+Builds that use the SymCrypt crypto provider do not support ML-KEM. In these builds, the proxy silently replaces `X25519_MLKEM768` with X25519 and does not report an error, so this setting does not enforce post-quantum key exchange.
+{{< /version >}}
+
+To check the negotiated group, connect to an HTTPS listener with OpenSSL 3.5 or later. Replace the address, port, and hostname with the values of your Gateway listener.
+
+```sh
+openssl s_client -connect $INGRESS_GW_ADDRESS:443 -servername www.example.com -tls1_3 -groups X25519MLKEM768 -brief </dev/null
+```
+
+Example output:
+
+```console
+Protocol version: TLSv1.3
+Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+For a step-by-step walkthrough, including backend connections, see the [Post-quantum TLS on agentgateway](https://agentgateway.dev/blog/2026-12-03-post-quantum-tls-agentgateway/) blog post.
 {{< /version >}}

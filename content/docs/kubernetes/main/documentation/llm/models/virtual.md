@@ -69,7 +69,7 @@ If a target does not resolve, the control plane still generates the virtual mode
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: internal-fast
@@ -88,7 +88,7 @@ If a target does not resolve, the control plane still generates the virtual mode
        - field: model
          expression: '"resolved-internal-fast"'
    ---
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: internal-premium
@@ -131,7 +131,7 @@ Use `virtualModel.weighted` to distribute requests across targets by relative we
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: balanced
@@ -192,7 +192,7 @@ Use `virtualModel.conditional` to select a target with a CEL expression. Targets
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: smart
@@ -272,7 +272,7 @@ Failover depends on eviction. A virtual model with more than one priority group 
      - port: 9235
        targetPort: 9235
    ---
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: primary-down
@@ -303,7 +303,7 @@ Failover depends on eviction. A virtual model with more than one priority group 
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: resilient
@@ -377,7 +377,7 @@ For your own in-cluster routing service, set `backendRef` instead of `url`. A `u
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: routed
@@ -480,6 +480,6 @@ Example output:
 ## Cleanup
 
 ```sh
-kubectl delete agentgatewaymodel balanced smart resilient routed internal-fast internal-premium primary-down -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl delete {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} balanced smart resilient routed internal-fast internal-premium primary-down -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 kubectl delete service unreachable-llm -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 ```
