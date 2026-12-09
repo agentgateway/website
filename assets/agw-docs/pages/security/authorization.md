@@ -351,7 +351,7 @@ traffic:
 > [!WARNING]
 > `source.address` is the peer address of the connection as the gateway observes it, which is not always the original client address. If the connection passes through a cloud load balancer or another proxy, or if source IP preservation is not configured, `source.address` is that intermediate address. Verify which address your gateway actually sees before you rely on it, because a `Require` rule that never matches denies every request.
 
-For Layer 4 network-level filtering on downstream connections, use `spec.frontend.networkAuthorization` instead.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}} For more information, see [Network authorization]({{< link-hextra path="/documentation/security/network-authorization/" >}}).{{< /version >}}
+For Layer 4 network-level filtering on downstream connections, use `spec.frontend.networkAuthorization` instead.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} For more information, see [Network authorization]({{< link-hextra path="/documentation/security/network-authorization/" >}}).{{< /version >}}
 
 {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 
@@ -371,7 +371,7 @@ In a `spec.frontend.networkAuthorization` policy, use the `destination.hostname`
      --key example_certs/internal.example.com.key --cert example_certs/internal.example.com.crt
    ```
 
-2. Create a Gateway with a TLS listener that terminates TLS and a TLSRoute that forwards the decrypted traffic to the httpbin sample app.{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x,2026.11.1" >}} The `destination.hostname` variable is set only on listeners with `protocol: TLS`. On HTTP and HTTPS listeners, the variable is always unset, even when the client sends SNI.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x,2026.11.1" >}} The `destination.hostname` variable is set from the SNI on listeners with `protocol: TLS` or `protocol: HTTPS`. On HTTP listeners, the variable is always unset.{{< /version >}}
+2. Create a Gateway with a TLS listener that terminates TLS and a TLSRoute that forwards the decrypted traffic to the httpbin sample app.{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The `destination.hostname` variable is set only on listeners with `protocol: TLS`. On HTTP and HTTPS listeners, the variable is always unset, even when the client sends SNI.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The `destination.hostname` variable is set from the SNI on listeners with `protocol: TLS` or `protocol: HTTPS`. On HTTP listeners, the variable is always unset.{{< /version >}}
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -413,7 +413,7 @@ In a `spec.frontend.networkAuthorization` policy, use the `destination.hostname`
    EOF
    ```
 
-3. Apply a network authorization policy to the Gateway that requires the `db.internal.example.com` SNI hostname. `destination.hostname` is unset when a client sends no SNI. A `Require` expression that references an unset variable never matches, so the policy denies every connection without SNI.{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x,2026.11.1" >}} The policy also denies every connection to an HTTP or HTTPS listener on the Gateway that you target, so target only a Gateway whose listeners use `protocol: TLS`.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x,2026.11.1" >}} The policy also denies every connection to an HTTP listener on the Gateway that you target because HTTP connections carry no SNI.{{< /version >}}
+3. Apply a network authorization policy to the Gateway that requires the `db.internal.example.com` SNI hostname. `destination.hostname` is unset when a client sends no SNI. A `Require` expression that references an unset variable never matches, so the policy denies every connection without SNI.{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The policy also denies every connection to an HTTP or HTTPS listener on the Gateway that you target, so target only a Gateway whose listeners use `protocol: TLS`.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The policy also denies every connection to an HTTP listener on the Gateway that you target because HTTP connections carry no SNI.{{< /version >}}
 
    ```yaml
    kubectl apply -f- <<EOF

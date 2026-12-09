@@ -8,12 +8,15 @@ According to [OWASP](https://community.owasp.org/attacks/csrf), CSRF is defined 
 
 To help prevent CSRF attacks, you can enable CSRF protection for your gateway or a specific route. For each route that you apply the CSRF policy to, the filter checks to make sure that a request's origin matches its destination. If the origin and destination do not match, a 403 Forbidden error code is returned. 
 
-The policy checks each request as follows.
+The policy checks each request against the following rows in order. The first row that matches decides the result. Current browsers send the `Sec-Fetch-Site` header.
 
-* Requests that use a safe method (`GET`, `HEAD`, or `OPTIONS`) always pass. Requests with any other method, such as `POST`, `PUT`, `PATCH`, or `DELETE`, are checked.
-* If the request has a `Sec-Fetch-Site` header, the result depends on that header. Current browsers send the header. The `same-origin` and `none` values pass. Other values, such as `same-site` and `cross-site`, pass only when the `Origin` header is listed in `additionalOrigins`. A cross-site request without an `Origin` header is rejected.
-* If the request has no `Sec-Fetch-Site` header but has an `Origin` header, the request passes when the `Origin` header matches the destination of the request or is listed in `additionalOrigins`.
-* Requests that have neither header pass. Most clients that are not browsers, such as `curl`, send neither header.
+| Request | Result |
+|---|---|
+| Uses a safe method: `GET`, `HEAD`, or `OPTIONS` | Passes. Other methods, such as `POST`, `PUT`, `PATCH`, and `DELETE`, go on to the next rows. |
+| `Sec-Fetch-Site` is `same-origin` or `none` | Passes. |
+| `Sec-Fetch-Site` has another value, such as `same-site` or `cross-site` | Passes only if the `Origin` header is listed in `additionalOrigins`. A request without an `Origin` header is rejected. |
+| No `Sec-Fetch-Site` header, but an `Origin` header | Passes if the origin matches the destination of the request or is listed in `additionalOrigins`. |
+| Neither header | Passes. Most clients that are not browsers, such as `curl`, send neither header. |
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 For requests without a `Sec-Fetch-Site` header, the policy compares the host and port in the `Origin` header with the request `Host` header. The policy ignores the scheme, so the origin `https://www.example.com` matches a plain HTTP request to `www.example.com`. The policy treats an `Origin: null` header as a cross-origin request, and rejects it unless `additionalOrigins` contains `null`.
@@ -114,7 +117,7 @@ Configure an {{< reuse "agw-docs/snippets/policy.md" >}} to enable CSRF protecti
    | Field | Description | 
    |-------|-------------|
    | `csrf` | Enables CSRF protection for the targeted Gateway or routes. When configured, all cross-origin requests are validated. | 
-   | `additionalOrigins` | List of additional origins that are allowed to make requests to your app beyond the same-origin requests. Additional origins are useful for trusted partners, subdomains, or CDNs. Write each origin exactly as browsers send it in the `Origin` header, with the scheme, the hostname in lowercase, and the port if the port is not the default, such as `https://allowthisone.example.com`. The policy compares the strings exactly, so an entry without the scheme or with uppercase letters never matches a browser request. Origins cannot include wildcards.{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}} To allow requests that send an `Origin: null` header, add `null` to this list.{{< /version >}} |
+   | `additionalOrigins` | Origins beyond the request's own origin that are allowed to make requests to your app, such as trusted partners, subdomains, or CDNs. Write each origin as browsers send it in the `Origin` header: the scheme, the lowercase hostname, and the port if it is not the default, such as `https://allowthisone.example.com`. The policy compares strings exactly, so `allowthisone.example.com` and `https://AllowThisOne.example.com` never match a browser request. Origins cannot include wildcards.{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}} To allow requests that send an `Origin: null` header, add `null` to this list.{{< /version >}} |
 
 2. Send a request to the httpbin app on the `www.example.com` domain. Include the `malicioussite.com` origin that is not allowed in your policy. Verify that the request is denied and that you get back a 403 HTTP response code.
 
@@ -200,7 +203,10 @@ Configure an {{< reuse "agw-docs/snippets/policy.md" >}} to enable CSRF protecti
    ...
    ```
 
-4. Send requests with the `Sec-Fetch-Site` header, as a browser does. The first request is a cross-site request from an origin that is not in `additionalOrigins`, so the request is denied with a 403 HTTP response code. The second request is the same cross-site request from the `https://allowthisone.example.com` origin, so the request is allowed. The third request is a same-origin request, so the request is allowed.
+4. Send three requests with the `Sec-Fetch-Site` header, as a browser does.
+   * A cross-site request from `https://malicioussite.com` is denied with a 403 HTTP response code because the origin is not in `additionalOrigins`.
+   * A cross-site request from `https://allowthisone.example.com` is allowed because the origin is in `additionalOrigins`.
+   * A same-origin request is allowed.
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}

@@ -11,7 +11,7 @@ FrontendTLS supports the following configurations:
 
 In addition, you can choose between the following validation modes. Note that you must install version 1.5 or later of the Kubernetes Gateway API to use these capabilities. 
 * **AllowValidOnly**: A connection between a client and the gateway proxy can only be established if the gateway can validate the client's TLS certificate successfully. For an example, see the [Default configuration for all listeners](#default) guide.
-* **AllowInsecureFallback**: The gateway proxy still asks the client for a certificate, but establishes the TLS connection even if the client presents no certificate or a certificate that cannot be validated. While any validation configuration of the Gateway uses this mode, the Gateway reports the `InsecureFrontendValidationMode` condition with the `True` status. For an example, see the [Per port configuration](#perport) guide. 
+* **AllowInsecureFallback**: The gateway proxy asks the client for a certificate, but establishes the TLS connection even if the client sends no certificate or a certificate that fails validation. If the default or any `perPort` configuration uses this mode, the Gateway reports the `InsecureFrontendValidationMode` condition as `True`. For an example, see the [Per port configuration](#perport) guide. 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 
 ### CA certificate sources {#ca-sources}
@@ -100,17 +100,15 @@ This guide stores the CA certificates in a ConfigMap in the namespace of the Gat
    ```
 
 Without the ReferenceGrant, the `ResolvedRefs` condition of the listener is `False` with the `RefNotPermitted` reason, and the listener is not programmed.
-{{< /version >}}
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.2.x,2.3.x" >}}
 
 ### CA certificate references that do not resolve {#ca-unresolved}
 
-A CA certificate reference in `caCertificateRefs` might name a ConfigMap that does not exist or a ConfigMap that the Gateway is not allowed to use. In both cases, the listeners that the validation configuration applies to report the `ResolvedRefs` condition as `False`. The effect on traffic depends on whether any other reference resolves.
+A `caCertificateRefs` entry does not resolve when the CA resource does not exist, is malformed, or is in another namespace without a ReferenceGrant. The listeners that the validation configuration applies to then report the `ResolvedRefs` condition as `False`. The effect on traffic depends on whether any other reference resolves.
 
-* **At least one other reference resolves**: The listeners stay programmed. The listeners validate client certificates against only the CA certificates that resolved.
-* **No reference resolves**: The listeners are not accepted and not programmed. Every client connection to the listeners fails, including connections from clients with a valid certificate. The validation never falls back to accepting clients without a certificate.
+* **At least one other reference resolves**: The listeners stay programmed and validate client certificates against only the CA certificates that resolved.
+* **No reference resolves**: The listeners are not accepted and not programmed. Every client connection fails, including connections from clients with a valid certificate. This is also true in `AllowInsecureFallback` mode.
 
-Listeners on a port with a `perPort` entry use only the CA certificate references of that entry. If those references resolve, the listeners on that port keep serving traffic.
+A port with a `perPort` entry uses only the CA certificate references of that entry. If those references resolve, the listeners on that port keep serving traffic, even if the default references do not resolve.
 
 To check the conditions of each listener, run the following command.
 
