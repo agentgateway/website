@@ -14,11 +14,11 @@ You can use an existing Elastic Cloud deployment or run the Elastic Stack locall
 
 1. Sign up for an [Elastic Cloud](https://cloud.elastic.co/) account and create a deployment.
 2. In Kibana, go to **Management** > **Fleet** > **Settings** and find the Elastic APM endpoint URL.
-3. Create a secret token or API key for APM agent authentication. In Kibana, go to **Fleet** > **Agent policies**, select the Elastic Cloud agent policy, and find the APM integration settings.
+3. Create a secret token for APM agent authentication. In Kibana, go to **Fleet** > **Agent policies**, select the Elastic Cloud agent policy, and find the APM integration settings.
 
 ### Option B: Local Elastic Stack
 
-1. Create a `docker-compose-elastic.yaml` file.
+1. Create a `docker-compose-elastic.yaml` file. This local setup disables Elasticsearch security, so anyone who can reach the stack can read the exported prompts and responses. To keep the stack off your network, Elasticsearch publishes no ports, and Kibana and the APM Server publish their ports on `127.0.0.1` only. The services reach each other over the `elastic` Docker network.
 
    ```yaml
    services:
@@ -28,14 +28,12 @@ You can use an existing Elastic Cloud deployment or run the Elastic Stack locall
          - discovery.type=single-node
          - xpack.security.enabled=false
          - ES_JAVA_OPTS=-Xms512m -Xmx512m
-       ports:
-         - "9200:9200"
      kibana:
        image: docker.elastic.co/kibana/kibana:8.17.0
        environment:
          - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
        ports:
-         - "5601:5601"
+         - "127.0.0.1:5601:5601"
        depends_on:
          - elasticsearch
      apm-server:
@@ -46,9 +44,12 @@ You can use an existing Elastic Cloud deployment or run the Elastic Stack locall
            -E output.elasticsearch.hosts=["elasticsearch:9200"]
            -E apm-server.auth.anonymous.enabled=true
        ports:
-         - "8200:8200"
+         - "127.0.0.1:8200:8200"
        depends_on:
          - elasticsearch
+   networks:
+     default:
+       name: elastic
    ```
 
 2. Start the Elastic Stack.
@@ -57,7 +58,7 @@ You can use an existing Elastic Cloud deployment or run the Elastic Stack locall
    docker compose -f docker-compose-elastic.yaml up -d
    ```
 
-3. Wait for all services to start. Kibana is available at `http://localhost:5601`.
+3. Wait for all services to start. Kibana is available at `http://localhost:5601`, and the APM Server accepts OTLP data at `localhost:8200`.
 
 ## Configure environment variables
 
@@ -186,7 +187,7 @@ Agentgateway exposes Prometheus metrics on port `15020`. Run an OpenTelemetry Co
 
 1. Create an `otel-collector-config.yaml` file.
 
-   For a local Elastic Stack:
+   For a local Elastic Stack, the collector joins the `elastic` Docker network and sends metrics to the APM Server by its service name:
 
    ```yaml
    receivers:
@@ -207,7 +208,7 @@ Agentgateway exposes Prometheus metrics on port `15020`. Run an OpenTelemetry Co
 
    exporters:
      otlp/elastic:
-       endpoint: host.docker.internal:8200
+       endpoint: apm-server:8200
        tls:
          insecure: true
 
@@ -230,6 +231,18 @@ Agentgateway exposes Prometheus metrics on port `15020`. Run an OpenTelemetry Co
    ```
 
 2. Start the OpenTelemetry Collector. The `host-gateway` entry lets the container scrape the agentgateway process that runs on the host.
+
+   For a local Elastic Stack, attach the collector to the `elastic` network:
+
+   ```sh
+   docker run --rm --name elastic-metrics-collector \
+     --network elastic \
+     --add-host=host.docker.internal:host-gateway \
+     -v "$PWD/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro" \
+     otel/opentelemetry-collector-contrib:0.128.0
+   ```
+
+   For Elastic Cloud, pass the connection details as environment variables:
 
    ```sh
    docker run --rm --name elastic-metrics-collector \
