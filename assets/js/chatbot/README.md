@@ -125,34 +125,67 @@ key; with no key the widget loads nothing from Cloudflare and behaves as before.
 
 How it works:
 
-1. On the first request to the assistant, the module loads
+1. When the visitor opens the chat, the widget calls `prepareBrowserProof()`.
+   The module loads
    `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit`
    and runs one challenge (`turnstile.render` with `appearance:
    'interaction-only'`, so nothing shows unless Cloudflare asks the visitor to
-   interact).
+   interact). Nothing is loaded from Cloudflare before the chat opens.
 2. It sends the token to `POST <endpoint>/browser-pass` and stores the pass
-   from the answer in `sessionStorage`.
+   from the answer (`{ pass, expiresIn, maxRequests }`) in `sessionStorage`,
+   with a count of the requests that used it.
 3. `proofFetch` — used for `GET /query`, `POST /feedback` and
    `POST /feedback/comment` — sends the pass in the `X-Docs-Assistant-Pass`
-   header. On a 403 with `"code": "browser_proof_required"` it takes a new pass
-   and repeats the request once.
+   header. A question that finds no pass waits for the challenge in progress,
+   and the chat shows "Checking your browser…" next to the thinking dots. It
+   waits at most 20 seconds until the backend has once answered
+   `browser_proof_required`, and from then on until the challenge ends.
+4. While the chat is open, the module makes the next pass in the background 5
+   minutes before the current one expires, or when it has 3 requests left. A
+   question therefore does not go out with a pass that the backend refuses.
+   A short pass is renewed in the last quarter of its life: the backend gives
+   a pass of 5 minutes while it cannot reach Cloudflare, and that pass must
+   not start its own renewal at once.
+5. On a 403 with `"code": "browser_proof_required"` it takes a new pass and
+   repeats the request once.
+6. On a 404 with `"code": "browser_proof_disabled"` from `POST /browser-pass`,
+   the backend has the proof switched off. The module shows no failure, starts
+   no more checks in that page, and sends requests without a pass, until the
+   backend answers `browser_proof_required`.
 
 If Cloudflare asks the visitor to click a checkbox, the chat dialog shows a
 dark overlay with a card, "One quick check", that holds the checkbox. The
 question waits until the check ends. Turnstile renders into the element with
 `data-proof-slot` in that card, and the widget shows the overlay only between
 the `docs-assistant-proof` events `interactive` and `done` on `window`. Most
-visitors never see it: for them the check is invisible, and a question waits
-for it at most 3 seconds.
+visitors never see it: for them the check is invisible, and it ends while they
+type the first question.
 
 While the overlay shows, it is above every other part of the dialog, the
 feedback modal included. The rest of the dialog is `inert`, so the keyboard
 cannot reach the controls under the overlay, and the focus moves to the card.
 When the check ends, the focus goes back to the question box.
 
-If the challenge or the pass request fails, the request goes out without a
-pass. A backend that does not enforce the proof answers as before; one that
-does answers 403 with a message that the widget shows.
+A check can fail: the Turnstile script cannot load, Cloudflare does not accept
+the browser or the network (even after a click), the visitor does not click in
+time, or the backend refuses the token. Then:
+
+- The chat shows a notice above the message box at once. It says what to do
+  (let the network reach `challenges.cloudflare.com`: a firewall, VPN, proxy or
+  content blocker can block it) and has a "Try again" button
+  (`retryBrowserProof()`).
+- A question that waited for the check goes out without a pass. A backend that
+  does not enforce the proof answers as before. One that does answers 403, and
+  the chat shows a message that points to the button.
+- After 2 failed checks in a row in one page, only the button, or a reload,
+  starts the next check. Without this stop, a visitor whose browser Cloudflare
+  does not accept gets a new checkbox with every question, and each one fails.
+- The backend hears nothing of a failed check: a route for that would be open
+  to anyone. A solved check says how it went in the body of
+  `POST /browser-pass` (`interactive`, `attempt`), next to its token, and the
+  backend counts it (`doc_workflow_browser_check_solved_total`,
+  solo-io/agent-framework). For the visitors who never pass, read Cloudflare's
+  Turnstile analytics.
 
 The site key is public. The matching secret key lives only in the backend
 (`TURNSTILE_SECRET_KEY` of doc-workflow, solo-io/agent-framework).
