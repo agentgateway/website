@@ -278,4 +278,4 @@ params:
   # Cloudflare Turnstile site key for the docs assistant widget
   # (assets/js/chatbot/browser-proof.js). The site key is public. Empty switches
   # the browser proof off: the widget then loads nothing from Cloudflare.
-  chatbotTurnstileSiteKey: "0x4AAAAAAGlyendCWtaybdpY"
+  chatbotTurnstileSiteKey: "0x4AAAAAAGpafbx0-t6SF3u-"
