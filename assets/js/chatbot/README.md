@@ -143,8 +143,15 @@ How it works:
 4. While the chat is open, the module makes the next pass in the background 5
    minutes before the current one expires, or when it has 3 requests left. A
    question therefore does not go out with a pass that the backend refuses.
+   A short pass is renewed in the last quarter of its life: the backend gives
+   a pass of 5 minutes while it cannot reach Cloudflare, and that pass must
+   not start its own renewal at once.
 5. On a 403 with `"code": "browser_proof_required"` it takes a new pass and
    repeats the request once.
+6. On a 404 with `"code": "browser_proof_disabled"` from `POST /browser-pass`,
+   the backend has the proof switched off. The module shows no failure, starts
+   no more checks in that page, and sends requests without a pass, until the
+   backend answers `browser_proof_required`.
 
 If Cloudflare asks the visitor to click a checkbox, the chat dialog shows a
 dark overlay with a card, "One quick check", that holds the checkbox. The

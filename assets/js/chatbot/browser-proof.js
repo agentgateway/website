@@ -28,10 +28,16 @@
  *   - The widget counts the requests each pass has made. When a pass is near
  *     its end (RENEW_BEFORE_MS before it expires, or RENEW_REMAINING requests
  *     left), it makes the next one in the background while the chat is open,
- *     so a request does not go out with a pass the backend refuses.
+ *     so a request does not go out with a pass the backend refuses. A short
+ *     pass (the backend gives one of 5 minutes while it cannot reach
+ *     Cloudflare) is renewed in the last quarter of its life, not at once.
  *   - When the backend still answers 403 with the code
  *     `browser_proof_required`, `proofFetch` takes a new pass and repeats the
  *     request once.
+ *   - When the backend answers `POST /browser-pass` with 404 and the code
+ *     `browser_proof_disabled`, it has the proof switched off. That is no
+ *     failure: the page starts no more checks, and requests go out without a
+ *     pass, until the backend answers `browser_proof_required`.
  *
  * When a check fails (Turnstile cannot load, its challenge fails or times out,
  * or the backend refuses the token):
@@ -59,7 +65,7 @@
  *   failed       a check ended without a pass, and the page has none.
  *                `detail.message` says what to do; `detail.stopped` is true
  *                when only the visitor can start the next check
- *   passed       the page has a pass (again)
+ *   passed       the page has a pass (again), or the backend needs none
  *
  * The chat widgets show the slot as a card on a dark overlay over the chat,
  * only between `interactive` and `done`. If the slot leaves the page during a
@@ -78,6 +84,7 @@
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const PASS_HEADER = 'X-Docs-Assistant-Pass';
 const PROOF_REQUIRED_CODE = 'browser_proof_required';
+const PROOF_DISABLED_CODE = 'browser_proof_disabled';
 const TURNSTILE_ACTION = 'docs-assistant';
 const STORAGE_KEY = 'docs-assistant-pass';
 const REQUIRED_KEY = 'docs-assistant-proof-required';
@@ -109,8 +116,14 @@ const PASS_TIMEOUT_MS = 20000;
 const RETRY_AFTER_MS = 5 * 60 * 1000;
 /** Stop using a pass this long before it expires. */
 const EXPIRY_MARGIN_MS = 30 * 1000;
-/** Make the next pass this long before the current one expires... */
+/**
+ * Make the next pass this long before the current one expires, but only in
+ * the last quarter of a pass's life (see renewLead)...
+ */
 const RENEW_BEFORE_MS = 5 * 60 * 1000;
+const RENEW_LIFE_SHARE = 0.25;
+/** The renewal timer never fires sooner than this after a pass is made. */
+const MIN_RENEW_DELAY_MS = 30 * 1000;
 /** ...or when it has this many requests left. */
 const RENEW_REMAINING = 3;
 
@@ -157,6 +170,11 @@ let failedInPage = 0;
  * as `attempt`: the check after one failure is attempt 2.
  */
 let failureStreak = 0;
+/**
+ * True once the backend has said that its proof is switched off. Nothing
+ * starts a check then, until it answers `browser_proof_required`.
+ */
+let proofOff = false;
 /** The page listens for the tab to show again (see watchVisibility). */
 let watchingVisibility = false;
 
@@ -196,7 +214,7 @@ function watchVisibility() {
  * renews one that is near its end. Does nothing when the feature is off.
  */
 export function prepareBrowserProof() {
-  if (!siteKey) return;
+  if (!siteKey || proofOff) return;
   const record = usableRecord();
   if (!record) {
     startPass(true);
@@ -212,7 +230,7 @@ export function prepareBrowserProof() {
  */
 export function retryBrowserProof() {
   if (!siteKey) return;
-  if (usableRecord()) {
+  if (proofOff || usableRecord()) {
     emit('passed');
     return;
   }
@@ -236,9 +254,10 @@ function isLocalHost() {
 export async function proofFetch(url, init) {
   if (!siteKey) return fetch(url, init);
 
-  let pass = takePass();
+  // Proof switched off on the backend: no pass, and no check.
+  let pass = proofOff ? null : takePass();
   let attempt = null;
-  if (!pass) {
+  if (!pass && !proofOff) {
     // A question always tries for a pass, even shortly after a failure: the
     // visitor is waiting for this answer.
     attempt = startPass(true);
@@ -252,6 +271,7 @@ export async function proofFetch(url, init) {
   }
 
   markProofRequired();
+  proofOff = false;
   if (pass) clearPass(pass);
   // This request already waited for a challenge, and it failed: a second one
   // would only make the visitor wait again.
@@ -370,8 +390,10 @@ function explain(response) {
 }
 
 // ── The stored pass ─────────────────────────────────────────────
-// A record is { pass, expiresAt, maxRequests, used }. maxRequests is 0 when
-// the backend did not say (no count is kept then).
+// A record is { pass, expiresAt, lifetime, maxRequests, used }. lifetime is
+// how long the pass lived when it was made, in ms (a record that an older
+// version of this file stored has none). maxRequests is 0 when the backend
+// did not say (no count is kept then).
 
 function readRecord() {
   let stored = null;
@@ -407,8 +429,18 @@ function usableRecord() {
   return isUsable(record) ? record : null;
 }
 
+/**
+ * How long before its end a pass is renewed: RENEW_BEFORE_MS, but no more
+ * than a quarter of the pass's life. Without that limit a pass of 5 minutes is
+ * near its end the moment it is made, and each renewal starts the next.
+ */
+function renewLead(record) {
+  if (!(record.lifetime > 0)) return RENEW_BEFORE_MS;
+  return Math.min(RENEW_BEFORE_MS, record.lifetime * RENEW_LIFE_SHARE);
+}
+
 function nearEnd(record) {
-  if (record.expiresAt - RENEW_BEFORE_MS <= Date.now()) return true;
+  if (record.expiresAt - renewLead(record) <= Date.now()) return true;
   return !!record.maxRequests && record.maxRequests - (record.used || 0) <= RENEW_REMAINING;
 }
 
@@ -429,9 +461,11 @@ function countUse(pass) {
 }
 
 function storePass(body) {
+  const lifetime = (body.expiresIn || 0) * 1000;
   writeRecord({
     pass: body.pass,
-    expiresAt: Date.now() + (body.expiresIn || 0) * 1000,
+    expiresAt: Date.now() + lifetime,
+    lifetime,
     maxRequests: body.maxRequests > 0 ? body.maxRequests : 0,
     used: 0
   });
@@ -464,6 +498,7 @@ function getPass(force) {
  * MAX_AUTO_CHECKS failed ones.
  */
 function startPass(force, byVisitor) {
+  if (proofOff) return { promise: Promise.resolve(null), attempted: false, failed: false };
   const record = usableRecord();
   if (record) return { promise: Promise.resolve(record.pass), attempted: false, failed: false };
   // Checks keep failing: do not show the visitor one more with every question.
@@ -495,6 +530,18 @@ function newPass() {
         return pass;
       })
       .catch((err) => {
+        if (err && err.kind === 'disabled') {
+          // Not a failed check: the backend needs no pass. Remove a notice
+          // that an earlier, real failure left.
+          proofOff = true;
+          lastFailure = null;
+          noPassUntil = 0;
+          failedInPage = 0;
+          setFailureStreak(0);
+          clearTimeout(renewTimer);
+          emit('passed');
+          return null;
+        }
         console.warn('Chatbot: browser verification failed', err);
         lastFailure = (err && err.kind) || 'challenge';
         noPassUntil = Date.now() + RETRY_AFTER_MS;
@@ -526,15 +573,19 @@ function renewIfNeeded() {
 }
 
 function renewInBackground() {
-  if (passPromise || isStopped() || Date.now() < noPassUntil || !slotLaidOut()) return;
+  if (proofOff || passPromise || isStopped() || Date.now() < noPassUntil || !slotLaidOut()) return;
   newPass();
 }
 
-/** Renew shortly before the pass expires, if the chat is open then. */
+/**
+ * Renew shortly before the pass expires, if the chat is open then. The floor
+ * on the delay makes sure that a pass with almost no life cannot make the page
+ * run one check after the other.
+ */
 function scheduleRenewal(record) {
   clearTimeout(renewTimer);
   if (!record || !record.expiresAt) return;
-  const delay = Math.max(0, record.expiresAt - RENEW_BEFORE_MS - Date.now());
+  const delay = Math.max(MIN_RENEW_DELAY_MS, record.expiresAt - renewLead(record) - Date.now());
   renewTimer = setTimeout(() => {
     try {
       if (document.visibilityState === 'hidden') return;
@@ -576,11 +627,19 @@ async function requestPass() {
         body: JSON.stringify({ token, interactive: visitorAsked, attempt: failureStreak + 1 }),
         signal: controller.signal
       });
-      body = response.ok ? await response.json() : null;
+      // A refusal can have no JSON body (a proxy's error page).
+      body = await response.json().catch((err) => {
+        if (response.ok || (err && err.name === 'AbortError')) throw err;
+        return null;
+      });
     } catch (err) {
       throw failure('pass', `pass request failed: ${err && err.message ? err.message : err}`);
     }
-    // 404: the backend has the proof switched off, and needs no pass.
+    // The backend has the proof switched off, and needs no pass. Only its own
+    // code says so: another 404 (a wrong endpoint, a proxy) is a failure.
+    if (response.status === 404 && body && body.code === PROOF_DISABLED_CODE) {
+      throw failure('disabled', 'the backend has the browser proof switched off');
+    }
     if (!response.ok) throw failure('pass', `pass request answered HTTP ${response.status}`);
     if (!body || !body.pass) throw failure('pass', 'pass request answered without a pass');
     storePass(body);
