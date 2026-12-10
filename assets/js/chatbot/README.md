@@ -116,3 +116,59 @@ Animation timing and keyframes are in `chatbot.css`. Key animations:
 - `blink` - Code cursor blink
 - `codeLine` - Code line reveal
 
+
+## Browser proof (Cloudflare Turnstile)
+
+`browser-proof.js` proves to the assistant backend that a real browser on this
+site sends the requests. It is off until the site config has a Turnstile site
+key; with no key the widget loads nothing from Cloudflare and behaves as before.
+
+How it works:
+
+1. On the first request to the assistant, the module loads
+   `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit`
+   and runs one challenge (`turnstile.render` with `appearance:
+   'interaction-only'`, so nothing shows unless Cloudflare asks the visitor to
+   interact).
+2. It sends the token to `POST <endpoint>/browser-pass` and stores the pass
+   from the answer in `sessionStorage`.
+3. `proofFetch` — used for `GET /query`, `POST /feedback` and
+   `POST /feedback/comment` — sends the pass in the `X-Docs-Assistant-Pass`
+   header. On a 403 with `"code": "browser_proof_required"` it takes a new pass
+   and repeats the request once.
+
+If Cloudflare asks the visitor to click a checkbox, the chat dialog shows a
+dark overlay with a card, "One quick check", that holds the checkbox. The
+question waits until the check ends. Turnstile renders into the element with
+`data-proof-slot` in that card, and the widget shows the overlay only between
+the `docs-assistant-proof` events `interactive` and `done` on `window`. Most
+visitors never see it: for them the check is invisible, and a question waits
+for it at most 3 seconds.
+
+While the overlay shows, it is above every other part of the dialog, the
+feedback modal included. The rest of the dialog is `inert`, so the keyboard
+cannot reach the controls under the overlay, and the focus moves to the card.
+When the check ends, the focus goes back to the question box.
+
+If the challenge or the pass request fails, the request goes out without a
+pass. A backend that does not enforce the proof answers as before; one that
+does answers 403 with a message that the widget shows.
+
+The site key is public. The matching secret key lives only in the backend
+(`TURNSTILE_SECRET_KEY` of doc-workflow, solo-io/agent-framework).
+
+For a local test without a Cloudflare account, use Cloudflare's test site keys:
+`1x00000000000000000000BB` (always passes, invisible),
+`2x00000000000000000000BB` (always fails, invisible),
+`3x00000000000000000000FF` (forces an interactive challenge). They produce the
+token `XXXX.DUMMY.TOKEN.XXXX`, which only a backend started with the test
+secret `1x0000000000000000000000000000000AA` accepts.
+On a local host (`localhost`, `127.0.0.1`, `*.localhost`) the widget uses only
+these test site keys and switches the proof off for any other key: the
+production widget does not list local hosts, so its challenge fails there.
+
+A Content-Security-Policy on the site must allow
+`https://challenges.cloudflare.com` in `script-src` and `frame-src`.
+
+`browser-proof.js` is the same file in solo-io/docs, agentgateway/website and
+agentregistry-dev/website. No tool keeps the copies in step: change all three together.
