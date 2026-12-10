@@ -125,7 +125,7 @@ Use a sample ExtProc server implementation to try out the ExtProc functionality 
 
 ## Set up ExtProc
 
-Attach the {{< reuse "agw-docs/snippets/policy.md" >}} to the Gateway to process every route of the Gateway, as in the following example, or to an HTTPRoute to process only that route. When a Gateway policy and a route policy both set `extProc`, the route's setting applies to that route, unless the Gateway policy sets `strategy.inheritance: Override`. For more information, see [Merge strategy overrides for traffic policies]({{< link-hextra path="/documentation/about/policies/target-merge/#strategy" >}}).
+Attach the {{< reuse "agw-docs/snippets/policy.md" >}} to a Gateway to process all routes of the Gateway, as in the following example. To process only one route, attach the policy to the HTTPRoute instead. When a Gateway policy and a route policy both set `extProc`, the route policy wins for that route, unless the Gateway policy sets `strategy.inheritance: Override`. For more information, see [Merge strategy overrides for traffic policies]({{< link-hextra path="/documentation/about/policies/target-merge/#strategy" >}}).
    
 1. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that enables external processing for the agentgateway-proxy.
    ```yaml

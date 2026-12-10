@@ -16,7 +16,7 @@ Both local and global rate limiting support both request-based and token-based l
 
 Agentgateway reads the `usage` field from every LLM response to accumulate token counts against the configured budget. Before applying limits, keep in mind the following:
 
-**Streaming responses:** Token counts are only known after the full stream completes. To get them, agentgateway asks the LLM to report the stream's usage by setting `stream_options.include_usage: true`, also when the client sets it to `false`, so the client receives a final usage chunk. The gateway cannot interrupt a response mid-stream. Token-based limits apply to *future* requests — the request that pushes you over the budget completes successfully, and the *next* request gets a 429.
+**Streaming responses:** Token counts are only known after the full stream completes. For streamed Chat Completions requests, agentgateway sets `stream_options.include_usage: true` so that the LLM ends the stream with a usage chunk. {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}Agentgateway sets this value even if the client sets it to `false`.{{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}If the client sets `stream_options` itself, agentgateway keeps the client's value.{{< /version >}} The client receives the usage chunk too. The gateway cannot interrupt a response mid-stream. Token-based limits apply to *future* requests — the request that pushes you over the budget completes successfully, and the *next* request gets a 429.
 
 **Counting happens after the fact:** This means token budgets are approximate. With a 1000-token-per-minute limit and a single request that returns 1200 tokens, that request succeeds, you're 200 tokens over budget, and subsequent requests are blocked until the window resets.
 
@@ -186,10 +186,11 @@ Local token rate limiting runs in-process on each agentgateway proxy replica. Th
    data: {"id":"chatcmpl-...","object":"chat.completion.chunk","choices":[{"delta":{"content":"1"},...}]}
    data: {"id":"chatcmpl-...","object":"chat.completion.chunk","choices":[{"delta":{"content":", 2"},...}]}
    ...
+   data: {"id":"chatcmpl-...","object":"chat.completion.chunk","choices":[],"usage":{"prompt_tokens":...,"completion_tokens":...,"total_tokens":...}}
    data: [DONE]
    ```
 
-   After the stream ends, agentgateway reads the accumulated token count from the final chunk's `usage` field and updates the budget. That chunk is in the stream although the request did not ask for usage.
+   After the stream ends, agentgateway reads the token count from the `usage` field of the final chunk and updates the budget. The request does not set `stream_options`, but the stream still ends with this usage chunk.
    
    Repeat the request a couple times. The request is rejected if the budget is exhausted.
 

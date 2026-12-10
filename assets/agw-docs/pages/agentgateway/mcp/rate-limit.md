@@ -27,15 +27,19 @@ If you need to differentiate between tool calls and other MCP operations (such a
 Rate limit policies that target an HTTPRoute with an MCP backend can also read the parsed MCP request through the `mcp` CEL variable, so a descriptor can check `mcp.methodName` instead of parsing `request.body`, such as `mcp.methodName == "tools/call" ? "tools/call" : "other"`.
 {{< /version >}}
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
 ### Rate-limited responses
 
-On MCP routes, most rate-limited requests return HTTP `200` with a JSON-RPC response instead of a `429`, so that MCP clients can pass the error to the agent. The response depends on the request type, and is the same for local and global rate limits.
+On MCP routes, most rate-limited requests get an HTTP `200` response with a JSON-RPC message instead of a `429`. MCP clients can then pass the error to the agent. The form of the response depends on the request type. Local and global rate limits use the same forms.
 
 | Request | Response |
 | --- | --- |
 | `tools/call` | HTTP `200` with a tool result that has `isError: true`. The text is similar to `rate limit exceeded (retry after 20s; limit 2, remaining 0)`. |
-| Other requests with a JSON-RPC `id`, such as `initialize` and `tools/list` | HTTP `200` with a JSON-RPC error. The error code is `-32003`, and `data` has the `limit`, `remaining`, and `retryAfterSeconds` fields. |
-| Notifications, which have no JSON-RPC `id`, such as `notifications/initialized` | HTTP `429` with the body `rate limit exceeded`. |
+| Other requests with a JSON-RPC `id`, such as `initialize` and `tools/list` | HTTP `200` with a JSON-RPC error with code `-32003`. The `data` field has the `limit`, `remaining`, and `retryAfterSeconds` values. |
+| Notifications, such as `notifications/initialized`, which have no JSON-RPC `id` | HTTP `429`. |
+
+For more information, see [Tool-call error results]({{< link-hextra path="/documentation/mcp/spec-compatibility/#tool-call-error-results" >}}).
+{{< /version >}}
 
 ### Response headers
 
@@ -204,7 +208,11 @@ Local rate limiting runs in-process on each agentgateway proxy replica. The foll
    The first 2 complete tool call sequences succeed before the rate limit is reached. After that, subsequent requests are rate limited, and each failed command exits with a non-zero code.
 
    {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
-   The preceding failures happen when the bucket runs out on an `initialize` or `tools/list` request. Each MCP Inspector run opens a new session, so it sends several requests. After the burst is used up, a rate-limited `tools/call` returns a tool result with `isError: true`, and a rate-limited `initialize` makes the Inspector fail to connect with error `-32003`. The Inspector reports `Error POSTing to endpoint: rate limit exceeded` only when the `notifications/initialized` notification is the request that is rate limited.
+   Each MCP Inspector run opens a new session and sends several requests. The error that you see depends on which request runs out the bucket:
+
+   * `initialize` or `tools/list`: The Inspector prints the `rate limit exceeded` error from the example output.
+   * `notifications/initialized`: The Inspector reports `Error POSTing to endpoint: rate limit exceeded`.
+   * `tools/call`: The Inspector prints a tool result with `isError: true`, similar to the following example. The text includes the retry time and the bucket size, which is the base rate plus the burst. Then, the Inspector prints an error with the `tool_is_error` code and exits with code `5`.
 
    ```
    {
