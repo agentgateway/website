@@ -2413,6 +2413,7 @@ _Appears in:_
 - [Keepalive](#keepalive)
 - [McpListCache](#mcplistcache)
 - [OAuthInMemoryTokenCache](#oauthinmemorytokencache)
+- [OIDC](#oidc)
 - [OtlpExportBatch](#otlpexportbatch)
 - [RemoteJWKS](#remotejwks)
 - [Timeouts](#timeouts)
@@ -3238,6 +3239,7 @@ _Validation:_
 
 _Appears in:_
 - [JWTProvider](#jwtprovider)
+- [OIDCProvider](#oidcprovider)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -3695,6 +3697,7 @@ _Appears in:_
 - [ModelBackendAuth](#modelbackendauth)
 - [OAuthClientAuth](#oauthclientauth)
 - [OAuthPrivateKeyJWT](#oauthprivatekeyjwt)
+- [OIDCClient](#oidcclient)
 - [OpenAIModerationAuth](#openaimoderationauth)
 - [PromptGuardAuth](#promptguardauth)
 
@@ -4548,6 +4551,147 @@ _Appears in:_
 | `Jwt` |  |
 | `IdToken` |  |
 | `IdJag` |  |
+
+
+#### OIDC
+
+
+
+OIDC authenticates browser requests with the OpenID Connect authorization code flow.
+
+Unauthenticated document navigations are redirected to the provider's login page. Browser
+requests identified as non-navigation requests receive a 401 so the caller can start a
+navigation. Sessions are stored in encrypted cookies, so they are shared by all replicas of a
+Gateway.
+
+Session refresh requires the provider to return a new `id_token` in each refresh response.
+Concurrent refreshes are coalesced per replica; with multiple replicas, configure the provider's
+refresh token reuse grace period to tolerate concurrent refreshes.
+
+
+
+_Appears in:_
+- [Traffic](#traffic)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `provider` _[OIDCProvider](#oidcprovider)_ | Identity provider that issues ID tokens. |  | Required: \{\} <br /> |
+| `client` _[OIDCClient](#oidcclient)_ | OAuth2 client registered with the provider. |  | Required: \{\} <br /> |
+| `redirectURI` _[LongString](#longstring)_ | Absolute callback URI handled by the gateway, for example<br />`https://app.example.com/oauth/callback`. It must be registered with the provider, and<br />requests for it must be routed to a target this policy applies to. The path must not be `/`. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+/[^?#]+$` <br />Required: \{\} <br /> |
+| `scopes` _[ShortString](#shortstring) array_ | Additional OAuth2 scopes to request. `openid` is always included. Add `offline_access` when<br />the provider requires it to issue a refresh token; returned refresh tokens are used<br />automatically. |  | MaxItems: 64 <br />MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `authorizationParams` _object (keys:string, values:string)_ | Additional query parameters for the authorization request, for example<br />`\{access_type: offline, prompt: consent\}` to get a refresh token from Google. Parameters the<br />gateway sets itself, such as `scope`, `state`, or `redirect_uri`, cannot be overridden. |  | MaxProperties: 16 <br />Optional: \{\} <br /> |
+| `sessionTTL` _[Duration](#duration)_ | Lifetime of the browser session cookie. Defaults to 7 days.<br />The effective expiry is capped at the ID token's `exp`. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
+| `login` _[OIDCLogin](#oidclogin)_ | Explicit login endpoint and pre-login redirect. If omitted, unauthenticated navigations<br />start the login flow directly. |  | Optional: \{\} <br /> |
+| `logout` _[OIDCLogout](#oidclogout)_ | Local logout endpoint. If omitted, no logout endpoint is served. |  | Optional: \{\} <br /> |
+| `credentials` _[OIDCCredentials](#oidccredentials)_ | Credentials accepted for authentication. Defaults to `Session`. |  | Optional: \{\} <br /> |
+
+
+#### OIDCClient
+
+
+
+OIDCClient is the OAuth2 client the gateway authenticates as.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `id` _string_ | Client identifier. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `secretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Credential (a `Secret` by default) holding the client secret under the `clientSecret` key,<br />or `secretRef.key`. |  | Required: \{\} <br /> |
+| `method` _[OIDCClientAuthMethod](#oidcclientauthmethod)_ | Token endpoint client authentication method. Defaults to `ClientSecretBasic`. |  | Optional: \{\} <br /> |
+
+
+#### OIDCClientAuthMethod
+
+_Underlying type:_ _string_
+
+
+
+
+
+_Appears in:_
+- [OIDCClient](#oidcclient)
+
+| Field | Description |
+| --- | --- |
+| `ClientSecretBasic` |  |
+| `ClientSecretPost` |  |
+
+
+#### OIDCCredentials
+
+_Underlying type:_ _string_
+
+
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description |
+| --- | --- |
+| `Session` | Only browser sessions established through the login flow.<br />This is the default option.<br /> |
+| `SessionOrBearer` | Browser sessions, or a JWT sent as `Authorization: Bearer <token>`, letting non-browser<br />clients authenticate with a token obtained from the provider directly. Any token signed by<br />the issuer whose `aud` includes `clientId` is accepted, including access tokens. To accept<br />fewer tokens, check claims in `authorization` rules, for example<br />`!has(jwt.azp) \|\| jwt.azp == "<client-id>"`.<br /> |
+| `Permissive` | Like `SessionOrBearer`, but unauthenticated non-navigation requests continue to later<br />policies with their credentials intact. Browser navigations keep the normal login behavior.<br />Warning: pair this mode with `authorization` or another enforcement point.<br /> |
+
+
+#### OIDCLogin
+
+
+
+OIDCLogin configures a browser login entry point and unauthenticated redirect destination.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `path` _[LongString](#longstring)_ | Local endpoint that starts the login flow, for example `/auth/login`. Point your sign-in link<br />here, optionally with `?returnTo=/app` to choose the destination after login. `returnTo` must<br />be a local path and defaults to `/`. This endpoint is handled by the policy and is not<br />forwarded to the backend. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^?#]*$` <br />Required: \{\} <br /> |
+| `redirect` _[LongString](#longstring)_ | Local page to redirect unauthenticated browser navigations to, for example `/login`. The<br />gateway appends `returnTo` so the page can preserve it in its sign-in link to `path`.<br />Serve this page and its assets on routes this policy does not apply to.<br />Fetch requests receive a 401 with this destination in the `Location` header.<br />If omitted, unauthenticated navigations start the login flow directly. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^#]*$` <br />Optional: \{\} <br /> |
+
+
+#### OIDCLogout
+
+
+
+OIDCLogout configures a local session logout endpoint.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `path` _[LongString](#longstring)_ | Local endpoint that clears this policy's session cookies, for example `/auth/logout`.<br />Submit a POST from the redirect URI's origin; requests without a matching `Origin` header<br />are rejected. This does not log out of the provider or revoke tokens. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^?#]*$` <br />Required: \{\} <br /> |
+| `redirect` _[LongString](#longstring)_ | Local destination for the 303 redirect after logout, for example `/signed-out`.<br />Defaults to `login.redirect` if set, otherwise `/`. Serve the destination on a route this<br />policy does not apply to; a protected destination can immediately start another login using<br />the provider's existing session. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^#]*$` <br />Optional: \{\} <br /> |
+
+
+#### OIDCProvider
+
+
+
+OIDCProvider identifies the OpenID provider. Set `authorizationEndpoint`, `tokenEndpoint`, and
+`jwks` together, or omit all three to discover them from the provider's discovery document at
+`<issuer>/.well-known/openid-configuration`, which is fetched and refreshed by the controller.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `issuer` _[ShortString](#shortstring)_ | Issuer identifier. ID tokens must carry it in the `iss` claim, and a discovery document must<br />name exactly this issuer. |  | MaxLength: 256 <br />MinLength: 1 <br />Pattern: `^https?://[^?#]+$` <br />Required: \{\} <br /> |
+| `authorizationEndpoint` _[LongString](#longstring)_ | Authorization endpoint used to start the browser login flow. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^#]*)?$` <br />Optional: \{\} <br /> |
+| `tokenEndpoint` _[LongString](#longstring)_ | Token endpoint used to exchange the authorization code and refresh sessions. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^#]*)?$` <br />Optional: \{\} <br /> |
+| `jwks` _[JWKS](#jwks)_ | JSON Web Key Set used to validate ID tokens. |  | ExactlyOneOf: [remote inline] <br />Optional: \{\} <br /> |
 
 
 #### OTLPProtocol
@@ -5729,6 +5873,7 @@ _Appears in:_
 | `retry` _[Retry](#retry)_ | Retry policy. |  | Optional: \{\} <br /> |
 | `authorization` _[Authorization](#authorization)_ | Access rules based on roles and<br />permissions.<br />If multiple authorization rules are applied across different policies, at the same or different attachment points,<br />all rules are merged. |  | Optional: \{\} <br /> |
 | `jwtAuthentication` _[JWTAuthentication](#jwtauthentication)_ | Authenticates users based on JWT tokens. |  | Optional: \{\} <br /> |
+| `oidc` _[OIDC](#oidc)_ | Authenticates browser users with the OpenID Connect authorization code flow. |  | Optional: \{\} <br /> |
 | `basicAuthentication` _[BasicAuthentication](#basicauthentication)_ | Authenticates users based on the `Basic`<br />authentication scheme (RFC 7617), where a username and password are<br />encoded in the request. |  | ExactlyOneOf: [users secretRef] <br />Optional: \{\} <br /> |
 | `apiKeyAuthentication` _[APIKeyAuthentication](#apikeyauthentication)_ | Authenticates users based on a configured API<br />key. |  | ExactlyOneOf: [secretRef secretSelector configMapSelector] <br />Optional: \{\} <br /> |
 | `directResponse` _[DirectResponseOrConditional](#directresponseorconditional)_ | Sends a direct response to the<br />client. |  | Optional: \{\} <br /> |
