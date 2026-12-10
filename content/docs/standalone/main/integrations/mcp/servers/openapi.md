@@ -163,7 +163,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 4. Click **Initialize**. The agentgateway UI opens an MCP session and lists the Petstore operations from the OpenAPI spec as tools.
 
-5. Verify that the **Result** panel reports the discovered tools, such as `getPetById`, `findPetsByStatus`, and `addPet`. Agentgateway generates one tool per operation in the spec, named after the operation's `operationId`.
+5. Verify that the **Result** panel reports the discovered tools, such as `getPetById`, `findPetsByStatus`, and `addPet`. Each operation in the spec becomes one tool. An operation that sets `operationId` uses that value as the tool name. When `operationId` is omitted, the tool name comes from the HTTP method and path.
 
    {{< reuse-image-light src="img/agentgateway-ui-tools-openapi.png" >}}
    {{< reuse-image-dark srcDark="img/agentgateway-ui-tools-openapi-dark.png" >}}
@@ -179,9 +179,11 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 ## Tool names {#tool-names}
 
-Agentgateway generates one MCP tool for each operation in your OpenAPI spec. Each tool is named after the operation's `operationId` field. For example, an operation with `operationId: addPet` becomes an MCP tool named `addPet`. Make sure each operation in your spec defines a unique `operationId` so that the generated tool names are predictable and do not collide.
+Each operation in the OpenAPI spec becomes one MCP tool. An operation that sets `operationId` uses that value as the tool name. For example, an operation with `operationId: addPet` becomes an MCP tool named `addPet`.
 
-Agentgateway generates the tools when it loads or reloads the configuration. If an operation cannot become a tool, the configuration fails to load. For example, an operation has no `operationId`, or the operation defines a cookie parameter, which agentgateway does not support. Agentgateway ignores cookie parameters that you define for a whole path. The error names the OpenAPI target, such as `openapi MCP target '<target-name>': information required: operation_id is required for /pets`.
+When an operation omits `operationId`, the tool name comes from the HTTP method and path. The derived name starts with the lowercase method. Each path segment follows with its first letter capitalized, without path parameter braces. For example, `GET /v1/products/{productId}` becomes `getV1ProductsProductId`, and `GET /files/{name}.json` becomes `getFilesName_json`. Characters outside letters, numbers, `_`, and `-` become `_`. The maximum tool-name length is 128 characters.
+
+Tool generation happens when the configuration loads or reloads. If an operation cannot become a tool, the configuration fails to load. For example, an operation-level cookie parameter prevents the operation from becoming a tool. The OpenAPI target ignores cookie parameters defined for a whole path. To keep tool names stable for clients, define explicit, unique `operationId` values in the OpenAPI document.
 
 ## Tool response content {#tool-response-content}
 
