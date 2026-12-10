@@ -7,7 +7,7 @@
 <style>[x-cloak] { display: none !important; }</style>
 
 <!-- Chat Bot Widget for Docs Pages -->
-<div id="chatbot-widget" x-data="chatbot" @keydown.escape.window="close()">
+<div id="chatbot-widget" x-data="chatbot" @keydown.escape.window="close()" data-turnstile-sitekey="{{ site.Params.chatbotTurnstileSiteKey }}">
   <!-- Trigger Button: compact pill, scaled up on desktop (keeps proportions) -->
   <button
     @click="toggle()"
@@ -553,6 +553,7 @@
           @keydown.escape.stop="closeFeedbackModal()"
           class="w-full box-border px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-gray-50 resize-none outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-colors font-inherit"
           rows="3"
+          maxlength="5000"
           placeholder="Tell us what went wrong (optional)..."
         ></textarea>
         <div class="mt-3 rounded-lg border border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 px-3 py-2 text-[12px] leading-relaxed text-violet-800 dark:text-violet-200">
@@ -586,6 +587,33 @@
             class="px-3 py-1.5 bg-violet-600 border-none rounded-lg text-sm text-white cursor-pointer hover:bg-violet-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed font-inherit"
           >Submit</button>
         </div>
+      </div>
+    </div>
+
+    <!--
+      Browser proof. The data-proof-slot element is always in the dialog, so
+      Turnstile can render into it before Cloudflare decides whether the
+      visitor must click. The overlay shows only while proofInteractive is
+      true; the question waits for the check (assets/js/chatbot/browser-proof.js).
+      It is hidden with opacity, not x-show: Turnstile must render into a
+      container that is laid out. It comes after the feedback modal, with the
+      same z-50, so it shows above that modal.
+    -->
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="chatbot-proof-title"
+      :aria-hidden="proofInteractive ? 'false' : 'true'"
+      x-ref="proofOverlay"
+      tabindex="-1"
+      style="outline: none"
+      class="absolute inset-0 z-50 flex items-center justify-center bg-black/50 transition-opacity duration-150"
+      :class="proofInteractive ? 'opacity-100' : 'opacity-0 pointer-events-none'"
+    >
+      <div class="flex flex-col items-center gap-3 px-6 py-5 mx-6 rounded-2xl bg-white dark:bg-gray-800 shadow-2xl border border-gray-200 dark:border-gray-700 text-center">
+        <div id="chatbot-proof-title" class="text-[15px] font-semibold text-gray-900 dark:text-gray-50">One quick check</div>
+        <p class="m-0 text-[13px] text-gray-600 dark:text-gray-300 max-w-[300px]">Confirm that you are human, and the assistant answers your question.</p>
+        <div data-proof-slot></div>
       </div>
     </div>
   </div>
