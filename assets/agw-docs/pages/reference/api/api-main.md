@@ -1840,6 +1840,8 @@ _Appears in:_
 - [BufferBody](#bufferbody)
 - [ExtAuthBody](#extauthbody)
 - [FrontendHTTP](#frontendhttp)
+- [OtlpExportBatch](#otlpexportbatch)
+- [OtlpExportQueue](#otlpexportqueue)
 
 
 
@@ -2411,6 +2413,8 @@ _Appears in:_
 - [Keepalive](#keepalive)
 - [McpListCache](#mcplistcache)
 - [OAuthInMemoryTokenCache](#oauthinmemorytokencache)
+- [OIDC](#oidc)
+- [OtlpExportBatch](#otlpexportbatch)
 - [RemoteJWKS](#remotejwks)
 - [Timeouts](#timeouts)
 
@@ -3235,6 +3239,7 @@ _Validation:_
 
 _Appears in:_
 - [JWTProvider](#jwtprovider)
+- [OIDCProvider](#oidcprovider)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -3692,6 +3697,7 @@ _Appears in:_
 - [ModelBackendAuth](#modelbackendauth)
 - [OAuthClientAuth](#oauthclientauth)
 - [OAuthPrivateKeyJWT](#oauthprivatekeyjwt)
+- [OIDCClient](#oidcclient)
 - [OpenAIModerationAuth](#openaimoderationauth)
 - [PromptGuardAuth](#promptguardauth)
 
@@ -4547,6 +4553,147 @@ _Appears in:_
 | `IdJag` |  |
 
 
+#### OIDC
+
+
+
+OIDC authenticates browser requests with the OpenID Connect authorization code flow.
+
+Unauthenticated document navigations are redirected to the provider's login page. Browser
+requests identified as non-navigation requests receive a 401 so the caller can start a
+navigation. Sessions are stored in encrypted cookies, so they are shared by all replicas of a
+Gateway.
+
+Session refresh requires the provider to return a new `id_token` in each refresh response.
+Concurrent refreshes are coalesced per replica; with multiple replicas, configure the provider's
+refresh token reuse grace period to tolerate concurrent refreshes.
+
+
+
+_Appears in:_
+- [Traffic](#traffic)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `provider` _[OIDCProvider](#oidcprovider)_ | Identity provider that issues ID tokens. |  | Required: \{\} <br /> |
+| `client` _[OIDCClient](#oidcclient)_ | OAuth2 client registered with the provider. |  | Required: \{\} <br /> |
+| `redirectURI` _[LongString](#longstring)_ | Absolute callback URI handled by the gateway, for example<br />`https://app.example.com/oauth/callback`. It must be registered with the provider, and<br />requests for it must be routed to a target this policy applies to. The path must not be `/`. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+/[^?#]+$` <br />Required: \{\} <br /> |
+| `scopes` _[ShortString](#shortstring) array_ | Additional OAuth2 scopes to request. `openid` is always included. Add `offline_access` when<br />the provider requires it to issue a refresh token; returned refresh tokens are used<br />automatically. |  | MaxItems: 64 <br />MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `authorizationParams` _object (keys:string, values:string)_ | Additional query parameters for the authorization request, for example<br />`\{access_type: offline, prompt: consent\}` to get a refresh token from Google. Parameters the<br />gateway sets itself, such as `scope`, `state`, or `redirect_uri`, cannot be overridden. |  | MaxProperties: 16 <br />Optional: \{\} <br /> |
+| `sessionTTL` _[Duration](#duration)_ | Lifetime of the browser session cookie. Defaults to 7 days.<br />The effective expiry is capped at the ID token's `exp`. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
+| `login` _[OIDCLogin](#oidclogin)_ | Explicit login endpoint and pre-login redirect. If omitted, unauthenticated navigations<br />start the login flow directly. |  | Optional: \{\} <br /> |
+| `logout` _[OIDCLogout](#oidclogout)_ | Local logout endpoint. If omitted, no logout endpoint is served. |  | Optional: \{\} <br /> |
+| `credentials` _[OIDCCredentials](#oidccredentials)_ | Credentials accepted for authentication. Defaults to `Session`. |  | Optional: \{\} <br /> |
+
+
+#### OIDCClient
+
+
+
+OIDCClient is the OAuth2 client the gateway authenticates as.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `id` _string_ | Client identifier. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `secretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Credential (a `Secret` by default) holding the client secret under the `clientSecret` key,<br />or `secretRef.key`. |  | Required: \{\} <br /> |
+| `method` _[OIDCClientAuthMethod](#oidcclientauthmethod)_ | Token endpoint client authentication method. Defaults to `ClientSecretBasic`. |  | Optional: \{\} <br /> |
+
+
+#### OIDCClientAuthMethod
+
+_Underlying type:_ _string_
+
+
+
+
+
+_Appears in:_
+- [OIDCClient](#oidcclient)
+
+| Field | Description |
+| --- | --- |
+| `ClientSecretBasic` |  |
+| `ClientSecretPost` |  |
+
+
+#### OIDCCredentials
+
+_Underlying type:_ _string_
+
+
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description |
+| --- | --- |
+| `Session` | Only browser sessions established through the login flow.<br />This is the default option.<br /> |
+| `SessionOrBearer` | Browser sessions, or a JWT sent as `Authorization: Bearer <token>`, letting non-browser<br />clients authenticate with a token obtained from the provider directly. Any token signed by<br />the issuer whose `aud` includes `clientId` is accepted, including access tokens. To accept<br />fewer tokens, check claims in `authorization` rules, for example<br />`!has(jwt.azp) \|\| jwt.azp == "<client-id>"`.<br /> |
+| `Permissive` | Like `SessionOrBearer`, but unauthenticated non-navigation requests continue to later<br />policies with their credentials intact. Browser navigations keep the normal login behavior.<br />Warning: pair this mode with `authorization` or another enforcement point.<br /> |
+
+
+#### OIDCLogin
+
+
+
+OIDCLogin configures a browser login entry point and unauthenticated redirect destination.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `path` _[LongString](#longstring)_ | Local endpoint that starts the login flow, for example `/auth/login`. Point your sign-in link<br />here, optionally with `?returnTo=/app` to choose the destination after login. `returnTo` must<br />be a local path and defaults to `/`. This endpoint is handled by the policy and is not<br />forwarded to the backend. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^?#]*$` <br />Required: \{\} <br /> |
+| `redirect` _[LongString](#longstring)_ | Local page to redirect unauthenticated browser navigations to, for example `/login`. The<br />gateway appends `returnTo` so the page can preserve it in its sign-in link to `path`.<br />Serve this page and its assets on routes this policy does not apply to.<br />Fetch requests receive a 401 with this destination in the `Location` header.<br />If omitted, unauthenticated navigations start the login flow directly. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^#]*$` <br />Optional: \{\} <br /> |
+
+
+#### OIDCLogout
+
+
+
+OIDCLogout configures a local session logout endpoint.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `path` _[LongString](#longstring)_ | Local endpoint that clears this policy's session cookies, for example `/auth/logout`.<br />Submit a POST from the redirect URI's origin; requests without a matching `Origin` header<br />are rejected. This does not log out of the provider or revoke tokens. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^?#]*$` <br />Required: \{\} <br /> |
+| `redirect` _[LongString](#longstring)_ | Local destination for the 303 redirect after logout, for example `/signed-out`.<br />Defaults to `login.redirect` if set, otherwise `/`. Serve the destination on a route this<br />policy does not apply to; a protected destination can immediately start another login using<br />the provider's existing session. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^#]*$` <br />Optional: \{\} <br /> |
+
+
+#### OIDCProvider
+
+
+
+OIDCProvider identifies the OpenID provider. Set `authorizationEndpoint`, `tokenEndpoint`, and
+`jwks` together, or omit all three to discover them from the provider's discovery document at
+`<issuer>/.well-known/openid-configuration`, which is fetched and refreshed by the controller.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `issuer` _[ShortString](#shortstring)_ | Issuer identifier. ID tokens must carry it in the `iss` claim, and a discovery document must<br />name exactly this issuer. |  | MaxLength: 256 <br />MinLength: 1 <br />Pattern: `^https?://[^?#]+$` <br />Required: \{\} <br /> |
+| `authorizationEndpoint` _[LongString](#longstring)_ | Authorization endpoint used to start the browser login flow. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^#]*)?$` <br />Optional: \{\} <br /> |
+| `tokenEndpoint` _[LongString](#longstring)_ | Token endpoint used to exchange the authorization code and refresh sessions. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^#]*)?$` <br />Optional: \{\} <br /> |
+| `jwks` _[JWKS](#jwks)_ | JSON Web Key Set used to validate ID tokens. |  | ExactlyOneOf: [remote inline] <br />Optional: \{\} <br /> |
+
+
 #### OTLPProtocol
 
 _Underlying type:_ _string_
@@ -4746,6 +4893,62 @@ _Appears in:_
 | `attributes` _[LogTracingAttributes](#logtracingattributes)_ | Customizations to the key-value pairs exported over OTLP.<br />If unset, the parent access log attributes are used. |  | Optional: \{\} <br /> |
 | `protocol` _[OTLPProtocol](#otlpprotocol)_ | OTLP protocol variant to use. Defaults to `GRPC`. |  | Optional: \{\} <br /> |
 | `path` _[LongString](#longstring)_ | OTLP/HTTP path to use. This is only applicable<br />when `protocol` is `HTTP`. If unset, this defaults to `/v1/logs`. |  | MaxLength: 1024 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `retry` _[Retry](#retry)_ | Retries failed exports. Connection errors, timeouts and retryable OTLP responses are<br />retried. `codes` replaces the default retryable HTTP status codes (408, 429, 502, 503,<br />504). Each attempt gets the full request timeout. When unset, exports are retried 3 times. |  | Optional: \{\} <br /> |
+| `export` _[OtlpExport](#otlpexport)_ | Batching and queueing of exports. |  | Optional: \{\} <br /> |
+
+
+#### OtlpExport
+
+
+
+Batching and queueing of OTLP exports.
+
+
+
+_Appears in:_
+- [OtlpAccessLog](#otlpaccesslog)
+- [Tracing](#tracing)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `batch` _[OtlpExportBatch](#otlpexportbatch)_ | Limits that close a batch. A batch is sent when any limit is reached. |  | Optional: \{\} <br /> |
+| `queue` _[OtlpExportQueue](#otlpexportqueue)_ | Limits on records buffered while waiting to be exported. Records over<br />these limits are dropped and counted in metrics. |  | Optional: \{\} <br /> |
+| `concurrency` _integer_ | Maximum number of export requests in flight. Defaults to 1. |  | Maximum: 64 <br />Minimum: 1 <br />Optional: \{\} <br /> |
+
+
+#### OtlpExportBatch
+
+
+
+
+
+
+
+_Appears in:_
+- [OtlpExport](#otlpexport)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `maxRecords` _integer_ | Maximum records in a batch. Defaults to 512. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `maxBytes` _[ByteSize](#bytesize)_ | Maximum encoded size of a batch. Defaults to 4Mi. A single record larger<br />than this is sent alone. |  | MaxLength: 32 <br />MinLength: 1 <br />Pattern: `^[+-]?([0-9]+(\.[0-9]*)?\|\.[0-9]+)(([KMGTPE]i)\|[numkMGTPE]\|[eE](\+?0*([0-9]\|1[0-8])\|-0*[0-9]))?$` <br />XIntOrString: \{\} <br />Optional: \{\} <br /> |
+| `interval` _[Duration](#duration)_ | Maximum time a record waits before its batch is sent. Defaults to 1s for<br />access logs and 5s for traces. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
+
+
+#### OtlpExportQueue
+
+
+
+
+
+
+
+_Appears in:_
+- [OtlpExport](#otlpexport)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `maxRecords` _integer_ | Maximum records in the queue. Defaults to 65536. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `maxBytes` _[ByteSize](#bytesize)_ | Maximum encoded size of the queue. Defaults to 64Mi. |  | MaxLength: 32 <br />MinLength: 1 <br />Pattern: `^[+-]?([0-9]+(\.[0-9]*)?\|\.[0-9]+)(([KMGTPE]i)\|[numkMGTPE]\|[eE](\+?0*([0-9]\|1[0-8])\|-0*[0-9]))?$` <br />XIntOrString: \{\} <br />Optional: \{\} <br /> |
 
 
 #### PolicyAncestorStatus
@@ -5371,7 +5574,9 @@ Retry policy.
 
 
 _Appears in:_
+- [OtlpAccessLog](#otlpaccesslog)
 - [PromptGuardPolicy](#promptguardpolicy)
+- [Tracing](#tracing)
 - [Traffic](#traffic)
 
 | Field | Description | Default | Validation |
@@ -5638,6 +5843,8 @@ _Appears in:_
 | `clientSampling` _[CELExpression](#celexpression)_ | Expression that determines the amount of client<br />sampling. Client sampling determines whether to initiate a new trace<br />span if the incoming request does have a trace already. This only<br />applies when that trace is sampled (`-01`); use `parentNotSampled` for<br />requests whose trace is not. This should<br />evaluate to a float between `0.0` and `1.0`, or a boolean (`true` or<br />`false`). If unspecified, client sampling is `100%` enabled. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `parentNotSampled` _[CELExpression](#celexpression)_ | Expression that determines whether to trace a request that arrives with<br />a `traceparent` whose sampled flag is unset (`-00`), meaning the client<br />asked for it not to be traced. When this is `true` the request is traced<br />anyway, and `-01` is sent upstream so downstream services trace it too.<br />This should evaluate to a float between `0.0` and `1.0`, or a boolean<br />(`true` or `false`). If unspecified, the client's choice is honored and<br />the request is not traced.<br />Only one of `randomSampling`, `clientSampling` and `parentNotSampled`<br />applies to any given request; the incoming `traceparent` decides which. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `filter` _[CELExpression](#celexpression)_ | Expression that determines whether a sampled span is exported.<br />This uses keep semantics: spans are exported only when the expression<br />evaluates to `true`. If unspecified, all sampled spans are exported. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `retry` _[Retry](#retry)_ | Retries failed exports. Connection errors, timeouts and retryable OTLP responses are<br />retried. `codes` replaces the default retryable HTTP status codes (408, 429, 502, 503,<br />504). Each attempt gets the full request timeout. When unset, exports are retried 3 times. |  | Optional: \{\} <br /> |
+| `export` _[OtlpExport](#otlpexport)_ | Batching and queueing of exports. |  | Optional: \{\} <br /> |
 
 
 #### Traffic
@@ -5666,6 +5873,7 @@ _Appears in:_
 | `retry` _[Retry](#retry)_ | Retry policy. |  | Optional: \{\} <br /> |
 | `authorization` _[Authorization](#authorization)_ | Access rules based on roles and<br />permissions.<br />If multiple authorization rules are applied across different policies, at the same or different attachment points,<br />all rules are merged. |  | Optional: \{\} <br /> |
 | `jwtAuthentication` _[JWTAuthentication](#jwtauthentication)_ | Authenticates users based on JWT tokens. |  | Optional: \{\} <br /> |
+| `oidc` _[OIDC](#oidc)_ | Authenticates browser users with the OpenID Connect authorization code flow. |  | Optional: \{\} <br /> |
 | `basicAuthentication` _[BasicAuthentication](#basicauthentication)_ | Authenticates users based on the `Basic`<br />authentication scheme (RFC 7617), where a username and password are<br />encoded in the request. |  | ExactlyOneOf: [users secretRef] <br />Optional: \{\} <br /> |
 | `apiKeyAuthentication` _[APIKeyAuthentication](#apikeyauthentication)_ | Authenticates users based on a configured API<br />key. |  | ExactlyOneOf: [secretRef secretSelector configMapSelector] <br />Optional: \{\} <br /> |
 | `directResponse` _[DirectResponseOrConditional](#directresponseorconditional)_ | Sends a direct response to the<br />client. |  | Optional: \{\} <br /> |
