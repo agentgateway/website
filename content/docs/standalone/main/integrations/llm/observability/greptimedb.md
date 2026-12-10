@@ -144,6 +144,8 @@ Send an LLM request through agentgateway, and then query the traces, access logs
 
 2. Query token usage per model from the traces table. Each LLM request produces a server span and a client span for the call to the provider. The `gen_ai` attributes are on the server span. Quote each attribute key, because the key contains dots.
 
+   Spans and access logs can take a few seconds to reach GreptimeDB, and GreptimeDB creates the `agentgateway_traces` and `agentgateway_logs` tables on the first write. If this query or the access log query returns `Table not found`, wait a few seconds and run it again.
+
    ```sh
    curl -s localhost:4000/v1/sql --data-urlencode 'sql=
      SELECT span_attributes."gen_ai.request.model"::STRING AS model,

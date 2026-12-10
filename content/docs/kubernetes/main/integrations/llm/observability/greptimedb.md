@@ -132,9 +132,15 @@ GreptimeDB accepts OTLP over HTTP only, so both collectors use the `otlphttp` ex
 
 ## Send metrics to GreptimeDB
 
-Agentgateway exposes Prometheus metrics and does not export metrics over OTLP. To store the metrics in GreptimeDB, add a remote write target to the Prometheus from the OpenTelemetry stack guide. Prometheus then forwards the samples that it scrapes to GreptimeDB. GreptimeDB stores each metric in its own table.
+Agentgateway exposes Prometheus metrics and does not export metrics over OTLP. To store the metrics in GreptimeDB, add a remote write target to the Prometheus from the OpenTelemetry stack guide. Prometheus then forwards all the samples that it scrapes to GreptimeDB, including the Kubernetes metrics that the Prometheus stack collects, not only the agentgateway metrics. To forward a subset, add `writeRelabelConfigs` to the remote write target. GreptimeDB stores each metric in its own table.
 
-1. Upgrade the Prometheus stack with a remote write target. The `--reuse-values` flag keeps the values from the OpenTelemetry stack guide.
+1. Check the existing remote write targets. The OpenTelemetry stack guide does not configure any, so the output is empty if you followed it as written.
+
+   ```sh
+   kubectl get prometheus -n telemetry -o jsonpath='{.items[0].spec.remoteWrite}'
+   ```
+
+2. Upgrade the Prometheus stack with a remote write target. The `--reuse-values` flag keeps the values from the OpenTelemetry stack guide, but Helm replaces lists instead of merging them, so the `remoteWrite` list in this command replaces any existing targets. If the previous step returned targets, add them to the list.
 
    ```sh
    helm upgrade kube-prometheus-stack kube-prometheus-stack \
@@ -150,7 +156,7 @@ Agentgateway exposes Prometheus metrics and does not export metrics over OTLP. T
    EOF
    ```
 
-2. Verify that the Prometheus resource includes the remote write target.
+3. Verify that the Prometheus resource includes the remote write target.
 
    ```sh
    kubectl get prometheus -n telemetry -o jsonpath='{.items[0].spec.remoteWrite}'
@@ -195,6 +201,8 @@ Send an LLM request through agentgateway, and then query the traces, access logs
    The command keeps running in the foreground. Run the rest of the commands in a separate terminal.
 
 3. Query token usage per model from the traces table. Each LLM request produces a server span and a client span for the call to the provider. The `gen_ai` attributes are on the server span. Quote each attribute key, because the key contains dots.
+
+   The collectors export in batches, and GreptimeDB creates the `agentgateway_traces` and `agentgateway_logs` tables when the first batch arrives. If this query or the access log query returns `Table not found`, wait a few seconds and run it again.
 
    ```sh
    curl -s localhost:4000/v1/sql --data-urlencode 'sql=
