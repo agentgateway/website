@@ -301,7 +301,62 @@ error="mcp: failed to send message: invalid request: path parameter 'petId' is m
 
 ## Query parameters {#query-parameters}
 
-If a tool call sets a query parameter to JSON `null`, the upstream request omits that parameter. If an array query parameter contains JSON `null`, the upstream request omits that array element. The upstream request keeps `false`, `0`, and `""` as explicit query values.
+Agentgateway adds each operation's OpenAPI query parameters to the tool's input schema in a `query` object. Each parameter keeps its `schema` and `description` from the OpenAPI document, so MCP clients see constraints such as `enum`, `default`, and array item types. If the OpenAPI document marks a query parameter as required, the tool schema lists the parameter in `query.required` and also requires the `query` object.
+
+For example, the Petstore `findPetsByStatus` tool has the following input schema.
+
+```json
+{
+  "type": "object",
+  "required": ["query"],
+  "properties": {
+    "query": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Status values that need to be considered for filter",
+          "default": "available",
+          "enum": ["available", "pending", "sold"]
+        }
+      }
+    }
+  }
+}
+```
+
+To set query parameters, pass them in the `query` object of the tool call arguments. For example, the following tool call sends `GET /api/v3/pet/findByStatus?status=available` to the Petstore server.
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"findPetsByStatus","arguments":{"query":{"status":"available"}}}}
+```
+
+### Query parameter values {#query-parameter-values}
+
+Agentgateway builds the upstream query string from the JSON type of each value in the `query` object.
+
+| Value in `query` | Upstream query string |
+| ---------------- | --------------------- |
+| String | The percent-encoded value, such as `q=blue%20dog` for `"blue dog"`. An empty string sends the parameter with no value, such as `q=`. |
+| Number | The number, such as `limit=0`. |
+| Boolean | `true` or `false`, such as `active=false`. |
+| `null` | Nothing. Agentgateway omits the parameter. |
+| Array of strings, numbers, or booleans | One pair per element, such as `tags=tag1&tags=tag2` for `["tag1","tag2"]`. Agentgateway omits `null` elements. |
+| Object, or an array element that is an object or array | Nothing. Agentgateway skips the value, logs a warning, and still sends the request. |
+
+Agentgateway percent-encodes parameter names and string values. Every character except ASCII letters and numbers is encoded, including `-`, `.`, `_`, and `~`. For example, `"1.0"` becomes `1%2E0`.
+
+A skipped value produces a warning in the agentgateway log, such as the following example.
+
+```console
+warn	mcp::upstream::openapi	Query parameter 'filter' for tool 'search' unsupported (value: Object {"color": String("red")}), skipping
+```
+
+### Limitations {#query-parameter-limitations}
+
+* **Serialization style**: Agentgateway ignores the OpenAPI `style`, `explode`, and `allowReserved` fields, and always uses the `form` style with `explode: true`. For example, an array parameter that sets `explode: false` still becomes `ids=1&ids=2`, not `ids=1,2`, and a `deepObject` parameter is skipped. If your API expects another format, define the parameter as a string in the OpenAPI document that agentgateway loads, and describe the expected format in the parameter's `description`.
+* **Validation**: Agentgateway does not validate query parameters against the tool schema. It does not reject a call that omits a required query parameter or sets a value outside an `enum`. It also forwards every key in the `query` object, including keys that the OpenAPI document does not define. Make sure that your upstream server validates its query parameters.
 
 ## Other configurations
 
