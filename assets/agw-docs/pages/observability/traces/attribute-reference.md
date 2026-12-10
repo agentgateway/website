@@ -58,6 +58,13 @@ These attributes are only present when the relevant feature or traffic type is a
 | `error` | Proxy errors | Proxy error message |
 | `reason` | Non-upstream proxy responses | Response reason (for example, rate-limited or auth-rejected) |
 | `retry.attempt` | When a retry occurred | Retry attempt number |
+| `inferencepool.selected_endpoint` |  | Endpoint selected from an InferencePool. |{{< version exclude-if="1.0.x,1.1.x,1.2.x,2.3.x" >}}
+| `connection.id` | Debug logging is enabled for the `request` target. | Internal connection identifier. |
+| `request.id` | Debug logging is enabled for the `request` target. | Internal request identifier. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2026.7.1,2.3.x" >}}
+| `error.type` |  | Proxy response reason for proxy errors, or HTTP 5xx status code. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2026.7.1,2.3.x" >}}
+| `agentgateway.group` |  | Result of the `standardAttributes.group` CEL expression, defaulting to API key group or first JWT group. |
+| `agentgateway.session` |  |  |
+| `agentgateway.user` |  | Result of the `standardAttributes.user` CEL expression, defaulting to JWT, API key, basic auth, or source identity fields. |{{< /version >}}
 
 ## Generative AI attributes (LLM)
 
@@ -74,6 +81,36 @@ These attributes follow the [OTel semantic conventions for generative AI spans](
 | `gen_ai.usage.input_tokens` | Input token count |
 | `gen_ai.usage.output_tokens` | Output token count |{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 | `gen_ai.usage.audio_seconds` | Audio duration in seconds for transcription and translation requests |{{< /version >}}
+| `gen_ai.embeddings.dimension.count` | Requested embedding dimensions count. |
+| `gen_ai.request.encoding_formats` | Requested embedding encoding format as a one-item array, such as `["float"]`. |
+| `gen_ai.request.frequency_penalty` | Requested frequency penalty. |
+| `gen_ai.request.max_tokens` | Requested maximum output token count. |
+| `gen_ai.request.presence_penalty` | Requested presence penalty. |
+| `gen_ai.request.seed` | Requested seed. |
+| `gen_ai.request.temperature` | Requested temperature. |
+| `gen_ai.request.top_p` | Requested top-p value. |{{< version exclude-if="1.0.x" >}}
+| `gen_ai.usage.cache_creation.input_tokens` | Provider-reported input tokens written to the prompt cache. |
+| `gen_ai.usage.cache_read.input_tokens` | Provider-reported input tokens read from the prompt cache. |
+| `gen_ai.usage.output_audio_tokens` | Provider-reported output audio token count. |
+| `gen_ai.usage.output_image_tokens` | Provider-reported output image token count. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,2.3.x" >}}
+| `agw.ai.usage.cost.cache_read` | Estimated cost for cache-read input tokens. |
+| `agw.ai.usage.cost.cache_write` | Estimated cost for cache-write input tokens. |
+| `agw.ai.usage.cost.input` | Estimated cost for non-cache text input tokens. |
+| `agw.ai.usage.cost.input_audio` | Estimated cost for input audio tokens. |
+| `agw.ai.usage.cost.output` | Estimated cost for non-reasoning text output tokens. |
+| `agw.ai.usage.cost.output_audio` | Estimated cost for output audio tokens. |
+| `agw.ai.usage.cost.reasoning` | Estimated cost for reasoning tokens. |
+| `agw.ai.usage.cost.total` | Total estimated request cost. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2026.7.1,2.3.x" >}}
+| `agw.ai.guardrails` | Minimal JSON records for evaluated guardrails. |
+| `agw.ai.time_per_output_token` | Seconds from the first output token to response end, divided by output token count. |
+| `agw.ai.time_to_first_token` | Seconds from request start to the first output token. |
+| `gen_ai.usage.input_audio_tokens` | Provider-reported input audio token count. |
+| `gen_ai.usage.reasoning_tokens` | Provider-reported reasoning token count. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2026.7.1,2.3.x" >}}
+| `agw.ai.usage.cost.pages` | Estimated cost for billed pages. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2026.7.1,2.3.x" >}}
+| `agw.ai.original_model` | Client-requested model before model routing rewrote it. |
+| `agw.ai.usage.cost.audio_duration` | Estimated cost for billed audio duration. |
+| `agw.ai.usage.cost.cache_write_details.12h` | Estimated cost for cache-write input tokens with a 12h TTL. |
+| `agw.ai.usage.cost.cache_write_details.1h` | Estimated cost for cache-write input tokens with a 1h TTL. |{{< /version >}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 LLM requests that model routing serves also carry the `agw.ai.original_model` attribute. Model routing serves {{< conditional-text include-if="kubernetes" >}}`{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` resources{{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}the `llm.models` configuration, including virtual models{{< /conditional-text >}}. The attribute records the model name that the client sent, and `gen_ai.request.model` records the model that reaches the provider after routing. Use the two values together to see which target served a request for a virtual model. Access logs carry the same attribute, including for requests that fail routing, such as a request for a model that does not exist.
@@ -114,7 +151,31 @@ Passthrough routes omit `gen_ai.operation.name`.
 | `mcp.resource.uri` | URI of the resource accessed |
 | `gen_ai.tool.name` | Name of the tool called (tool calls only) |
 | `mcp.error.code` | Error code if the request failed |
-| `mcp.error.message` | Error message if the request failed |
+| `mcp.error.message` | Error message if the request failed |{{< version exclude-if="1.0.x,1.1.x,2.3.x" >}}
+| `gen_ai.prompt.name` | MCP prompt resource name. |{{< /version >}}
+
+## A2A attributes {#a2a-attributes}
+
+| Attribute | Description |
+|-----------|-------------|
+| `a2a.method` | JSON-RPC method from the A2A request body, such as `message/send`. |{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.3.x" >}}
+| `a2a.response.error_code` | JSON-RPC error code from the A2A response. |
+| `a2a.response.outcome` | Whether the A2A response had an error, a result, or neither, such as `success`, `error`, or `unknown`. |
+| `a2a.result.kind` | A2A response result kind, such as `task` or `message`. |
+| `a2a.task.state` | Task status state from the A2A response result. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2026.7.1,2.3.x" >}}
+| `a2a.context.id` | Context ID from the A2A response result. |{{< /version >}}
+
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2026.7.1,2.3.x" %}}
+## Substrate attributes {#substrate-attributes}
+
+| Attribute | Description |
+|-----------|-------------|
+| `ate.atespace` | Actor atespace for the request. |{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2026.7.1,2.3.x" >}}
+| `ate.actor.name` | Actor name for the request. |
+| `ate.actor.uid` | Actor UID for the request. |
+| `ate.router.resume` | Actor resume disposition, such as `none`, `joined`, or `triggered`. |
+| `ate.router.route.duration` | Actor routing duration in seconds. |{{< /version >}}
+{{% /version %}}
 
 ## Policy call child spans {#policy-child-spans}
 
