@@ -141,6 +141,8 @@ You manage endpoint-scoped targets, policies, and settings through the config re
 For example, an `mcp.target` resource with the value `{"name": "crm", "endpoint": "/sales/mcp", ...}` has the ID `/sales/mcp:crm`, and writes a target named `crm` into the `/sales/mcp` endpoint. A write that creates endpoint-scoped resources also creates the matching `mcp.endpoints[]` entry when needed. In a resource, the `endpoint` value must start with `/` and must not end with `/`. Otherwise, the write returns `400`.
 {{< /version >}}
 
+{{< reuse "agw-docs/snippets/standalone-config-resource-labels.md" >}}
+
 ## Manage resources with agctl {#agctl}
 
 Use `agctl standalone` to list, apply, and delete resources from the command line. The CLI calls the same config resource API as the `curl` examples in [Manage API keys](#manage-api-keys). Before you begin, [install agctl]({{< link-hextra path="/documentation/operations/agctl/" >}}) at the same version as your gateway.
