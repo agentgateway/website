@@ -26,19 +26,21 @@ Run the binary with no arguments to start agentgateway with a generated configur
 agentgateway
 ```
 
-Agentgateway creates a `config.yaml` file in your user config directory, which is `$XDG_CONFIG_HOME/agentgateway` if that variable is set and `~/.config/agentgateway` otherwise. The generated file configures a `default` gateway on port 4000, attaches the UI to that gateway, and points agentgateway at a SQLite database in the same directory. The database powers the **Analytics** and **Logs** pages in the UI, and the other features that record data while agentgateway runs. For more information, see [Database]({{< link-hextra path="/documentation/setup/database/" >}}).
+Agentgateway creates a `config.yaml` file in your user config directory, which is `$XDG_CONFIG_HOME/agentgateway` if that variable is set and `~/.config/agentgateway` otherwise.{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}} On Windows, `~` is your user profile directory, so the default is `%USERPROFILE%\.config\agentgateway`.{{< /version >}} The generated file configures a `default` gateway on port 4000, attaches the UI to that gateway, and points agentgateway at a SQLite database in the same directory. The database powers the **Analytics** and **Logs** pages in the UI, and the other features that record data while agentgateway runs. For more information, see [Database]({{< link-hextra path="/documentation/setup/database/" >}}).
 
-```yaml
-# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
-config:
-  database:
-    url: sqlite:///home/example/.config/agentgateway/data.db
-gateways:
-  default:
-    port: 4000
-ui:
-  gateways: default
-```
+{{< version include-if="1.5.x,1.6.x,1.7.x" >}}
+{{< reuse "agw-docs/standalone/setup/binary-default-config-unix.md" >}}
+{{< /version >}}
+{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}
+{{< tabs >}}
+{{% tab name="macOS / Linux" %}}
+{{< reuse "agw-docs/standalone/setup/binary-default-config-unix.md" >}}
+{{% /tab %}}
+{{% tab name="Windows" %}}
+{{< reuse "agw-docs/standalone/setup/binary-default-config-windows.md" >}}
+{{% /tab %}}
+{{< /tabs >}}
+{{< /version >}}
 
 Agentgateway does not overwrite an existing file, so a later run reuses the configuration from the first one.
 

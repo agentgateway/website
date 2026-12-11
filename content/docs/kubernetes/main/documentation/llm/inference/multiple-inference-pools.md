@@ -83,7 +83,7 @@ Complete the [inference routing quickstart]({{< link-hextra path="/documentation
 Set the same variables that the quickstart uses.
 
 ```bash
-export ROUTER_CHART_VERSION=v1.0.0
+export ROUTER_CHART_VERSION=v1.1.0
 ```
 
 ## Deploy a second model server

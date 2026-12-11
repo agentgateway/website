@@ -21,9 +21,9 @@
     const minutes = etTime.getMinutes();
     const currentMinutes = hours * 60 + minutes;
 
-    const meetingDay = 4; // Thursday
-    const meetingStart = 14 * 60; // 2pm
-    const meetingEnd = 15 * 60; // 3pm
+    const meetingDay = 3; // Wednesday
+    const meetingStart = 13 * 60; // 1pm
+    const meetingEnd = 13 * 60 + 30; // 1:30pm
 
     const statusDot = document.getElementById('compactStatusDot');
     const statusText = document.getElementById('compactStatusText');
@@ -71,7 +71,7 @@
     // Calculate exact time until next meeting
     const nextMeetingDate = new Date(etTime);
     nextMeetingDate.setDate(nextMeetingDate.getDate() + daysUntilMeeting);
-    nextMeetingDate.setHours(14, 0, 0, 0); // 2pm
+    nextMeetingDate.setHours(13, 0, 0, 0); // 1pm
 
     const timeUntilMeeting = nextMeetingDate - etTime;
     const daysLeft = Math.floor(timeUntilMeeting / (1000 * 60 * 60 * 24));
