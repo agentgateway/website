@@ -248,7 +248,7 @@ The Kubernetes API takes the same four values capitalized, such as `RuntimePrefe
 
 In the agentgateway UI, the **LLM Models** and **LLM Providers** editors do not set `bedrockEndpointPreference` when you change an entry's provider to **Amazon Bedrock**. A Bedrock entry that does not set `bedrockEndpointPreference` shows **Prefer Runtime** in the **Bedrock endpoint** selector and keeps the `runtimePreferred` default. The UI writes the field only after you choose a value and save the entry.
 
-The preference applies to four route types: chat completions, messages, responses, and Anthropic token counting. Every other route type ignores the preference and uses a fixed endpoint.
+The preference applies to chat completions, messages, and responses. Anthropic token counting follows the preference only when the preference selects Mantle. When the preference selects Runtime, the proxy returns a local estimate for `/v1/messages/count_tokens`. Every other route type ignores the preference and uses a fixed endpoint.
 
 - Model listing always uses Mantle.
 - Embeddings, realtime, Gemini token counting, detection, passthrough, and content generation always use Runtime.
@@ -315,8 +315,7 @@ Bedrock reports the served tier in the `x-amzn-bedrock-service-tier` response he
 
 ## Token counting
 
-Bedrock supports token counting for Anthropic models via the `count_tokens` endpoint.
-Agentgateway automatically handles the required formatting for Bedrock's count-tokens endpoint.
+Bedrock Mantle supports token counting for Anthropic models via the `count_tokens` endpoint. When the Bedrock endpoint preference selects Mantle, the proxy forwards the request to Bedrock's native Anthropic endpoint. When the preference selects Runtime, the proxy returns a local estimate. Bedrock Runtime's CountTokens API does not cover current Claude models.
 
 ```bash
 curl -X POST http://localhost:4000/v1/messages/count_tokens \
