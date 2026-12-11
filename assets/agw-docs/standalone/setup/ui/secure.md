@@ -43,6 +43,9 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 2. Restart agentgateway from the same shell, so that agentgateway has these variables in its environment. In `hybrid` storage mode, agentgateway needs only `OIDC_COOKIE_SECRET`, because you enter the other values in the UI as literals in a later step. In Docker, add `-e OIDC_COOKIE_SECRET -e ISSUER_URL -e UI_CLIENT_ID -e UI_CLIENT_SECRET -e REDIRECT_URI` to your `docker run` command. For the full command, see the **Docker** tab in the **Config file** tab.
 3. Open the **Settings** > **UI** page on the admin interface, such as [http://localhost:15000/ui/settings/ui](http://localhost:15000/ui/settings/ui). The policies do not apply to the admin interface, so you keep access while you edit them. Confirm that the **Public gateway** dropdown shows `ui-gateway`.
+
+   {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env.md" %}}{{% /version %}}
+
 4. In the **UI access policies** section, click the **OIDC** card, and configure the following fields. In `file` storage mode, you can enter environment variable references, which agentgateway expands when it loads the configuration. This way, the client secret is not written into the file.
 
    In `hybrid` storage mode, agentgateway stores the values as you enter them and does not expand environment variable references, so the screenshots and the following references do not apply. Enter the literal values instead, which also stores the client secret in the database. To keep the client secret out of the database, set the OIDC policy in your configuration file as shown in the **Config file** tab. A reference in the **Issuer** field fails the save with an error such as `invalid discovery uri derived from issuer '${ISSUER_URL}'`. For more information, see [`hybrid` mode]({{< link-hextra path="/documentation/setup/storage/#binary-hybrid" >}}).
@@ -210,6 +213,9 @@ The example uses the following rules.
    ```
 
 2. Open the **Settings** > **UI** page on the admin interface, such as [http://localhost:15000/ui/settings/ui](http://localhost:15000/ui/settings/ui).
+
+   {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env.md" %}}{{% /version %}}
+
 3. In the **UI access policies** section, click the **Authorization** card.
 4. For each rule in the table, click **Add rule**, keep **Allow** as the effect, and enter the expression.
 5. Click **Save policy**.

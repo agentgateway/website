@@ -4,6 +4,8 @@ Agentgateway serves the UI on the port of any gateway that you list in the `ui` 
 
 A copy of the UI is also served on the admin interface, which is `localhost:15000` by default. That copy is a local convenience, and the admin address is loopback-only, so a gateway is what you use to reach the UI from anywhere else. For more information, see [UI]({{< link-hextra path="/documentation/setup/ui/" >}}).
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env.md" %}} Without the variable, only the gateways in the `ui` section serve the UI.{{% /version %}}
+
 ## Before you begin
 
 [Install standalone agentgateway]({{< link-hextra path="/documentation/setup/install/" >}}) as a binary, a Docker container, or a Kubernetes Deployment with Helm.
@@ -23,6 +25,8 @@ A copy of the UI is also served on the admin interface, which is `localhost:1500
    ```
    INFO app  serving UI at http://localhost:15000/ui
    ```
+
+   {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
 
 2. Open [http://localhost:15000/ui/](http://localhost:15000/ui/) in your browser.
 
@@ -54,6 +58,8 @@ If you mounted your own configuration file that has no `ui` section, the UI is s
 {{% /tab %}}
 {{% tab name="Helm" %}}
 The chart creates no Service for the admin port, so you reach the UI by port-forwarding the {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} Deployment. A port-forward is fine for a quick look. To reach the UI without one, give it a gateway.
+
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-helm.md" %}}{{% /version %}}
 
 1. Port-forward the {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} deployment on the admin port.
 

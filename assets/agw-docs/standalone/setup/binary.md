@@ -61,6 +61,8 @@ Where agentgateway serves the UI depends on which of the two previous commands y
 * **Generated configuration**: The generated file attaches the UI to the `default` gateway, so the UI is served at <http://localhost:4000/ui>.
 * **Your own configuration file**: A file that has no `ui` section serves the UI only on the admin interface, which defaults to <http://localhost:15000/ui> and is reachable only from this host. Add a `ui` section that lists a gateway to serve the UI on a gateway port.
 
+  {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+
 {{< reuse-image src="img/agentgateway-ui-landing.png" srcDark="img/agentgateway-ui-landing-dark.png" >}}
 
 For more information, see [Launch the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}).
