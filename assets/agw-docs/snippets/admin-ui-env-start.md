@@ -1,0 +1,1 @@
+{{% reuse "agw-docs/snippets/admin-ui-env.md" %}} To set the variable, start agentgateway with `ADMIN_UI_ENABLED=true agentgateway -f config.yaml`. To serve the UI on a gateway port instead, see [Serve the UI on a gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}).

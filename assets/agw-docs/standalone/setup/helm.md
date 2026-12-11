@@ -228,6 +228,8 @@ helm upgrade -i agw \
 
 For quick access to the UI, port-forward the `{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}}` Deployment and open the `/ui` path.
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-helm.md" %}}{{% /version %}}
+
 1. Port-forward the admin interface.
 
    ```sh

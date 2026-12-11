@@ -1,0 +1,1 @@
+{{% reuse "agw-docs/snippets/admin-ui-env.md" %}} To set the variable, add it to the chart's `extraEnv` value. To reach the UI without the variable, port-forward the gateway port `4000` instead, because the chart's default configuration serves the UI on the `default` gateway.
