@@ -174,7 +174,7 @@ spec:
       kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
       name: "*"
 ---
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: gpt-5-mini
@@ -191,7 +191,7 @@ spec:
       secretRef:
         name: openai-secret
 ---
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/policy.md" >}}
 metadata:
   name: tenant-a-auth
@@ -253,7 +253,7 @@ A model that names its provider is a concrete model. It is an `{{< reuse "agw-do
 The following example shows the pieces that a concrete model configures. Only `parentRefs` and `provider` are required.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: gpt-5-mini
@@ -318,7 +318,7 @@ A wildcard model usually pairs with a `model` transformation, because the provid
 A model resource is an alias by construction. The name that clients request is `metadata.name` or `match.model`, and the name that the provider receives comes from a `model` transformation. To publish `fast` as an alias for `{{< reuse "agw-docs/snippets/openai-model.md" >}}`, create a model named `fast` that rewrites the field.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: fast
@@ -404,7 +404,7 @@ A model that routes across other models is a virtual model. It is an `{{< reuse 
 The following example splits traffic across two concrete models by weight.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: balanced

@@ -189,9 +189,50 @@ routes: []
 | `minTLSVersion` | The lowest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. Agentgateway supports only TLS 1.2 and TLS 1.3. The configuration schema also lists `TLS_V1_0` and `TLS_V1_1`, so an editor accepts them. However, agentgateway rejects a listener that sets either value with the `unsupported TLS version` error when it loads the file. |
 | `maxTLSVersion` | The highest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. If `minTLSVersion` is higher than `maxTLSVersion`, agentgateway rejects the listener with the `invalid TLS version range` error. |
 | `cipherSuites` | The only cipher suites that the listener accepts. For TLS 1.3, the possible values are `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256`, and `TLS_CHACHA20_POLY1305_SHA256`. For TLS 1.2, the possible values are `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`, `TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256`, `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`, and `TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256`. A list with only TLS 1.3 suites blocks every TLS 1.2 client. |
-| `keyExchangeGroups` | The only key exchange groups that the listener accepts during the TLS handshake. The possible values are `X25519`, `P-256`, `P-384`, and `X25519_MLKEM768`. If you omit the field, agentgateway uses its default groups. |
+| `keyExchangeGroups` | The only key exchange groups that the listener accepts during the TLS handshake. The possible values are `X25519`, `P-256`, `P-384`, `X25519_MLKEM768`, and `MLKEM1024`. If you omit the field, agentgateway uses its default groups. |
 
 A client that cannot meet these restrictions fails the TLS handshake. For example, a TLS 1.2 client gets a `protocol version` alert, and a TLS 1.3 client that offers only `TLS_AES_128_GCM_SHA256` gets a `handshake failure` alert.
+
+### Post-quantum key exchange {#post-quantum}
+
+Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). An attacker who records the traffic must break both algorithms to decrypt it, so the traffic stays protected even after quantum computers can break X25519. `X25519MLKEM768` is the TLS group name that clients such as OpenSSL use. In the `keyExchangeGroups` field, set the group as `X25519_MLKEM768`.
+
+To opt in to ML-KEM-1024, include `MLKEM1024` in the `keyExchangeGroups` list.
+
+The hybrid is in the default key exchange groups for HTTPS listeners, so you do not need to change your configuration or certificates. Clients that offer the hybrid, such as current browsers, Go 1.24 or later, and OpenSSL 3.5 or later, including curl when it is built with OpenSSL 3.5 or later, negotiate it in TLS 1.3. Older clients fall back to a classical group. The hybrid requires the `aws-lc-rs` crypto provider that the official agentgateway builds use. To check the crypto provider of your binary, look for `"crypto_backend": "aws-lc-rs"` in the output of `agentgateway --version`.
+
+To require post-quantum key exchange, allow only TLS 1.3 and the hybrid group. Clients that cannot offer the hybrid, including all TLS 1.2 clients, then fail the TLS handshake, so check your clients before you enforce it.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  https:
+    port: 3443
+    tls:
+      cert: ./certs/server.pem
+      key: ./certs/server.key
+      minTLSVersion: TLS_V1_3
+      keyExchangeGroups:
+      - X25519_MLKEM768
+routes: []
+```
+
+Builds that use the SymCrypt crypto provider (`"crypto_backend": "symcrypt"`) do not support ML-KEM. In these builds, the proxy rejects `X25519_MLKEM768` and `MLKEM1024` as unsupported key exchange groups.
+
+To check the negotiated group, connect with OpenSSL 3.5 or later.
+
+```sh
+openssl s_client -connect localhost:3443 -tls1_3 -groups X25519MLKEM768 -brief -CAfile ./certs/ca.pem </dev/null
+```
+
+Example output:
+
+```console
+Protocol version: TLSv1.3
+Negotiated TLS1.3 group: X25519MLKEM768
+```
+
+For a step-by-step walkthrough, including backend connections, see the [Post-quantum TLS on agentgateway](https://agentgateway.dev/blog/2026-12-03-post-quantum-tls-agentgateway/) blog post.
 
 ### Redirect HTTP to HTTPS
 

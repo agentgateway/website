@@ -45,7 +45,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `provider` _[LLMProvider](#llmprovider)_ | Configuration for how to reach the configured LLM<br />provider. |  | ExactlyOneOf: [openai azureopenai azure anthropic gemini vertexai bedrock custom copilot] <br />Optional: \{\} <br /> |
-| `groups` _[PriorityGroup](#prioritygroup) array_ | Groups in priority order, where each group<br />defines a set of LLM providers. The priority determines the priority of<br />the backend endpoints chosen.<br />Note: provider names must be unique across all providers in all priority<br />groups. Backend policies may target a specific provider by name using<br />`targetRefs[].sectionName`.<br />Example configuration with two priority groups:<br />	groups:<br />	- providers:<br />	  - azureopenai:<br />	      deploymentName: gpt-4o-mini<br />	      apiVersion: 2024-02-15-preview<br />	      endpoint: ai-gateway.openai.azure.com<br />	- providers:<br />	  - azureopenai:<br />	      deploymentName: gpt-4o-mini-2<br />	      apiVersion: 2024-02-15-preview<br />	      endpoint: ai-gateway-2.openai.azure.com<br />	     policies:<br />	       auth:<br />	         secretRef:<br />	           name: azure-secret |  | MaxItems: 8 <br />MinItems: 1 <br />Optional: \{\} <br /> |
+| `groups` _[PriorityGroup](#prioritygroup) array_ | LLM provider groups in priority order. Provider names must be unique across all groups;<br />backend policies can target a provider by name with `targetRefs[].sectionName`. |  | MaxItems: 8 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 
 
 #### AIPromptEnrichment
@@ -150,9 +150,9 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `mode` _[APIKeyAuthenticationMode](#apikeyauthenticationmode)_ | Validation mode for API key authentication. Defaults to `Strict`. |  | Optional: \{\} <br /> |
-| `secretRef` _[LocalSecretObjectRef](#localsecretobjectref)_ | Credential source, defaulting to a Kubernetes<br />`Secret`, storing a set of API keys. If many keys are needed,<br />`secretSelector` or `configMapSelector` can be used instead.<br />Note that ConfigMap-backed API keys only support `keyHash`.<br />Each entry in the credential data represents one API key. The key is an<br />arbitrary identifier. The value can either be:<br />* A string representing the API key.<br />* A JSON object with `key` or `keyHash`, plus optional `metadata`.<br />  `key` contains the API key. `keyHash` contains a hashed API key in<br />  `sha256:<hex>` format. `metadata` contains arbitrary JSON metadata<br />  associated with the key, which may be used by other policies. For<br />  example, you may write an authorization policy allowing<br />  `apiKey.group == 'sales'`.<br />Example:<br />	apiVersion: v1<br />	kind: Secret<br />	metadata:<br />	  name: api-key<br />	stringData:<br />	  client1: \|<br />	    \{<br />	      "key": "k-123",<br />	      "metadata": \{<br />	        "group": "sales",<br />	        "created_at": "2024-10-01T12:00:00Z"<br />	      \}<br />	    \}<br />	  client2: "k-456"<br />	  client3: \|<br />	    \{<br />	      "keyHash": "sha256:efa299afb8c12a36e47a790cbbf929caa06d13285950410463fb759af17d0dad",<br />	      "metadata": \{<br />	        "group": "engineering"<br />	      \}<br />	    \} |  | Optional: \{\} <br /> |
-| `secretSelector` _[SecretSelector](#secretselector)_ | Selects multiple Kubernetes `Secret` resources<br />containing API keys. It is Secret-only; use `secretRef` for other<br />credential kinds. If the same key is defined in multiple secrets, the<br />behavior is undefined.<br />Each entry in the `Secret` data represents one API key. The key is an<br />arbitrary identifier. The value can either be:<br />* A string representing the API key.<br />* A JSON object with `key` or `keyHash`, plus optional `metadata`.<br />  `key` contains the API key. `keyHash` contains a hashed API key in<br />  `sha256:<hex>` format. `metadata` contains arbitrary JSON metadata<br />  associated with the key, which may be used by other policies. For<br />  example, you may write an authorization policy allowing<br />  `apiKey.group == 'sales'`.<br />Example:<br />	apiVersion: v1<br />	kind: Secret<br />	metadata:<br />	  name: api-key<br />	stringData:<br />	  client1: \|<br />	    \{<br />	      "key": "k-123",<br />	      "metadata": \{<br />	        "group": "sales",<br />	        "created_at": "2024-10-01T12:00:00Z"<br />	      \}<br />	    \}<br />	  client2: "k-456" |  | Optional: \{\} <br /> |
-| `configMapSelector` _[ConfigMapSelector](#configmapselector)_ | Selects multiple Kubernetes `ConfigMap` resources<br />containing API keys. It is ConfigMap-only; use `secretRef` or<br />`secretSelector` for Secret-backed credentials. If the same key is<br />defined in multiple ConfigMaps, the behavior is undefined.<br />Because ConfigMaps are not confidential, every entry sourced from a<br />ConfigMap must use `keyHash`; a raw `key` value is rejected.<br />Each entry in the `ConfigMap` data represents one API key. The key is<br />an arbitrary identifier. The value must be a JSON object with<br />`keyHash`, plus optional `metadata`. `keyHash` contains a hashed API<br />key in `sha256:<hex>` format. `metadata` contains arbitrary JSON<br />metadata associated with the key, which may be used by other<br />policies. For example, you may write an authorization policy allowing<br />`apiKey.group == 'sales'`.<br />Example:<br />	apiVersion: v1<br />	kind: ConfigMap<br />	metadata:<br />	  name: api-key<br />	data:<br />	  client1: \|<br />	    \{<br />	      "keyHash": "sha256:efa299afb8c12a36e47a790cbbf929caa06d13285950410463fb759af17d0dad",<br />	      "metadata": \{<br />	        "group": "sales"<br />	      \}<br />	    \} |  | Optional: \{\} <br /> |
+| `secretRef` _[LocalSecretObjectRef](#localsecretobjectref)_ | Credential (a `Secret` by default) holding API keys, one per entry with an arbitrary name.<br />Each value is the key itself, or a JSON object with `key` or `keyHash` (`sha256:<hex>`) and<br />optional `metadata` usable by other policies, for example `apiKey.group`. For many keys, use<br />`secretSelector` or `configMapSelector`. |  | Optional: \{\} <br /> |
+| `secretSelector` _[SecretSelector](#secretselector)_ | Selects Secrets holding API keys in the same format as `secretRef`. Avoid duplicate<br />credentials with conflicting metadata across the selected Secrets. |  | Optional: \{\} <br /> |
+| `configMapSelector` _[ConfigMapSelector](#configmapselector)_ | Selects ConfigMaps holding API keys. Each entry requires a JSON object with `keyHash`<br />(`sha256:<hex>`) and optional `metadata`. Raw keys are rejected. Avoid duplicate digests<br />with conflicting metadata across the selected ConfigMaps. |  | Optional: \{\} <br /> |
 | `location` _[AuthorizationExtractionLocation](#authorizationextractionlocation)_ | Where API keys are read from.<br />If omitted, credentials are read from the `Authorization` header with the `Bearer ` prefix. |  | ExactlyOneOf: [header queryParameter cookie expression] <br />Optional: \{\} <br /> |
 
 
@@ -473,9 +473,9 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `workload` _[AgentgatewayParametersWorkload](#agentgatewayparametersworkload)_ | `workload` selects the Kubernetes workload kind for the managed Gateway<br />data plane. If unset, Deployment is used. |  | Optional: \{\} <br /> |
 | `logging` _[AgentgatewayParametersLogging](#agentgatewayparameterslogging)_ | Logging configuration. By default, all logs are set to<br />`info` level. |  | Optional: \{\} <br /> |
-| `rawConfig` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#json-v1-apiextensions-k8s-io)_ | Raw agentgateway configuration to merge into the generated config file.<br />This is merged with<br />configuration derived from typed fields like `logging.format`, and those<br />typed fields will take precedence.<br />Example:<br />	rawConfig:<br />	  binds:<br />	  - port: 3000<br />	    listeners:<br />	    - routes:<br />	      - policies:<br />	          cors:<br />	            allowOrigins:<br />	            - "*"<br />	            allowHeaders:<br />	            - mcp-protocol-version<br />	            - content-type<br />	            - cache-control<br />	        backends:<br />	        - mcp:<br />	            targets:<br />	            - name: everything<br />	              stdio:<br />	                cmd: npx<br />	                args: ["@modelcontextprotocol/server-everything"] |  | Type: object <br />Optional: \{\} <br /> |
+| `rawConfig` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#json-v1-apiextensions-k8s-io)_ | Raw agentgateway configuration merged into the generated config file. Typed fields such as<br />`logging.format` take precedence. |  | Type: object <br />Optional: \{\} <br /> |
 | `image` _[Image](#image)_ | The agentgateway container image. See<br />https://kubernetes.io/docs/concepts/containers/images<br />for details.<br />Default values, which may be overridden individually:<br />	registry: cr.agentgateway.dev<br />	repository: agentgateway<br />	tag: <agentgateway version><br />	pullPolicy: <omitted, relying on Kubernetes defaults which depend on the tag> |  | Optional: \{\} <br /> |
-| `env` _[EnvVar](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#envvar-v1-core) array_ | Container environment variables. These override any existing<br />values. If you want to delete an environment variable entirely, use<br />`$patch: delete` with an overlay instead. Note that<br />[variable<br />expansion](https://kubernetes.io/docs/tasks/inject-data-application/define-interdependent-environment-variables/)<br />does apply, but is highly discouraged -- to set dependent environment<br />variables, you can use `$(VAR_NAME)`, but it's highly discouraged.<br />`$$(VAR_NAME)` avoids expansion and results in a literal<br />`$(VAR_NAME)`.<br />If `SESSION_KEY` is specified, it takes precedence over the<br />controller-managed per-`Gateway` session key `Secret`. |  | Optional: \{\} <br /> |
+| `env` _[EnvVar](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#envvar-v1-core) array_ | Container environment variables, overriding existing values; to delete one, use<br />`$patch: delete` in an overlay. `$(VAR_NAME)` expansion applies but is discouraged;<br />`$$(VAR_NAME)` yields a literal. `SESSION_KEY` takes precedence over the controller-managed per-`Gateway`<br />session key `Secret`. |  | Optional: \{\} <br /> |
 | `resources` _[ResourceRequirements](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#resourcerequirements-v1-core)_ | Compute resources required by this container. See<br />https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/<br />for details. |  | Optional: \{\} <br /> |
 | `shutdown` _[ShutdownSpec](#shutdownspec)_ | Shutdown delay configuration. How graceful planned or unplanned data<br />plane changes happen is in tension with how quickly rollouts of the data<br />plane complete. How long a data plane pod must wait for shutdown to be<br />perfectly graceful depends on how you have configured your `Gateway`<br />resources. |  | Optional: \{\} <br /> |
 | `istio` _[IstioSpec](#istiospec)_ | Istio integration settings. If enabled, agentgateway can natively connect to Istio-enabled pods with mTLS. |  | Optional: \{\} <br /> |
@@ -554,9 +554,9 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `workload` _[AgentgatewayParametersWorkload](#agentgatewayparametersworkload)_ | `workload` selects the Kubernetes workload kind for the managed Gateway<br />data plane. If unset, Deployment is used. |  | Optional: \{\} <br /> |
 | `logging` _[AgentgatewayParametersLogging](#agentgatewayparameterslogging)_ | Logging configuration. By default, all logs are set to<br />`info` level. |  | Optional: \{\} <br /> |
-| `rawConfig` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#json-v1-apiextensions-k8s-io)_ | Raw agentgateway configuration to merge into the generated config file.<br />This is merged with<br />configuration derived from typed fields like `logging.format`, and those<br />typed fields will take precedence.<br />Example:<br />	rawConfig:<br />	  binds:<br />	  - port: 3000<br />	    listeners:<br />	    - routes:<br />	      - policies:<br />	          cors:<br />	            allowOrigins:<br />	            - "*"<br />	            allowHeaders:<br />	            - mcp-protocol-version<br />	            - content-type<br />	            - cache-control<br />	        backends:<br />	        - mcp:<br />	            targets:<br />	            - name: everything<br />	              stdio:<br />	                cmd: npx<br />	                args: ["@modelcontextprotocol/server-everything"] |  | Type: object <br />Optional: \{\} <br /> |
+| `rawConfig` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#json-v1-apiextensions-k8s-io)_ | Raw agentgateway configuration merged into the generated config file. Typed fields such as<br />`logging.format` take precedence. |  | Type: object <br />Optional: \{\} <br /> |
 | `image` _[Image](#image)_ | The agentgateway container image. See<br />https://kubernetes.io/docs/concepts/containers/images<br />for details.<br />Default values, which may be overridden individually:<br />	registry: cr.agentgateway.dev<br />	repository: agentgateway<br />	tag: <agentgateway version><br />	pullPolicy: <omitted, relying on Kubernetes defaults which depend on the tag> |  | Optional: \{\} <br /> |
-| `env` _[EnvVar](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#envvar-v1-core) array_ | Container environment variables. These override any existing<br />values. If you want to delete an environment variable entirely, use<br />`$patch: delete` with an overlay instead. Note that<br />[variable<br />expansion](https://kubernetes.io/docs/tasks/inject-data-application/define-interdependent-environment-variables/)<br />does apply, but is highly discouraged -- to set dependent environment<br />variables, you can use `$(VAR_NAME)`, but it's highly discouraged.<br />`$$(VAR_NAME)` avoids expansion and results in a literal<br />`$(VAR_NAME)`.<br />If `SESSION_KEY` is specified, it takes precedence over the<br />controller-managed per-`Gateway` session key `Secret`. |  | Optional: \{\} <br /> |
+| `env` _[EnvVar](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#envvar-v1-core) array_ | Container environment variables, overriding existing values; to delete one, use<br />`$patch: delete` in an overlay. `$(VAR_NAME)` expansion applies but is discouraged;<br />`$$(VAR_NAME)` yields a literal. `SESSION_KEY` takes precedence over the controller-managed per-`Gateway`<br />session key `Secret`. |  | Optional: \{\} <br /> |
 | `resources` _[ResourceRequirements](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#resourcerequirements-v1-core)_ | Compute resources required by this container. See<br />https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/<br />for details. |  | Optional: \{\} <br /> |
 | `shutdown` _[ShutdownSpec](#shutdownspec)_ | Shutdown delay configuration. How graceful planned or unplanned data<br />plane changes happen is in tension with how quickly rollouts of the data<br />plane complete. How long a data plane pod must wait for shutdown to be<br />perfectly graceful depends on how you have configured your `Gateway`<br />resources. |  | Optional: \{\} <br /> |
 | `istio` _[IstioSpec](#istiospec)_ | Istio integration settings. If enabled, agentgateway can natively connect to Istio-enabled pods with mTLS. |  | Optional: \{\} <br /> |
@@ -658,8 +658,8 @@ _Appears in:_
 | `targetSelectors` _[LocalPolicyTargetSelectorWithSectionName](#localpolicytargetselectorwithsectionname) array_ | Target selectors used to select resources to attach the policy to. |  | AtMostOneOf: [sectionName port] <br />MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `strategy` _[PolicyStrategy](#policystrategy)_ | Policy merge and conflict resolution strategy.<br />Strategy settings apply to the policy object as a whole. Individual strategy fields may<br />only be valid for specific policy kinds; for example, inheritance is only valid when this<br />policy contains traffic settings. |  | Optional: \{\} <br /> |
 | `frontend` _[Frontend](#frontend)_ | Settings for how to handle incoming traffic.<br />A frontend policy can only target a `Gateway`. `Listener` and<br />`ListenerSet` are not valid targets.<br />When multiple policies are selected for a given request, they are merged on a field-level basis, but not a deep<br />merge. For example, policy A sets `tcp` and `tls`, and policy B sets<br />`tls`; the effective policy would be `tcp` from policy A, and `tls` from<br />policy B. |  | Optional: \{\} <br /> |
-| `traffic` _[Traffic](#traffic)_ | Settings for how to process traffic.<br />A traffic policy can target a `Gateway` (optionally, with a<br />`sectionName` indicating the listener), `ListenerSet`, or `Route`<br />(optionally, with a `sectionName` indicating the route rule).<br />When multiple policies are selected for a given request, they are merged on a field-level basis, but not a deep<br />merge. Precedence is given to more precise policies: `Gateway` <<br />`Listener` < `Route` < `Route Rule`. For example, policy A sets<br />`timeouts` and `retries`, and policy B sets `retries`; the effective<br />policy would be `timeouts` from policy A, and `retries` from policy B. |  | Optional: \{\} <br /> |
-| `backend` _[BackendFull](#backendfull)_ | Settings for how to connect to destination backends.<br />A backend policy can target a `Gateway` (optionally, with a<br />`sectionName` indicating the listener), `ListenerSet`, `Route`<br />(optionally, with a `sectionName` indicating the route rule), or a<br />`Service` or `Backend` (optionally, with a `sectionName` indicating the<br />numeric port for `Service`, or sub-backend for `Backend`).<br />Note that a backend policy applies when connecting to a specific destination backend. Targeting a higher level<br />resource, like `Gateway`, is just a way to easily apply a policy to a<br />group of backends.<br />When multiple policies are selected for a given request, they are merged on a field-level basis, but not a deep<br />merge. Precedence is given to more precise policies: `Gateway` <<br />`Listener` < `Route` < `Route Rule` < `Backend` or `Service`. For<br />example, if a `Gateway` policy sets `tcp` and `tls`, and a `Backend`<br />policy sets `tls`, the effective policy would be `tcp` from the<br />`Gateway`, and `tls` from the `Backend`. |  | Optional: \{\} <br /> |
+| `traffic` _[Traffic](#traffic)_ | Traffic processing settings. Can target a Gateway, ListenerSet, HTTPRoute, GRPCRoute, or<br />InferencePool. Use `sectionName` to select a listener or route rule. By default, route rules<br />take precedence over routes, routes over listeners, and listeners over gateways. |  | Optional: \{\} <br /> |
+| `backend` _[BackendFull](#backendfull)_ | Connection policies for destination backends. For fields such as TLS, precedence from<br />highest to lowest is route rule, route, Service port or backend section (AI provider or MCP<br />target), Service or backend, listener, then gateway. Authorization rules accumulate and AI<br />settings have their own merge rules. Use `sectionName` for a listener, route rule, numeric<br />Service port, or AI provider or MCP target name. |  | Optional: \{\} <br /> |
 
 
 #### AnthropicConfig
@@ -715,8 +715,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `policy` _[AuthorizationPolicy](#authorizationpolicy)_ | The authorization rule to evaluate.<br />* `Allow`: any matching allow rule allows the request.<br />* `Require`: every require rule must match for the request to be allowed.<br />* `Deny`: any matching deny rule denies the request.<br />`Deny` is not recommended because expression failures fail to deny; prefer<br />`Allow` or `Require`. If used, design expressions defensively against evaluation errors.<br />If at least one `Allow` rule is configured, requests are denied unless at<br />least one allow rule matches. |  | Required: \{\} <br /> |
-| `action` _[AuthorizationPolicyAction](#authorizationpolicyaction)_ | The effect of this rule when it matches.<br />If unspecified, defaults to `Allow`.<br />`Require` rules are cumulative: all require rules must match. |  | Optional: \{\} <br /> |
+| `policy` _[AuthorizationPolicy](#authorizationpolicy)_ | CEL expressions evaluated for this authorization rule. |  | Required: \{\} <br /> |
+| `action` _[AuthorizationPolicyAction](#authorizationpolicyaction)_ | Action for the rule's expressions. Any matching `Deny` rejects, and every `Require` must<br />match. If any `Allow` expressions exist, at least one must match. Defaults to `Allow`.<br />Prefer `Allow` or `Require` because evaluation errors in `Deny` expressions fail to deny. |  | Optional: \{\} <br /> |
 
 
 #### AuthorizationCookieLocation
@@ -911,9 +911,9 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `roleArn` _string_ | AWS IAM role ARN to assume. |  | MinLength: 1 <br />Pattern: `^arn:aws[a-z-]*:iam::[0-9]\{12\}:role/.+$` <br />Required: \{\} <br /> |
-| `sessionName` _string_ | SessionName is a custom session name (RoleSessionName) for CloudTrail and<br />Cost & Usage Report attribution. If unset, AWS generates a random name. |  | Pattern: `^[\w+=,.@-]\{2,64\}$` <br />Optional: \{\} <br /> |
-| `sessionNameExpression` _[CELExpression](#celexpression)_ | SessionNameExpression is a CEL expression evaluated against each request<br />to produce the session name (RoleSessionName), for example `jwt.sub` or<br />`request.headers["x-team"]`. If the expression does not produce a valid<br />session name at request time, the request is rejected. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
-| `tags` _[AwsSessionTag](#awssessiontag) array_ | Session tags passed to STS AssumeRole for cost attribution in the AWS Cost<br />& Usage Report, once activated. STS allows at most 50 per role session. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
+| `sessionName` _string_ | Role session name for CloudTrail and cost attribution. If both session-name fields are<br />omitted, the AWS SDK generates the name. |  | Pattern: `^[\w+=,.@-]\{2,64\}$` <br />Optional: \{\} <br /> |
+| `sessionNameExpression` _[CELExpression](#celexpression)_ | CEL expression producing the session name per request, for example `jwt.sub`. Requests that<br />yield an invalid name are rejected. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `tags` _[AwsSessionTag](#awssessiontag) array_ | STS session tags for AWS cost attribution; at most 50. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `externalId` _string_ | ExternalID is set when the role's trust policy requires sts:ExternalId. |  | MaxLength: 1224 <br />MinLength: 2 <br />Pattern: `^[\w+=,.@:/-]+$` <br />Optional: \{\} <br /> |
 
 
@@ -933,10 +933,10 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `secretRef` _[LocalSecretObjectRef](#localsecretobjectref)_ | Credential source for AWS credentials, defaulting to a Kubernetes `Secret`.<br />The default Secret resolver expects `accessKey`, `secretKey`, and optional<br />`sessionToken` keys. |  | Optional: \{\} <br /> |
-| `assumeRole` _[AwsAssumeRole](#awsassumerole)_ | AWS STS AssumeRole settings to use before signing backend requests.<br />Ambient AWS credentials are used as the source credentials for STS. |  | AtMostOneOf: [sessionName sessionNameExpression] <br />Optional: \{\} <br /> |
-| `serviceName` _[ShortString](#shortstring)_ | AWS SigV4 signing service name, for example<br />`bedrock`, `bedrock-agentcore`, or `execute-api`). If unset, typed AWS<br />backends may provide this automatically. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
-| `region` _[ShortString](#shortstring)_ | AWS SigV4 signing region, for example `us-east-1`. Set this when the<br />target AWS service is in a different region than the gateway. If unset,<br />typed AWS backends may provide this automatically; otherwise the ambient<br />AWS region is used. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `secretRef` _[LocalSecretObjectRef](#localsecretobjectref)_ | AWS credentials (a `Secret` by default) with `accessKey`, `secretKey`, and optional<br />`sessionToken` keys. |  | Optional: \{\} <br /> |
+| `assumeRole` _[AwsAssumeRole](#awsassumerole)_ | STS AssumeRole before signing requests, using ambient AWS credentials as the source. |  | AtMostOneOf: [sessionName sessionNameExpression] <br />Optional: \{\} <br /> |
+| `serviceName` _[ShortString](#shortstring)_ | SigV4 signing service, for example `bedrock` or `execute-api`. If unset, typed AWS backends<br />may set it. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `region` _[ShortString](#shortstring)_ | SigV4 signing region, for example `us-east-1`. If unset, typed AWS backends may set it;<br />otherwise the ambient region is used. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### AwsBackend
@@ -960,8 +960,7 @@ _Appears in:_
 
 
 
-AwsSessionTag is an AWS STS session tag passed to AssumeRole for cost
-attribution. Exactly one of value and expression must be set.
+STS session tag. Set exactly one of `value` or `expression`.
 
 
 
@@ -972,7 +971,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `key` _string_ | Key is the tag key. |  | MaxLength: 128 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `value` _string_ | Value is a static tag value. |  | MaxLength: 256 <br />Optional: \{\} <br /> |
-| `expression` _[CELExpression](#celexpression)_ | CEL expression evaluated against each request to produce the tag value,<br />for example `jwt.sub` or `request.headers["x-app"]`. Requests with invalid<br />tag values are rejected. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `expression` _[CELExpression](#celexpression)_ | CEL expression producing the tag value per request, for example `jwt.sub`. Invalid values<br />reject the request. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### AzureAuth
@@ -1014,7 +1013,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `resourceName` _[ShortString](#shortstring)_ | The Azure resource name used to construct the endpoint host.<br />For OpenAI: \{resourceName\}.openai.azure.com<br />For Foundry: \{resourceName\}.services.ai.azure.com<br />Note: when the Azure portal "Foundry legacy" template was used, the<br />generated resource name may end in "-resource" (e.g. "myproject-resource");<br />that suffix is part of the resource name as the user configured it, not<br />part of the hostname suffix agentgateway should append. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
+| `resourceName` _[ShortString](#shortstring)_ | Azure resource name used in the endpoint host: `\{resourceName\}.openai.azure.com` for OpenAI,<br />`\{resourceName\}.services.ai.azure.com` for Foundry. Include any `-resource` suffix from the<br />Foundry legacy template. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `resourceType` _[AzureResourceType](#azureresourcetype)_ | The type of Azure endpoint. Determines the host suffix. |  | Required: \{\} <br /> |
 | `apiVersion` _[TinyString](#tinystring)_ | The version of the Azure OpenAI API to use.<br />If unset, defaults to `v1`. |  | MaxLength: 64 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `projectName` _[ShortString](#shortstring)_ | The Foundry project name, required when `resourceType` is `Foundry`.<br />Used to construct paths: /api/projects/\{projectName\}/openai/v1/... |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
@@ -1035,9 +1034,9 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `failureMode` _[FailureMode](#failuremode)_ | Behavior when the provider is unavailable or returns an error.<br />`FailOpen` allows the request to continue; `FailClosed` (default) rejects it. |  | Optional: \{\} <br /> |
+| `failureMode` _[FailureMode](#failuremode)_ | On provider error: `FailClosed` (default) rejects, `FailOpen` continues. |  | Optional: \{\} <br /> |
 | `endpoint` _[ShortString](#shortstring)_ | Endpoint of the Azure AI Content Safety resource, for example<br />`my-resource.cognitiveservices.azure.com`. An `https://` prefix is accepted<br />and ignored. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
-| `action` _[RejectAuditAction](#rejectauditaction)_ | Action controls whether flagged content is rejected or only observed.<br />`Reject` (the default) rejects flagged content; `Audit` records the<br />would-be rejection without blocking. |  | Optional: \{\} <br /> |
+| `action` _[RejectAuditAction](#rejectauditaction)_ | `Reject` (default) blocks flagged content; `Audit` only records it. |  | Optional: \{\} <br /> |
 | `analyzeText` _[AzureContentSafetyAnalyzeText](#azurecontentsafetyanalyzetext)_ | Checks content with the Analyze Text API for harmful content categories<br />(Hate, SelfHarm, Sexual, Violence) and blocklist matches. |  | Optional: \{\} <br /> |
 | `detectJailbreak` _[AzureContentSafetyDetectJailbreak](#azurecontentsafetydetectjailbreak)_ | Checks content with the Detect Text Jailbreak API (Prompt Shields).<br />Only supported on request guards. |  | Optional: \{\} <br /> |
 
@@ -1056,9 +1055,29 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `severityThreshold` _integer_ | Severity at or above which content is flagged (0-6). Defaults to 2. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
+| `categoryThresholds` _[AzureContentSafetyCategoryThresholds](#azurecontentsafetycategorythresholds)_ | Per-category thresholds; omitted categories are never blocked.<br />Mutually exclusive with severityThreshold. |  | Optional: \{\} <br /> |
 | `apiVersion` _[ShortString](#shortstring)_ | Analyze Text API version. Defaults to `2024-09-01`. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `blocklistNames` _[ShortString](#shortstring) array_ | Names of custom blocklists to check. Any blocklist match flags the content. |  | MaxItems: 64 <br />MaxLength: 256 <br />MinItems: 1 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `haltOnBlocklistHit` _boolean_ | When true, further analysis stops if a blocklist is hit. |  | Optional: \{\} <br /> |
+
+
+#### AzureContentSafetyCategoryThresholds
+
+
+
+
+
+
+
+_Appears in:_
+- [AzureContentSafetyAnalyzeText](#azurecontentsafetyanalyzetext)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `hate` _integer_ | Hate category threshold (0-6). Content at or above this level is blocked. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
+| `selfHarm` _integer_ | SelfHarm category threshold (0-6). Content at or above this level is blocked. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
+| `sexual` _integer_ | Sexual category threshold (0-6). Content at or above this level is blocked. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
+| `violence` _integer_ | Violence category threshold (0-6). Content at or above this level is blocked. |  | Maximum: 6 <br />Minimum: 0 <br />Optional: \{\} <br /> |
 
 
 #### AzureContentSafetyDetectJailbreak
@@ -1149,7 +1168,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `resourceName` _[ShortString](#shortstring)_ | The Azure resource name used to construct the endpoint host.<br />For OpenAI: \{resourceName\}.openai.azure.com<br />For Foundry: \{resourceName\}.services.ai.azure.com<br />Note: when the Azure portal "Foundry legacy" template was used, the<br />generated resource name may end in "-resource" (e.g. "myproject-resource");<br />that suffix is part of the resource name as the user configured it, not<br />part of the hostname suffix agentgateway should append. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
+| `resourceName` _[ShortString](#shortstring)_ | Azure resource name used in the endpoint host: `\{resourceName\}.openai.azure.com` for OpenAI,<br />`\{resourceName\}.services.ai.azure.com` for Foundry. Include any `-resource` suffix from the<br />Foundry legacy template. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `resourceType` _[AzureResourceType](#azureresourcetype)_ | The type of Azure endpoint. Determines the host suffix. |  | Required: \{\} <br /> |
 | `apiVersion` _[TinyString](#tinystring)_ | The version of the Azure OpenAI API to use.<br />If unset, defaults to `v1`. |  | MaxLength: 64 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `projectName` _[ShortString](#shortstring)_ | The Foundry project name, required when `resourceType` is `Foundry`.<br />Used to construct paths: /api/projects/\{projectName\}/openai/v1/... |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
@@ -1274,7 +1293,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `tcp` _[BackendTCP](#backendtcp)_ | Settings for managing TCP connections to the backend |  | Optional: \{\} <br /> |
-| `tls` _[BackendTLS](#backendtls)_ | Settings for managing TLS connections to the backend<br />When set, TLS is originated to the backend using the system trusted CA<br />certificates, and SNI is inferred from the destination. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
+| `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 
@@ -1313,7 +1332,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `tcp` _[BackendTCP](#backendtcp)_ | Settings for managing TCP connections to the backend |  | Optional: \{\} <br /> |
-| `tls` _[BackendTLS](#backendtls)_ | Settings for managing TLS connections to the backend<br />When set, TLS is originated to the backend using the system trusted CA<br />certificates, and SNI is inferred from the destination. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
+| `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `auth` _[BackendAuth](#backendauth)_ | Settings for managing authentication to the backend |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange crossAppAccess jwtSign] <br />Optional: \{\} <br /> |
@@ -1346,7 +1365,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `version` _[HTTPVersion](#httpversion)_ | HTTP protocol version for backend connections. If unset, it is inferred:<br />`Service` appProtocol, `HTTP2` for gRPC, the original protocol for<br />plaintext HTTP, or `HTTP1` for HTTPS because clients often upgrade HTTPS<br />to HTTP/2 even when the backend does not support it. |  | Optional: \{\} <br /> |
+| `version` _[HTTPVersion](#httpversion)_ | HTTP version for backend connections. If unset: the Service `appProtocol`, `HTTP2` for gRPC,<br />the client's protocol for plaintext, or `HTTP1` for HTTPS. |  | Optional: \{\} <br /> |
 | `requestTimeout` _[Duration](#duration)_ | Deadline for receiving a response from the backend. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
 
 
@@ -1384,7 +1403,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `tcp` _[BackendTCP](#backendtcp)_ | Settings for managing TCP connections to the backend |  | Optional: \{\} <br /> |
-| `tls` _[BackendTLS](#backendtls)_ | Settings for managing TLS connections to the backend<br />When set, TLS is originated to the backend using the system trusted CA<br />certificates, and SNI is inferred from the destination. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
+| `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `auth` _[BackendAuth](#backendauth)_ | Settings for managing authentication to the backend |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange crossAppAccess jwtSign] <br />Optional: \{\} <br /> |
@@ -1437,12 +1456,12 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `certificateSource` _[BackendTLSCertificateSource](#backendtlscertificatesource)_ | Source for the gateway's client identity and trust roots (`Inline` default, or `SPIFFE`). |  | Optional: \{\} <br /> |
-| `mtlsCertificateRef` _[BackendTLSCertificateRef](#backendtlscertificateref) array_ | Enables mutual TLS to the backend using `tls.key` and `tls.crt` from the<br />referenced credential source (defaulting to a Kubernetes `Secret`), or from<br />files on the agentgateway pod (kind `File`). An optional `ca.cert`, if<br />present, verifies the server certificate, but `caCertificateRefs` takes<br />priority. If unspecified, no client certificate is used. |  | MaxItems: 1 <br />Optional: \{\} <br /> |
-| `caCertificateRefs` _[LocalCACertificateRef](#localcacertificateref) array_ | CA certificate source to use to verify the server certificate. Omitted kind<br />and `ConfigMap` select a ConfigMap; `Secret` selects a Secret. The bundle is<br />read from the `ca.crt` key unless `key` names a different one. If unset, the<br />system's trusted certificates are used. |  | MaxItems: 1 <br />Optional: \{\} <br /> |
-| `insecureSkipVerify` _[InsecureTLSMode](#insecuretlsmode)_ | Originates TLS but skips verification of the backend's certificate<br />WARNING: insecure; only use if the risks are understood<br />Modes:<br />* `All` disables all TLS verification<br />* `Hostname` trusts the CA certificate but ignores hostname/SAN mismatches.<br />  Still insecure; prefer `verifySubjectAltNames` where possible. |  | Optional: \{\} <br /> |
-| `sni` _[SNI](#sni)_ | Server Name Indicator (`SNI`) to use in the TLS<br />handshake. If unset, the `SNI` is automatically set based on the<br />destination hostname. |  | MaxLength: 253 <br />MinLength: 1 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br />Optional: \{\} <br /> |
-| `verifySubjectAltNames` _[ShortString](#shortstring) array_ | Subject Alternative Names (`SAN`)<br />to verify in the server certificate.<br />If not present, the destination hostname is automatically used. |  | MaxItems: 16 <br />MaxLength: 256 <br />MinItems: 1 <br />MinLength: 1 <br />Optional: \{\} <br /> |
-| `alpnProtocols` _[TinyString](#tinystring)_ | Application-Layer Protocol Negotiation (`ALPN`)<br />value to use in the TLS handshake.<br />If not present, defaults to `["h2", "http/1.1"]`. |  | MaxItems: 16 <br />MaxLength: 64 <br />MinItems: 1 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `mtlsCertificateRef` _[BackendTLSCertificateRef](#backendtlscertificateref) array_ | Client identity for `Inline` mutual TLS. Supply `tls.crt` and `tls.key` in the credential<br />(a Secret by default), or use pod files with kind `File`. Omitting this reference in<br />`Inline` mode sends no client certificate. `SPIFFE` supplies its own identity. |  | MaxItems: 1 <br />Optional: \{\} <br /> |
+| `caCertificateRefs` _[LocalCACertificateRef](#localcacertificateref) array_ | Trust roots for `Inline` TLS; they take precedence over the mTLS credential's `ca.crt`. Not<br />allowed with a `File` credential (use `file.root`). Defaults to system roots. `SPIFFE` uses<br />its workload trust bundle. |  | MaxItems: 1 <br />Optional: \{\} <br /> |
+| `insecureSkipVerify` _[InsecureTLSMode](#insecuretlsmode)_ | Skips backend certificate verification (insecure). `All` disables all verification;<br />`Hostname` checks the CA chain but ignores hostname/SAN mismatches, so prefer<br />`verifySubjectAltNames`. |  | Optional: \{\} <br /> |
+| `sni` _[SNI](#sni)_ | SNI for the TLS handshake. Defaults to the destination hostname. |  | MaxLength: 253 <br />MinLength: 1 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br />Optional: \{\} <br /> |
+| `verifySubjectAltNames` _[ShortString](#shortstring) array_ | SANs accepted for the server certificate; defaults to the destination hostname.<br />With SPIFFE, accepts DNS names or SPIFFE IDs; only SPIFFE IDs select federated bundles.<br />If omitted with SPIFFE, accepts any SVID in the local trust domain. |  | MaxItems: 16 <br />MaxLength: 256 <br />MinItems: 1 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `alpnProtocols` _[TinyString](#tinystring)_ | ALPN protocols for the TLS handshake. Defaults to `["h2", "http/1.1"]`. |  | MaxItems: 16 <br />MaxLength: 64 <br />MinItems: 1 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `keyExchangeGroups` _[KeyExchangeGroup](#keyexchangegroup) array_ | Ordered list of key exchange groups for a TLS connection.<br />For example: `X25519_MLKEM768,X25519`. |  | Optional: \{\} <br /> |
 
 
@@ -1450,8 +1469,8 @@ _Appears in:_
 
 
 
-References the backend mTLS client credential: a same-namespace `Secret` (or custom
-credential via `group`/`kind`), or with kind `File`, files on the agentgateway pod.
+Client credential: a same-namespace `Secret`, a custom credential (`group`/`kind`), or files
+(kind `File`).
 
 
 
@@ -1463,7 +1482,7 @@ _Appears in:_
 | `name` _[ObjectName](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#objectname)_ | Name of the referenced credential. Required unless `kind` is `File`. |  | Optional: \{\} <br /> |
 | `group` _string_ | API group of the referenced credential; empty selects the core API group. |  | Optional: \{\} <br /> |
 | `kind` _string_ | Kind of the referenced credential; empty defaults to `Secret`. `File` reads from `file`. |  | Optional: \{\} <br /> |
-| `file` _[BackendTLSFile](#backendtlsfile)_ | Paths on the agentgateway pod's local filesystem, which must be allowed by the gateway's<br />`fileAccess` config. Required when `kind` is `File`. |  | Optional: \{\} <br /> |
+| `file` _[BackendTLSFile](#backendtlsfile)_ | Paths on the agentgateway pod, which must be allowed by `fileAccess`. Required when `kind` is<br />`File`. |  | Optional: \{\} <br /> |
 
 
 #### BackendTLSCertificateSource
@@ -1500,7 +1519,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `cert` _[LongString](#longstring)_ | Path to the client certificate file. |  | MaxLength: 1024 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `key` _[LongString](#longstring)_ | Path to the client certificate's private key file. |  | MaxLength: 1024 <br />MinLength: 1 <br />Required: \{\} <br /> |
-| `root` _[LongString](#longstring)_ | Path to a CA bundle file used to verify the backend's certificate.<br />If unset, the system's trusted certificates are used. |  | MaxLength: 1024 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `root` _[LongString](#longstring)_ | CA bundle file used to verify the backend. Defaults to the system's trusted certificates. |  | MaxLength: 1024 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### BackendTunnel
@@ -1525,8 +1544,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `mode` _[BackendTunnelMode](#backendtunnelmode)_ | How requests are sent through the proxy.<br />Defaults to `Auto`. |  | Optional: \{\} <br /> |
 
 
@@ -1561,7 +1580,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `tcp` _[BackendTCP](#backendtcp)_ | Settings for managing TCP connections to the backend |  | Optional: \{\} <br /> |
-| `tls` _[BackendTLS](#backendtls)_ | Settings for managing TLS connections to the backend<br />When set, TLS is originated to the backend using the system trusted CA<br />certificates, and SNI is inferred from the destination. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
+| `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `auth` _[BackendAuth](#backendauth)_ | Settings for managing authentication to the backend |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange crossAppAccess jwtSign] <br />Optional: \{\} <br /> |
@@ -1587,8 +1606,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `mode` _[BasicAuthenticationMode](#basicauthenticationmode)_ | Validation mode for basic authentication. Defaults to `Strict`. |  | Optional: \{\} <br /> |
 | `realm` _string_ | `realm` value to return in the `WWW-Authenticate`<br />header for failed authentication requests. If unset, `Restricted` will<br />be used. |  | Optional: \{\} <br /> |
-| `users` _string array_ | Inline list of username and password pairs that will<br />be accepted. Each entry represents one line of the `htpasswd` format:<br />https://httpd.apache.org/docs/2.4/programs/htpasswd.html.<br />Note: passwords should be the hash of the password, not the raw password. Use the `htpasswd` or similar commands<br />to generate a hash. MD5, bcrypt, crypt, and SHA-1 are supported.<br />Example:<br />	users:<br />	- "user1:$apr1$ivPt0D4C$DmRhnewfHRSrb3DQC.WHC."<br />	- "user2:$2y$05$r3J4d3VepzFkedkd/q1vI.pBYIpSqjfN0qOARV3ScUHysatnS0cL2" |  | MaxItems: 256 <br />MinItems: 1 <br />Optional: \{\} <br /> |
-| `secretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Credential source, defaulting to a Kubernetes<br />`Secret`, storing the `.htaccess` file. When using the default Secret<br />resolver, the `Secret` must have a key named `.htaccess` by default;<br />override via `secretRef.key`. The value should contain the complete<br />`.htaccess` file.<br />Note: passwords should be the hash of the password, not the raw password. Use the `htpasswd` or similar commands<br />to generate a hash. MD5, bcrypt, crypt, and SHA-1 are supported.<br />Example:<br />	apiVersion: v1<br />	kind: Secret<br />	metadata:<br />	  name: basic-auth<br />	stringData:<br />	  .htaccess: \|<br />	    alice:$apr1$3zSE0Abt$IuETi4l5yO87MuOrbSE4V.<br />	    bob:$apr1$Ukb5LgRD$EPY2lIfY.A54jzLELNIId/ |  | Optional: \{\} <br /> |
+| `users` _string array_ | Inline `htpasswd` lines (`user:hash`) to accept. Passwords must be hashed (MD5, bcrypt,<br />crypt, or SHA-1), for example with `htpasswd`. |  | MaxItems: 256 <br />MinItems: 1 <br />Optional: \{\} <br /> |
+| `secretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Credential (a `Secret` by default) holding a complete `.htaccess` file under `.htaccess`, or<br />`secretRef.key`. Passwords must be hashed (MD5, bcrypt, crypt, or SHA-1), for example with<br />`htpasswd`. |  | Optional: \{\} <br /> |
 | `location` _[AuthorizationExtractionLocation](#authorizationextractionlocation)_ | Where Basic credentials are read from.<br />If omitted, credentials are read from the `Authorization` header with the `Basic ` prefix. |  | ExactlyOneOf: [header queryParameter cookie expression] <br />Optional: \{\} <br /> |
 
 
@@ -1663,11 +1682,11 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `failureMode` _[FailureMode](#failuremode)_ | Behavior when the provider is unavailable or returns an error.<br />`FailOpen` allows the request to continue; `FailClosed` (default) rejects it. |  | Optional: \{\} <br /> |
+| `failureMode` _[FailureMode](#failuremode)_ | On provider error: `FailClosed` (default) rejects, `FailOpen` continues. |  | Optional: \{\} <br /> |
 | `identifier` _[ShortString](#shortstring)_ | Identifier of the Guardrail policy to use for the backend. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `version` _[ShortString](#shortstring)_ | Version of the Guardrail policy to use for the backend. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `region` _[ShortString](#shortstring)_ | AWS region where the guardrail is deployed, for example<br />`us-west-2`). |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
-| `action` _[RejectAuditAction](#rejectauditaction)_ | Action controls whether the guardrail's verdict is enforced or only<br />observed. `Reject` (the default) enforces the guardrail: a blocked<br />assessment rejects the request/response and an anonymized assessment masks<br />the matched content. `Audit` runs the guardrail in observe mode: it is<br />invoked and its assessment recorded (metrics + structured log), but the<br />request/response is never blocked or masked. |  | Optional: \{\} <br /> |
+| `action` _[RejectAuditAction](#rejectauditaction)_ | `Reject` (default) enforces the guardrail, blocking or masking content; `Audit` invokes it<br />and records the assessment without blocking or masking. |  | Optional: \{\} <br /> |
 | `policies` _[BedrockGuardrailsPolicy](#bedrockguardrailspolicy)_ | Policies for communicating with the provider.<br />This field is deprecated; prefer `policies` on the prompt guard entry.<br />It may not be set together with the guard-level `policies`. |  | Optional: \{\} <br /> |
 
 
@@ -1705,7 +1724,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `tcp` _[BackendTCP](#backendtcp)_ | Settings for managing TCP connections to the backend |  | Optional: \{\} <br /> |
-| `tls` _[BackendTLS](#backendtls)_ | Settings for managing TLS connections to the backend<br />When set, TLS is originated to the backend using the system trusted CA<br />certificates, and SNI is inferred from the destination. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
+| `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `auth` _[BedrockGuardrailsAuth](#bedrockguardrailsauth)_ | Settings for authenticating to AWS Bedrock Guardrails. |  | ExactlyOneOf: [key secretRef aws] <br />Optional: \{\} <br /> |
@@ -1821,6 +1840,8 @@ _Appears in:_
 - [BufferBody](#bufferbody)
 - [ExtAuthBody](#extauthbody)
 - [FrontendHTTP](#frontendhttp)
+- [OtlpExportBatch](#otlpexportbatch)
+- [OtlpExportQueue](#otlpexportqueue)
 
 
 
@@ -1845,6 +1866,7 @@ _Appears in:_
 - [AwsSessionTag](#awssessiontag)
 - [CalloutCache](#calloutcache)
 - [CalloutModelRouting](#calloutmodelrouting)
+- [ConcurrencyLimit](#concurrencylimit)
 - [ConditionalModelTarget](#conditionalmodeltarget)
 - [Delay](#delay)
 - [DirectResponse](#directresponse)
@@ -1862,6 +1884,7 @@ _Appears in:_
 - [LocalRateLimit](#localratelimit)
 - [MCPGuardrailsExpression](#mcpguardrailsexpression)
 - [MCPGuardrailsRemote](#mcpguardrailsremote)
+- [McpListCache](#mcplistcache)
 - [McpTargetSelector](#mcptargetselector)
 - [NamespacedMetadataContext](#namespacedmetadatacontext)
 - [OAuthTokenExchange](#oauthtokenexchange)
@@ -1940,8 +1963,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `headers` _object (keys:string, values:[CELExpression](#celexpression))_ | Headers to set on the callout request, computed from CEL expressions.<br />Keys may be header names or the `:path`, `:method`, and `:authority`<br />pseudo-headers. |  | MaxProperties: 64 <br />Optional: \{\} <br /> |
 | `body` _[CELExpression](#celexpression)_ | CEL expression that computes the callout request body. Strings and bytes<br />are used directly; other values are JSON-encoded. If unset, the original<br />request body is forwarded. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `transformation` _object (keys:string, values:[CELExpression](#celexpression))_ | CEL expressions that compute request payload fields from the callout<br />response, overriding existing values. `callout.headers` holds the response<br />headers and `callout.body` the decoded JSON response body. `model` is<br />required and selects the concrete model name, which is matched against the<br />effective match.model of models attached to the same listener. |  | MaxProperties: 64 <br />MinProperties: 1 <br />Required: \{\} <br /> |
@@ -2040,6 +2063,26 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `compress` _[ResponseCompression](#responsecompression)_ | Compresses response bodies when the client advertises support in Accept-Encoding.<br />Only textual content types (JSON, HTML, CSS, JavaScript, XML, plain text, SVG) with a known<br />length of at least 32 bytes are compressed, so streamed responses are sent as-is.<br />Responses that are already encoded, partial (`Content-Range`), or marked `no-transform`<br />are never compressed. |  | Optional: \{\} <br /> |
+
+
+#### ConcurrencyLimit
+
+
+
+Limits how many requests may be in flight at once for a key. A slot is taken when a request is
+admitted and released when its response has been fully sent. Counts are kept on each proxy
+instance, without coordination between instances.
+
+
+
+_Appears in:_
+- [RateLimits](#ratelimits)
+- [RateLimitsOrConditional](#ratelimitsorconditional)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `limit` _integer_ | Maximum number of in-flight requests allowed per key. Requests over the limit fail with a<br />`429` error. |  | Minimum: 1 <br />Required: \{\} <br /> |
+| `key` _[CELExpression](#celexpression)_ | CEL expression selecting the counter, for example `jwt.sub` or<br />`jwt.sub + "/" + llm.requestModel`. Each distinct value gets its own counter. Requests<br />without a key, or whose key is empty or cannot be evaluated, share one counter. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### ConditionalModelRouting
@@ -2172,8 +2215,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `path` _string_ | Token endpoint path; defaults to "/". Must start with "/". |  | Pattern: `^/` <br />Optional: \{\} <br /> |
 | `clientAuth` _[OAuthClientAuth](#oauthclientauth)_ | Client authentication for the token endpoint. |  | Required: \{\} <br /> |
 
@@ -2242,7 +2285,7 @@ _Appears in:_
 
 
 Response to return to the client if request content
-is matched against a regex pattern and the action is `REJECT`.
+is matched against a regex pattern and the action is `Reject`.
 
 
 
@@ -2368,7 +2411,10 @@ _Appears in:_
 - [FrontendTLS](#frontendtls)
 - [JwtSignAuth](#jwtsignauth)
 - [Keepalive](#keepalive)
+- [McpListCache](#mcplistcache)
 - [OAuthInMemoryTokenCache](#oauthinmemorytokencache)
+- [OIDC](#oidc)
+- [OtlpExportBatch](#otlpexportbatch)
 - [RemoteJWKS](#remotejwks)
 - [Timeouts](#timeouts)
 
@@ -2402,13 +2448,13 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `failureMode` _[FailureMode](#failuremode)_ | Behavior when the external authorization service is<br />unavailable or returns an error. "FailOpen" allows the request to continue.<br />"FailClosed" (default) denies the request. |  | Optional: \{\} <br /> |
 | `grpc` _[AgentExtAuthGRPC](#agentextauthgrpc)_ | Uses the gRPC External Authorization<br />[protocol](https://www.envoyproxy.io/docs/envoy/latest/api-v3/service/auth/v3/external_auth.proto) should be used. |  | Optional: \{\} <br /> |
 | `http` _[AgentExtAuthHTTP](#agentextauthhttp)_ | Uses HTTP to connect to<br />the authorization server. The authorization server must return a `200`<br />status code, otherwise the request is considered an authorization<br />failure. |  | Optional: \{\} <br /> |
 | `forwardBody` _[ExtAuthBody](#extauthbody)_ | Whether to include the HTTP body in the authorization request.<br />If enabled, the request body will be buffered. |  | Optional: \{\} <br /> |
-| `cache` _[ExtAuthCache](#extauthcache)_ | Caches authorization results.<br />WARNING: the safety of this feature depends on the cache key accurately<br />capturing every request property that the authorization service uses to<br />make a decision. For example, if the service returns different results<br />based on both path and authorization header, both must be included in<br />`key`; otherwise, one request may incorrectly reuse another request's<br />authorization result.<br />If any key expression fails to evaluate or produces an unsupported value,<br />the request is still sent to the authorization service, but its result is<br />not read from or written to the cache. |  | Optional: \{\} <br /> |
+| `cache` _[ExtAuthCache](#extauthcache)_ | Caches authorization results. Include every request property used in the authorization<br />decision in `key` to prevent one request from reusing another's result. On key evaluation<br />errors or unsupported values, the gateway calls the authorization service and bypasses the cache. |  | Optional: \{\} <br /> |
 
 
 #### ExtAuthBody
@@ -2477,13 +2523,13 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `failureMode` _[FailureMode](#failuremode)_ | Behavior when the external authorization service is<br />unavailable or returns an error. "FailOpen" allows the request to continue.<br />"FailClosed" (default) denies the request. |  | Optional: \{\} <br /> |
 | `grpc` _[AgentExtAuthGRPC](#agentextauthgrpc)_ | Uses the gRPC External Authorization<br />[protocol](https://www.envoyproxy.io/docs/envoy/latest/api-v3/service/auth/v3/external_auth.proto) should be used. |  | Optional: \{\} <br /> |
 | `http` _[AgentExtAuthHTTP](#agentextauthhttp)_ | Uses HTTP to connect to<br />the authorization server. The authorization server must return a `200`<br />status code, otherwise the request is considered an authorization<br />failure. |  | Optional: \{\} <br /> |
 | `forwardBody` _[ExtAuthBody](#extauthbody)_ | Whether to include the HTTP body in the authorization request.<br />If enabled, the request body will be buffered. |  | Optional: \{\} <br /> |
-| `cache` _[ExtAuthCache](#extauthcache)_ | Caches authorization results.<br />WARNING: the safety of this feature depends on the cache key accurately<br />capturing every request property that the authorization service uses to<br />make a decision. For example, if the service returns different results<br />based on both path and authorization header, both must be included in<br />`key`; otherwise, one request may incorrectly reuse another request's<br />authorization result.<br />If any key expression fails to evaluate or produces an unsupported value,<br />the request is still sent to the authorization service, but its result is<br />not read from or written to the cache. |  | Optional: \{\} <br /> |
+| `cache` _[ExtAuthCache](#extauthcache)_ | Caches authorization results. Include every request property used in the authorization<br />decision in `key` to prevent one request from reusing another's result. On key evaluation<br />errors or unsupported values, the gateway calls the authorization service and bypasses the cache. |  | Optional: \{\} <br /> |
 | `conditional` _[ExtAuthConditional](#extauthconditional) array_ | Conditional policy execution. Set this or the top-level extAuth fields.<br />The first matching policy will be executed.<br />A single policy may be provided without a condition set; if so, it must be the last policy and will be the fallback<br />in case no conditions are met. |  | MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 
 
@@ -2501,8 +2547,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `failureMode` _[FailureMode](#failuremode)_ | Behavior when the external processor is unavailable or returns an error.<br />"FailOpen" allows the request to continue, as long as the request body has not<br />been sent (or started streaming) to the ext_proc. Once the request body has<br />started streaming to the ext_proc, the request will fail closed on error.<br />"FailClosed" (default) rejects the request on any failure. |  | Optional: \{\} <br /> |
 | `processingOptions` _[ProcessingOptions](#processingoptions)_ | How request and response phases are sent to ext_proc. |  | Optional: \{\} <br /> |
 | `metadataContext` _object (keys:string, values:[NamespacedMetadataContext](#namespacedmetadatacontext))_ | Metadata to send to the external processor in the<br />`metadata_context.filter_metadata` field of the ProcessingRequest.<br />Keyed by metadata namespace, then by key within that namespace; values are<br />CEL expressions evaluated per request. |  | MaxProperties: 64 <br />Optional: \{\} <br /> |
@@ -2540,8 +2586,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `failureMode` _[FailureMode](#failuremode)_ | Behavior when the external processor is unavailable or returns an error.<br />"FailOpen" allows the request to continue, as long as the request body has not<br />been sent (or started streaming) to the ext_proc. Once the request body has<br />started streaming to the ext_proc, the request will fail closed on error.<br />"FailClosed" (default) rejects the request on any failure. |  | Optional: \{\} <br /> |
 | `processingOptions` _[ProcessingOptions](#processingoptions)_ | How request and response phases are sent to ext_proc. |  | Optional: \{\} <br /> |
 | `metadataContext` _object (keys:string, values:[NamespacedMetadataContext](#namespacedmetadatacontext))_ | Metadata to send to the external processor in the<br />`metadata_context.filter_metadata` field of the ProcessingRequest.<br />Keyed by metadata namespace, then by key within that namespace; values are<br />CEL expressions evaluated per request. |  | MaxProperties: 64 <br />Optional: \{\} <br /> |
@@ -2617,38 +2663,8 @@ _Appears in:_
 
 
 
-Default value for a field in the JSON request body sent to the LLM provider.
-These defaults are merged with the user-provided request to ensure missing fields are populated.
-
-User input fields here refer to the fields in the JSON request body that a client sends when making a request to the LLM provider.
-Defaults set here do _not_ override those user-provided values unless you explicitly set `override` to `true`.
-
-Example: Setting a default system field for Anthropic, which does not support system role messages:
-
-	defaults:
-	  - field: "system"
-	    value: "answer all questions in French"
-
-Example: Setting a default temperature and overriding `max_tokens`:
-
-	defaults:
-	  - field: "temperature"
-	    value: "0.5"
-	  - field: "max_tokens"
-	    value: "100"
-	    override: true
-
-Example: Setting custom lists fields:
-
-	defaults:
-	  - field: "custom_integer_list"
-	    value: [1,2,3]
-
-	overrides:
-	  - field: "custom_string_list"
-	    value: ["one","two","three"]
-
-Note: The `field` values correspond to keys in the JSON request body, not fields in this CRD.
+Default for a field in the JSON request body sent to the LLM provider. Client-supplied values win
+unless `override` is `true`. `field` names a JSON body key, not a field in this CRD.
 
 
 
@@ -2835,7 +2851,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `handshakeTimeout` _[Duration](#duration)_ | Deadline for a TLS handshake to<br />complete. If unset, this defaults to `15s`. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
-| `alpnProtocols` _[TinyString](#tinystring)_ | Application-Layer Protocol Negotiation (`ALPN`)<br />value to use in the TLS handshake.<br />If not present, defaults to `["h2", "http/1.1"]`. |  | MaxItems: 16 <br />MaxLength: 64 <br />MinItems: 1 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `alpnProtocols` _[TinyString](#tinystring)_ | ALPN protocols for the TLS handshake. Defaults to `["h2", "http/1.1"]`. |  | MaxItems: 16 <br />MaxLength: 64 <br />MinItems: 1 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `minProtocolVersion` _[TLSVersion](#tlsversion)_ | Minimum TLS version to support. |  | Optional: \{\} <br /> |
 | `maxProtocolVersion` _[TLSVersion](#tlsversion)_ | Maximum TLS version to support. |  | Optional: \{\} <br /> |
 | `cipherSuites` _[CipherSuite](#ciphersuite) array_ | Cipher suites for a TLS listener.<br />The value is a comma-separated list of cipher suites, for example<br />`TLS13_AES_256_GCM_SHA384,TLS13_AES_128_GCM_SHA256`.<br />Use this in the TLS options field of a TLS listener. |  | Optional: \{\} <br /> |
@@ -2859,9 +2875,9 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `type` _[GcpAuthType](#gcpauthtype)_ | The type of token to generate. To authenticate to GCP services,<br />generally an `AccessToken` is used. To authenticate to Cloud Run, an<br />`IdToken` is used. |  | Optional: \{\} <br /> |
-| `secretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Credential source for ADC-compatible Google credential JSON, defaulting to<br />a Kubernetes `Secret`. By default, the value is read from<br />`credentials.json`; set `secretRef.key` to override it. When omitted,<br />ambient credentials are used. |  | Optional: \{\} <br /> |
-| `audience` _[ShortString](#shortstring)_ | Explicit `aud` value for the ID token. Only<br />valid with `IdToken` type. If not set, the `aud` is automatically<br />derived from the backend hostname. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `type` _[GcpAuthType](#gcpauthtype)_ | Token type: `AccessToken` (default) for most GCP services, or `IdToken`, for example for<br />Cloud Run. |  | Optional: \{\} <br /> |
+| `secretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Credential (a `Secret` by default) holding ADC-compatible Google credential JSON under<br />`credentials.json`, or `secretRef.key`. If unset, ambient credentials are used. |  | Optional: \{\} <br /> |
+| `audience` _[ShortString](#shortstring)_ | Audience for an `IdToken`. Defaults to `https://<backend-hostname>` for hostname targets.<br />Required for other targets. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### GcpAuthType
@@ -2913,8 +2929,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `failureMode` _[FailureMode](#failuremode)_ | Behavior when the remote rate limit service is<br />unavailable or returns an error. `FailOpen` allows the request to continue.<br />`FailClosed` (default) denies the request. |  | Optional: \{\} <br /> |
 | `domain` _[ShortString](#shortstring)_ | Domain under which this limit should apply.<br />This is an arbitrary string that enables a rate limit server to distinguish between different applications. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `descriptors` _[RateLimitDescriptor](#ratelimitdescriptor) array_ | Dimensions for rate limiting. These values are<br />passed to the rate limit service which applies configured limits based<br />on them. Each descriptor represents a single rate limit rule with one or<br />more entries. |  | MaxItems: 16 <br />MinItems: 1 <br />Required: \{\} <br /> |
@@ -2934,11 +2950,11 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `failureMode` _[FailureMode](#failuremode)_ | Behavior when the provider is unavailable or returns an error.<br />`FailOpen` allows the request to continue; `FailClosed` (default) rejects it. |  | Optional: \{\} <br /> |
+| `failureMode` _[FailureMode](#failuremode)_ | On provider error: `FailClosed` (default) rejects, `FailOpen` continues. |  | Optional: \{\} <br /> |
 | `templateId` _[ShortString](#shortstring)_ | Template ID for Google Model Armor. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `projectId` _[ShortString](#shortstring)_ | Google Cloud project ID. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `location` _[ShortString](#shortstring)_ | Google Cloud location, for example `us-central1`.<br />Defaults to `us-central1` if not specified. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
-| `action` _[RejectAuditAction](#rejectauditaction)_ | Action controls whether flagged content is rejected or only observed.<br />`Reject` (the default) rejects flagged content; `Audit` records the<br />would-be rejection without blocking. |  | Optional: \{\} <br /> |
+| `action` _[RejectAuditAction](#rejectauditaction)_ | `Reject` (default) blocks flagged content; `Audit` only records it. |  | Optional: \{\} <br /> |
 | `policies` _[GoogleModelArmorPolicy](#googlemodelarmorpolicy)_ | Policies for communicating with the provider.<br />This field is deprecated; prefer `policies` on the prompt guard entry.<br />It may not be set together with the guard-level `policies`. |  | Optional: \{\} <br /> |
 
 
@@ -2973,7 +2989,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `tcp` _[BackendTCP](#backendtcp)_ | Settings for managing TCP connections to the backend |  | Optional: \{\} <br /> |
-| `tls` _[BackendTLS](#backendtls)_ | Settings for managing TLS connections to the backend<br />When set, TLS is originated to the backend using the system trusted CA<br />certificates, and SNI is inferred from the destination. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
+| `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `auth` _[GoogleModelArmorAuth](#googlemodelarmorauth)_ | Settings for authenticating to Google Model Armor. |  | ExactlyOneOf: [gcp] <br />Optional: \{\} <br /> |
@@ -3223,6 +3239,7 @@ _Validation:_
 
 _Appears in:_
 - [JWTProvider](#jwtprovider)
+- [OIDCProvider](#oidcprovider)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -3402,9 +3419,9 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `retries` _integer_ | Maximum number of keepalive probes to send before dropping the connection.<br />If unset, this defaults to 9. |  | Maximum: 64 <br />Minimum: 1 <br />Optional: \{\} <br /> |
-| `time` _[Duration](#duration)_ | Time a connection needs to be idle before keepalive probes start being sent.<br />If unset, this defaults to 180s. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
-| `interval` _[Duration](#duration)_ | Time between keepalive probes.<br />If unset, this defaults to 180s. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
+| `retries` _integer_ | Unanswered probes before the connection is dropped. Defaults to 9. |  | Maximum: 64 <br />Minimum: 1 <br />Optional: \{\} <br /> |
+| `time` _[Duration](#duration)_ | Idle time before keepalive probes start. Defaults to 180s. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
+| `interval` _[Duration](#duration)_ | Time between keepalive probes. Defaults to 180s. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
 
 
 #### KeyExchangeGroup
@@ -3425,6 +3442,7 @@ _Appears in:_
 | `P-256` |  |
 | `P-384` |  |
 | `X25519_MLKEM768` |  |
+| `MLKEM1024` |  |
 
 
 #### KubernetesResourceOverlay
@@ -3459,7 +3477,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `metadata` _[ObjectMetadata](#objectmetadata)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  | Optional: \{\} <br /> |
-| `spec` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#json-v1-apiextensions-k8s-io)_ | `spec` provides an opaque mechanism to configure the resource spec.<br />This field accepts a complete or partial Kubernetes resource spec, such<br />as `PodSpec` or `ServiceSpec`, and will be merged with the generated<br />configuration using **Strategic Merge Patch** semantics.<br /># Application Order<br />Overlays are applied after all typed configuration fields from both levels.<br />The full merge order is:<br /> 1. `GatewayClass` typed configuration fields<br /> 2. `Gateway` typed configuration fields<br /> 3. `GatewayClass` overlays<br /> 4. `Gateway` overlays (can override all previous values)<br /># Strategic Merge Patch & Deletion Guide<br />This merge strategy allows you to override individual fields, merge lists, or delete items<br />without needing to provide the entire resource definition.<br />**1. Replacing Values (Scalars):**<br />Simple fields (strings, integers, booleans) in your config will overwrite the generated defaults.<br />**2. Merging Lists (Append/Merge):**<br />Lists with "merge keys", like `containers` which merges on `name`, or<br />`tolerations` which merges on `key`,<br />will append your items to the generated list, or update existing items if keys match.<br />**3. Deleting Fields or List Items ($patch: delete):**<br />To remove a field or list item from the generated resource, use the<br />`$patch: delete` directive. This works for both map fields and list items,<br />and is the recommended approach because it works with both client-side<br />and server-side apply.<br />	spec:<br />	  template:<br />	    spec:<br />	      # Delete pod-level securityContext<br />	      securityContext:<br />	        $patch: delete<br />	      # Delete nodeSelector<br />	      nodeSelector:<br />	        $patch: delete<br />	      containers:<br />	      # Be sure to use the correct proxy name here or you will add a<br />	      # container instead of modifying a container.<br />	      - name: proxy-name<br />	        # Delete container-level securityContext<br />	        securityContext:<br />	          $patch: delete<br />**4. Null Values (server-side apply only):**<br />Setting a field to `null` can also remove it, but this ONLY works with<br />`kubectl apply --server-side` or equivalent. With regular client-side<br />`kubectl apply`, null values are stripped by kubectl before reaching<br />the API server, so the deletion won't occur. Prefer `$patch: delete`<br />for consistent behavior across both apply modes.<br />	spec:<br />	  template:<br />	    spec:<br />	      nodeSelector: null  # Removes nodeSelector (server-side apply only!)<br />**5. Replacing Maps Entirely ($patch: replace):**<br />To replace an entire map with your values (instead of merging), use `$patch: replace`.<br />This removes all existing keys and replaces them with only your specified keys.<br />	spec:<br />	  template:<br />	    spec:<br />	      nodeSelector:<br />	        $patch: replace<br />	        custom-key: custom-value<br />**6. Replacing Lists Entirely ($patch: replace):**<br />If you want to strictly define a list and ignore all generated defaults, use `$patch: replace`.<br />	service:<br />	  spec:<br />	    ports:<br />	    - $patch: replace<br />	    - name: http<br />	      port: 80<br />	      targetPort: 8080<br />	      protocol: TCP<br />	    - name: https<br />	      port: 443<br />	      targetPort: 8443<br />	      protocol: TCP |  | Type: object <br />Optional: \{\} <br /> |
+| `spec` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#json-v1-apiextensions-k8s-io)_ | Partial resource spec merged using strategic merge patch. For a Deployment, put pod fields<br />under `template.spec`. GatewayClass overlays apply after typed fields, followed by Gateway<br />overlays. Use `$patch: delete` to remove a field or list item and `$patch: replace` to replace<br />a whole map or list. |  | Type: object <br />Optional: \{\} <br /> |
 
 
 #### LLMProvider
@@ -3516,8 +3534,7 @@ _Appears in:_
 
 
 
-LocalCACertificateRef references a same-namespace CA certificate source.
-An omitted kind defaults to ConfigMap, and an omitted key to `ca.crt`.
+Same-namespace ConfigMap or Secret holding a PEM CA bundle.
 
 
 
@@ -3680,15 +3697,16 @@ _Appears in:_
 - [ModelBackendAuth](#modelbackendauth)
 - [OAuthClientAuth](#oauthclientauth)
 - [OAuthPrivateKeyJWT](#oauthprivatekeyjwt)
+- [OIDCClient](#oidcclient)
 - [OpenAIModerationAuth](#openaimoderationauth)
 - [PromptGuardAuth](#promptguardauth)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _[ObjectName](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#objectname)_ | Name of the referenced credential |  | Required: \{\} <br /> |
-| `group` _string_ | API group of the referenced credential; empty selects the core API group |  | Optional: \{\} <br /> |
-| `kind` _string_ | Kind of the referenced credential; empty defaults to `Secret` |  | Optional: \{\} <br /> |
-| `key` _string_ | Key in the referenced Secret. If omitted, a location-specific default is used |  | MaxLength: 253 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `group` _string_ | API group of the credential; empty is the core group |  | Optional: \{\} <br /> |
+| `kind` _string_ | Kind of the credential; defaults to `Secret` |  | Optional: \{\} <br /> |
+| `key` _string_ | Key within the credential; the default depends on the field |  | MaxLength: 253 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### LocalSecretObjectRef
@@ -3709,8 +3727,8 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _[ObjectName](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#objectname)_ | Name of the referenced credential |  | Required: \{\} <br /> |
-| `group` _string_ | API group of the referenced credential; empty selects the core API group |  | Optional: \{\} <br /> |
-| `kind` _string_ | Kind of the referenced credential; empty defaults to `Secret` |  | Optional: \{\} <br /> |
+| `group` _string_ | API group of the credential; empty is the core group |  | Optional: \{\} <br /> |
+| `kind` _string_ | Kind of the credential; defaults to `Secret` |  | Optional: \{\} <br /> |
 
 
 #### LogTracingAttributes
@@ -3846,8 +3864,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `failureMode` _[FailureMode](#failuremode)_ | `failureMode` controls behavior when the policy server is unreachable<br />or returns an error. `FailOpen` allows the request; `FailClosed`<br />(default) denies it. |  | Optional: \{\} <br /> |
 | `metadata` _object (keys:string, values:[CELExpression](#celexpression))_ | Refer to Kubernetes API documentation for fields of `metadata`. |  | MaxProperties: 64 <br />Optional: \{\} <br /> |
 | `allowedRequestHeaders` _[HeaderName](#headername) array_ | `allowedRequestHeaders` lists the incoming request headers forwarded to<br />the policy server in `McpRequest.headers`. If empty, all headers and<br />pseudo-headers (`:authority`, `:method`, ...) are forwarded. Matching is<br />case-insensitive. |  | MaxItems: 64 <br />MaxLength: 256 <br />MinLength: 1 <br />Pattern: `^:?[A-Za-z0-9!#$%&'*+\-.^_\x60\|~]+$` <br />Optional: \{\} <br /> |
@@ -3912,6 +3930,23 @@ _Appears in:_
 | `Entra` |  |
 
 
+#### McpListCache
+
+
+
+
+
+
+
+_Appears in:_
+- [McpTargetSelector](#mcptargetselector)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `ttl` _[Duration](#duration)_ | How long to cache a response. Capped by the server's `ttlMs` when it<br />is positive. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Required: \{\} <br /> |
+| `key` _[CELExpression](#celexpression)_ | CEL expression identifying who may share a cached response. Requests<br />that evaluate to the same string share entries; responses are not<br />cached for requests where it does not evaluate to a string. Use verified<br />identity such as `jwt.sub`: a client-controlled value such as a request<br />header lets any client read another user's cached list. To share entries<br />across all requests, use a constant string such as `"'all'"`. |  | MaxLength: 16384 <br />MinLength: 1 <br />Required: \{\} <br /> |
+
+
 #### McpSelector
 
 
@@ -3969,6 +4004,7 @@ _Appears in:_
 | `selector` _[McpSelector](#mcpselector)_ | Label selector used to select `Service` resources.<br />Selected `Service` ports must set `appProtocol: agentgateway.dev/mcp` for<br />streamable HTTP or `appProtocol: agentgateway.dev/mcp-sse` for SSE. Ports<br />without a recognized MCP `appProtocol` value are ignored.<br />If policies are needed on a per-service basis, `AgentgatewayPolicy` can<br />target the desired `Service`. |  | Optional: \{\} <br /> |
 | `static` _[McpTarget](#mcptarget)_ | Static MCP destination. When connecting to<br />in-cluster `Service` resources, it is recommended to use `selector`<br />instead. |  | ExactlyOneOf: [host backendRef] <br />Optional: \{\} <br /> |
 | `condition` _[CELExpression](#celexpression)_ | CEL expression evaluated per request; when it evaluates to false, the<br />target is excluded from the virtual MCP. `mcp.target.name` is available.<br />With `selector`, the condition applies to each selected target. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `listCache` _[McpListCache](#mcplistcache)_ | Caching for list responses (`tools/list`, `prompts/list`, ...) that the<br />server does not mark as cacheable for everyone: responses with `private`<br />cache scope, `ttlMs: 0`, or no `ttlMs`. `ttlMs: 0` is what most SDKs send<br />by default, so it is treated like a missing hint. Responses the server<br />marks `public` with a positive `ttlMs` are always cached for that TTL.<br />With `selector`, the cache applies to each selected target. |  | Optional: \{\} <br /> |
 
 
 #### Message
@@ -4459,8 +4495,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `path` _string_ | Token endpoint path; defaults to "/". Must start with "/". |  | Pattern: `^/` <br />Optional: \{\} <br /> |
 | `grantType` _[OAuthGrantType](#oauthgranttype)_ | RFC followed by the request. Defaults to TokenExchange (RFC 8693). |  | Optional: \{\} <br /> |
 | `subjectToken` _[OAuthTokenSpec](#oauthtokenspec)_ | Subject token / assertion source and type. Defaults to Authorization Bearer, AccessToken.<br />The token type may be a built-in value or a custom absolute URI for providers<br />that support custom token exchange profiles. |  | Optional: \{\} <br /> |
@@ -4517,6 +4553,147 @@ _Appears in:_
 | `IdJag` |  |
 
 
+#### OIDC
+
+
+
+OIDC authenticates browser requests with the OpenID Connect authorization code flow.
+
+Unauthenticated document navigations are redirected to the provider's login page. Browser
+requests identified as non-navigation requests receive a 401 so the caller can start a
+navigation. Sessions are stored in encrypted cookies, so they are shared by all replicas of a
+Gateway.
+
+Session refresh requires the provider to return a new `id_token` in each refresh response.
+Concurrent refreshes are coalesced per replica; with multiple replicas, configure the provider's
+refresh token reuse grace period to tolerate concurrent refreshes.
+
+
+
+_Appears in:_
+- [Traffic](#traffic)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `provider` _[OIDCProvider](#oidcprovider)_ | Identity provider that issues ID tokens. |  | Required: \{\} <br /> |
+| `client` _[OIDCClient](#oidcclient)_ | OAuth2 client registered with the provider. |  | Required: \{\} <br /> |
+| `redirectURI` _[LongString](#longstring)_ | Absolute callback URI handled by the gateway, for example<br />`https://app.example.com/oauth/callback`. It must be registered with the provider, and<br />requests for it must be routed to a target this policy applies to. The path must not be `/`. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+/[^?#]+$` <br />Required: \{\} <br /> |
+| `scopes` _[ShortString](#shortstring) array_ | Additional OAuth2 scopes to request. `openid` is always included. Add `offline_access` when<br />the provider requires it to issue a refresh token; returned refresh tokens are used<br />automatically. |  | MaxItems: 64 <br />MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `authorizationParams` _object (keys:string, values:string)_ | Additional query parameters for the authorization request, for example<br />`\{access_type: offline, prompt: consent\}` to get a refresh token from Google. Parameters the<br />gateway sets itself, such as `scope`, `state`, or `redirect_uri`, cannot be overridden. |  | MaxProperties: 16 <br />Optional: \{\} <br /> |
+| `sessionTTL` _[Duration](#duration)_ | Lifetime of the browser session cookie. Defaults to 7 days.<br />The effective expiry is capped at the ID token's `exp`. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
+| `login` _[OIDCLogin](#oidclogin)_ | Explicit login endpoint and pre-login redirect. If omitted, unauthenticated navigations<br />start the login flow directly. |  | Optional: \{\} <br /> |
+| `logout` _[OIDCLogout](#oidclogout)_ | Local logout endpoint. If omitted, no logout endpoint is served. |  | Optional: \{\} <br /> |
+| `credentials` _[OIDCCredentials](#oidccredentials)_ | Credentials accepted for authentication. Defaults to `Session`. |  | Optional: \{\} <br /> |
+
+
+#### OIDCClient
+
+
+
+OIDCClient is the OAuth2 client the gateway authenticates as.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `id` _string_ | Client identifier. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `secretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Credential (a `Secret` by default) holding the client secret under the `clientSecret` key,<br />or `secretRef.key`. |  | Required: \{\} <br /> |
+| `method` _[OIDCClientAuthMethod](#oidcclientauthmethod)_ | Token endpoint client authentication method. Defaults to `ClientSecretBasic`. |  | Optional: \{\} <br /> |
+
+
+#### OIDCClientAuthMethod
+
+_Underlying type:_ _string_
+
+
+
+
+
+_Appears in:_
+- [OIDCClient](#oidcclient)
+
+| Field | Description |
+| --- | --- |
+| `ClientSecretBasic` |  |
+| `ClientSecretPost` |  |
+
+
+#### OIDCCredentials
+
+_Underlying type:_ _string_
+
+
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description |
+| --- | --- |
+| `Session` | Only browser sessions established through the login flow.<br />This is the default option.<br /> |
+| `SessionOrBearer` | Browser sessions, or a JWT sent as `Authorization: Bearer <token>`, letting non-browser<br />clients authenticate with a token obtained from the provider directly. Any token signed by<br />the issuer whose `aud` includes `clientId` is accepted, including access tokens. To accept<br />fewer tokens, check claims in `authorization` rules, for example<br />`!has(jwt.azp) \|\| jwt.azp == "<client-id>"`.<br /> |
+| `Permissive` | Like `SessionOrBearer`, but unauthenticated non-navigation requests continue to later<br />policies with their credentials intact. Browser navigations keep the normal login behavior.<br />Warning: pair this mode with `authorization` or another enforcement point.<br /> |
+
+
+#### OIDCLogin
+
+
+
+OIDCLogin configures a browser login entry point and unauthenticated redirect destination.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `path` _[LongString](#longstring)_ | Local endpoint that starts the login flow, for example `/auth/login`. Point your sign-in link<br />here, optionally with `?returnTo=/app` to choose the destination after login. `returnTo` must<br />be a local path and defaults to `/`. This endpoint is handled by the policy and is not<br />forwarded to the backend. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^?#]*$` <br />Required: \{\} <br /> |
+| `redirect` _[LongString](#longstring)_ | Local page to redirect unauthenticated browser navigations to, for example `/login`. The<br />gateway appends `returnTo` so the page can preserve it in its sign-in link to `path`.<br />Serve this page and its assets on routes this policy does not apply to.<br />Fetch requests receive a 401 with this destination in the `Location` header.<br />If omitted, unauthenticated navigations start the login flow directly. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^#]*$` <br />Optional: \{\} <br /> |
+
+
+#### OIDCLogout
+
+
+
+OIDCLogout configures a local session logout endpoint.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `path` _[LongString](#longstring)_ | Local endpoint that clears this policy's session cookies, for example `/auth/logout`.<br />Submit a POST from the redirect URI's origin; requests without a matching `Origin` header<br />are rejected. This does not log out of the provider or revoke tokens. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^?#]*$` <br />Required: \{\} <br /> |
+| `redirect` _[LongString](#longstring)_ | Local destination for the 303 redirect after logout, for example `/signed-out`.<br />Defaults to `login.redirect` if set, otherwise `/`. Serve the destination on a route this<br />policy does not apply to; a protected destination can immediately start another login using<br />the provider's existing session. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^/[^#]*$` <br />Optional: \{\} <br /> |
+
+
+#### OIDCProvider
+
+
+
+OIDCProvider identifies the OpenID provider. Set `authorizationEndpoint`, `tokenEndpoint`, and
+`jwks` together, or omit all three to discover them from the provider's discovery document at
+`<issuer>/.well-known/openid-configuration`, which is fetched and refreshed by the controller.
+
+
+
+_Appears in:_
+- [OIDC](#oidc)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `issuer` _[ShortString](#shortstring)_ | Issuer identifier. ID tokens must carry it in the `iss` claim, and a discovery document must<br />name exactly this issuer. |  | MaxLength: 256 <br />MinLength: 1 <br />Pattern: `^https?://[^?#]+$` <br />Required: \{\} <br /> |
+| `authorizationEndpoint` _[LongString](#longstring)_ | Authorization endpoint used to start the browser login flow. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^#]*)?$` <br />Optional: \{\} <br /> |
+| `tokenEndpoint` _[LongString](#longstring)_ | Token endpoint used to exchange the authorization code and refresh sessions. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^#]*)?$` <br />Optional: \{\} <br /> |
+| `jwks` _[JWKS](#jwks)_ | JSON Web Key Set used to validate ID tokens. |  | ExactlyOneOf: [remote inline] <br />Optional: \{\} <br /> |
+
+
 #### OTLPProtocol
 
 _Underlying type:_ _string_
@@ -4548,8 +4725,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `labels` _object (keys:string, values:string)_ | Map of string keys and values that can be used to organize and categorize<br />(scope and select) objects. May match selectors of replication controllers<br />and services.<br />More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels |  | Optional: \{\} <br /> |
-| `annotations` _object (keys:string, values:string)_ | Annotations is an unstructured key value map stored with a resource that may be<br />set by external tools to store and retrieve arbitrary metadata. They are not<br />queryable and should be preserved when modifying objects.<br />More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations |  | Optional: \{\} <br /> |
+| `labels` _object (keys:string, values:string)_ | Labels to add to the generated resource. |  | Optional: \{\} <br /> |
+| `annotations` _object (keys:string, values:string)_ | Annotations to add to the generated resource. |  | Optional: \{\} <br /> |
 
 
 #### OpenAIConfig
@@ -4650,9 +4827,9 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `failureMode` _[FailureMode](#failuremode)_ | Behavior when the provider is unavailable or returns an error.<br />`FailOpen` allows the request to continue; `FailClosed` (default) rejects it. |  | Optional: \{\} <br /> |
+| `failureMode` _[FailureMode](#failuremode)_ | On provider error: `FailClosed` (default) rejects, `FailOpen` continues. |  | Optional: \{\} <br /> |
 | `model` _string_ | Moderation model to use. For example,<br />`omni-moderation`. |  | Optional: \{\} <br /> |
-| `action` _[RejectAuditAction](#rejectauditaction)_ | Action controls whether flagged content is rejected or only observed.<br />`Reject` (the default) rejects flagged content; `Audit` records the<br />would-be rejection without blocking. |  | Optional: \{\} <br /> |
+| `action` _[RejectAuditAction](#rejectauditaction)_ | `Reject` (default) blocks flagged content; `Audit` only records it. |  | Optional: \{\} <br /> |
 | `policies` _[OpenAIModerationPolicy](#openaimoderationpolicy)_ | Policies for communicating with the provider.<br />This field is deprecated; prefer `policies` on the prompt guard entry.<br />It may not be set together with the guard-level `policies`. |  | Optional: \{\} <br /> |
 
 
@@ -4689,7 +4866,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `tcp` _[BackendTCP](#backendtcp)_ | Settings for managing TCP connections to the backend |  | Optional: \{\} <br /> |
-| `tls` _[BackendTLS](#backendtls)_ | Settings for managing TLS connections to the backend<br />When set, TLS is originated to the backend using the system trusted CA<br />certificates, and SNI is inferred from the destination. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
+| `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `auth` _[OpenAIModerationAuth](#openaimoderationauth)_ | Settings for authenticating to OpenAI. |  | ExactlyOneOf: [key secretRef] <br />Optional: \{\} <br /> |
@@ -4710,12 +4887,68 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `filter` _[CELExpression](#celexpression)_ | CEL expression used to filter OTLP logs. A log<br />will only be exported if the expression evaluates to `true`.<br />If unset, the parent access log filter is used. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `attributes` _[LogTracingAttributes](#logtracingattributes)_ | Customizations to the key-value pairs exported over OTLP.<br />If unset, the parent access log attributes are used. |  | Optional: \{\} <br /> |
 | `protocol` _[OTLPProtocol](#otlpprotocol)_ | OTLP protocol variant to use. Defaults to `GRPC`. |  | Optional: \{\} <br /> |
 | `path` _[LongString](#longstring)_ | OTLP/HTTP path to use. This is only applicable<br />when `protocol` is `HTTP`. If unset, this defaults to `/v1/logs`. |  | MaxLength: 1024 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `retry` _[Retry](#retry)_ | Retries failed exports. Connection errors, timeouts and retryable OTLP responses are<br />retried. `codes` replaces the default retryable HTTP status codes (408, 429, 502, 503,<br />504). Each attempt gets the full request timeout. When unset, exports are retried 3 times. |  | Optional: \{\} <br /> |
+| `export` _[OtlpExport](#otlpexport)_ | Batching and queueing of exports. |  | Optional: \{\} <br /> |
+
+
+#### OtlpExport
+
+
+
+Batching and queueing of OTLP exports.
+
+
+
+_Appears in:_
+- [OtlpAccessLog](#otlpaccesslog)
+- [Tracing](#tracing)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `batch` _[OtlpExportBatch](#otlpexportbatch)_ | Limits that close a batch. A batch is sent when any limit is reached. |  | Optional: \{\} <br /> |
+| `queue` _[OtlpExportQueue](#otlpexportqueue)_ | Limits on records buffered while waiting to be exported. Records over<br />these limits are dropped and counted in metrics. |  | Optional: \{\} <br /> |
+| `concurrency` _integer_ | Maximum number of export requests in flight. Defaults to 1. |  | Maximum: 64 <br />Minimum: 1 <br />Optional: \{\} <br /> |
+
+
+#### OtlpExportBatch
+
+
+
+
+
+
+
+_Appears in:_
+- [OtlpExport](#otlpexport)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `maxRecords` _integer_ | Maximum records in a batch. Defaults to 512. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `maxBytes` _[ByteSize](#bytesize)_ | Maximum encoded size of a batch. Defaults to 4Mi. A single record larger<br />than this is sent alone. |  | MaxLength: 32 <br />MinLength: 1 <br />Pattern: `^[+-]?([0-9]+(\.[0-9]*)?\|\.[0-9]+)(([KMGTPE]i)\|[numkMGTPE]\|[eE](\+?0*([0-9]\|1[0-8])\|-0*[0-9]))?$` <br />XIntOrString: \{\} <br />Optional: \{\} <br /> |
+| `interval` _[Duration](#duration)_ | Maximum time a record waits before its batch is sent. Defaults to 1s for<br />access logs and 5s for traces. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
+
+
+#### OtlpExportQueue
+
+
+
+
+
+
+
+_Appears in:_
+- [OtlpExport](#otlpexport)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `maxRecords` _integer_ | Maximum records in the queue. Defaults to 65536. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `maxBytes` _[ByteSize](#bytesize)_ | Maximum encoded size of the queue. Defaults to 64Mi. |  | MaxLength: 32 <br />MinLength: 1 <br />Pattern: `^[+-]?([0-9]+(\.[0-9]*)?\|\.[0-9]+)(([KMGTPE]i)\|[numkMGTPE]\|[eE](\+?0*([0-9]\|1[0-8])\|-0*[0-9]))?$` <br />XIntOrString: \{\} <br />Optional: \{\} <br /> |
 
 
 #### PolicyAncestorStatus
@@ -4761,8 +4994,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 
 
 
@@ -4784,7 +5017,7 @@ _Appears in:_
 | Field | Description |
 | --- | --- |
 | `Default` | PolicyInheritanceDefault allows the normal traffic policy merge order, where more-specific<br />policies may override fields from less-specific policies.<br /> |
-| `Override` | PolicyInheritanceOverride makes the policy authoritative for lower levels, excluding<br />more-specific traffic policies from the effective policy.<br /> |
+| `Override` | PolicyInheritanceOverride locks the traffic policy types configured at this attachment.<br /> |
 
 
 #### PolicyPhase
@@ -4819,7 +5052,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `inheritance` _[PolicyInheritance](#policyinheritance)_ | Controls whether less-specific traffic policies prevent more-specific traffic policies<br />from contributing to the effective policy.<br />This field is only valid on traffic policies. Frontend and backend policy merging does not use<br />inheritance.<br />When unset or set to `Default`, traffic policy fields are merged by specificity, with more-specific<br />attachment points such as routes and route rules able to override fields from less-specific<br />attachment points such as gateways and listeners.<br />In other words, this policy provides `Default`s that can be overridden. For example, you may provide a `Default`<br />timeout policy for the entire Gateway that is overridden by specific routes.<br />When set to `Override`, this policy blocks traffic policies at more-specific attachment points from<br />being included in the effective policy. This is useful when a gateway-level policy must remain<br />authoritative for all routes below it. |  | Optional: \{\} <br /> |
+| `inheritance` _[PolicyInheritance](#policyinheritance)_ | Traffic policies only. With `Default` (or unset), more-specific attachments can override<br />these settings. With `Override`, they cannot override the policy types set here, but can<br />still add other types. |  | Optional: \{\} <br /> |
 
 
 #### PrefixMode
@@ -4957,7 +5190,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `tcp` _[BackendTCP](#backendtcp)_ | Settings for managing TCP connections to the backend |  | Optional: \{\} <br /> |
-| `tls` _[BackendTLS](#backendtls)_ | Settings for managing TLS connections to the backend<br />When set, TLS is originated to the backend using the system trusted CA<br />certificates, and SNI is inferred from the destination. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
+| `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `auth` _[PromptGuardAuth](#promptguardauth)_ | Settings for authenticating to the prompt guard provider. |  | ExactlyOneOf: [key secretRef aws gcp azure] <br />Optional: \{\} <br /> |
@@ -5002,7 +5235,7 @@ _Appears in:_
 | `bedrockGuardrails` _[BedrockGuardrails](#bedrockguardrails)_ | AWS Bedrock Guardrails settings for prompt<br />guarding. |  | Optional: \{\} <br /> |
 | `googleModelArmor` _[GoogleModelArmor](#googlemodelarmor)_ | Google Model Armor settings for prompt guarding. |  | Optional: \{\} <br /> |
 | `azureContentSafety` _[AzureContentSafety](#azurecontentsafety)_ | Azure AI Content Safety settings for prompt guarding. |  | Optional: \{\} <br /> |
-| `policies` _[PromptGuardPolicy](#promptguardpolicy)_ | Policies for communicating with the prompt guard provider. Not supported<br />for `regex` or `webhook` guards. |  | Optional: \{\} <br /> |
+| `policies` _[PromptGuardPolicy](#promptguardpolicy)_ | Policies for communicating with the prompt guard provider. Not supported<br />for `regex` guards. |  | Optional: \{\} <br /> |
 
 
 #### PromptguardResponse
@@ -5026,7 +5259,7 @@ _Appears in:_
 | `bedrockGuardrails` _[BedrockGuardrails](#bedrockguardrails)_ | AWS Bedrock Guardrails settings for prompt<br />guarding. |  | Optional: \{\} <br /> |
 | `googleModelArmor` _[GoogleModelArmor](#googlemodelarmor)_ | Google Model Armor settings for prompt guarding. |  | Optional: \{\} <br /> |
 | `azureContentSafety` _[AzureContentSafety](#azurecontentsafety)_ | Azure AI Content Safety settings for response guarding. Only<br />`analyzeText` is supported for responses. |  | Optional: \{\} <br /> |
-| `policies` _[PromptGuardPolicy](#promptguardpolicy)_ | Policies for communicating with the prompt guard provider. Not supported<br />for `regex` or `webhook` guards. |  | Optional: \{\} <br /> |
+| `policies` _[PromptGuardPolicy](#promptguardpolicy)_ | Policies for communicating with the prompt guard provider. Not supported<br />for `regex` guards. |  | Optional: \{\} <br /> |
 
 
 #### ProviderFormat
@@ -5051,6 +5284,13 @@ _Appears in:_
 | `Rerank` | ProviderFormatRerank is the Cohere-compatible rerank API.<br /> |
 | `Decisions` | ProviderFormatDecisions is the OpenAI decisions API.<br /> |
 | `SystemOne` | ProviderFormatSystemOne is the TypeSafe SystemOne API.<br /> |
+| `Transcription` | ProviderFormatTranscription is the OpenAI-compatible audio transcriptions API.<br /> |
+| `Speech` | ProviderFormatSpeech is the Speech API.<br /> |
+| `AudioTranslation` | ProviderFormatAudioTranslation is the Audio translation API.<br /> |
+| `ImageGeneration` | ProviderFormatImageGeneration is the Image generation API.<br /> |
+| `ImageEdit` | ProviderFormatImageEdit is the Image edit API.<br /> |
+| `ImageVariation` | ProviderFormatImageVariation is the Image variation API.<br /> |
+| `OCR` | ProviderFormatOCR is the OCR API.<br /> |
 
 
 #### ProviderFormatConfig
@@ -5121,7 +5361,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `entries` _[RateLimitDescriptorEntry](#ratelimitdescriptorentry) array_ | Individual components that make up this descriptor. |  | MaxItems: 16 <br />MinItems: 1 <br />Required: \{\} <br /> |
 | `unit` _[RateLimitUnit](#ratelimitunit)_ | Cost unit. If unspecified,<br />`Requests` is used. |  | Optional: \{\} <br /> |
-| `cost` _[CELExpression](#celexpression)_ | Common Expression Language (`CEL`) expression that determines<br />the cost of the request for this descriptor. If unset, `Requests` costs<br />default to 1, and `Tokens` costs default to the total token count.<br />`Tokens` cost are evaluated after the request has completed. For non-streaming requests, `request`, `llm`, and<br />`response` fields are all available; for streaming requests, `response` is not available (however, all LLM<br />attributes are in `llm`). For `Requests`, cost is computed during the request phase.<br />See https://agentgateway.dev/docs/standalone/main/reference/cel/ for more info. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `cost` _[CELExpression](#celexpression)_ | CEL expression for the request's cost. Defaults to 1 for `Requests` and the total token count<br />for `Tokens`. `Tokens` costs are evaluated after the request completes; `response` is<br />unavailable for streaming requests. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `limitOverride` _[CELExpression](#celexpression)_ | Common Expression Language (`CEL`) expression that returns a dynamic<br />limit override for this descriptor. The expression must evaluate to an<br />object containing `unit` and `requestsPerUnit`, for example<br />`\{"unit":"minute","requestsPerUnit":5\}`.<br />See https://agentgateway.dev/docs/standalone/main/reference/cel/ for more info. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
@@ -5174,6 +5414,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `local` _[LocalRateLimit](#localratelimit) array_ | Local rate limiting policy. |  | ExactlyOneOf: [requests tokens] <br />MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `global` _[GlobalRateLimit](#globalratelimit)_ | Global rate limiting policy using an external service. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
+| `concurrency` _[ConcurrencyLimit](#concurrencylimit) array_ | Limits on in-flight requests, counted per key on each proxy instance.<br />Every rule must admit the request. |  | MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 
 
 #### RateLimitsConditional
@@ -5208,6 +5449,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `local` _[LocalRateLimit](#localratelimit) array_ | Local rate limiting policy. |  | ExactlyOneOf: [requests tokens] <br />MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `global` _[GlobalRateLimit](#globalratelimit)_ | Global rate limiting policy using an external service. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
+| `concurrency` _[ConcurrencyLimit](#concurrencylimit) array_ | Limits on in-flight requests, counted per key on each proxy instance.<br />Every rule must admit the request. |  | MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `conditional` _[RateLimitsConditional](#ratelimitsconditional) array_ | Conditional policy execution. Set this or the top-level rateLimit fields.<br />The first matching policy will be executed.<br />A single policy may be provided without a condition set; if so, it must be the last policy and will be the fallback<br />in case no conditions are met. |  | MaxItems: 16 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 
 
@@ -5227,7 +5469,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `matches` _[LongString](#longstring) array_ | Regex patterns to match against the request or response.<br />Matches and built-ins are additive. |  | MaxLength: 1024 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `builtins` _[BuiltIn](#builtin) array_ | Built-in regex patterns to match against the request or response.<br />Matches and built-ins are additive. |  | Optional: \{\} <br /> |
-| `action` _[Action](#action)_ | The action to take if a regex pattern is matched in a request or response.<br />The action applies to request and response matches alike. Note that<br />`Mask` is not applied to streamed responses: matched content in a<br />streamed response is passed through unmodified.<br />Defaults to `Mask`. |  | Optional: \{\} <br /> |
+| `action` _[Action](#action)_ | On a match, `Mask` (default) redacts, `Reject` blocks, and `Audit` records the match and<br />passes the content through. Masking is skipped for streamed responses. |  | Optional: \{\} <br /> |
 
 
 #### RejectAuditAction
@@ -5270,8 +5512,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `jwksPath` _[LongString](#longstring)_ | Path to the IdP `jwks` endpoint, relative to the root, commonly<br />`".well-known/jwks.json"`. |  | MaxLength: 1024 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `cacheDuration` _[Duration](#duration)_ | How long a fetched `jwks` document is used before it is re-fetched from the IdP.<br />Defaults to `5m`. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 
 
 #### RequestDecompression
@@ -5332,12 +5574,14 @@ Retry policy.
 
 
 _Appears in:_
+- [OtlpAccessLog](#otlpaccesslog)
 - [PromptGuardPolicy](#promptguardpolicy)
+- [Tracing](#tracing)
 - [Traffic](#traffic)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `precondition` _[CELExpression](#celexpression)_ | `precondition` is a CEL expression evaluated against the request before any<br />attempt is made. When it evaluates to `false`, retries are disabled and only<br />the initial attempt is made, for example `request.method == "GET"`.<br />Retrying requires buffering the request body in memory for replay, so this lets<br />us skip that cost when the request is known to be non-retriable (for example<br />streaming uploads or long-lived connections like websockets). |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `precondition` _[CELExpression](#celexpression)_ | CEL expression evaluated before the first attempt; `false` disables retries, for example<br />`request.method == "GET"`. Use it to skip buffering the request body for non-retriable<br />requests. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `condition` _[CELExpression](#celexpression)_ | `condition` is a CEL expression evaluated against each response to decide<br />whether to retry. A response is retried when its status code is in `codes` or<br />this expression evaluates to `true`. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 
 
@@ -5570,7 +5814,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `request` _[Duration](#duration)_ | Maximum time allowed from the start of downstream request processing until response headers<br />are received. The response body is not included; use `responseIdle` to bound gaps between body frames. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
-| `responseIdle` _[Duration](#duration)_ | Maximum time to wait for a frame from the upstream response body.<br />Limits how long the gateway waits for more response data from the backend.<br />Time spent processing the response or waiting for the client to receive it does not count.<br />This complements Request rather than overlapping it: Request stops applying once the response<br />headers arrive, so it places no bound on how long the response body may take, and it cannot<br />distinguish a stalled stream from a slow one.<br />This does not apply to responses that switch protocols, so upgraded WebSocket connections and<br />CONNECT tunnels are never terminated by it. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
+| `responseIdle` _[Duration](#duration)_ | Maximum wait for the next frame of the upstream response body. Complements `request`, which<br />stops at response headers. Does not apply to protocol upgrades such as WebSocket or CONNECT. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
 
 
 
@@ -5589,8 +5833,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | `backendRef` selects a backend for this policy.<br />Mutually exclusive with `url`. |  | Optional: \{\} <br /> |
-| `url` _[LongString](#longstring)_ | `url` directly specifies the HTTP(S) endpoint for this policy.<br />When the scheme is `https`, backend TLS is enabled automatically.<br />Mutually exclusive with `backendRef`.<br />URLs are opaque; referencing a Kubernetes service hostname like `hello.ns.svc.cluster.local`<br />will not apply Service policies or load balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
 | `protocol` _[OTLPProtocol](#otlpprotocol)_ | OTLP protocol variant to use. Defaults to `GRPC`. |  | Optional: \{\} <br /> |
 | `path` _[LongString](#longstring)_ | OTLP path to use. This is only applicable when<br />`protocol` is `HTTP`. If unset, this defaults to `/v1/traces`. |  | MaxLength: 1024 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `attributes` _[LogTracingAttributes](#logtracingattributes)_ | Customizations to the key-value pairs that are<br />included in the trace. |  | Optional: \{\} <br /> |
@@ -5599,6 +5843,8 @@ _Appears in:_
 | `clientSampling` _[CELExpression](#celexpression)_ | Expression that determines the amount of client<br />sampling. Client sampling determines whether to initiate a new trace<br />span if the incoming request does have a trace already. This only<br />applies when that trace is sampled (`-01`); use `parentNotSampled` for<br />requests whose trace is not. This should<br />evaluate to a float between `0.0` and `1.0`, or a boolean (`true` or<br />`false`). If unspecified, client sampling is `100%` enabled. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `parentNotSampled` _[CELExpression](#celexpression)_ | Expression that determines whether to trace a request that arrives with<br />a `traceparent` whose sampled flag is unset (`-00`), meaning the client<br />asked for it not to be traced. When this is `true` the request is traced<br />anyway, and `-01` is sent upstream so downstream services trace it too.<br />This should evaluate to a float between `0.0` and `1.0`, or a boolean<br />(`true` or `false`). If unspecified, the client's choice is honored and<br />the request is not traced.<br />Only one of `randomSampling`, `clientSampling` and `parentNotSampled`<br />applies to any given request; the incoming `traceparent` decides which. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `filter` _[CELExpression](#celexpression)_ | Expression that determines whether a sampled span is exported.<br />This uses keep semantics: spans are exported only when the expression<br />evaluates to `true`. If unspecified, all sampled spans are exported. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `retry` _[Retry](#retry)_ | Retries failed exports. Connection errors, timeouts and retryable OTLP responses are<br />retried. `codes` replaces the default retryable HTTP status codes (408, 429, 502, 503,<br />504). Each attempt gets the full request timeout. When unset, exports are retried 3 times. |  | Optional: \{\} <br /> |
+| `export` _[OtlpExport](#otlpexport)_ | Batching and queueing of exports. |  | Optional: \{\} <br /> |
 
 
 #### Traffic
@@ -5614,7 +5860,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `phase` _[PolicyPhase](#policyphase)_ | The phase to apply the traffic policy to. If the phase is `PreRouting`,<br />the `targetRef` must be a `Gateway` or a `Listener`. `PreRouting` is<br />typically used only when a policy needs to influence the routing<br />decision.<br />Even when using `PostRouting` mode, the policy can target the<br />`Gateway` or `Listener`. This is a helper for applying the policy to all<br />routes under that `Gateway` or `Listener`, and follows the merging logic<br />described above.<br />Note: `PreRouting` and `PostRouting` rules do not merge together. These<br />are independent execution phases. That is, all `PreRouting` rules will<br />merge and execute, then all `PostRouting` rules will merge and execute.<br />If unset, this defaults to `PostRouting`. |  | Optional: \{\} <br /> |
+| `phase` _[PolicyPhase](#policyphase)_ | When to apply traffic policies. `PostRouting` is the default. `PreRouting` runs before route<br />selection and requires a Gateway or ListenerSet target. Use `sectionName` for one listener.<br />Rules merge independently within each phase. |  | Optional: \{\} <br /> |
 | `transformation` _[TransformationOrConditional](#transformationorconditional)_ | Mutates and transforms requests and responses<br />before forwarding them to the destination. |  | Optional: \{\} <br /> |
 | `extProc` _[ExtProcOrConditional](#extprocorconditional)_ | External processing configuration for the policy. |  | Optional: \{\} <br /> |
 | `extAuth` _[ExtAuthOrConditional](#extauthorconditional)_ | External authentication configuration for the policy.<br />This selects the external server to send requests to for authentication.<br />An extAuth policy can be conditionally set by nesting configuration under the `conditional` field. |  | Optional: \{\} <br /> |
@@ -5627,6 +5873,7 @@ _Appears in:_
 | `retry` _[Retry](#retry)_ | Retry policy. |  | Optional: \{\} <br /> |
 | `authorization` _[Authorization](#authorization)_ | Access rules based on roles and<br />permissions.<br />If multiple authorization rules are applied across different policies, at the same or different attachment points,<br />all rules are merged. |  | Optional: \{\} <br /> |
 | `jwtAuthentication` _[JWTAuthentication](#jwtauthentication)_ | Authenticates users based on JWT tokens. |  | Optional: \{\} <br /> |
+| `oidc` _[OIDC](#oidc)_ | Authenticates browser users with the OpenID Connect authorization code flow. |  | Optional: \{\} <br /> |
 | `basicAuthentication` _[BasicAuthentication](#basicauthentication)_ | Authenticates users based on the `Basic`<br />authentication scheme (RFC 7617), where a username and password are<br />encoded in the request. |  | ExactlyOneOf: [users secretRef] <br />Optional: \{\} <br /> |
 | `apiKeyAuthentication` _[APIKeyAuthentication](#apikeyauthentication)_ | Authenticates users based on a configured API<br />key. |  | ExactlyOneOf: [secretRef secretSelector configMapSelector] <br />Optional: \{\} <br /> |
 | `directResponse` _[DirectResponseOrConditional](#directresponseorconditional)_ | Sends a direct response to the<br />client. |  | Optional: \{\} <br /> |

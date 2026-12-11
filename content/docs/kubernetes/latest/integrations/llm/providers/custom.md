@@ -184,7 +184,9 @@ OpenAI effort buckets.
 | `16384` or higher | `max` |
 
 The following Messages features are dropped from the converted request, with no
-error and no warning to the client.
+error and no warning to the client. When debug logging is enabled, the debug log
+records omitted request paths under
+`messages request fields not sent to responses`.
 
 - Thinking and redacted-thinking history, so the model loses its prior
   reasoning on each turn
@@ -196,7 +198,10 @@ error and no warning to the client.
 - Server tools, such as web search, in the `tools` list
 
 In the reply, the reasoning output of the model is dropped, so the reply has no
-`thinking` block. A buffered reply keeps each URL citation as a
+`thinking` block. When debug logging is enabled, debug logs record omitted paths
+for buffered Responses replies under
+`responses reply fields not sent to messages`. A buffered reply keeps each URL
+citation as a
 `web_search_result_location` citation with the source `url` and `title`. The
 `cited_text` and `encrypted_index` fields are empty strings, because the
 Responses format does not return them. File citations and `logprobs` are
@@ -304,7 +309,7 @@ A custom provider reports itself as `custom` in cost lookups and telemetry, beca
 Set `custom.providerOverride` to the identity that you want agentgateway to use instead. The following {{< reuse "agw-docs/snippets/backend.md" >}} routes to a self-hosted Llama model and reports it as `vllm` rather than as `custom`.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: self-hosted-llama
@@ -340,7 +345,7 @@ address. The following example declares that the provider supports both OpenAI
 chat completions and Anthropic messages.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: ollama-custom
@@ -365,7 +370,7 @@ Use a Service `backendRef` when the LLM provider runs behind a Kubernetes
 Service in the same namespace as the {{< reuse "agw-docs/snippets/backend.md" >}}.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: local-llm
@@ -401,7 +406,7 @@ graph LR
 ```
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: qwen-inferencepool
