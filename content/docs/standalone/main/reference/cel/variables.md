@@ -102,7 +102,7 @@ Depending on the policy, different top-level variables are bound when CEL runs. 
 | Policy | Available top-level variables |
 |--------|------------------------------|
 | Transformation (request) | `request`, `env`, `jwt`, `apiKey`, `basicAuth`, `llm`, `llmRequest`, `source`, `mcp`, `backend`, `extauthz`, `extproc`, `metadata` — not `response`. [^1] |
-| Transformation (response) | Same as request-path, plus `response` for response-side rules. [^2] |
+| Transformation (response) | Same as request-path, plus `response` for response-side rules. For MCP traffic, response-side rules can also read `mcpGuardrails` metadata after an MCP guardrail processor returns it. [^2] |
 | Remote rate limit | `request`, `env`, `jwt`, `apiKey`, `basicAuth`, `llm`, `llmRequest`, `source`, `mcp`, `backend`, `extauthz`, `extproc`, `metadata` [^8] |
 | Local rate limit key (`requests` rule) | `request`, `env`, `jwt`, `apiKey`, `basicAuth`, `llm`, `llmRequest`, `source`, `mcp`, `backend`, `extauthz`, `extproc`, `metadata` [^7] [^8] |
 | Local rate limit key (`tokens` rule) | Same as a `requests` rule. [^7] [^8] |
@@ -121,7 +121,7 @@ Depending on the policy, different top-level variables are bound when CEL runs. 
 
 [^1]: Request-time transformation evaluation binds `jwt`, `apiKey`, `basicAuth`, `llm`, `source`, `backend`, `extauthz`, `extproc`, and `metadata` when earlier filters have populated them. For AI requests, `llm.requestModel` is available before provider overrides. `llmRequest` is available for the parsed JSON body. `mcp` is populated only for MCP JSON-RPC requests to an MCP backend.
 
-[^2]: Response-side transformation sees the HTTP response object as well as the request snapshot fields.
+[^2]: Response-side transformation sees the HTTP response object as well as the request snapshot fields. For MCP traffic, `mcpGuardrails` is populated with metadata returned by an MCP guardrail processor.
 
 [^3]: Network (L4) authorization uses `new_source` only: no HTTP `request` object.
 
@@ -163,7 +163,7 @@ The `mcp.target.name` field identifies the MCP target for the current target-sco
 
 In [CEL expression guardrails]({{< link-hextra path="/documentation/mcp/guardrails/processors/#expression" >}}), `mcp.params` holds the request's `params` object, and `mcp.result` holds the response's `result` object. Each processor sees changes from earlier processors.
 
-Response payload fields, such as `mcp.tool.result` and `mcp.tool.error`, are available only in logging, tracing, and metrics.
+Response payload fields, such as `mcp.tool.result` and `mcp.tool.error`, are available only in logging, tracing, and metrics. MCP response transformations can also read `mcpGuardrails` metadata.
 
 ## Functions {#functions-policy-all}
 
