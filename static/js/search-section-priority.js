@@ -28,6 +28,14 @@
     return 'other';
   }
 
+  var SECTION_LABELS = { kubernetes: 'Kubernetes', standalone: 'Standalone', blog: 'Blog', docs: 'Docs' };
+
+  // Name the section being shown in the search dialog's scope line
+  // ("Searching [Kubernetes] [1.8 (latest)]"), provided by docs-theme-extras.
+  function showSectionInScope(section) {
+    if (window.extrasSearchScope) window.extrasSearchScope.setSection(SECTION_LABELS[section] || '');
+  }
+
   function getPathFromHref(href) {
     if (!href) return '';
     try {
@@ -99,18 +107,53 @@
     var existingSwitcher = resultsContainer.querySelector('#' + SWITCHER_ID);
     if (existingSwitcher) existingSwitcher.remove();
 
+    // Hextra's search dialog (v0.13+) moves the keyboard selection through
+    // every link with role="option" and starts on the first one. A hidden row
+    // must give up that role, or the arrow keys and Enter land on results the
+    // reader cannot see. The role comes back when the row is shown again.
+    function setKeyboardReachable(node, reachable) {
+      var links = node.querySelectorAll('a[role="option"], a[data-search-option]');
+      for (var i = 0; i < links.length; i++) {
+        var a = links[i];
+        a.setAttribute('data-search-option', '');
+        if (reachable) {
+          a.setAttribute('role', 'option');
+        } else {
+          a.removeAttribute('role');
+          a.setAttribute('aria-selected', 'false');
+        }
+      }
+    }
+
+    // Select the first visible result, as the dialog does after it renders.
+    function selectFirstVisible() {
+      var input = document.querySelector('#hextra-search-dialog .hextra-search-input');
+      var options = resultsContainer.querySelectorAll('a[role="option"]');
+      for (var i = 0; i < options.length; i++) options[i].setAttribute('aria-selected', 'false');
+      if (!input) return;
+      if (options.length) {
+        options[0].setAttribute('aria-selected', 'true');
+        input.setAttribute('aria-activedescendant', options[0].id);
+      } else {
+        input.removeAttribute('aria-activedescendant');
+      }
+    }
+
     function setVisibility() {
       for (var k = 0; k < groups.length; k++) {
         var grp = groups[k];
         var visible = grp.section === showSection;
         var display = visible ? '' : 'none';
         grp.node.style.display = display;
+        setKeyboardReachable(grp.node, visible);
         if (grp.prefix) grp.prefix.style.display = display;
       }
       if (switcherBtn) {
         switcherBtn.textContent = switcherLabelFn();
         switcherBtn.dataset.showing = showSection;
       }
+      selectFirstVisible();
+      showSectionInScope(showSection);
     }
 
     var switcherLi = null;
@@ -120,6 +163,8 @@
       switcherLi = document.createElement('li');
       switcherLi.id = SWITCHER_ID;
       switcherLi.className = 'search-section-switcher';
+      // Inside the dialog's listbox, a row that is not a result is presentation.
+      switcherLi.setAttribute('role', 'presentation');
       switcherLi.style.cssText = 'list-style:none;padding:0.75rem 1rem;border-top:1px solid rgba(128,128,128,0.3);margin-top:0.5rem;';
       switcherBtn = document.createElement('button');
       switcherBtn.type = 'button';
@@ -134,6 +179,13 @@
           showSection = showSection === 'standalone' ? 'kubernetes' : 'standalone';
         }
         setVisibility();
+        // The button sits at the end of the list, so the reader is scrolled to
+        // the bottom when they press it. Show the new results from the top,
+        // and hand focus back to the search box so typing and Enter work.
+        var scroller = resultsContainer.closest('[data-search-inner]') || resultsContainer.parentElement;
+        if (scroller) scroller.scrollTop = 0;
+        var input = document.querySelector('#hextra-search-dialog .hextra-search-input');
+        if (input) input.focus({ preventScroll: true });
       });
 
       switcherLi.appendChild(switcherBtn);
@@ -210,5 +262,18 @@
     document.addEventListener('DOMContentLoaded', observeSearchResults);
   } else {
     observeSearchResults();
+  }
+
+  // Before any search, the scope line names the section of the current page.
+  // The extras search engine is a deferred script too, so it may not be set
+  // up yet at DOMContentLoaded; try again on load.
+  function initialScope() {
+    var current = getCurrentSection();
+    if (current !== 'other') showSectionInScope(current);
+  }
+  if (document.readyState === 'complete') initialScope();
+  else {
+    document.addEventListener('DOMContentLoaded', initialScope);
+    window.addEventListener('load', initialScope);
   }
 })();

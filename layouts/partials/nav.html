@@ -17,6 +17,13 @@
     /* toggleMobileSidebar / closeMobileSidebar are centralized in
        docs-theme-extras's themeExtras/head-end.html. */
     closeMobileSidebar();
+    /* Start the panel's content below the fixed nav bar. Its `pt-20` assumes
+       the bar sits at the top, but an announcement banner pushes the bar down
+       (52px at phone width, where the banner wraps), which hid the search box
+       under the bar. Measured at open time because the banner's height varies. */
+    var navBar = document.querySelector('.mobile-nav-bar');
+    var panelInner = document.querySelector('.docs-mobile-nav > div');
+    if (navBar && panelInner) panelInner.style.paddingTop = Math.ceil(navBar.getBoundingClientRect().bottom + 12) + 'px';
     document.querySelector('.mobile-nav').classList.toggle('visible');
     document.querySelector('.hamburger').classList.toggle('visible');
     document.querySelector('.x').classList.toggle('visible');
@@ -213,9 +220,28 @@
   .dark .docs-mobile-nav a.nav-link-secondary {
     color: rgb(156, 163, 175);
   }
-  /* Search bar inside the docs mobile nav panel — override fixed width */
-  .docs-mobile-nav .hextra-search-wrapper {
+  /* Search trigger inside the docs mobile nav panel. Hextra v0.13's trigger
+     shows only an icon below md; in this full-width panel, show it as a
+     full-width box with its label instead. */
+  .docs-mobile-nav .hextra-search-trigger {
+    display: flex;
     width: 100%;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    background: rgba(0, 0, 0, 0.05);
+  }
+  .dark .docs-mobile-nav .hextra-search-trigger {
+    background: rgba(249, 250, 251, 0.1);
+  }
+  .docs-mobile-nav .hextra-search-trigger-icon {
+    width: 1rem;
+    height: 1rem;
+    opacity: 0.6;
+  }
+  .docs-mobile-nav .hextra-search-trigger-label {
+    display: inline;
   }
   /* Theme toggle button inside docs mobile nav */
   .docs-mobile-nav .mobile-theme-toggle {
@@ -668,8 +694,8 @@
           {{- if eq .Name "Home" -}}
             {{- /* Skip Home — logo already links to / */ -}}
           {{- else if eq .Params.type "search" -}}
-            {{- /* Search — call hextra's search partial directly */ -}}
-            {{- partial "search.html" (dict "params" .Params "location" "navbar") -}}
+            {{- /* Search — Hextra's trigger button, which opens its ⌘K dialog */ -}}
+            {{- partial "search.html" (dict "icon" .Params.icon) -}}
           {{- else if and (eq .Name "Docs") (not $docsRendered) -}}
             {{- /* Docs dropdown - only render once */ -}}
             {{- $docsRendered = true -}}
@@ -756,7 +782,7 @@
       <div class="py-3 border-b border-gray-200 dark:border-gray-700">
         {{- range .Site.Menus.main -}}
           {{- if eq .Params.type "search" -}}
-            {{- partial "search.html" (dict "params" .Params "location" "navbar") -}}
+            {{- partial "search.html" (dict "icon" .Params.icon) -}}
           {{- end -}}
         {{- end -}}
       </div>
