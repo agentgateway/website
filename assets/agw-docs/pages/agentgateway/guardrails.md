@@ -550,7 +550,7 @@ If the gateway cannot verify the certificate of the webhook server, the webhook 
 
 Use the `webhook.headers` field to set headers on the outgoing webhook request from [CEL expressions]({{< link-hextra path="/reference/cel/" >}}). Set this field when your webhook service hosts other endpoints and cannot dedicate its root path to the guardrail API, or when you want to forward context such as JWT claims to the webhook.
 
-Keys are either regular header names or the `:path`, `:method`, and `:authority` pseudo-headers. Expressions are evaluated against the original client request, not against the webhook request, so `request.*`, `jwt.*`, and `llmRequest.*` all refer to the request that the client sent to the gateway.
+Keys are either regular header names or the `:path`, `:method`, and `:authority` pseudo-headers. Expressions are evaluated against the original client request, not against the webhook request, so `request.*`, `jwt.*`, and `llmRequest.*` all refer to the request that the client sent to the gateway.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} Response webhook header expressions can also read request-side LLM fields. Use `llm.requestModel` to send the current model name. Use `llm.originalModel` to send the model that the client requested before rewrites. The `llmRequest.*` variables are available only on request-phase webhooks.{{< /version >}}
 
 For example, the following {{< reuse "agw-docs/snippets/policy.md" >}} forwards the JWT subject and a tenant header to the webhook server that you deployed in this guide. The example webhook server serves the default `/request` and `/response` paths, so this example does not override `:path`.
 
