@@ -222,6 +222,10 @@ The JSON and YAML outputs include a server-managed `uid` for each resource that 
 
 Each resource also has a `source` field. The value is `file` for a resource from the config file, and `database` for a resource that agentgateway stores. The table output shows the value in the `SOURCE` column. To list the resources from one source only, add `--source file` or `--source database`.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+File-backed HTTP and TCP routes that do not have a name use position IDs, such as `@index:0`.
+{{< /version >}}
+
 The `--no-metadata` flag omits the `uid` and the other server-managed fields, which are `source`, `revision`, `createdAt`, and `updatedAt`. It also omits the `id`, except for API keys and policies.
 {{< /version >}}
 
