@@ -18,6 +18,15 @@ For more information, see the [Helm reference docs]({{< link-hextra path="/refer
 
 {{< conditional-text include-if="kubernetes" >}}
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+## Pod security defaults {#pod-security-defaults}
+
+By default, the Helm chart renders pod and container security contexts that pass the Kubernetes restricted Pod Security Standard. At the pod level, the chart sets `runAsNonRoot: true` and `seccompProfile.type: RuntimeDefault`. The controller container security context prevents privilege escalation, drops all Linux capabilities, and sets `privileged: false`, `readOnlyRootFilesystem: true`, `runAsNonRoot: true`, and `seccompProfile.type: RuntimeDefault`.
+
+To override these defaults, set `podSecurityContext` or `controller.securityContext` in your Helm values. If your namespace enforces the restricted Pod Security Standard, include equivalent settings in the override.
+
+{{< /version >}}
+
 ## Development builds
 
 When using the development build {{< reuse "agw-docs/versions/patch-dev.md" >}}, add `--set controller.image.pullPolicy=Always` to ensure you get the latest image. For production environments, this setting is not recommended as it might impact performance.
