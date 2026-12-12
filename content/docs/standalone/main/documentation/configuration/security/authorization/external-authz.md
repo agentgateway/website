@@ -214,7 +214,7 @@ For example, configure `redirect` to redirect users to a sign-in page, and `meta
 |`protocol.http.includeResponseHeaders`|Specific headers from the authorization response will be copied into the request to the backend.|
 |`protocol.http.addRequestHeaders`|Specific headers to add in the authorization request, based on the CEL expression|
 |`protocol.http.redirect`|When server returns "unauthorized", redirect to the URL resolved by the provided expression rather than directly returning the error.|
-|`protocol.http.metadata`|Metadata to include under the `extauthz` variable, based on the authorization response.|
+|`protocol.http.metadata`|Metadata to include under the `extauthz` variable, based on the authorization response. In metadata expressions, `response` is the authorization service response. Reading `response.body` does not buffer the proxied backend response body.|
 |`includeRequestHeaders`|Specific headers to include in the authorization request.<br>If unset, the gRPC protocol sends all request headers. The HTTP protocol sends only 'Authorization'.|
 |`includeRequestBody`|Options for including the request body in the authorization request|
 |`includeRequestBody.maxRequestBytes`|Maximum size of request body to buffer (default: 8192)|
