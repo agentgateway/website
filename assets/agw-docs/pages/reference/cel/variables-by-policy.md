@@ -15,7 +15,7 @@ Depending on the policy, different fields are accessible based on when in the re
 |Tracing| `source`, `request`, `jwt`, `apiKey`, `mcp`, `backend`, `extauthz`, `response`, `llm`, `guardrails`, `mcpGuardrails`, `upstreamCalls`|
 |Metrics| `source`, `request`, `jwt`, `apiKey`, `mcp`, `backend`, `extauthz`, `response`, `llm`, `guardrails`, `mcpGuardrails`, `upstreamCalls`|
 
-[^1]: For LLM requests, `llm.requestModel` holds the model in the current request. `llm.originalModel` holds the model that the client sent before model rewrites. `llmRequest` holds the parsed JSON request body. A `requests` limit keyed by `llm.requestModel` counts requests separately for each model.
+[^1]: For LLM requests, `llm.requestModel` is the model in the current request. `llm.originalModel` is the model that the client sent before model rewrites. `llmRequest` is the parsed JSON request body.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} Multipart requests expose `llm.requestModel`, but do not populate `llmRequest`.{{< /version >}} A `requests` limit keyed by `llm.requestModel` counts requests separately for each model.
 
     Policies with `traffic.phase: PreRouting` run before LLM parsing and cannot read these fields.
 
