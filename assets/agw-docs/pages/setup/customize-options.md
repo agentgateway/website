@@ -62,6 +62,10 @@ Overlays are applied **after** the agentgateway control plane renders the base K
 3. The control plane applies any overlays that you specified in the {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource.
 4. The control plane creates or updates the resources in the cluster. 
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+After overlays are applied, the control plane checks each rendered resource. The control plane rejects a resource if its kind is not managed by the proxy chart. The control plane also rejects a resource if its namespace differs from the Gateway namespace or its name differs from the Gateway name. Only the xDS CA ConfigMap can use a different name. The ConfigMap name adds `-xds-ca` to the Gateway name.
+{{< /version >}}
+
 > [!WARNING]
 > Unlike the built-in customization options, overlays are **not validated** by the agentgateway control plane when you create the Gateway. Instead, the resulting resources, such as the Deployment or DaemonSet, are validated by Kubernetes when the resources are created or updated.
 >
