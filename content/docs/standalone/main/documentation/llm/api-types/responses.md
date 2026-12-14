@@ -14,11 +14,17 @@ A provider that advertises the `responses` format also serves clients that send 
 
 ## Namespaced tools {#responses-namespaced-tools}
 
-Responses requests can include namespace tools. When the selected provider takes Chat Completions or Bedrock Converse requests, the conversion flattens each namespace member into a function name in the `namespace__function` format. The conversion restores buffered and streamed replies to the Responses shape. Function calls keep the original `namespace` and `name` fields.
+Responses requests can include namespace tools. When the selected provider takes Messages, Chat Completions, or Bedrock Converse requests, the conversion flattens each namespace member into a function name in the `namespace__function` format. For Messages providers, the conversion restores buffered replies to the Responses shape. For Chat Completions and Bedrock Converse providers, the conversion restores buffered and streaming replies to the Responses shape. Function calls keep the original `namespace` and `name` fields.
 
-A function tool choice can use the bare member name only when that name is unique across the namespace tools. When more than one namespace has a function with the same name, set the tool choice function name to `namespace__function`. Chat Completions and Bedrock conversions cannot enforce `allowed_tools` choices or convert custom namespace members. Requests that use those features fail before they reach the provider.
+A function tool choice can use the bare member name only when that name is unique across the namespace tools. When more than one namespace has a function with the same name, set the tool choice function name to `namespace__function`. Converted Responses requests cannot enforce `allowed_tools` choices or convert custom namespace members. Requests that use those features fail before they reach the provider.
 
 During flattening, the conversion copies namespace descriptions onto each function tool. If the copied namespace descriptions exceed 8 MiB for one request, the request fails with `RequestTooLarge` before it reaches the provider.
+
+## Messages providers {#messages-providers}
+
+When the selected provider takes the Messages format, buffered Responses requests are converted to Messages. A request with `"stream": true` fails before the request reaches the provider, because streaming Responses replies cannot be represented as Messages replies.
+
+The conversion covers text, instructions, images, function tools, structured output, reasoning effort, prompt cache breakpoints, and function tool-call history. Inline `input_file` parts can contain PDF files or UTF-8 plain text. The conversion rejects OpenAI-managed state. The conversion also rejects features that Messages cannot represent, including `previous_response_id`, `conversation`, prompt templates, background mode, moderation settings, item references, custom tool-call history, built-in tool choices, and `allowed_tools` constraints.
 
 ## Route type configuration
 
@@ -65,6 +71,8 @@ Responses replies follow OpenAI usage conventions, even when agentgateway conver
 When a Gemini OpenAI-compatible response reports reasoning tokens separately from `usage.completion_tokens`, converted Responses replies include both visible output and reasoning tokens in `usage.output_tokens`.
 
 When a Gemini model returns a tool call, agentgateway puts the Gemini thought signature in the `encrypted_content` of a `reasoning` item before the `function_call` item. Keep that item in the `input` of the next request. Agentgateway sends the signature back to Gemini with the tool call. Gemini requires the signature to accept the tool result.
+
+When a Responses request is converted to Bedrock Converse for an Anthropic model, the conversion sends `safety_identifier` as Anthropic `metadata.user_id`. The conversion does not send the Responses `metadata` object, because Anthropic accepts only `user_id` in that field.
 
 ## Using the API
 

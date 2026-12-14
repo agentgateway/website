@@ -76,7 +76,7 @@ shapes, declare each supported format and optionally set a per-format path.
 |-----------------------|----------------------------------|
 | OpenAI chat completions | `Completions`, then `Messages` |
 | Anthropic messages | `Messages`, then `Responses`, then `Completions` |
-| OpenAI responses | `Responses`, then `Completions` |
+| OpenAI responses | `Responses`, then `Completions`, then `Messages` |
 | OpenAI decisions | `Decisions`, then `SystemOne` |
 | TypeSafe SystemOne | `SystemOne`, then `Decisions` |
 | OpenAI embeddings | `Embeddings` |
@@ -217,7 +217,7 @@ citation as a
 Responses format does not return them. File citations and `logprobs` are
 dropped. A streamed reply has no citations.
 
-### OpenAI Responses to the Completions format {#openai-responses-to-completions}
+### OpenAI Responses to other provider formats {#openai-responses-to-completions}
 
 When a provider declares `Completions` and omits `Responses`, agentgateway
 converts an OpenAI Responses request to Chat Completions. The conversion sends
@@ -246,6 +246,14 @@ The built-in Gemini and Vertex AI providers also convert Responses requests to
 Chat Completions, with different file rules. For details, see
 [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
+
+When a provider declares `Messages` and omits `Responses` and `Completions`,
+only buffered OpenAI Responses requests are converted to Anthropic Messages.
+Requests with `"stream": true` fail before they reach the provider.
+The Messages conversion accepts inline PDF and UTF-8 text files in `input_file`
+parts. The conversion rejects OpenAI-managed state, custom tool-call history,
+built-in tool choices, and `allowed_tools` constraints because Messages cannot
+represent them.
 
 ### Reasoning carryover between formats
 

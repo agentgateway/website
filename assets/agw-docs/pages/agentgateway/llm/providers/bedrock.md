@@ -282,6 +282,10 @@ Whether the preference changes the request format that a model accepts depends o
 When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Mantle in the Anthropic Messages format, the request keeps the client `anthropic-version` header. If the client sends no version header, the request uses the default `2023-06-01` version.
 {{< /version >}}
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+For `/v1/responses` requests to Anthropic models on Bedrock Converse, the conversion sends `safety_identifier` as Anthropic `metadata.user_id`. The conversion does not send the Responses `metadata` object, because Anthropic accepts only `user_id` in that field.
+{{< /version >}}
+
 > [!NOTE]
 > Requests to the Mantle endpoint are signed for the `bedrock-mantle` service rather than `bedrock`. If you scope an IAM policy by service name, grant both before you switch a route to Mantle.
 {{% /version %}}
