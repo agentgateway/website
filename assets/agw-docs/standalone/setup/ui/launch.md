@@ -2,7 +2,7 @@
 
 Agentgateway serves the UI on the port of any gateway that you list in the `ui` section of your configuration file. A generated configuration lists the `default` gateway, so the UI is served on the gateway port from the first start. Agentgateway logs the address that it serves the UI on when it starts, so the log is the quickest way to find the UI.
 
-A copy of the UI is also served on the admin interface, which is `localhost:15000` by default. That copy is a local convenience, and the admin address is loopback-only, so a gateway is what you use to reach the UI from anywhere else. For more information, see [UI]({{< link-hextra path="/documentation/setup/ui/" >}}).
+In version 1.8 and earlier, a copy of the UI is also served on the admin interface, which is `localhost:15000` by default. That copy is a local convenience, and the admin address is loopback-only, so a gateway is what you use to reach the UI from anywhere else. For more information, see [UI]({{< link-hextra path="/documentation/setup/ui/" >}}).
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env.md" %}} Without the variable, only the gateways in the `ui` section serve the UI.{{% /version %}}
 
@@ -16,17 +16,17 @@ A copy of the UI is also served on the admin interface, which is `localhost:1500
 {{% tab name="Binary" %}}
 1. Start agentgateway with a configuration file.
 
+   {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+
    ```sh
    agentgateway -f config.yaml
    ```
 
-   Agentgateway logs where it serves the UI.
+   Agentgateway logs where it serves the UI. If your configuration file has a `ui` section, the log shows the gateway address instead.
 
    ```
    INFO app  serving UI at http://localhost:15000/ui
    ```
-
-   {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
 
 2. Open [http://localhost:15000/ui/](http://localhost:15000/ui/) in your browser.
 
@@ -35,7 +35,7 @@ A copy of the UI is also served on the admin interface, which is `localhost:1500
    {{< reuse-image-light src="img/agentgateway-ui-landing.png" alt="agentgateway UI Gateway Overview page with LLM, MCP, and Traffic rows, and the sidebar groups Gateway, LLM, MCP, Traffic, and Tools" >}}
    {{< reuse-image-dark srcDark="img/agentgateway-ui-landing-dark.png" alt="agentgateway UI Gateway Overview page with LLM, MCP, and Traffic rows, and the sidebar groups Gateway, LLM, MCP, Traffic, and Tools" >}}
 
-If you started agentgateway with no arguments instead, the generated configuration attaches the UI to the `default` gateway, so the UI is also served at [http://localhost:4000/ui/](http://localhost:4000/ui/).
+If you started agentgateway with no arguments instead, the generated configuration attaches the UI to the `default` gateway, so the UI is served at [http://localhost:4000/ui/](http://localhost:4000/ui/).
 {{% /tab %}}
 {{% tab name="Docker" %}}
 The generated configuration that agentgateway writes into a mounted `/config` directory attaches the UI to the `default` gateway, so the UI is served on the gateway port that you published.
@@ -54,7 +54,7 @@ The generated configuration that agentgateway writes into a mounted `/config` di
 
 2. Open [http://localhost:4000/ui/](http://localhost:4000/ui/) in your browser.
 
-If you mounted your own configuration file that has no `ui` section, the UI is served only on the admin interface, which is not reachable from your host. Add a `ui` section that lists a gateway. For more information, see [Reach the UI in a container]({{< link-hextra path="/documentation/operations/debug/#docker-admin-addr" >}}).
+If you mounted your own configuration file that has no `ui` section, no gateway serves the UI. In version 1.8 and earlier, the UI is served only on the admin interface, which is not reachable from your host. Add a `ui` section that lists a gateway. For more information, see [Reach the UI in a container]({{< link-hextra path="/documentation/operations/debug/#docker-admin-addr" >}}).
 {{% /tab %}}
 {{% tab name="Helm" %}}
 The chart creates no Service for the admin port, so you reach the UI by port-forwarding the {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} Deployment. A port-forward is fine for a quick look. To reach the UI without one, give it a gateway.
