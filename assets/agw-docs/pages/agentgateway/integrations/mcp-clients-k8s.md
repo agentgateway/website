@@ -47,6 +47,7 @@ Use the MCP endpoint URL from the previous step to configure your IDE. Replace `
   {{< card link="cursor/" title="Cursor" subtitle="Connect Cursor" >}}
   {{< card link="vscode/" title="VS Code (GitHub Copilot)" subtitle="Connect VS Code and GitHub Copilot" >}}
   {{< card link="devin/" title="Devin Desktop" subtitle="Connect Devin Desktop (formerly Windsurf)" >}}
+  {{< card link="codex/" title="Codex" subtitle="Connect OpenAI Codex" >}}
 {{< /cards >}}
 {{< /version >}}
 

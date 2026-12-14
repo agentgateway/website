@@ -13,7 +13,8 @@ The chart creates the following resources. Each resource is named after the Helm
 | ConfigMap | `{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}}-config` | Holds the rendered `config.yaml`, mounted read-only at `/config`. |
 | Service | `{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}}` | Exposes the gateway listener. Type `LoadBalancer` and port `80` to container port `4000` by default. |
 | ServiceAccount | `{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}}` | Identity for the proxy pod. |{{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-| PodDisruptionBudget | `{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}}` | Protects multi-replica proxy Deployments during voluntary disruptions when `podDisruptionBudget.enabled` is `true` and the minimum replica count is greater than `1`. |{{< /version >}}
+| PodDisruptionBudget | `{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}}` | Protects multi-replica proxy Deployments during voluntary disruptions when `podDisruptionBudget.enabled` is `true` and the minimum replica count is greater than `1`. |{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| Secret | `{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}}` | Stores `secrets` entries in `stringData` when you set one or more entries. The proxy container reads each entry as an environment variable. |{{< /version >}}
 
 If you installed with a different release name or namespace, adjust the resource names and the `-n` values in the commands throughout this documentation accordingly.
 {{% /tab %}}
@@ -95,10 +96,35 @@ EOF
 | Setting | Description |
 | --- | --- |
 | `mode` | Set to `database` to save UI changes in PostgreSQL. The ConfigMap remains a read-only baseline. The chart sets `config.storage.mode` to `hybrid` and derives `config.database.url` from `database.postgres.url`. Do not set these fields in `config`. See [Configuration storage]({{< link-hextra path="/documentation/setup/storage/#helm" >}}). |
-| `database.postgres.url` | PostgreSQL connection URL. Use `postgres://` or `postgresql://` and the `postgres` Service in the release namespace. The `${POSTGRES_PASSWORD}` reference keeps the password out of the ConfigMap. Startup logs contain the resolved URL, including the password. Limit access to pod logs. |
+| `database.postgres.url` | PostgreSQL connection URL. Use `postgres://` or `postgresql://` and the `postgres` Service in the release namespace. The `${POSTGRES_PASSWORD}` reference keeps the password out of the ConfigMap.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} You can also set `database.postgres.url` to an environment variable reference, such as `${DATABASE_URL}`, and define that variable under `secrets`.{{< /version >}} Startup logs contain the resolved URL, including the password. Limit access to pod logs. |
 | `extraEnv` | Sets the proxy container's `POSTGRES_PASSWORD` environment variable from the PostgreSQL Secret. |
 | `config.gateways.default.port` | The port of the default gateway. The Service that the chart creates sends traffic to port `4000`. |
 | `config.llm`, `config.mcp` | Define these sections to add LLM providers, models, and MCP servers in the UI. In `database` mode, the UI can add resources to existing sections, but cannot create sections. See [Sections must exist in the file]({{< link-hextra path="/documentation/setup/storage/#sections-must-exist" >}}). |
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+To store the full PostgreSQL connection URL in a Secret that the chart manages, set `database.postgres.url` to an environment variable reference and define the same variable under `secrets`. The chart stores each `secrets` entry in the generated Secret's `stringData` and exposes each entry to the proxy container.
+
+```yaml
+mode: database
+database:
+  postgres:
+    url: ${DATABASE_URL}
+secrets:
+  DATABASE_URL: postgres://agw:<password>@postgres.{{< reuse "agw-docs/snippets/namespace.md" >}}.svc.cluster.local:5432/agw
+config:
+  gateways:
+    default:
+      port: 4000
+  llm:
+    providers: []
+    models: []
+    virtualModels: []
+  mcp:
+    targets: []
+```
+
+{{< /version >}}
 {{% /tab %}}
 {{% tab name="Without a database" %}}
 Install in the default `readonly` mode. Your Helm values are the only source of configuration, and the UI cannot save changes. To add a database later, see [Database]({{< link-hextra path="/documentation/setup/database/#helm" >}}).
