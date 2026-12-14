@@ -23,6 +23,7 @@ Every model that attaches to the same parent is aggregated into a single model t
 
 - Model extraction from the request body.
 - The standard LLM API paths, such as `/v1/chat/completions`, `/v1/decisions`, `/v1/systemone`, `/v1/audio/transcriptions`, `/v1/audio/translations`, and `/v1/audio/speech`. Transcription and translation requests record the audio duration and cost. For more information, see [Audio models]({{< link-hextra path="/integrations/llm/providers/audio/#usage-and-cost" >}}).
+- Gemini and Vertex AI Interactions API requests on `/{version}/interactions` and `/{version}/projects/{project}/locations/{location}/interactions`. These requests use the `Detect` route type. Requests and responses are forwarded unchanged, and common fields such as model and usage are extracted when present.
 - Claude token-count requests on Vertex AI at `/{version}/projects/{project}/locations/{location}/publishers/anthropic/models/count-tokens:rawPredict`. The request body supplies the model.
 - Model discovery on `/v1/models`.
 - Per-model provider routing.
@@ -360,7 +361,7 @@ Concrete models accept an inline `spec.policies` block that supports the followi
 | `auth` | Credentials for authenticating to the provider. |
 | `authorization` | Rules that clients must satisfy to use the model. |
 | `transformations` | CEL transformations on fields in the provider request body. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, a transformation that changes `model` rewrites the model ID in the path instead. |
-| `promptGuard` | Guardrails on requests and responses. |
+| `promptGuard` | Guardrails on requests and responses. They do not run on `Detect` routes, including Gemini and Vertex AI Interactions API requests. |
 | `health` | What counts as an unhealthy response, and when to evict. |
 | `tls` | TLS settings for connections to the provider. |
 | `tunnel` | Proxy tunnel used to reach the provider. |
