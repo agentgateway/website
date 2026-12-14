@@ -44,7 +44,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `provider` _[LLMProvider](#llmprovider)_ | Configuration for how to reach the configured LLM<br />provider. |  | ExactlyOneOf: [openai azureopenai azure anthropic gemini vertexai bedrock custom copilot] <br />Optional: \{\} <br /> |
+| `provider` _[LLMProvider](#llmprovider)_ | Configuration for how to reach the configured LLM<br />provider. |  | ExactlyOneOf: [openai azureopenai azure anthropic gemini vertexai bedrock custom copilot databricks] <br />Optional: \{\} <br /> |
 | `groups` _[PriorityGroup](#prioritygroup) array_ | LLM provider groups in priority order. Provider names must be unique across all groups;<br />backend policies can target a provider by name with `targetRefs[].sectionName`. |  | MaxItems: 8 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 
 
@@ -326,7 +326,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `static` _[StaticBackend](#staticbackend)_ | Static hostname, IP address, or Unix Domain Socket backend. |  | Optional: \{\} <br /> |
 | `a2a` _[A2ABackend](#a2abackend)_ | A2A backend. |  | Optional: \{\} <br /> |
-| `ai` _[AIBackend](#aibackend)_ | LLM backend. |  | ExactlyOneOf: [provider groups] <br />Optional: \{\} <br /> |
+| `ai` _[AIBackend](#aibackend)_ | LLM backend.<br />This field is discouraged. Use AgentgatewayModel for new configurations.<br />Clients can then select a model by name on shared LLM endpoints. |  | ExactlyOneOf: [provider groups] <br />Optional: \{\} <br /> |
 | `mcp` _[MCPBackend](#mcpbackend)_ | MCP backend. |  | Optional: \{\} <br /> |
 | `dynamicForwardProxy` _[DynamicForwardProxyBackend](#dynamicforwardproxybackend)_ | Dynamically sends requests to the destination based on the incoming<br />request HTTP host header, or TLS SNI for TLS traffic.<br />Warning: this backend type can send requests to arbitrary destinations. Proper<br />access controls must be put in place when using this backend type. |  | Optional: \{\} <br /> |
 | `aws` _[AwsBackend](#awsbackend)_ | AWS service backend, such as AgentCore. |  | ExactlyOneOf: [agentCore] <br />Optional: \{\} <br /> |
@@ -413,6 +413,7 @@ _Appears in:_
 | `vertexai` _[VertexAISettings](#vertexaisettings)_ | Provider-specific settings for Vertex AI. |  | Optional: \{\} <br /> |
 | `bedrock` _[BedrockSettings](#bedrocksettings)_ | Provider-specific settings for Amazon Bedrock. |  | Optional: \{\} <br /> |
 | `custom` _[CustomProviderSettings](#customprovidersettings)_ | Provider-specific settings for a custom provider. |  | Optional: \{\} <br /> |
+| `databricks` _[DatabricksSettings](#databrickssettings)_ | Provider-specific settings for Databricks. |  | Optional: \{\} <br /> |
 | `baseURL` _[LongString](#longstring)_ | BaseURL overrides the provider address and base path prefix. It must use the<br />http or https scheme. Backend policies may override the default TLS<br />configuration. Query parameters, fragments, and user info are not supported.<br />The URL path is the upstream base path and defaults to / when omitted.<br />Provider-specific endpoint paths are appended to this base path.<br />For example, `https://api.openai.com/v1` sends completions to `/v1/chat/completions`,<br />while `https://api.openai.com` sends them to `/chat/completions`. |  | Format: uri <br />MaxLength: 1024 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `policies` _[ModelPolicies](#modelpolicies)_ | Policies applied to this concrete model. |  | Optional: \{\} <br /> |
 | `virtualModel` _[VirtualModel](#virtualmodel)_ | Request-time routing among concrete AgentgatewayModel resources. |  | ExactlyOneOf: [weighted failover conditional callout] <br />Optional: \{\} <br /> |
@@ -796,6 +797,7 @@ _Appears in:_
 - [BedrockGuardrailsAuth](#bedrockguardrailsauth)
 - [JwtSignAuth](#jwtsignauth)
 - [ModelBackendAuth](#modelbackendauth)
+- [OAuthClientCredentials](#oauthclientcredentials)
 - [OAuthTokenExchange](#oauthtokenexchange)
 - [OpenAIModerationAuth](#openaimoderationauth)
 - [PromptGuardAuth](#promptguardauth)
@@ -1219,7 +1221,7 @@ _Appears in:_
 
 
 _Validation:_
-- AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange crossAppAccess jwtSign]
+- AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange oauthClientCredentials crossAppAccess jwtSign]
 
 _Appears in:_
 - [BackendFull](#backendfull)
@@ -1235,6 +1237,7 @@ _Appears in:_
 | `azure` _[AzureAuth](#azureauth)_ | Azure authentication method for the backend. |  | AtMostOneOf: [secretRef managedIdentity workloadIdentity] <br />Optional: \{\} <br /> |
 | `gcp` _[GcpAuth](#gcpauth)_ | Google authentication method for the backend.<br />When omitted, default Google credential discovery is used. |  | Optional: \{\} <br /> |
 | `oauthTokenExchange` _[OAuthTokenExchange](#oauthtokenexchange)_ | OAuth 2.0 token exchange (RFC 8693) / jwt-bearer (RFC 7523) authentication.<br />If this configuration is invalid, requests using it are rejected. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
+| `oauthClientCredentials` _[OAuthClientCredentials](#oauthclientcredentials)_ | OAuth 2.0 client credentials grant (RFC 6749 §4.4) authentication.<br />If this configuration is invalid, requests using it are rejected. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `crossAppAccess` _[CrossAppAccessAuth](#crossappaccessauth)_ | Cross App Access (Identity Assertion / ID-JAG) authentication.<br />If this configuration is invalid, requests using it are rejected. |  | Optional: \{\} <br /> |
 | `jwtSign` _[JwtSignAuth](#jwtsignauth)_ | Signs a short-lived JWT with a private key on each request and sends it<br />to the backend, for upstreams that require per-request keypair JWTs<br />(e.g. the Snowflake SQL API) rather than a static credential. |  | Optional: \{\} <br /> |
 | `location` _[AuthorizationLocation](#authorizationlocation)_ | Where backend credentials are inserted.<br />If omitted, credentials are written to the `Authorization` header with the `Bearer ` prefix.<br />This applies to `key`, `secretRef`, and `passthrough`. Entries in `credentials` carry their own location. |  | ExactlyOneOf: [header queryParameter cookie] <br />Optional: \{\} <br /> |
@@ -1335,7 +1338,7 @@ _Appears in:_
 | `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
-| `auth` _[BackendAuth](#backendauth)_ | Settings for managing authentication to the backend |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange crossAppAccess jwtSign] <br />Optional: \{\} <br /> |
+| `auth` _[BackendAuth](#backendauth)_ | Settings for managing authentication to the backend |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange oauthClientCredentials crossAppAccess jwtSign] <br />Optional: \{\} <br /> |
 | `authorization` _[Authorization](#authorization)_ | Authorization rules that clients must satisfy after this backend is selected.<br />Unlike traffic authorization, this policy is evaluated against the request<br />associated with the selected destination backend. It runs before backend<br />authentication and before request modifications from `backendRef` filters and<br />backend policies, such as URL rewrites, header modifiers, and transformations. |  | Optional: \{\} <br /> |
 | `sessionAffinity` _[SessionAffinity](#sessionaffinity)_ | Configures best-effort session affinity using an existing request attribute.<br />For AI backends, this applies across the backend's provider groups and must not<br />be configured on an individual provider. |  | Optional: \{\} <br /> |
 | `ai` _[BackendAI](#backendai)_ | Settings for AI workloads. This is only applicable when<br />connecting to a `Backend` of type `ai`. |  | Optional: \{\} <br /> |
@@ -1406,7 +1409,7 @@ _Appears in:_
 | `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
-| `auth` _[BackendAuth](#backendauth)_ | Settings for managing authentication to the backend |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange crossAppAccess jwtSign] <br />Optional: \{\} <br /> |
+| `auth` _[BackendAuth](#backendauth)_ | Settings for managing authentication to the backend |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange oauthClientCredentials crossAppAccess jwtSign] <br />Optional: \{\} <br /> |
 
 
 #### BackendTCP
@@ -1583,7 +1586,7 @@ _Appears in:_
 | `tls` _[BackendTLS](#backendtls)_ | Originates TLS to the backend. An empty object uses system trust roots and the destination<br />as SNI. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `http` _[BackendHTTP](#backendhttp)_ | Settings for managing HTTP requests to the backend |  | Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Settings for managing tunnel connections to the backend, like `HTTPS_PROXY` |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
-| `auth` _[BackendAuth](#backendauth)_ | Settings for managing authentication to the backend |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange crossAppAccess jwtSign] <br />Optional: \{\} <br /> |
+| `auth` _[BackendAuth](#backendauth)_ | Settings for managing authentication to the backend |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange oauthClientCredentials crossAppAccess jwtSign] <br />Optional: \{\} <br /> |
 | `authorization` _[Authorization](#authorization)_ | Authorization rules that clients must satisfy after this AI provider is selected. |  | Optional: \{\} <br /> |
 | `ai` _[BackendAI](#backendai)_ | Settings for AI workloads. This is only applicable when<br />connecting to a `Backend` of type `ai`. |  | Optional: \{\} <br /> |
 | `transformation` _[Transformation](#transformation)_ | Mutates and transforms requests and responses sent to and from the backend. |  | Optional: \{\} <br /> |
@@ -1881,12 +1884,14 @@ _Appears in:_
 - [FieldTransformation](#fieldtransformation)
 - [HeaderTransformation](#headertransformation)
 - [Health](#health)
+- [JwtSignAuth](#jwtsignauth)
 - [LocalRateLimit](#localratelimit)
 - [MCPGuardrailsExpression](#mcpguardrailsexpression)
 - [MCPGuardrailsRemote](#mcpguardrailsremote)
 - [McpListCache](#mcplistcache)
 - [McpTargetSelector](#mcptargetselector)
 - [NamespacedMetadataContext](#namespacedmetadatacontext)
+- [OAuthClientCredentials](#oauthclientcredentials)
 - [OAuthTokenExchange](#oauthtokenexchange)
 - [OtlpAccessLog](#otlpaccesslog)
 - [RateLimitDescriptor](#ratelimitdescriptor)
@@ -2298,6 +2303,43 @@ _Appears in:_
 | `message` _string_ | Custom response message to return to the client. If not specified, defaults to<br />`The request was rejected due to inappropriate content`. |  | Optional: \{\} <br /> |
 | `statusCode` _integer_ | Status code to return to the client. Defaults to 403. |  | Maximum: 599 <br />Minimum: 200 <br />Optional: \{\} <br /> |
 | `headers` _HTTPHeader array_ | Headers to include in the rejection response. |  | Optional: \{\} <br /> |
+
+
+#### DatabricksConfig
+
+
+
+
+
+
+
+_Appears in:_
+- [LLMProvider](#llmprovider)
+- [NamedLLMProvider](#namedllmprovider)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `workspace` _[ShortString](#shortstring)_ | The Databricks workspace host, such as `my-workspace.cloud.databricks.com`. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
+| `model` _[ShortString](#shortstring)_ | Model name override, such as `system.ai.claude-sonnet-4-5`.<br />If unset, the model name is taken from the request. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+
+
+#### DatabricksSettings
+
+
+
+Settings for the [Databricks](https://docs.databricks.com/aws/en/ai-gateway/) LLM provider.
+Requests use the workspace's Unity AI Gateway, where models are addressed by their Unity
+Catalog name, such as `system.ai.claude-sonnet-4-5`.
+
+
+
+_Appears in:_
+- [AgentgatewayModelSpec](#agentgatewaymodelspec)
+- [DatabricksConfig](#databricksconfig)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `workspace` _[ShortString](#shortstring)_ | The Databricks workspace host, such as `my-workspace.cloud.databricks.com`. |  | MaxLength: 256 <br />MinLength: 1 <br />Required: \{\} <br /> |
 
 
 #### Delay
@@ -3367,6 +3409,8 @@ _Appears in:_
 JwtSignAuth signs a short-lived JWT with a private key on each request and
 sends it to the backend, for upstreams that require per-request keypair
 JWTs (e.g. the Snowflake SQL API) rather than a static credential.
+The claims map is invisible to CEL; the controller enforces cross-map
+overlap and requiredClaims membership at translation time.
 
 
 
@@ -3379,6 +3423,8 @@ _Appears in:_
 | `alg` _[JwtSigningAlg](#jwtsigningalg)_ | JWS signing algorithm. Defaults to RS256. |  | Optional: \{\} <br /> |
 | `kid` _string_ | Optional JWS key ID header. |  | Optional: \{\} <br /> |
 | `claims` _object (keys:string, values:[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#json-v1-apiextensions-k8s-io))_ | Static claims added to every token (e.g. iss, sub, aud). Values may be<br />any JSON value (e.g. a string, number, bool, or array). iat, exp, and<br />nbf are reserved for the signer and cannot be configured here; the<br />controller rejects them at translation time. |  | Optional: \{\} <br /> |
+| `claimExpressions` _object (keys:string, values:[CELExpression](#celexpression))_ | Per-request claims from CEL over the request, keyed by claim name.<br />Names must not appear in claims; iat, exp, and nbf are reserved. |  | MaxProperties: 64 <br />MinProperties: 1 <br />Optional: \{\} <br /> |
+| `requiredClaims` _string array_ | Claims that must be present in the token; a required claim whose<br />expression fails or yields null rejects the request. Each entry must<br />name a claim configured in claims or claimExpressions. |  | MaxItems: 64 <br />Optional: \{\} <br /> |
 | `ttl` _[Duration](#duration)_ | Token lifetime used for exp. Defaults to 300s. |  | MaxLength: 32 <br />Pattern: `^([0-9]\{1,5\}(h\|m\|s\|ms))\{1,4\}$` <br />Type: string <br />Optional: \{\} <br /> |
 | `location` _[AuthorizationLocation](#authorizationlocation)_ | Where the signed token is written on the backend request.<br />Defaults to the Authorization header with a "Bearer " prefix. |  | ExactlyOneOf: [header queryParameter cookie] <br />Optional: \{\} <br /> |
 
@@ -3487,7 +3533,7 @@ _Appears in:_
 Large language model provider that the backend routes requests to.
 
 _Validation:_
-- ExactlyOneOf: [openai azureopenai azure anthropic gemini vertexai bedrock custom copilot]
+- ExactlyOneOf: [openai azureopenai azure anthropic gemini vertexai bedrock custom copilot databricks]
 
 _Appears in:_
 - [AIBackend](#aibackend)
@@ -3499,6 +3545,7 @@ _Appears in:_
 | `copilot` _[CopilotConfig](#copilotconfig)_ | GitHub Copilot provider settings. |  | Optional: \{\} <br /> |
 | `azureopenai` _[AzureOpenAIConfig](#azureopenaiconfig)_ | Azure OpenAI provider settings. |  | Optional: \{\} <br /> |
 | `azure` _[AzureConfig](#azureconfig)_ | Azure provider with resource-based configuration.<br />Supports both Azure OpenAI and Azure AI Foundry resource types. |  | Optional: \{\} <br /> |
+| `databricks` _[DatabricksConfig](#databricksconfig)_ | Databricks provider settings. |  | Optional: \{\} <br /> |
 | `anthropic` _[AnthropicConfig](#anthropicconfig)_ | Anthropic provider settings. |  | Optional: \{\} <br /> |
 | `gemini` _[GeminiConfig](#geminiconfig)_ | Gemini provider settings. |  | Optional: \{\} <br /> |
 | `vertexai` _[VertexAIConfig](#vertexaiconfig)_ | Vertex AI provider settings. |  | Optional: \{\} <br /> |
@@ -4063,7 +4110,7 @@ _Appears in:_
 ModelBackendAuth configures credentials for a model provider.
 
 _Validation:_
-- AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange]
+- AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange oauthClientCredentials]
 
 _Appears in:_
 - [ModelPolicies](#modelpolicies)
@@ -4077,6 +4124,7 @@ _Appears in:_
 | `azure` _[AzureAuth](#azureauth)_ | Azure authentication method for the model provider. |  | AtMostOneOf: [secretRef managedIdentity workloadIdentity] <br />Optional: \{\} <br /> |
 | `gcp` _[GcpAuth](#gcpauth)_ | Google authentication method for the model provider. When omitted,<br />default Google credential discovery is used. |  | Optional: \{\} <br /> |
 | `oauthTokenExchange` _[OAuthTokenExchange](#oauthtokenexchange)_ | OAuth 2.0 token exchange (RFC 8693) / jwt-bearer (RFC 7523)<br />authentication. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
+| `oauthClientCredentials` _[OAuthClientCredentials](#oauthclientcredentials)_ | OAuth 2.0 client credentials grant (RFC 6749 §4.4) authentication. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
 | `location` _[AuthorizationLocation](#authorizationlocation)_ | Where backend credentials are inserted. If omitted, credentials are<br />written to the `Authorization` header with the `Bearer ` prefix. This<br />applies to `key`, `secretRef`, and `passthrough`. Entries in<br />`credentials` carry their own location. |  | ExactlyOneOf: [header queryParameter cookie] <br />Optional: \{\} <br /> |
 | `credentials` _[BackendAuthCredential](#backendauthcredential) array_ | Credentials is a list of additional credentials to inject on the backend<br />request. Each entry writes its value to the entry's location.<br />`credentials` is independent of the primary `key`/`secretRef`/`passthrough`<br />mechanism and may be set on its own or alongside it. |  | ExactlyOneOf: [secretRef gcp] <br />MaxItems: 8 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 
@@ -4186,7 +4234,7 @@ _Appears in:_
 | `transformations` _[FieldTransformation](#fieldtransformation) array_ | CEL transformations applied to fields in the provider request body. |  | MaxItems: 64 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `finalTransformations` _[FieldTransformation](#fieldtransformation) array_ | CEL transformations applied to fields in the provider request body.<br />After conversion from one provider format to another, these transformations are applied to the converted request body. |  | MaxItems: 64 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `authorization` _[Authorization](#authorization)_ | Authorization rules that clients must satisfy to use this model. |  | Optional: \{\} <br /> |
-| `auth` _[ModelBackendAuth](#modelbackendauth)_ | Credentials used to authenticate requests to this model provider. |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange] <br />Optional: \{\} <br /> |
+| `auth` _[ModelBackendAuth](#modelbackendauth)_ | Credentials used to authenticate requests to this model provider. |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange oauthClientCredentials] <br />Optional: \{\} <br /> |
 | `health` _[Health](#health)_ | Health checking and eviction behavior for this model provider. |  | Optional: \{\} <br /> |
 | `tls` _[BackendTLS](#backendtls)_ | TLS settings for connections to this model provider. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Proxy tunnel used to reach this model provider. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
@@ -4210,6 +4258,7 @@ _Appears in:_
 | `OpenAI` |  |
 | `Copilot` |  |
 | `Azure` |  |
+| `Databricks` |  |
 | `Anthropic` |  |
 | `Gemini` |  |
 | `VertexAI` |  |
@@ -4291,6 +4340,7 @@ _Appears in:_
 | `copilot` _[CopilotConfig](#copilotconfig)_ | GitHub Copilot provider settings. |  | Optional: \{\} <br /> |
 | `azureopenai` _[AzureOpenAIConfig](#azureopenaiconfig)_ | Azure OpenAI provider settings. |  | Optional: \{\} <br /> |
 | `azure` _[AzureConfig](#azureconfig)_ | Azure provider with resource-based configuration.<br />Supports both Azure OpenAI and Azure AI Foundry resource types. |  | Optional: \{\} <br /> |
+| `databricks` _[DatabricksConfig](#databricksconfig)_ | Databricks provider settings. |  | Optional: \{\} <br /> |
 | `anthropic` _[AnthropicConfig](#anthropicconfig)_ | Anthropic provider settings. |  | Optional: \{\} <br /> |
 | `gemini` _[GeminiConfig](#geminiconfig)_ | Gemini provider settings. |  | Optional: \{\} <br /> |
 | `vertexai` _[VertexAIConfig](#vertexaiconfig)_ | Vertex AI provider settings. |  | Optional: \{\} <br /> |
@@ -4347,6 +4397,7 @@ OAuthClientAuth configures token endpoint client authentication.
 
 _Appears in:_
 - [CrossAppAccessEndpoint](#crossappaccessendpoint)
+- [OAuthClientCredentials](#oauthclientcredentials)
 - [OAuthTokenExchange](#oauthtokenexchange)
 
 | Field | Description | Default | Validation |
@@ -4373,6 +4424,33 @@ _Appears in:_
 | `ClientSecretBasic` |  |
 | `ClientSecretPost` |  |
 | `PrivateKeyJwt` |  |
+
+
+#### OAuthClientCredentials
+
+
+
+OAuth 2.0 client credentials grant (RFC 6749 §4.4) settings for backend authentication.
+
+_Validation:_
+- ExactlyOneOf: [backendRef url]
+
+_Appears in:_
+- [BackendAuth](#backendauth)
+- [ModelBackendAuth](#modelbackendauth)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `backendRef` _[BackendObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendobjectreference)_ | Backend for this policy; mutually exclusive with `url`. |  | Optional: \{\} <br /> |
+| `url` _[LongString](#longstring)_ | HTTP(S) endpoint for this policy; mutually exclusive with `backendRef`. `https` enables<br />backend TLS. The host is used as-is, so a Service hostname gets no Service policies or load<br />balancing. |  | MaxLength: 1024 <br />MinLength: 1 <br />Pattern: `^https?://[^/?#@]+(/[^?#]*)?$` <br />Optional: \{\} <br /> |
+| `path` _string_ | Token endpoint path; defaults to "/". Must start with "/". |  | Pattern: `^/` <br />Optional: \{\} <br /> |
+| `clientAuth` _[OAuthClientAuth](#oauthclientauth)_ | Client authentication for the token endpoint. |  | Required: \{\} <br /> |
+| `audiences` _[ShortString](#shortstring) array_ | Audiences sent to the token endpoint. |  | MaxItems: 64 <br />MaxLength: 256 <br />MinItems: 1 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `scopes` _string array_ | Scopes sent to the token endpoint. |  | MaxItems: 64 <br />MinItems: 1 <br />Optional: \{\} <br /> |
+| `resources` _string array_ | Resources sent to the token endpoint. |  | MaxItems: 64 <br />MinItems: 1 <br />Optional: \{\} <br /> |
+| `additionalParams` _object (keys:string, values:[CELExpression](#celexpression))_ | Extra form params; values are CEL expressions over the incoming request.<br />Parameters set by the gateway itself (for example `scope`, `audience`, or `client_id`) may not be overridden. |  | MaxProperties: 64 <br />Optional: \{\} <br /> |
+| `location` _[AuthorizationLocation](#authorizationlocation)_ | Where the issued token is written to the backend request.<br />Defaults to Authorization: Bearer. |  | ExactlyOneOf: [header queryParameter cookie] <br />Optional: \{\} <br /> |
+| `cache` _[OAuthTokenCache](#oauthtokencache)_ | Response cache configuration. |  | Optional: \{\} <br /> |
 
 
 #### OAuthGrantType
@@ -4435,6 +4513,7 @@ OAuthPrivateKeyJWT configures RFC 7523 private_key_jwt client authentication.
 
 _Appears in:_
 - [OAuthClientAuth](#oauthclientauth)
+- [OIDCClient](#oidcclient)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -4443,7 +4522,7 @@ _Appears in:_
 | `certificateHeader` _[OAuthPrivateKeyJWTCertificateHeader](#oauthprivatekeyjwtcertificateheader)_ | JWS certificate header. Required when certificateRef is set. |  | Optional: \{\} <br /> |
 | `alg` _[JwtSigningAlg](#jwtsigningalg)_ | JWS signing algorithm. Defaults to RS256. |  | Optional: \{\} <br /> |
 | `kid` _string_ | Optional JWS key ID header. |  | Optional: \{\} <br /> |
-| `assertionAudience` _string_ | Audience for the client assertion, typically the token endpoint URL. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `assertionAudience` _string_ | Audience for the client assertion, typically the token endpoint URL.<br />For OIDC, defaults to the provider's token endpoint URL when omitted. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### OAuthPrivateKeyJWTCertificateHeader
@@ -4473,6 +4552,7 @@ _Appears in:_
 
 _Appears in:_
 - [CrossAppAccessAuth](#crossappaccessauth)
+- [OAuthClientCredentials](#oauthclientcredentials)
 - [OAuthTokenExchange](#oauthtokenexchange)
 
 | Field | Description | Default | Validation |
@@ -4590,7 +4670,8 @@ _Appears in:_
 
 
 
-OIDCClient is the OAuth2 client the gateway authenticates as.
+OIDCClient is the OAuth2 client the gateway authenticates as. Set exactly one of `secretRef`
+or `privateKeyJwt`.
 
 
 
@@ -4600,8 +4681,9 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `id` _string_ | Client identifier. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `secretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Credential (a `Secret` by default) holding the client secret under the `clientSecret` key,<br />or `secretRef.key`. |  | Required: \{\} <br /> |
-| `method` _[OIDCClientAuthMethod](#oidcclientauthmethod)_ | Token endpoint client authentication method. Defaults to `ClientSecretBasic`. |  | Optional: \{\} <br /> |
+| `secretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Credential (a `Secret` by default) holding the client secret under the `clientSecret` key,<br />or `secretRef.key`. |  | Optional: \{\} <br /> |
+| `privateKeyJwt` _[OAuthPrivateKeyJWT](#oauthprivatekeyjwt)_ | Authenticates to the token endpoint with an RFC 7523 `private_key_jwt` client assertion<br />instead of a client secret. With discovery, the provider must list `private_key_jwt` in<br />`token_endpoint_auth_methods_supported` when it advertises supported methods. |  | Optional: \{\} <br /> |
+| `method` _[OIDCClientAuthMethod](#oidcclientauthmethod)_ | Token endpoint client authentication method when using `secretRef`. Defaults to<br />`ClientSecretBasic`. |  | Optional: \{\} <br /> |
 
 
 #### OIDCClientAuthMethod
@@ -4987,6 +5069,7 @@ _Appears in:_
 - [ExtProcOrConditional](#extprocorconditional)
 - [GlobalRateLimit](#globalratelimit)
 - [MCPGuardrailsRemote](#mcpguardrailsremote)
+- [OAuthClientCredentials](#oauthclientcredentials)
 - [OAuthTokenExchange](#oauthtokenexchange)
 - [OtlpAccessLog](#otlpaccesslog)
 - [RemoteJWKS](#remotejwks)
