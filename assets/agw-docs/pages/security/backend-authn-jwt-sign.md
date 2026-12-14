@@ -83,6 +83,57 @@ The gateway reads the private key from the `signingKey` entry of a Secret in the
    | `ttl` | Optional token lifetime that the gateway uses for `exp`. Defaults to `300s`. |
    | `location` | Optional location that the gateway writes the signed token to. Defaults to the `Authorization` header with a `Bearer` prefix. Set exactly one of `header`, `queryParameter`, or `cookie` to change it. At a custom location, the gateway writes the bare token with no `Bearer` prefix. |
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+### Add per-request claims {#add-per-request-claims}
+
+Use CEL expressions in `claimExpressions` to compute JWT claims from each request. The expression result becomes the claim's JSON value. The value can be a string, number, boolean, list, or map.
+
+1. Update the {{< reuse "agw-docs/snippets/policy.md" >}} to add `claimExpressions` under `jwtSign`.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: jwt-sign-backend-auth
+     namespace: httpbin
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: HTTPRoute
+       name: httpbin
+     backend:
+       auth:
+         jwtSign:
+           signingKeyRef:
+             name: jwt-signing-key
+           alg: ES256
+           kid: my-signing-key
+           claims:
+             iss: my-gateway
+             aud: https://myaccount.snowflakecomputing.com
+           claimExpressions:
+             sub: jwt.sub
+             groups: 'request.headers["user-groups"].split(",")'
+           requiredClaims:
+           - sub
+           - iss
+           ttl: 60s
+   EOF
+   ```
+
+   {{< reuse "agw-docs/snippets/review-table.md" >}}
+
+   | Field | Description |
+   | -- | -- |
+   | `claimExpressions` | Optional map of claim names to CEL expressions. Claim names must not be empty, must not overlap with names in `claims`, and must not be `iat`, `exp`, or `nbf`. |
+   | `requiredClaims` | Optional list of claims that must be present. Each entry must name a claim in `claims` or `claimExpressions`, and must not be `iat`, `exp`, or `nbf`. A required expression claim that fails or evaluates to null rejects the request. |
+
+   Static claims are always present, even when their value is null. Use `requiredClaims` for an expression claim when the backend must receive that claim on every request.
+
+2. Make sure that the CEL expressions use attributes that are available before backend authentication runs. For example, `jwt.sub` is available only after a frontend JWT or OIDC policy authenticates the request. Header-derived claims are safe only when a trusted intermediary sets or overwrites the source header before the request reaches the gateway.
+{{% /version %}}
+
 ## Verify that requests are signed
 
 1. Send a request through the gateway to the httpbin `/headers` endpoint, which reflects the headers that the backend received. Because the gateway writes the token to the `Authorization` header, the command decodes that header to show the protected header and the payload of the token that the backend received.

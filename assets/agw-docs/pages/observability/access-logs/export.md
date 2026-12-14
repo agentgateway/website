@@ -85,6 +85,74 @@ spec:
 EOF
 ```
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+## Tune OTLP export throughput {#tune-otlp-export-throughput}
+
+Use the `otlp.export` block to change how access log records are batched, queued, and sent to the collector. These settings help when the collector receives traffic bursts. They also help bound gateway memory during a collector outage.
+
+1. Update the {{< reuse "agw-docs/snippets/policy.md" >}} to add `otlp.export` settings.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: access-logs
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: Gateway
+       name: agentgateway-proxy
+     frontend:
+       accessLog:
+         otlp:
+           backendRef:
+             name: opentelemetry-collector-logs
+             namespace: telemetry
+             port: 4317
+           protocol: GRPC
+           retry:
+             attempts: 5
+             backoff: 1s
+             codes: [429, 503]
+           export:
+             batch:
+               maxRecords: 256
+               maxBytes: 2Mi
+               interval: 2s
+             queue:
+               maxRecords: 10000
+               maxBytes: 32Mi
+             concurrency: 2
+   EOF
+   ```
+
+   {{< reuse "agw-docs/snippets/review-table.md" >}}
+
+   | Field | Description |
+   | -- | -- |
+   | `otlp.export.batch.maxRecords` | Maximum number of records in one export request. Defaults to `512`. |
+   | `otlp.export.batch.maxBytes` | Maximum encoded size of one export request. Defaults to `4Mi`. A single larger record is sent alone. |
+   | `otlp.export.batch.interval` | Maximum time that a record waits before a partial batch is sent. Defaults to `1s` for logs. |
+   | `otlp.export.queue.maxRecords` | Maximum number of records waiting or being exported. Defaults to `65536`. Records over the queue limit are dropped. |
+   | `otlp.export.queue.maxBytes` | Maximum encoded size of records waiting or being exported. Defaults to `64Mi`. Records over the queue limit are dropped. |
+   | `otlp.export.concurrency` | Maximum number of export requests in flight. Defaults to `1`. The API server accepts values from `1` through `64`. |
+
+   The `otlp.retry` block controls which failed export requests are retried. Retryable failures include connection errors, timeouts, and retryable OTLP responses. The `codes` list replaces the default retryable HTTP status codes `408`, `429`, `502`, `503`, and `504`. Do not set `retry.precondition` or `retry.condition` on OTLP export retries. The API server rejects those fields for OTLP export.
+
+2. Check the export metrics to see whether records are exported or dropped.
+
+   ```sh
+   kubectl -n {{< reuse "agw-docs/snippets/namespace.md" >}} port-forward deployment/agentgateway-proxy 15020:15020 &
+   PF_PID=$!
+   curl -s localhost:15020/metrics | grep 'agentgateway_telemetry_export_records_total'
+   kill $PF_PID
+   ```
+
+   The metric includes one series for each export outcome, including records that were exported and records that were dropped because the queue was full.
+{{% /version %}}
+
 ## Verify log export
 
 1. Send a request to the httpbin app.

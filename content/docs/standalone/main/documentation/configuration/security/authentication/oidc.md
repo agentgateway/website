@@ -396,9 +396,17 @@ All `login` and `logout` endpoint and redirect values must be safe local paths. 
 |-------|----------|-------------|
 | `issuer` | Yes | OIDC provider issuer URL. Used for discovery and ID token validation. |
 | `clientId` | Yes | OAuth2 client identifier registered with your identity provider. |
-| `clientSecret` | Yes | OAuth2 client secret for token exchange. |
+| `clientSecret` | Yes, unless `privateKeyJwt` is set | OAuth2 client secret for token exchange. Mutually exclusive with `privateKeyJwt`. |
+| `privateKeyJwt` | Yes, unless `clientSecret` is set | RFC 7523 `private_key_jwt` client authentication for token exchange. Mutually exclusive with `clientSecret`. Omit `tokenEndpointAuth` when you use this method. |
+| `privateKeyJwt.signingKey` | Yes, when `privateKeyJwt` is set | PEM-encoded RSA or EC private signing key. Use `file` to read the key from a path, or set the field to the PEM text itself. |
+| `privateKeyJwt.alg` | No | JWS signing algorithm: `RS256`, `RS384`, `RS512`, `PS256`, `ES256`, or `ES384`. |
+| `privateKeyJwt.kid` | No | Optional `kid` header for the signed client assertion. |
+| `privateKeyJwt.certificate` | No | PEM-encoded X.509 certificate chain, leaf first. The leaf public key must match `signingKey`. |
+| `privateKeyJwt.certificateHeader` | No | JWS certificate header emitted from `certificate`: `x5c` or `x5t#S256`. Required when `certificate` is set. |
+| `privateKeyJwt.assertionAudience` | No | Audience for the client assertion. Defaults to the provider's token endpoint URL when omitted. |
 | `redirectURI` | Yes | Absolute callback URI handled by the gateway, such as `http://localhost:3000/oauth/callback`. |
 | `scopes` | No | Additional OAuth2 scopes to request. `openid` is always included automatically. Add `offline_access` when your identity provider requires that scope to issue refresh tokens. Returned refresh tokens are used automatically. |
+| `authorizationParams` | No | Additional query parameters for the authorization request. Use this field for provider-specific options, such as `access_type: offline` and `prompt: consent`. The gateway rejects attempts to set parameters that it controls, such as `response_type`, `client_id`, `redirect_uri`, `scope`, `state`, `nonce`, `code_challenge`, or `code_challenge_method`. |
 | `discovery` | No | Override the OIDC discovery document location. If omitted, uses `${issuer}/.well-known/openid-configuration`. |
 | `authorizationEndpoint` | No | Explicit authorization endpoint. Overrides the value from discovery. |
 | `tokenEndpoint` | No | Explicit token endpoint. Overrides the value from discovery. |
@@ -412,6 +420,46 @@ All `login` and `logout` endpoint and redirect values must be safe local paths. 
 | `logout` | No | Optional local logout endpoint block. Omit to disable local logout. Does not sign the user out of the identity provider or revoke tokens. |
 | `logout.path` | Yes, when `logout` is set | Endpoint that clears the policy's session and login transaction cookies. Requires a `POST` request with an `Origin` header matching the origin of `redirectURI`. Other methods receive `405 Method Not Allowed`. A `POST` request with a missing or different `Origin` header receives `403 Forbidden`. The session stays valid. The configured path must have no query string and differ from `login.path` and the callback path. |
 | `logout.redirect` | No | Local destination for the `303` redirect after logout. Defaults to `login.redirect` when set, or `/` when `login.redirect` is omitted. Make this destination public, or the next request starts a new login. |
+
+### Customize the authorization request {#customize-the-authorization-request}
+
+Use `authorizationParams` when your identity provider requires extra query parameters on the authorization request. For example, Google issues a refresh token only when the authorization request includes `access_type: offline` and usually `prompt: consent`.
+
+```yaml
+policies:
+  oidc:
+    issuer: https://accounts.google.com
+    clientId: agentgateway-browser
+    clientSecret: agentgateway-secret
+    redirectURI: http://localhost:3000/oauth/callback
+    scopes:
+    - profile
+    - email
+    authorizationParams:
+      access_type: offline
+      prompt: consent
+```
+
+The gateway sets the core OAuth and PKCE parameters itself. The configuration is rejected if `authorizationParams` includes one of those parameters, such as `scope` or `redirect_uri`.
+
+### Authenticate to the token endpoint with private_key_jwt {#authenticate-with-private-key-jwt}
+
+Use `privateKeyJwt` when your identity provider registers the OIDC client with a public key. Register the matching public key or certificate with the identity provider, then configure the private key that the gateway uses to sign the client assertion.
+
+```yaml
+policies:
+  oidc:
+    issuer: https://idp.example.com
+    clientId: agentgateway-browser
+    privateKeyJwt:
+      signingKey:
+        file: /etc/agentgateway/oidc-client-key.pem
+      alg: RS256
+      kid: key-1
+    redirectURI: http://localhost:3000/oauth/callback
+```
+
+Do not set `clientSecret` or `tokenEndpointAuth` with `privateKeyJwt`. When discovery is used, the provider metadata must allow `private_key_jwt` if it advertises supported token endpoint authentication methods.
 
 ## Access log enrichment
 
