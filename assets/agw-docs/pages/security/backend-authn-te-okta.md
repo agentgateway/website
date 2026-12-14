@@ -160,7 +160,7 @@ curl -X POST "http://localhost:15000/logging?level=info,agentgateway::http::auth
 kubectl logs deployment/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} | grep "oauth token exchange"
 ```
 
-The change lasts until the proxy restarts. Look for a message such as `oauth token exchange rejected by authorization server` or `oauth token exchange rejected gateway credentials`, which includes the error from Okta.
+The change lasts until the proxy restarts. Look for a message such as `oauth token exchange rejected by authorization server` or `oauth token endpoint rejected gateway credentials`, which includes the error from Okta.
 
 | Error from Okta | Cause |
 | -- | -- |

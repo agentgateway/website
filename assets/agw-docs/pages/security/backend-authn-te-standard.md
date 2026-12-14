@@ -107,6 +107,57 @@ Configure agentgateway to exchange tokens.
    Accepted Attached=True True
    ```
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+### Use client credentials without an incoming token {#client-credentials}
+
+Use `oauthClientCredentials` when the grant does not include an incoming user token. The gateway uses its own OAuth client to request a backend token. The gateway sends `grant_type=client_credentials` to the token endpoint, caches successful token responses, and adds the issued bearer token to the backend request.
+
+The following example uses the same token endpoint backend and Secret as the token exchange example.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: backend-client-credentials
+  namespace: httpbin
+spec:
+  targetRefs:
+  - group: ""
+    kind: Service
+    name: httpbin
+  backend:
+    auth:
+      oauthClientCredentials:
+        backendRef:
+          group: {{< reuse "agw-docs/snippets/group.md" >}}
+          kind: {{< reuse "agw-docs/snippets/backend.md" >}}
+          name: keycloak-token-endpoint
+        path: /realms/backend-oauth/protocol/openid-connect/token
+        clientAuth:
+          clientId: requester-client
+          method: ClientSecretBasic
+          secretRef:
+            name: oauth-client
+        audiences:
+        - target-client
+EOF
+```
+
+{{< reuse "agw-docs/snippets/review-table.md" >}} For more information about these fields, see the [API docs]({{< link-hextra path="/reference/api/#oauthclientcredentials" >}}).
+
+| Field | Description |
+| -- | -- |
+| `backendRef` | Reference to the {{< reuse "agw-docs/snippets/backend.md" >}} for the token endpoint. Mutually exclusive with `url`. Set exactly one of the two. |
+| `url` | The full address of the token endpoint, including the path. Use this field instead of `backendRef` to point at the authorization server directly. Do not set `path` when you use `url`. |
+| `path` | Path of the token endpoint on the backend. Must start with `/`. Defaults to `/`. |
+| `clientAuth` | Required client authentication for the token endpoint. Set `clientId`, and use `secretRef` or `privateKeyJwt` for the client credential. |
+| `audiences`, `scopes`, `resources` | The `audience`, `scope`, and `resource` parameters sent to the token endpoint. |
+| `additionalParams` | Extra form parameters appended to the token request. Values are CEL expressions and cannot override OAuth parameters such as `grant_type`, `client_id`, `client_secret`, `audience`, `scope`, or `resource`. |
+| `location` | Where to place the issued token in the backend request. Defaults to the `Authorization` header with a `Bearer ` prefix. Do not use `expression`, because this method inserts a token rather than reading one. |
+| `cache` | In-memory token cache. Defaults to 8192 entries with a 300-second TTL when the response omits `expires_in`. Set `maxEntries: 0` to disable. |
+{{< /version >}}
+
 ## Verify the exchange
 
 Mint the incoming token, send a request through agentgateway with it, and verify that the token the gateway forwards is a different one: it is issued for the `target-client` audience with `requester-client` as the authorized party (`azp`), not the client that minted the incoming token.
@@ -345,7 +396,7 @@ This guide uses a demo Keycloak and the httpbin sample app. To use token exchang
 ## Cleanup
 
 ```sh
-kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} backend-token-exchange jwt-edge -n httpbin
+kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} backend-token-exchange backend-client-credentials jwt-edge -n httpbin
 kubectl delete {{< reuse "agw-docs/snippets/backend.md" >}} keycloak-token-endpoint -n httpbin
 kubectl delete secret oauth-client -n httpbin
 kubectl delete deployment keycloak -n httpbin
