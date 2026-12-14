@@ -278,6 +278,16 @@ The following cases do not round-trip.
 | A `redacted_thinking` block, sent to a `Completions` provider | Dropped, because it holds nothing that an OpenAI-compatible engine can replay. |
 | An Anthropic messages request that takes the Responses conversion instead | The thinking history is dropped from the converted request, with no error and no warning, so the model loses its prior reasoning. See [Anthropic messages to the Responses format](#anthropic-messages-to-the-responses-format). |
 
+### OpenAI chat completions to the Messages format {#openai-chat-completions-to-the-messages-format}
+
+When an OpenAI chat completions request reaches a `Messages` provider, the conversion preserves conversation order. Consecutive user-side entries, such as tool results followed by user text, are sent as one Messages user turn. Blocks on the wrong side of a turn are left out.
+
+Only function tools reach the Messages provider. OpenAI custom tools and provider server tools are dropped. If `tool_choice` requires one of those dropped tools, the request fails before it reaches the provider.
+
+OpenAI `prompt_cache_breakpoint` markers become Messages `cache_control` marks, but OpenAI cache lifetimes such as `30m` and `12h` are dropped. Messages has no safe equivalent for those lifetime values.
+
+OpenAI `service_tier` values `priority`, `fast`, and `ultrafast` become Messages `speed: "fast"`. The Messages format has only `fast` above standard, so the provider request uses one value for all three tiers. The `flex` tier is dropped.
+
 ### Inline file parts {#inline-file-parts}
 
 For an OpenAI chat completions client that reaches a `Messages` provider, an
@@ -303,6 +313,7 @@ preserves reasoning history and handles the following fields.
 | `tools[].strict` | Kept as set. A tool that omits `strict` is sent without it. |
 | `tool_result.content` | A tool result that omits `content` is sent as an empty tool message. |
 | `tool_choice` | Sent only when the value can require a tool. If no tools remain after conversion, `auto` and `none` are dropped, and `disable_parallel_tool_use` is dropped. A required or named tool choice is still sent, so the provider reports the missing tool. If the choice names only a server tool that Chat Completions cannot send, the request fails before it reaches the provider. |
+| `speed` | `fast` is sent as Chat Completions `service_tier: "priority"`. `standard` is omitted. Unknown speed values are dropped. |
 | `stop_sequences` | Sent as `stop`. When the reply has `finish_reason: "stop"` and a string in the vLLM `stop_reason` field or the SGLang `matched_stop` field, the Messages reply has `stop_reason: "stop_sequence"` and that string in `stop_sequence`. A numeric stop-token ID is ignored, so a natural end of turn still returns `stop_reason: "end_turn"`. |
 
 Certain models, such as `gpt-5.3`, reject a Chat Completions request that sets both a reasoning effort and tools. When an Anthropic messages client sends a request with tools to one of these models through a `Completions` provider, the request is sent with `reasoning_effort: "none"`, and any thinking that the client asked for through `thinking` or `output_config.effort` is dropped.

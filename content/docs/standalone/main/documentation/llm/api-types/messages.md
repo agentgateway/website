@@ -101,6 +101,7 @@ The Responses conversion covers a common agent subset:
 - Assistant tool-use history, and tool results that are text or images
 - Structured output JSON schemas. The converted Responses request sets `text.format.strict` to `false`, so optional schema properties stay optional.
 - Reasoning effort, from `output_config.effort` or from a `thinking` budget
+- Processing speed. The `speed: "fast"` value is sent as OpenAI `service_tier: "priority"`.
 - Prompt cache breakpoints on system text, input text, input images, assistant text, tool result text, and tool result images. The model name must start with `gpt-`, and its major and minor version must be `5.6` or later.
 - Streaming and usage reporting
 
@@ -157,6 +158,8 @@ Function tools keep their `strict` setting. A tool that omits `strict` is sent w
 A tool result that omits `content` is sent as an empty tool message.
 
 If no tools remain after conversion, `tool_choice` is sent only when the value can require a tool. The `auto` and `none` values are dropped, and `disable_parallel_tool_use` is dropped. A required or named tool choice is still sent, so the provider reports the missing tool. If the choice names only a server tool that Chat Completions cannot send, the request fails before it reaches the provider.
+
+The `speed: "fast"` value is sent as Chat Completions `service_tier: "priority"`. The `standard` value is omitted. Unknown speed values are dropped.
 
 When a Gemini model returns a tool call, agentgateway adds a `thinking` block with empty text before the `tool_use` block. The `signature` field of that block holds the Gemini thought signature. Keep that block in the message history of the next request. Agentgateway sends the signature back to Gemini with the tool call. Gemini requires the signature to accept the tool result.
 
