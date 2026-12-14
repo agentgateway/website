@@ -34,6 +34,8 @@ Declare only the formats that the upstream server supports. For example, include
 
 When a provider declares `completions` and omits `responses`, agentgateway converts an OpenAI Responses request to Chat Completions. The conversion sends user message media as Chat Completions content parts. An `input_image` part becomes an `image_url` part and keeps `detail` and `prompt_cache_breakpoint`. An `input_file` part becomes a `file` part when the request sets `file_data`, `file_id`, or a data URL in `file_url`. The `file` part keeps `filename` and `prompt_cache_breakpoint`. If the Responses request does not have function tools after conversion, including when it has an empty `tools` list, the converted request omits `tools`, `tool_choice`, and `parallel_tool_calls`.
 
+When a streamed Chat Completions reply ends with `finish_reason: "error"`, the converted Responses stream emits a `response.failed` event with `code: "server_error"`.
+
 The conversion rejects an `input_image` without `image_url`, such as an image that sets only `file_id`. It also rejects an `input_file` that has no `file_data`, no `file_id`, and no data URL in `file_url`. A remote URL in `file_url` is not fetched. An image or file in a system, developer, or assistant message is rejected too. If the upstream is the OpenAI Chat Completions API, a user message that has both a file part and an image with a `prompt_cache_breakpoint` is rejected by OpenAI.
 
 The built-in [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}}) and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}) providers also convert Responses requests to Chat Completions, with different file rules.
