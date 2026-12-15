@@ -227,7 +227,7 @@ The `--no-metadata` flag omits the `uid` and the other server-managed fields, wh
 
 ### Apply resources {#apply}
 
-Apply YAML or JSON resource documents to add or update configuration. Each document has a `kind` and a `value`. To update an existing API key or policy, also include its `id`. This format differs from a complete agentgateway configuration file.
+Apply YAML or JSON resource documents to add or update configuration. Each document has a `kind` and a `value`. To update an existing API key or policy, also include its `id`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The API rejects any other top-level field instead of ignoring it.{{< /version >}} This format differs from a complete agentgateway configuration file.
 
 1. Create a model resource. This example uses Ollama on the gateway host. Before you send requests to the model, [install Ollama and pull the model]({{< link-hextra path="/integrations/llm/providers/ollama/" >}}).
 

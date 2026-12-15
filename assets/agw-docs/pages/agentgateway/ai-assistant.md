@@ -38,12 +38,12 @@ From your project directory, use a current Node.js LTS to install the selected s
 {{< tabs >}}
 {{< tab name="Claude Code" >}}
 ```sh
-npx skills add https://agentgateway.dev --skill {{< param skillName >}} --agent claude-code
+npx skills add https://agentgateway.dev --skill {{< param skillName >}} --agent claude-code --project -y
 ```
 {{< /tab >}}
 {{< tab name="Codex CLI" >}}
 ```sh
-npx skills add https://agentgateway.dev --skill {{< param skillName >}} --agent codex
+npx skills add https://agentgateway.dev --skill {{< param skillName >}} --agent codex --project -y
 ```
 {{< /tab >}}
 {{< tab name="Other assistants" >}}
@@ -51,7 +51,7 @@ Use your client's identifier from the [skills installer](https://github.com/verc
 {{< /tab >}}
 {{< /tabs >}}
 
-These commands install into the current project. Add `-g` only for a personal installation across projects. Codex uses `.agents/skills`, which other compatible assistants can also discover.
+The `--project` flag installs the skill into the current project and the `-y` flag skips the installer's confirmation prompts. For a personal installation across projects, replace `--project` with `-g`. Codex uses `.agents/skills`, which other compatible assistants can also discover.
 
 ### ZIP alternative
 
