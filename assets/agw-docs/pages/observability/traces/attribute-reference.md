@@ -64,7 +64,22 @@ These attributes are only present when the relevant feature or traffic type is a
 | `error.type` | Proxy errors and 5xx responses | Why the request failed. For a proxy error, the value is the same as `reason`, such as `JwtAuth`, or `_OTHER` if no reason is set. For a 5xx response, the value is the status code, such as `503`. The span status carries the error message. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x" >}}
 | `agentgateway.group` | The group expression returns a value | Group of the caller. By default, the API key group or the first JWT group. To change it, set the `standardAttributes.group` CEL expression. |
 | `agentgateway.session` | The request belongs to an agent session | Agent session of the request, from the `standardAttributes.session` CEL expression or from well-known agent headers, such as `x-claude-code-session-id` |
-| `agentgateway.user` | The user expression returns a value | Caller of the request. By default, the first value that is set of the JWT `email` or `sub` claim, the API key owner or user, the basic auth username, or the client certificate identity. To change it, set the `standardAttributes.user` CEL expression. |{{< /version >}}
+| `agentgateway.user` | The user expression returns a value | Caller of the request. By default, the first value that is set of the JWT `email` or `sub` claim, the API key owner or user, the basic auth username, or the client certificate identity. To change it, set the `standardAttributes.user` CEL expression. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
+| `agw.connection.id` | `connection.id` |  |
+| `agw.endpoint` | `endpoint` | Backend endpoint address |
+| `agw.gateway` | `gateway` | Gateway name |
+| `agw.inferencepool.selected_endpoint` | `inferencepool.selected_endpoint` |  |
+| `agw.jwt.sub` | `jwt.sub` |  |
+| `agw.listener` | `listener` | Listener name |
+| `agw.protocol` | `protocol` | Backend protocol, such as `llm`, `mcp`, or `http` |
+| `agw.reason` | `reason` | Response reason for non-upstream proxy responses |
+| `agw.request.id` | `request.id` |  |
+| `agw.retry.attempt` | `retry.attempt` |  |
+| `agw.route` | `route` | Route name |
+| `agw.route_rule` | `route_rule` | Rule name within the matched route |
+| `agw.src.identity` | `src.identity` |  |
+| `rpc.status_code` | `grpc.status` |  |
+| `rpc.system.name` |  | RPC system name, set to `grpc` when a gRPC status is recorded |{{< /version >}}
 
 ## Generative AI attributes (LLM)
 
@@ -110,7 +125,13 @@ These attributes follow the [OTel semantic conventions for generative AI spans](
 | `agw.ai.original_model` | Model that the client requested, before model routing changed it |
 | `agw.ai.usage.cost.audio_duration` | Cost in USD of the billed audio duration |
 | `agw.ai.usage.cost.cache_write_details.12h` | Cost in USD of the input tokens that were written to the prompt cache with a 12-hour TTL. Set only when the cost is not zero. |
-| `agw.ai.usage.cost.cache_write_details.1h` | Cost in USD of the input tokens that were written to the prompt cache with a 1-hour TTL. Set only when the cost is not zero. |{{< /version >}}
+| `agw.ai.usage.cost.cache_write_details.1h` | Cost in USD of the input tokens that were written to the prompt cache with a 1-hour TTL. Set only when the cost is not zero. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
+| `agw.ai.usage.audio_seconds` |  |
+| `gen_ai.usage.audio.input_tokens` |  |
+| `gen_ai.usage.audio.output_tokens` |  |
+| `gen_ai.usage.cache_write.input_tokens` |  |
+| `gen_ai.usage.image.output_tokens` |  |
+| `gen_ai.usage.reasoning.output_tokens` |  |{{< /version >}}
 
 The `agw.ai.usage.cost.*` attributes are set only when a model cost catalog has prices for the model. For more information, see [Model costs]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}).
 
@@ -154,7 +175,11 @@ Passthrough routes omit `gen_ai.operation.name`.
 | `gen_ai.tool.name` | Name of the tool called (tool calls only) |
 | `mcp.error.code` | Error code if the request failed |
 | `mcp.error.message` | Error message if the request failed |{{< version exclude-if="1.0.x,1.1.x" >}}
-| `gen_ai.prompt.name` | Name of the prompt (prompt requests only) |{{< /version >}}
+| `gen_ai.prompt.name` | Name of the prompt (prompt requests only) |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
+| `agw.mcp.error.code` |  |
+| `agw.mcp.error.message` |  |
+| `agw.mcp.resource.type` |  |
+| `agw.mcp.target` |  |{{< /version >}}
 
 ## A2A attributes {#a2a-attributes}
 
@@ -167,7 +192,12 @@ These attributes are set on requests to A2A backends.
 | `a2a.response.outcome` | Outcome of the A2A response: `success` for a result, `error` for an error, or `unknown` when the response has neither |
 | `a2a.result.kind` | Kind of result in the A2A response, such as `task` or `message` |
 | `a2a.task.state` | State of the task in the A2A response |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x" >}}
-| `a2a.context.id` | Context ID in the A2A response |{{< /version >}}
+| `a2a.context.id` | Context ID in the A2A response |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
+| `a2a.method.name` |  |
+| `agw.a2a.response.error_code` |  |
+| `agw.a2a.response.outcome` |  |
+| `agw.a2a.result.kind` |  |
+| `gen_ai.conversation.id` |  |{{< /version >}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x" %}}
 ## Substrate attributes {#substrate-attributes}
