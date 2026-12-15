@@ -64,7 +64,8 @@ These attributes are only present when the relevant feature or traffic type is a
 | `error.type` | Proxy errors and 5xx responses | Why the request failed. For a proxy error, the value is the same as `reason`, such as `JwtAuth`, or `_OTHER` if no reason is set. For a 5xx response, the value is the status code, such as `503`. The span status carries the error message. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x" >}}
 | `agentgateway.group` | The group expression returns a value | Group of the caller. By default, the API key group or the first JWT group. To change it, set the `standardAttributes.group` CEL expression. |
 | `agentgateway.session` | The request belongs to an agent session | Agent session of the request, from the `standardAttributes.session` CEL expression or from well-known agent headers, such as `x-claude-code-session-id` |
-| `agentgateway.user` | The user expression returns a value | Caller of the request. By default, the first value that is set of the JWT `email` or `sub` claim, the API key owner or user, the basic auth username, or the client certificate identity. To change it, set the `standardAttributes.user` CEL expression. |{{< /version >}}
+| `agentgateway.user` | The user expression returns a value | Caller of the request. By default, the first value that is set of the JWT `email` or `sub` claim, the API key owner or user, the basic auth username, or the client certificate identity. To change it, set the `standardAttributes.user` CEL expression. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
+| `rpc.system.name` |  | RPC system, set to `grpc` when a gRPC status is recorded |{{< /version >}}
 
 ## Generative AI attributes (LLM)
 
