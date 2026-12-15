@@ -105,7 +105,8 @@
 
         <!-- Excerpt/Description -->
         <div class="text-gray-600 dark:text-gray-400 text-base leading-relaxed mb-6 line-clamp-3">
-          {{ .Summary }}
+          {{- /* With a cover image above, show the summary as text only, so an image at the top of the post isn't shown twice. */ -}}
+          {{ if .Params.image }}{{ .Summary | plainify | htmlUnescape | truncate 300 }}{{ else }}{{ .Summary }}{{ end }}
         </div>
 
         <!-- Read more indicator -->
