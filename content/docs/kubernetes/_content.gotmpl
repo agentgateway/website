@@ -14,11 +14,12 @@
 {{/* TARGETS — version prefixes to generate pages into                    */}}
 {{/*                                                                     */}}
 {{/* latest and main read the moving api/{latest,main}/ and              */}}
-{{/* cel/{latest,main}/ widgets. Frozen versions (1.7.x and older) read  */}}
-{{/* point-in-time copies under api/<version>/ and cel/<version>/, made   */}}
-{{/* at the release that froze it. Add each newly frozen version here.   */}}
+{{/* cel/{latest,main}/ widgets. Frozen versions are not built (see       */}}
+{{/* ignoreFiles in hugo.yaml), so they get no pages here; remove a       */}}
+{{/* version from this list when it leaves `latest`. Their point-in-time  */}}
+{{/* widget copies under api/<version>/ and cel/<version>/ stay.          */}}
 {{/* =================================================================== */}}
-{{ $targets := slice "latest" "main" "1.7.x" "1.6.x" "1.5.x" }}
+{{ $targets := slice "latest" "main" }}
 
 {{/* =================================================================== */}}
 {{/* CRD PAGES — kubespec widget page per Kubernetes custom resource      */}}

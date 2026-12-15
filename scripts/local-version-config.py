@@ -3,11 +3,12 @@
 version directories that are not in hugo.yaml's version list.
 
 content/docs/<section>/ holds every version tree this repo has ever had
-(1.0.x, 1.1.x, ...), not just the ones in `params.versions`. Hugo builds every
-directory it finds, so a local build renders the unlisted trees too: about 60%
-of the docs pages. They stay in the repo on purpose (they are still published,
-and the enterprise docs read some of them as source), so production builds keep
-them. This overlay only speeds up `make serve`.
+(1.0.x, 1.1.x, ...), not just the ones in `params.versions`. They stay in the
+repo on purpose (the enterprise docs read some of them as source), but frozen
+trees are not published: hugo.yaml's own `ignoreFiles` skips them in every
+build. This overlay skips every unlisted tree, a superset of that list, and can
+narrow the build further to one version. It only speeds up `make serve` and PR
+previews.
 
 Nothing is maintained by hand. For each section, the kept versions are the
 `linkVersion`s in `params.versions` that apply to it (an entry with no
