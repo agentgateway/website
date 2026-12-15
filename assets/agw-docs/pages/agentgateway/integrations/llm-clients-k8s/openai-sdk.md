@@ -162,7 +162,7 @@ Create an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} for each provid
 
    ```yaml
    kubectl apply -f- <<EOF
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: openai
@@ -184,7 +184,7 @@ Create an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} for each provid
        - field: model
          expression: 'llmRequest.model.stripPrefix("openai/")'
    ---
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
      name: anthropic

@@ -45,6 +45,8 @@ routes:
       key: "$OPENAI_API_KEY"
 ```
 
+Without the `embeddings` entry, agentgateway parses a `/v1/embeddings` request as a chat completion. The request fails with a `400` response. The error message contains ``missing field `messages` ``.
+
 > [!NOTE]
 > For detailed information about model routing and configuration modes, see [Model routing and aliases]({{< link-hextra path="/documentation/llm/about/" >}}).
 
@@ -74,3 +76,7 @@ curl 'http://localhost:4000/v1/embeddings' \
 
 {{% /tab %}}
 {{< /tabs >}}
+
+## Amazon Bedrock Titan models {#titan}
+
+Amazon Bedrock Titan text embedding models take one string for each request. A request with an `input` array fails with a `400` response and the message `Titan requires a single string input`. Set `encoding_format` to `float` in requests to Titan. With `base64`, the response has an empty `embedding`. The OpenAI Python SDK sends `base64` unless you set the format.

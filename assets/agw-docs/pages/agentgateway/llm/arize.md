@@ -258,12 +258,12 @@ For more information, see [Add span and resource attributes]({{< link-hextra pat
 
    Both resources should report `ACCEPTED=True`, and the policy should also report `ATTACHED=True`.
 
-2. Send an LLM request through agentgateway. The following example assumes that you configured an OpenAI-compatible provider and the `gpt-3.5-turbo` model.
+2. Send an LLM request through agentgateway. The following example assumes that you configured an OpenAI-compatible provider and the `{{< reuse "agw-docs/snippets/openai-model.md" >}}` model.
    ```sh
    curl http://$INGRESS_GW_ADDRESS/v1/chat/completions \
      -H 'content-type: application/json' \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",
@@ -283,7 +283,7 @@ For more information, see [Add span and resource attributes]({{< link-hextra pat
    A successful request produces a log entry similar to the following abbreviated example.
 
    ```console
-   info request gateway=agentgateway-system/agentgateway-proxy http.method=POST http.path=/v1/chat/completions http.status=200 trace.id=c4e407d74b582620f42f6fd3382bd63b span.id=f97625410e525bac protocol=llm gen_ai.operation.name=chat gen_ai.provider.name=openai gen_ai.request.model=gpt-3.5-turbo gen_ai.response.model=gpt-3.5-turbo
+   info request gateway=agentgateway-system/agentgateway-proxy http.method=POST http.path=/v1/chat/completions http.status=200 trace.id=c4e407d74b582620f42f6fd3382bd63b span.id=f97625410e525bac protocol=llm gen_ai.operation.name=chat gen_ai.provider.name=openai gen_ai.request.model={{< reuse "agw-docs/snippets/openai-model.md" >}} gen_ai.response.model={{< reuse "agw-docs/snippets/openai-model.md" >}}
    ```
 
 4. In Arize AX, open **Tracing Projects**, select the project that you set in the `openinference.project.name` resource attribute, and search for the trace ID. Trace export is batched, so allow several seconds for the trace to appear.

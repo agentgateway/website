@@ -28,7 +28,7 @@ For first-class providers such as OpenAI, Anthropic, Gemini, Vertex AI, Azure,
 Bedrock, and Ollama, use the dedicated provider page unless you need explicit
 format or backend target control. Some providers expose the standard OpenAI API
 shape but have no first-class {{< reuse "agw-docs/snippets/backend.md" >}} type,
-such as Cohere, DeepSeek, Groq, Mistral, Nebius Token Factory, Perplexity,
+such as Cohere, CoreWeave Serverless Inference, DeepSeek, Groq, Mistral, Nebius Token Factory, Perplexity,
 Together AI, and xAI. For these providers, use [OpenAI-compatible providers]({{< link-hextra path="/integrations/llm/providers/openai-compatible/" >}}) before using a custom provider.
 
 For TypeSafe Jev with an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}},
@@ -128,6 +128,14 @@ When an Anthropic messages request is converted to the `Responses` or the
   provider signals content filtering as `finish_reason: "content_filter"` in
   Chat Completions, and as a refusal or
   `incomplete_details.reason: "content_filter"` in Responses.
+- A buffered Chat Completions reply that includes `message.refusal` returns that
+  refusal text as a Messages text block and reports `stop_reason: "refusal"`.
+- A buffered Chat Completions reply that includes `tool_calls` reports
+  `stop_reason: "tool_use"`, even when the provider sets
+  `finish_reason: "stop"`.
+- A buffered Chat Completions reply with empty `message.content`, empty
+  `message.refusal`, and no tool calls returns an empty `content` array, not an
+  empty text block.
 - A function call with empty arguments becomes a `tool_use` block whose `input`
   is `{}`. When the reply reaches the output token limit partway through the
   arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the
@@ -172,6 +180,8 @@ request without an effort uses `high` as the reasoning effort. Older OpenAI chat
 models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` also receive no
 reasoning setting, because those models reject reasoning parameters.
 
+A tool result that omits `content` is sent as an empty function output.
+
 When `output_config.effort` is omitted, a `thinking` budget maps to these
 OpenAI effort buckets.
 
@@ -184,7 +194,9 @@ OpenAI effort buckets.
 | `16384` or higher | `max` |
 
 The following Messages features are dropped from the converted request, with no
-error and no warning to the client.
+error and no warning to the client. When debug logging is enabled, the debug log
+records omitted request paths under
+`messages request fields not sent to responses`.
 
 - Thinking and redacted-thinking history, so the model loses its prior
   reasoning on each turn
@@ -196,11 +208,44 @@ error and no warning to the client.
 - Server tools, such as web search, in the `tools` list
 
 In the reply, the reasoning output of the model is dropped, so the reply has no
-`thinking` block. A buffered reply keeps each URL citation as a
+`thinking` block. When debug logging is enabled, debug logs record omitted paths
+for buffered Responses replies under
+`responses reply fields not sent to messages`. A buffered reply keeps each URL
+citation as a
 `web_search_result_location` citation with the source `url` and `title`. The
 `cited_text` and `encrypted_index` fields are empty strings, because the
 Responses format does not return them. File citations and `logprobs` are
 dropped. A streamed reply has no citations.
+
+### OpenAI Responses to the Completions format {#openai-responses-to-completions}
+
+When a provider declares `Completions` and omits `Responses`, agentgateway
+converts an OpenAI Responses request to Chat Completions. The conversion sends
+user message media as Chat Completions content parts.
+
+If the Responses request does not have function tools after conversion, including
+when it has an empty `tools` list, the converted request omits `tools`,
+`tool_choice`, and `parallel_tool_calls`.
+
+| Responses input | Chat Completions output |
+|-----------------|-------------------------|
+| `input_image` with `image_url` | `image_url` part. The conversion keeps `detail` and `prompt_cache_breakpoint`. |
+| `input_file` with `file_data`, `file_id`, or a data URL in `file_url` | `file` part. The conversion keeps `filename` and `prompt_cache_breakpoint`. |
+
+The conversion rejects the following inputs.
+
+- An `input_image` without `image_url`, such as an image that sets only `file_id`
+- An `input_file` that has no `file_data`, no `file_id`, and no data URL in
+  `file_url`. A remote URL in `file_url` is not fetched.
+- An image or file in a system, developer, or assistant message
+
+If the upstream is the OpenAI Chat Completions API, a user message that has both
+a file part and an image with a `prompt_cache_breakpoint` is rejected by OpenAI.
+
+The built-in Gemini and Vertex AI providers also convert Responses requests to
+Chat Completions, with different file rules. For details, see
+[Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
+and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
 
 ### Reasoning carryover between formats
 
@@ -256,6 +301,8 @@ preserves reasoning history and handles the following fields.
 |-------|--------------|
 | `output_config.effort` | Sent as `reasoning_effort`, even when the request omits `thinking`. Without `output_config.effort`, the effort comes from the `thinking` budget, using the same OpenAI effort buckets as the Responses conversion. A request that sets `thinking.type` to `disabled` sends no `reasoning_effort`. An adaptive `thinking` request without an effort sends `reasoning_effort: "high"`. Some models get a different reasoning effort, as described after this table. |
 | `tools[].strict` | Kept as set. A tool that omits `strict` is sent without it. |
+| `tool_result.content` | A tool result that omits `content` is sent as an empty tool message. |
+| `tool_choice` | Sent only when the value can require a tool. If no tools remain after conversion, `auto` and `none` are dropped, and `disable_parallel_tool_use` is dropped. A required or named tool choice is still sent, so the provider reports the missing tool. If the choice names only a server tool that Chat Completions cannot send, the request fails before it reaches the provider. |
 | `stop_sequences` | Sent as `stop`. When the reply has `finish_reason: "stop"` and a string in the vLLM `stop_reason` field or the SGLang `matched_stop` field, the Messages reply has `stop_reason: "stop_sequence"` and that string in `stop_sequence`. A numeric stop-token ID is ignored, so a natural end of turn still returns `stop_reason: "end_turn"`. |
 
 Certain models, such as `gpt-5.3`, reject a Chat Completions request that sets both a reasoning effort and tools. When an Anthropic messages client sends a request with tools to one of these models through a `Completions` provider, the request is sent with `reasoning_effort: "none"`, and any thinking that the client asked for through `thinking` or `output_config.effort` is dropped.
@@ -278,7 +325,7 @@ A custom provider reports itself as `custom` in cost lookups and telemetry, beca
 Set `custom.providerOverride` to the identity that you want agentgateway to use instead. The following {{< reuse "agw-docs/snippets/backend.md" >}} routes to a self-hosted Llama model and reports it as `vllm` rather than as `custom`.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: self-hosted-llama
@@ -314,7 +361,7 @@ address. The following example declares that the provider supports both OpenAI
 chat completions and Anthropic messages.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: ollama-custom
@@ -339,7 +386,7 @@ Use a Service `backendRef` when the LLM provider runs behind a Kubernetes
 Service in the same namespace as the {{< reuse "agw-docs/snippets/backend.md" >}}.
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: local-llm
@@ -375,7 +422,7 @@ graph LR
 ```
 
 ```yaml
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
 metadata:
   name: qwen-inferencepool

@@ -99,7 +99,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 1. Download a multiplex configuration for your agentgateway.
 
    ```yaml
-   curl -L https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/examples/mcp-multiplex/config.yaml -o config.yaml
+   curl -L https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/mcp-multiplex/config.yaml -o config.yaml
    ```
 
 2. Review the configuration file. 
@@ -108,7 +108,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
    cat config.yaml
    ```
 
-   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/examples/mcp-multiplex/config.yaml" %}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/mcp-multiplex/config.yaml" %}}
 
    * **Listener**: An HTTP listener is configured and bound on port 3000. It includes a basic route that matches all traffic to an MCP backend.
    * **Backend**: The MCP backend defines two **targets**: `time` and `everything`. Note that the target names cannot include underscores (`_`). These targets are multiplexed together and exposed as a single unified MCP server to clients. All tools from both targets are available, prefixed with their target name.
@@ -228,7 +228,7 @@ mcp:
 
 ## Target conditions {#target-conditions}
 
-Set `condition` on an MCP target to include it only when a CEL expression returns `true`. Omit `condition` to always include the target. A condition requires at least two configured targets.
+Set `condition` on an MCP target to include it only when a CEL expression returns `true`. Omit `condition` to always include the target. A backend that uses a condition must have at least two targets. Agentgateway checks this rule and the CEL syntax of each condition when it loads the configuration, and rejects a configuration that fails either check.
 
 The expression can read request attributes, such as headers, and `mcp.target.name`, the target under evaluation. With authentication configured, it can also read the authenticated identity.
 

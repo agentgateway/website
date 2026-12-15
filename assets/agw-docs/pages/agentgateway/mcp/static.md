@@ -13,8 +13,8 @@ Route to a Model Context Protocol (MCP) server through a static address. For mor
 Deploy a Model Context Protocol (MCP) server that you want {{< reuse "agw-docs/snippets/agentgateway.md" >}} to proxy traffic to. The following example sets up a simple MCP server with one tool, `fetch`, that retrieves the content of a website URL that you pass in.
 
 Notice the following details about the Service:
-* `appProtocol: agentgateway.dev/mcp` (required): Configure your service to use the MCP protocol. This way, the {{< reuse "agw-docs/snippets/agentgateway.md" >}} proxy uses the MCP protocol when connecting to the service.
-* `agentgateway.dev/mcp-path` annotation (optional): The default values are `/sse` for the SSE protocol or `/mcp` for the Streamable HTTP protocol. If you need to change the path of the MCP target endpoint, set this annotation on the Service.
+* `appProtocol: agentgateway.dev/mcp`: Only label-selector targets read this setting, so a static target does not require it. The example keeps it so that you can reuse the Service with label selectors. For more information, see [Multiplex MCP servers]({{< link-hextra path="/documentation/mcp/virtual/" >}}).
+* `agentgateway.dev/mcp-path` annotation: Only label-selector targets read this annotation. A static target sets the transport and path in the `static.protocol` and `static.path` fields of the {{< reuse "agw-docs/snippets/backend.md" >}} instead.
 
 ```yaml
 kubectl apply -f- <<EOF
@@ -138,22 +138,25 @@ Use the [MCP Inspector tool](https://modelcontextprotocol.io/docs/tools/inspecto
      kubectl port-forward deployment/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} 8080:80
      ```
 
-2. From the terminal, run the MCP Inspector command. Then, the MCP Inspector opens in your browser. If the MCP inspector tool does not open automatically, run `mcp-inspector`. 
+2. From the terminal, run the MCP Inspector. The MCP Inspector opens in your browser. If the browser does not open, open the URL that the command prints, including the `MCP_INSPECTOR_API_TOKEN` query parameter. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
    ```sh
    npx @modelcontextprotocol/inspector@{{% reuse "agw-docs/versions/mcp-inspector.md" %}}
    ```
    
-3. From the MCP Inspector menu, connect to your agentgateway address as follows:
-   * **Transport Type**: Select `Streamable HTTP`.
-   * **URL**: Enter the agentgateway address, port, and the `/mcp` path. If your agentgateway proxy is exposed with a LoadBalancer server, use `http://<lb-address>/mcp`. In local test setups where you port-forwarded the agentgateway proxy on your local machine, use `http://localhost:8080/mcp`.
-   * Click **Connect**.
+3. Add your agentgateway address as a server, and connect to it.
+   1. Click **Add Servers** > **+ Add manually**.
+   2. Enter the following details, and click **Add**.
+      * **Server ID**: Enter a name for the server, such as `agentgateway`.
+      * **Transport**: Select `streamable-http`.
+      * **URL**: Enter the agentgateway address, port, and the `/mcp` path. If your agentgateway proxy is exposed with a LoadBalancer server, use `http://<lb-address>/mcp`. In local test setups where you port-forwarded the agentgateway proxy on your local machine, use `http://localhost:8080/mcp`.
+   3. On the `agentgateway` server card, click the toggle. Verify that the card shows **Connected**.
 
    {{< reuse-image-light src="img/mcp-inspector-connected.png" >}}
    {{< reuse-image-dark srcDark="img/mcp-inspector-connected-dark.png" >}}
 
-4. From the menu bar, click the **Tools** tab. Then from the **Tools** pane, click **List Tools** and select the `fetch` tool. 
-5. From the **fetch** pane, in the **url** field, enter a website URL, such as `https://lipsum.com/`, and click **Run Tool**.
-6. Verify that you get back the fetched URL content.
+4. From the menu bar, click **Tools**. From the list of tools, select the `fetch` tool. 
+5. In the **url** field, enter a website URL, such as `https://lipsum.com/`, and click **Execute Tool**.
+6. Verify that the **Results** pane shows the fetched URL content.
 
    {{< reuse-image-light src="img/mcp-inspector-fetch.png" >}}
    {{< reuse-image-dark srcDark="img/mcp-inspector-fetch-dark.png" >}}

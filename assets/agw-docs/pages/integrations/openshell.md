@@ -1,4 +1,4 @@
-[OpenShell](https://github.com/NVIDIA/OpenShell) runs AI agents in sandboxes. Use agentgateway as its Kubernetes Gateway API implementation to route OpenShell CLI requests to the OpenShell gateway.
+[OpenShell](https://github.com/ai-openshell/openshell) runs AI agents in sandboxes. Use agentgateway as its Kubernetes Gateway API implementation to route OpenShell CLI requests to the OpenShell gateway.
 
 The OpenShell Helm chart creates a dedicated Gateway and GRPCRoute. Setting `grpcRoute.gateway.className` to `agentgateway` selects agentgateway to provision the proxy.
 
@@ -27,10 +27,10 @@ This guide routes OpenShell's gRPC control traffic through agentgateway. It does
 ## Before you begin
 
 - A Kubernetes cluster whose CNI enforces ingress and egress NetworkPolicy. Kind's default CNI does not enforce NetworkPolicy; use a CNI that does.
-- Cluster nodes with a Linux kernel that meets the OpenShell sandbox requirements. For details, see the [OpenShell support matrix](https://github.com/NVIDIA/OpenShell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/docs/about/support-matrix.mdx).
+- Cluster nodes with a Linux kernel that meets the OpenShell sandbox requirements. For details, see the [OpenShell support matrix](https://github.com/ai-openshell/openshell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/docs/about/support-matrix.mdx).
 - [agentgateway installed]({{< link-hextra path="/documentation/quickstart/install/" >}}), with the `agentgateway` GatewayClass and Gateway API CRDs, including GRPCRoute. The [example in the agentgateway repository](https://github.com/agentgateway/agentgateway/tree/main/examples/openshell) was tested with agentgateway v1.6.0.
 - [Agent Sandbox installed](https://github.com/kubernetes-sigs/agent-sandbox#installation), including its CRDs and controller. The example was tested with Agent Sandbox v{{< reuse "agw-docs/versions/agent-sandbox.md" >}}.
-- Helm, `kubectl`, and the [OpenShell CLI](https://github.com/NVIDIA/OpenShell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/docs/about/installation.mdx). Use OpenShell v{{< reuse "agw-docs/versions/openshell.md" >}} to match the chart in this guide.
+- Helm, `kubectl`, and the [OpenShell CLI](https://github.com/ai-openshell/openshell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/docs/about/installation.mdx). Use OpenShell v{{< reuse "agw-docs/versions/openshell.md" >}} to match the chart in this guide.
 - Network access to pull images, manifests, and Helm charts, and available loopback port `18080`.
 
 ## Configure OpenShell
@@ -66,7 +66,7 @@ This guide routes OpenShell's gRPC control traffic through agentgateway. It does
 
    ```bash
    helm upgrade --install openshell \
-     oci://ghcr.io/nvidia/openshell/helm-chart \
+     oci://quay.io/ai-openshell/charts/openshell \
      --version {{< reuse "agw-docs/versions/openshell.md" >}} \
      --create-namespace \
      --namespace openshell \
@@ -159,7 +159,7 @@ This guide routes OpenShell's gRPC control traffic through agentgateway. It does
      Server: http://127.0.0.1:18080
      Status: Connected
      Authentication: Not required (gateway)
-     Version: 0.1.3
+     Version: {{< reuse "agw-docs/versions/openshell.md" >}}
    ```
 
    The exec command prints `agentgateway-openshell`. Stop the port-forward with Control-C when testing is complete.
@@ -176,7 +176,7 @@ This section upgrades the release that you installed in [Configure OpenShell](#c
 
 - A DNS hostname for the agentgateway proxy Service. The example uses `gateway.example.com`.
 - A certificate and key for that hostname, issued by a certificate authority (CA) that your CLI clients trust.
-- An OIDC provider that issues access tokens for OpenShell. The example uses the audience and client ID `openshell-cli`, and roles in the `realm_access.roles` claim. Configure both the `openshell-admin` and `openshell-user` roles, and assign the appropriate role to each caller. For login flows and role configuration, see the [OpenShell OIDC authentication reference](https://github.com/NVIDIA/OpenShell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/docs/how-it-works/gateways/authentication.mdx#oidc) and the [OpenShell access control reference](https://github.com/NVIDIA/OpenShell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/docs/kubernetes/access-control.mdx#oidc-user-authentication).
+- An OIDC provider that issues access tokens for OpenShell. The example uses the audience and client ID `openshell-cli`, and roles in the `realm_access.roles` claim. Configure both the `openshell-admin` and `openshell-user` roles, and assign the appropriate role to each caller. For login flows and role configuration, see the [OpenShell OIDC authentication reference](https://github.com/ai-openshell/openshell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/docs/how-it-works/gateways/authentication.mdx#oidc) and the [OpenShell access control reference](https://github.com/ai-openshell/openshell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/docs/kubernetes/access-control.mdx#oidc-user-authentication).
 - An OIDC issuer URL that the OpenShell pod can reach over HTTPS. OpenShell contacts the issuer when it starts, so the pod crash-loops if the issuer is unreachable. If the issuer uses a private CA, set `server.oidc.caConfigMapName` to a ConfigMap that holds the CA bundle in the `ca.crt` key.
 - Gateway API CRDs v1.4 or later, which serve BackendTLSPolicy at `v1` in the standard channel.
 
@@ -247,7 +247,7 @@ Replace the example hostname and identity provider settings with your own values
 
    ```bash
    helm upgrade --install openshell \
-     oci://ghcr.io/nvidia/openshell/helm-chart \
+     oci://quay.io/ai-openshell/charts/openshell \
      --version {{< reuse "agw-docs/versions/openshell.md" >}} \
      --namespace openshell \
      --reset-values \
@@ -352,4 +352,4 @@ openshell gateway remove production
 ## References
 
 - [agentgateway OpenShell example](https://github.com/agentgateway/agentgateway/tree/main/examples/openshell)
-- [OpenShell Helm chart configuration](https://github.com/NVIDIA/OpenShell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/deploy/helm/openshell/README.md)
+- [OpenShell Helm chart configuration](https://github.com/ai-openshell/openshell/blob/v{{< reuse "agw-docs/versions/openshell.md" >}}/deploy/helm/openshell/README.md)

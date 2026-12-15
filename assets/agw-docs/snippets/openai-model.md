@@ -1,1 +1,1 @@
-gpt-3.5-turbo
+gpt-5.4-nano

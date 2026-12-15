@@ -270,7 +270,7 @@ Configure agentgateway to validate the inbound ID token and perform the two-leg 
    | `resources` | Optional protected resource or API identifiers ([RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707)), sent on the token exchange leg. Configure these explicitly when the authorization server expects them. |
    | `scopes` | Optional scopes to request on the identity provider leg. The authorization server might grant a subset. These scopes are the ceiling for the ID-JAG. |{{< version exclude-if="2026.7.1" >}}
    | `accessTokenScopes` | Optional scopes to request on the resource authorization server leg, when the ID-JAG is exchanged for the access token. Omit the field to send `scopes` on both legs. Set it to an empty list to send no `scope` parameter on this leg. Naming a scope that is not in `scopes` is likely to be rejected as `invalid_scope`, because the ID-JAG is granted only the scopes in `scopes`. For more information, see [Scope the access token separately](#access-token-scopes). |{{< /version >}}
-   | `cache` | Optional token cache configuration. Defaults to an in-memory cache with 8192 entries. Set `cache.defaultTtl` as a fallback for when the token response omits `expires_in` (defaults to `300s`), and `cache.maxEntries: 0` to disable caching. The cache duration is capped by the subject token's JWT `exp` claim when present. |
+   | `cache` | Optional token cache configuration. Defaults to an in-memory cache with 8192 entries. Set `cache.inMemory.defaultTtl` as a fallback for when the token response omits `expires_in` (defaults to `300s`), and `cache.inMemory.maxEntries: 0` to disable caching. The cache duration is capped by the subject token's JWT `exp` claim when present. |
 
 ## Verify the exchange
 
@@ -342,10 +342,10 @@ If the configured source yields no credential, the request fails with a `400` an
 
 You can also configure the location where the gateway checks for the subject token. Whichever form you choose, the gateway sends the credential to the identity provider as an ID token, with `subject_token_type` set to `urn:ietf:params:oauth:token-type:id_token`.
 
-After the exchange, the gateway removes the credential from the location that you configured, and forwards the remaining cookies and parameters unchanged. It then writes the exchanged access token to the `Authorization` header, replacing any credential that the client sent there. The backend therefore receives only the exchanged token, never the subject credential.
+After the exchange, the gateway removes the credential from a `header`, `queryParameter`, or `cookie` location, and forwards the remaining cookies and parameters unchanged. It then writes the exchanged access token to the `Authorization` header, replacing any credential that the client sent there. The backend therefore receives only the exchanged token, not the subject credential. The gateway does not remove a credential that an `expression` source reads from the request. For more information, see [Credentials that a CEL expression reads]({{< link-hextra path="/documentation/security/backend-authn/#expression-location" >}}).
 
 > [!NOTE]
-> On MCP routes, the `queryParameter` form never matches, because the request that the policy inspects carries no query string. The exchange fails even when the parameter is present on the incoming request. Use a header, a cookie, or a CEL expression instead. Plain HTTP routes are not affected.
+> On MCP routes, the `queryParameter` form never matches, because the request that the policy inspects carries no query string. The exchange fails even when the parameter is present on the incoming request. Use a header, a cookie, or a CEL expression instead. The gateway does not remove a credential that a CEL expression reads, as described in [Credentials that a CEL expression reads]({{< link-hextra path="/documentation/security/backend-authn/#expression-location" >}}). Plain HTTP routes are not affected.
 
 <!--TODO 
 For more information, see [agentgateway#2799](https://github.com/agentgateway/agentgateway/issues/2799).
@@ -413,8 +413,8 @@ clientAuth:
 The following parts of the Identity Assertion Authorization Grant draft are not yet supported:
 
 - DPoP sender-constrained tokens (RFC 9449).
-- `.well-known` endpoint discovery (RFC 8414, endpoints must be configured explicitly).{{< conditional-text include-if="kubernetes" >}}
-- SAML and refresh-token subject types. Only an OIDC ID token can be the subject of the exchange.{{< /conditional-text >}}
+- `.well-known` endpoint discovery (RFC 8414, endpoints must be configured explicitly).{{% upstream %}}
+- SAML and refresh-token subject types. Only an OIDC ID token can be the subject of the exchange.{{% /upstream %}}
 
 ## Cleanup
 

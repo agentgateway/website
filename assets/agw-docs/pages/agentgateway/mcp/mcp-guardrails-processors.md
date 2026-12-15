@@ -1,4 +1,4 @@
-Use guardrail processors (`mcpGuardrails`) to inspect, rewrite, or reject Model Context Protocol (MCP) requests and responses. Write processors as Common Expression Language (CEL) expressions that run inside agentgateway, or use an external gRPC server that implements ExtMCP.
+Use guardrail processors ({{< conditional-text include-if="kubernetes" >}}`backend.mcp.guardrails`{{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}`mcpGuardrails`{{< /conditional-text >}}) to inspect, rewrite, or reject Model Context Protocol (MCP) requests and responses. Write processors as Common Expression Language (CEL) expressions that run inside agentgateway, or use an external gRPC server that implements ExtMCP.
 
 Guardrail processors are one of three ways to filter MCP traffic. To compare them with target conditions and MCP authorization, see [About MCP guardrails]({{< link-hextra path="/documentation/mcp/guardrails/about" >}}).
 
@@ -180,6 +180,10 @@ The `methods` map keys are the JSON-RPC method names from the [MCP specification
 
 Method keys can be exact (`tools/call`), a prefix wildcard (`tools/*`), a suffix wildcard (`*/list`), or `*` for all methods. The most specific match wins. Methods that match no key, including unknown methods, bypass the processor.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
+Request-phase processors also run for the task methods `tasks/get`, `tasks/update`, and `tasks/cancel`. Use the prefix wildcard `tasks/*` to match all three. For example, a request-phase processor for `tasks/*` can screen the input that a client sends to a running task in a `tasks/update` request. The processor receives the task ID without the target-name prefix.
+{{< /version >}}
+
 ### Phases
 
 Set a phase for each method to control when its processor runs.
@@ -193,12 +197,34 @@ Set a phase for each method to control when its processor runs.
 
 ### Failure modes
 
-The `failureMode` setting of a remote processor controls what happens when the server is unreachable or returns an error.
+The `failureMode` setting of a remote processor controls what happens when the server is unreachable, returns an error, or does not answer in time. By default, agentgateway waits 10 seconds for the server.
 
 | Behavior | Kubernetes value | Standalone value | Description |
 |----------|------------------|------------------|-------------|
 | Fail closed (default) | `FailClosed` | `failClosed` | Deny the request. Use when the policy server must approve every call. |
 | Fail open | `FailOpen` | `failOpen` | Allow the request. Use when availability matters more than strict enforcement. |
+
+### Timeouts {#timeouts}
+
+Agentgateway waits about 10 seconds for a remote processor to answer. A processor that does not answer in time is treated as unreachable. The [failure mode](#failure-modes) decides what happens to the call. With fail closed, the call returns an internal error. With fail open, the call goes through.
+
+{{< conditional-text include-if="standalone" >}}
+To wait less, set `policies.http.requestTimeout` on the processor.
+
+```yaml
+mcpGuardrails:
+  processors:
+  - kind: remote
+    host: "localhost:9001"
+    failureMode: failClosed
+    # Give up on the policy server after 1 second
+    policies:
+      http:
+        requestTimeout: 1s
+    methods:
+      tools/call: request
+```
+{{< /conditional-text >}}
 
 ### Ordering and multiplexing
 
@@ -209,6 +235,7 @@ Keep the following behaviors in mind when you design a policy:
 * Request-phase processors run before MCP authorization. If a processor rejects a call, MCP authorization does not run for that call.
 * Request-phase processors receive tool and prompt names without the target-name prefix. Agentgateway passes the target name separately.
 * For fanout methods such as `tools/list`, the request phase runs once before agentgateway contacts any target. The response phase runs once on the merged result, after MCP authorization removes denied items. Multiplexed names include the target-name prefix, such as `everything_echo`.
+* With the default tool prefixes and two or more targets, a processor sees two names for the same tool: `everything_echo` in the `tools/list` response and `echo` in the `tools/call` request. To use the same name in both phases, set `prefixMode` to {{% conditional-text include-if="kubernetes" %}}`Never`{{% /conditional-text %}}{{% conditional-text include-if="standalone" %}}`never`{{% /conditional-text %}} on the backend. Tool names must then be unique across the targets of the backend.
 
 ### Error codes
 

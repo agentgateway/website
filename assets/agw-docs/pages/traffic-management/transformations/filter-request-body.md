@@ -6,7 +6,7 @@ Use the `filterKeys()` and `merge()` [CEL functions]({{< link-hextra path="/refe
 
 In this example, an incoming request body contains internal metadata fields prefixed with `x_` that should not be forwarded to the upstream. After stripping those fields, default values for `model` and `max_tokens` are merged in.
 
-For example, a request body of `{"messages": [...], "model": "gpt-3.5-turbo", "x_trace_id": "abc", "x_user_session": "xyz"}` is forwarded upstream as `{"messages": [...], "model": "gpt-4o", "max_tokens": 2048}`.
+For example, a request body of `{"messages": [...], "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}", "x_trace_id": "abc", "x_user_session": "xyz"}` is forwarded upstream as `{"messages": [...], "model": "gpt-4o", "max_tokens": 2048}`.
 
 1. Create an {{< reuse "agw-docs/snippets/policy.md" >}} resource with your transformation rules.
 
@@ -43,7 +43,7 @@ For example, a request body of `{"messages": [...], "model": "gpt-3.5-turbo", "x
    curl -vi http://$INGRESS_GW_ADDRESS:80/post \
     -H "host: www.example.com:80" \
     -H "content-type: application/json" \
-    -d '{"messages": [{"role": "user", "content": "hello"}], "model": "gpt-3.5-turbo", "x_trace_id": "abc123", "x_user_session": "xyz789"}'
+    -d '{"messages": [{"role": "user", "content": "hello"}], "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}", "x_trace_id": "abc123", "x_user_session": "xyz789"}'
    ```
    {{% /tab %}}
    {{% tab name="Port-forward for local testing" %}}
@@ -51,7 +51,7 @@ For example, a request body of `{"messages": [...], "model": "gpt-3.5-turbo", "x
    curl -vi localhost:8080/post \
    -H "host: www.example.com" \
    -H "content-type: application/json" \
-   -d '{"messages": [{"role": "user", "content": "hello"}], "model": "gpt-3.5-turbo", "x_trace_id": "abc123", "x_user_session": "xyz789"}'
+   -d '{"messages": [{"role": "user", "content": "hello"}], "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}", "x_trace_id": "abc123", "x_user_session": "xyz789"}'
    ```
    {{% /tab %}}
    {{< /tabs >}}

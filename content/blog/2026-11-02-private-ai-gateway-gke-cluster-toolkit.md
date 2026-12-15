@@ -47,7 +47,7 @@ The example serves HTTP inside the VPC and does not authenticate downstream clie
 
 ## Deploy the default Gemini route
 
-The blueprint is included in the [Cluster Toolkit v1.109.0 release bundles](https://github.com/GoogleCloudPlatform/cluster-toolkit/releases/tag/v1.109.0). Download the `.tgz` or `.zip` asset for your OS and architecture, then follow the [prebuilt bundle installation steps](https://docs.cloud.google.com/cluster-toolkit/docs/setup/configure-environment#install-the-prebuilt-bundle) to extract it. The bundle includes `gcluster` and the community examples. Run the remaining commands from the extracted `cluster-toolkit` directory.
+The blueprint is included in the [Cluster Toolkit v1.109.0 release bundles](https://github.com/GoogleCloudPlatform/cluster-toolkit/releases/tag/v1.109.0). Download the `.tgz` or `.zip` asset for your OS and architecture, then follow the [prebuilt bundle installation steps](https://docs.cloud.google.com/cluster-toolkit/docs/setup/configure-environment#install-bundle) to extract it. The bundle includes `gcluster` and the community examples. Run the remaining commands from the extracted `cluster-toolkit` directory.
 
 Edit `community/examples/agentgateway-gke/agentgateway-gke-deployment.yaml`. Set `project_id`, choose a unique `deployment_name`, and set `authorized_cidr` to your deployment machine's public egress IP with a CIDR prefix, such as `YOUR_IP/32`. The default deployment name is `agw-demo`, the default region is `us-central1`, and the default model is `gemini-2.5-flash`. Keep provider credentials out of this file.
 

@@ -125,7 +125,7 @@ routes:
      provider:
        openAI:
          # Optional; overrides the model in requests
-         model: gpt-3.5-turbo
+         model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
   policies:
     backendAuth:
       key: "$OPEN_AI_APIKEY"
@@ -150,6 +150,8 @@ routes:
 {{< /tabs >}}
 {{% /tab %}}
 {{< /tabs >}}
+
+For streamed LLM responses, response transformations can read request-side LLM fields such as `llm.provider`, `llm.requestModel`, and `llm.streaming`. Response-derived fields such as `llm.responseModel` are unavailable until the stream is parsed.
 
 #### Listener-level header transformation
 
@@ -238,7 +240,7 @@ routes:
      name: openai
      provider:
        openAI:
-         model: gpt-3.5-turbo
+         model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
 ```
 {{< /tab >}}
 {{< /tabs >}}

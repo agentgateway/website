@@ -52,6 +52,8 @@ For requests with a body, `FailOpen` applies only while no request body bytes ha
 
 A clean close from the ExtProc server is different from a failure. If the server finishes request processing and closes its gRPC stream, the gateway skips later ExtProc phases for that exchange. The request continues to the upstream application, and the upstream response is returned to the client even when `traffic.extProc.failureMode` is `FailClosed`.
 
+If the downstream client disconnects while the gateway waits for an ExtProc response, the gateway resets the gRPC stream to the ExtProc server. This behavior applies during a request or response phase. The reset lets the server release queued work for that exchange without waiting for the normal response path. For example, an inference routing Endpoint Picker (EPP) server can free the queue slot that the request held.
+
 {{< reuse "agw-docs/snippets/agentgateway/prereq.md" >}}
 
 ## Set up an ExtProc server
@@ -123,7 +125,7 @@ Use a sample ExtProc server implementation to try out the ExtProc functionality 
 
 ## Set up ExtProc
 
-You can enable ExtProc for a particular route in an HTTPRoute resource. 
+Attach the {{< reuse "agw-docs/snippets/policy.md" >}} to a Gateway to process all routes of the Gateway, as in the following example. To process only one route, attach the policy to the HTTPRoute instead. When a Gateway policy and a route policy both set `extProc`, the route policy wins for that route, unless the Gateway policy sets `strategy.inheritance: Override`. For more information, see [Merge strategy overrides for traffic policies]({{< link-hextra path="/documentation/about/policies/target-merge/#strategy" >}}).
    
 1. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that enables external processing for the agentgateway-proxy.
    ```yaml
@@ -147,7 +149,7 @@ You can enable ExtProc for a particular route in an HTTPRoute resource.
    EOF
    ```
 
-2. Send a request to the httpbin app along the `/headers` path and provide your instructions in the `instruction` header. This example instructs the ExtProc server to add the `extproc: true` header. Verify that you get back a 200 HTTP response and that your response includes the `extproc: true` header.
+2. Send a request to the httpbin app along the `/headers` path and provide your instructions in the `instructions` header. This example instructs the ExtProc server to add the `extproc: true` header. Verify that you get back a 200 HTTP response and that your response includes the `extproc: true` header.
 
    {{< tabs >}}
 

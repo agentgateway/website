@@ -1,1 +1,1 @@
-1.30.0
+{{< version include-if="2.2.x" >}}1.27.9{{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x" >}}1.29.10{{< /version >}}{{< version include-if="1.3.x,1.4.x,1.5.x" >}}1.30.8{{< /version >}}{{< version include-if="1.6.x,1.7.x" >}}1.31.4{{< /version >}}{{< version exclude-if="2.2.x,1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x" >}}1.32.0{{< /version >}}

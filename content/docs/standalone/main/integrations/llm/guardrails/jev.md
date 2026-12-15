@@ -107,7 +107,7 @@ The agentgateway repository ships this integration as a runnable example, so you
    | `config.database` | Where agentgateway records an entry for each request. The example uses an in-memory SQLite database, which is cleared on restart. Use a PostgreSQL URL to keep the records. For more information, see [Set up a database]({{< link-hextra path="/documentation/setup/database/" >}}). |
    | `frontendPolicies.accessLog.database.llm` | How much of each LLM request to store. `full` stores the prompt and the completion, which is what makes a rejected prompt readable after the fact. Prompts can contain sensitive data, so keep this value only when your data handling policy allows it. |
    | `frontendPolicies.tracing` | Where agentgateway exports traces. The example sends the traces to an OTLP collector on `localhost:4317`. Agentgateway starts and serves traffic normally when no collector listens there, so you can leave this section in place while you work through this guide. |
-   | `ui` | Serves the agentgateway UI on the `default` gateway in addition to the admin interface, so the UI answers on both `localhost:4000/ui/` and `localhost:15000/ui/`. |
+   | `ui` | Serves the agentgateway UI on the `default` gateway, so the UI answers on `localhost:4000/ui/`. |
 
 3. Start agentgateway. Requests to `gpt-5.6-luna` fail with a `503` until the webhook server runs, because the guardrail fails closed by default.
 
@@ -265,7 +265,7 @@ Send one prompt that is safe and one that is an attack. Both requests go to the 
 
 Review the telemetry data for the evaluation calls through agentgateway. For more information, see [Analytics dashboard]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/" >}}).
 
-1. Open the **LLM > Analytics** page in the agentgateway UI, such as at [http://localhost:15000/ui/llm/analytics](http://localhost:15000/ui/llm/analytics).
+1. Open the **LLM > Analytics** page in the agentgateway UI, such as at [http://localhost:4000/ui/llm/analytics](http://localhost:4000/ui/llm/analytics).
 
 2. Compare the rows for the two requests that you sent. Each evaluation appears as a `jev-latest` or a `gpt-6-luna` row, depending on the target that the virtual model picked. Agentgateway prices each `jev-latest` row from the `config.modelCatalog` rates. The rejected prompt has no `gpt-5.6-luna` row, because agentgateway never called the LLM.
 

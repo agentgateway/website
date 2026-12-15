@@ -84,6 +84,8 @@ fields:
 
 ```
 
+{{< reuse "agw-docs/snippets/cel-upstream-calls-access-log.md" >}}
+
 ### Authorization {#authorization}
 
 ```yaml
@@ -108,6 +110,16 @@ mcpAuthorization:
   - 'mcp.methodName == "tools/call" && jwt.sub == "test-user"'
 ```
 
+Use `recurse("act")` to evaluate every actor in a nested {{< gloss "JWT (JSON Web Token)" >}}JWT{{< /gloss >}} actor chain. The function returns the receiver map first. The function then returns each nested map reached by following the named field. The following rule requires every delegated actor to be either `agent-a` or `agent-b`.
+
+```yaml
+mcpAuthorization:
+  rules:
+  - require: 'has(jwt.act) && jwt.act.recurse("act").all(a, a.sub in ["agent-a", "agent-b"])'
+```
+
+If the named field is absent, `recurse("act")` stops. If the chain includes `null`, a list, or another non-map value, the expression fails.
+
 ### Rate limiting {#rate-limiting}
 
 ```yaml
@@ -118,7 +130,10 @@ remoteRateLimit:
       - key: some-static-value
         value: '"something"'
       - key: organization
-        value: 'request.headers["x-organization"]'
+        # Without a fallback, a request without the header skips the whole descriptor.
+        value: '"x-organization" in request.headers ? request.headers["x-organization"] : "unknown"'
       - key: authenticated
         value: 'has(jwt.sub)'
 ```
+
+If any entry of a descriptor fails to evaluate, such as when the request does not have the header, the whole descriptor is skipped. If no descriptor is left, the request is not limited. For more information, see [Count requests that are missing a field]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#descriptor-fallbacks" >}}).

@@ -415,10 +415,11 @@ func resolveSchemaNodeWithState(node *yaml.Node, resolver *schemaResolver, seen 
 	// KNOWN GAP, deliberately left: a node carrying its own `properties` AND a
 	// union keeps only the union, so `OAuthTokenExchangeAuth` renders the three
 	// ways of addressing the token endpoint but not the thirteen fields declared
-	// beside them. Folding the two together is correct and was measured, but this
-	// widget materialises every path in the schema and `backendAuth` alone occurs
-	// ~361 times, so it took the output from 18 MB to 98 MB. Fixing it properly
-	// means rendering each type once and cross-referencing the repeats.
+	// beside them. Folding the two together is correct and was measured, but
+	// back when every path was written out inline, `backendAuth` alone occurred
+	// ~361 times and the output went from 18 MB to 98 MB. Subtrees are now
+	// interned (see subtreeRegistry), so each type costs its bytes once and this
+	// is worth measuring again. The search index still holds one entry per path.
 	if resolver != nil {
 		if cached, ok := resolver.merged[n]; ok {
 			return cached
@@ -1007,29 +1008,77 @@ func typeClass(propType string, hasChildren bool) string {
 	}
 }
 
-func renderTree(pm *propertyMap, scope string, level int, path, widgetID string, docsByPath map[string][]docLink, counter *int, panels *panelRegistry, b *strings.Builder) {
+// subtreeRegistry interns the markup of one level of the tree, so a type that
+// is reached from many places is emitted once and cloned by the script when a
+// reader opens it.
+//
+// The config schema needs this. A `$ref` resolves to a fresh copy of its type
+// at every place it is used, so writing each subtree inline repeats the shared
+// types (backend policies, backendAuth, callouts) thousands of times. That took
+// the main-branch widget past 25 MiB, which is the largest file Cloudflare
+// Pages accepts. Interned, each distinct subtree costs its bytes once.
+//
+// Rows inside a template carry no ids and no absolute paths, since one template
+// is used at many paths. The script fills both in when it clones a template,
+// and walks the templates to build the search index for rows not yet opened.
+type subtreeRegistry struct {
+	ids    map[string]string
+	bodies []string
+}
+
+func newSubtreeRegistry() *subtreeRegistry {
+	return &subtreeRegistry{ids: map[string]string{}}
+}
+
+func (r *subtreeRegistry) intern(body string) string {
+	if id, ok := r.ids[body]; ok {
+		return id
+	}
+	id := fmt.Sprintf("s%d", len(r.bodies))
+	r.ids[body] = id
+	r.bodies = append(r.bodies, body)
+	return id
+}
+
+func (r *subtreeRegistry) render() string {
+	var b strings.Builder
+	for i, body := range r.bodies {
+		fmt.Fprintf(&b, `<template data-ks-subtree="s%d">%s</template>`+"\n", i, body)
+	}
+	return b.String()
+}
+
+// renderSubtree renders one level of fields and returns the id of its
+// template, or "" when the level has no fields. Children are rendered first,
+// so two levels whose fields and descendants match produce the same markup and
+// share one template.
+//
+// Everything that depends on the absolute path is resolved here and lands in
+// the markup: whether a field is required (metadata.namespace on namespaced
+// CRDs) and which documentation links its panel shows. Two places that differ
+// in either render different markup, so they never share a template wrongly.
+func renderSubtree(pm *propertyMap, scope string, level int, path string, docsByPath map[string][]docLink, panels *panelRegistry, subtrees *subtreeRegistry) string {
 	if pm == nil || len(pm.keys) == 0 {
-		return
+		return ""
 	}
 
+	var b strings.Builder
 	nestedClass := ""
 	if level > 0 {
 		nestedClass = " ks-nested"
 	}
-	fmt.Fprintf(b, "<ul class=\"ks-tree%s\">\n", nestedClass)
+	fmt.Fprintf(&b, `<ul class="ks-tree%s">`, nestedClass)
 
 	for _, name := range pm.keys {
 		prop := pm.props[name]
 		propPath := path + "." + name
 		searchPath := strings.TrimPrefix(propPath, ".")
-		hasChildren := prop.definition != nil && len(prop.definition.keys) > 0
 		isRequired := prop.required || (scope == "Namespaced" && propPath == ".metadata.namespace")
-		// Short ids: these are unique within the widget's shadow root, which is
-		// the only scope they have to be unique in, and every field repeats its
-		// id up to four times.
-		nodeID := fmt.Sprintf("n%d", *counter)
-		childrenID := fmt.Sprintf("c%d", *counter)
-		*counter++
+		childID := ""
+		if prop.definition != nil {
+			childID = renderSubtree(prop.definition, scope, level+1, propPath, docsByPath, panels, subtrees)
+		}
+		hasChildren := childID != ""
 
 		reqMark := ""
 		if isRequired {
@@ -1039,33 +1088,31 @@ func renderTree(pm *propertyMap, scope string, level int, path, widgetID string,
 		typeHTML := fmt.Sprintf(`<span class="ks-type %s">%s</span>`, typeCls, esc(prop.propType))
 		typeControl := fmt.Sprintf(`<span class="ks-type-toggle">%s</span>`, typeHTML)
 		// A field with children is opened by clicking anywhere on its row, so the
-		// row carries the target too. The type badge stays a real button: it is
-		// what keyboard users reach, and aria-expanded rides on it.
+		// row is marked expandable. The type badge stays a real button: it is
+		// what keyboard users reach, and aria-expanded rides on it. The script
+		// adds aria-controls when it gives the container an id.
 		rowTarget := ""
 		if hasChildren {
-			typeControl = fmt.Sprintf(`<button type="button" class="ks-type-toggle is-clickable" data-ks-children-target="%s" aria-controls="%s" aria-expanded="false">%s</button>`,
-				esc(childrenID), esc(childrenID), typeHTML)
-			// Marks the row as expandable. The container itself is the row
-			// line's next sibling, so the id does not have to be repeated here.
+			typeControl = fmt.Sprintf(`<button type="button" class="ks-type-toggle is-clickable" aria-expanded="false">%s</button>`, typeHTML)
 			rowTarget = " data-ks-expandable"
 		}
 		panelID := panels.intern(renderFieldPanelBody(prop, isRequired, docsByPath[normalizePath(searchPath)]))
 
 		b.WriteString(`<li class="ks-row">`)
-		fmt.Fprintf(b, `<div class="ks-row-line" id="%s" data-ks-path="%s" data-ks-panel="%s"%s>`, esc(nodeID), esc(searchPath), panelID, rowTarget)
-		fmt.Fprintf(b, `<span class="ks-name-toggle">%s<span class="ks-name">%s</span></span>`,
+		fmt.Fprintf(&b, `<div class="ks-row-line" data-ks-panel="%s"%s>`, panelID, rowTarget)
+		fmt.Fprintf(&b, `<span class="ks-name-toggle">%s<span class="ks-name">%s</span></span>`,
 			reqMark, esc(name))
 		b.WriteString(typeControl)
 		b.WriteString(`</div>`)
-		if hasChildren && prop.definition != nil {
-			fmt.Fprintf(b, `<div class="ks-children-container" id="%s" data-ks-children-container hidden>`, esc(childrenID))
-			renderTree(prop.definition, scope, level+1, propPath, widgetID, docsByPath, counter, panels, b)
-			b.WriteString(`</div>`)
+		if hasChildren {
+			// Empty until opened: the script clones the template into it.
+			fmt.Fprintf(&b, `<div class="ks-children-container" data-ks-children-container data-ks-subtree="%s" hidden></div>`, childID)
 		}
-		b.WriteString("</li>\n")
+		b.WriteString("</li>")
 	}
 
 	b.WriteString("</ul>")
+	return subtrees.intern(b.String())
 }
 
 const css = `.ks-schema {
@@ -1582,48 +1629,115 @@ func renderSearchScript(hostID, templateID string) string {
   syncDark();
   new MutationObserver(syncDark).observe(docEl, { attributes: true, attributeFilter: ["class"] });
 
-  // The search index is read out of the tree rather than shipped beside it.
-  // Every field of an entry is already an attribute on the row, and the literal
-  // cost ~170 bytes per field, which on the standalone config schema was 4.8 MB
-  // of the page. querySelectorAll returns document order, so entries[0] is
-  // still the root field.
-  const entries = Array.from(shadow.querySelectorAll(".ks-row-line[data-ks-path]")).map((element) => {
-    const badge = element.querySelector(".ks-type");
-    return {
-      nodeId: element.id,
-      path: element.getAttribute("data-ks-path"),
-      propType: badge ? badge.textContent : "",
-    };
+  // The tree ships as one <template> per distinct level (data-ks-subtree), and
+  // a level is cloned into the page only when a reader opens it. A type used in
+  // many places is therefore sent once, not once per place.
+  const subtreeByID = new Map();
+  shadow.querySelectorAll("template[data-ks-subtree]").forEach((element) => {
+    subtreeByID.set(element.getAttribute("data-ks-subtree"), element);
   });
-  const input = shadow.querySelector("[data-ks-search-input]");
-  const results = shadow.querySelector("[data-ks-search-results]");
-  const detailPanel = shadow.querySelector("[data-ks-active-panel]");
-  if (!input || !results || entries.length === 0) {
-    return;
-  }
-  const nodeByID = new Map();
-  const childrenByID = new Map();
   const panelTemplateByID = new Map();
-  shadow.querySelectorAll(".ks-row-line[id]").forEach((element) => {
-    nodeByID.set(element.id, element);
-  });
-  shadow.querySelectorAll("[data-ks-children-container]").forEach((element) => {
-    childrenByID.set(element.id, element);
-  });
   shadow.querySelectorAll("[data-ks-field-panel]").forEach((element) => {
     panelTemplateByID.set(element.getAttribute("data-ks-field-panel"), element);
   });
+  const treeRoot = shadow.querySelector("[data-ks-tree-root]");
+  const input = shadow.querySelector("[data-ks-search-input]");
+  const results = shadow.querySelector("[data-ks-search-results]");
+  const detailPanel = shadow.querySelector("[data-ks-active-panel]");
+  if (!treeRoot || !input || !results) {
+    return;
+  }
+
+  // The rows of one template, read once: the name, the type badge, and the
+  // template of the level below, if any.
+  const rowsBySubtree = new Map();
+  function rowsOf(subtreeID) {
+    let rows = rowsBySubtree.get(subtreeID);
+    if (rows) {
+      return rows;
+    }
+    rows = [];
+    const template = subtreeByID.get(subtreeID);
+    const list = template ? template.content.firstElementChild : null;
+    if (list) {
+      for (const item of list.children) {
+        const line = item.firstElementChild;
+        const name = line ? line.querySelector(".ks-name") : null;
+        const badge = line ? line.querySelector(".ks-type") : null;
+        const container = line ? line.nextElementSibling : null;
+        rows.push({
+          name: name ? name.textContent : "",
+          propType: badge ? badge.textContent : "",
+          child: container ? container.getAttribute("data-ks-subtree") || "" : "",
+        });
+      }
+    }
+    rowsBySubtree.set(subtreeID, rows);
+    return rows;
+  }
+
+  // The search index walks the templates, so it covers every field whether or
+  // not its level has been opened. Entries come out in tree order, so
+  // entries[0] is still the first root field. The renderer only nests a type
+  // inside itself once, so the walk ends.
+  const entries = [];
+  function indexSubtree(subtreeID, segments) {
+    for (const row of rowsOf(subtreeID)) {
+      const path = segments.concat(row.name);
+      entries.push({ index: entries.length, path: path.join("."), segments: path, propType: row.propType });
+      if (row.child) {
+        indexSubtree(row.child, path);
+      }
+    }
+  }
+  indexSubtree(treeRoot.getAttribute("data-ks-subtree"), []);
+  if (entries.length === 0) {
+    return;
+  }
   const entryByPath = new Map(entries.map((entry) => [normalize(entry.path), entry]));
-  const typeButtons = shadow.querySelectorAll(".ks-type-toggle[data-ks-children-target]");
-  const toggleByTarget = new Map();
-  typeButtons.forEach((element) => {
-    toggleByTarget.set(element.getAttribute("data-ks-children-target"), element);
-  });
+
+  // Clones a level's template into its container the first time it is opened,
+  // filling in what a shared template cannot carry: each row's absolute path
+  // and the ids that tie a badge to the container it opens.
+  let containerCounter = 0;
+  function fillContainer(container) {
+    if (!container || container.hasAttribute("data-ks-filled")) {
+      return;
+    }
+    container.setAttribute("data-ks-filled", "");
+    const template = subtreeByID.get(container.getAttribute("data-ks-subtree"));
+    if (!template) {
+      return;
+    }
+    const parentLine = container === treeRoot ? null : container.previousElementSibling;
+    const parentPath = parentLine ? parentLine.getAttribute("data-ks-path") || "" : "";
+    const fragment = template.content.cloneNode(true);
+    const list = fragment.firstElementChild;
+    if (list) {
+      for (const item of list.children) {
+        const line = item.firstElementChild;
+        if (!line) {
+          continue;
+        }
+        const name = line.querySelector(".ks-name");
+        line.setAttribute("data-ks-path", (parentPath ? parentPath + "." : "") + (name ? name.textContent : ""));
+        const child = line.nextElementSibling;
+        const toggle = line.querySelector(".ks-type-toggle.is-clickable");
+        if (child && toggle) {
+          child.id = "c" + containerCounter;
+          containerCounter += 1;
+          toggle.setAttribute("aria-controls", child.id);
+        }
+      }
+    }
+    container.appendChild(fragment);
+  }
+  fillContainer(treeRoot);
 
   let matches = [];
   let activeIndex = -1;
   let highlightTimer = 0;
-  let activeNodeId = "";
+  let activeLine = null;
 
   function normalize(value) {
     return value.toLowerCase().trim().replace(/^\./, "");
@@ -1747,7 +1861,7 @@ func renderSearchScript(hostID, templateID string) string {
     }
 
     results.innerHTML = matches.map((entry, index) => (
-      '<button type="button" class="ks-search-result' + (index === 0 ? ' is-active' : '') + '" data-ks-search-result data-node-id="' + escapeHtml(entry.nodeId) + '">' +
+      '<button type="button" class="ks-search-result' + (index === 0 ? ' is-active' : '') + '" data-ks-search-result data-entry-index="' + entry.index + '">' +
         '<span class="ks-search-result-path">' + escapeHtml(entry.path) + '</span>' +
         '<span class="ks-search-result-type">' + escapeHtml(entry.propType || "field") + '</span>' +
       '</button>'
@@ -1762,22 +1876,15 @@ func renderSearchScript(hostID, templateID string) string {
     });
   }
 
-  function setActiveNode(entry) {
-    if (!entry) {
+  function setActiveNode(next, entry) {
+    if (!next || !entry) {
       return;
     }
-    if (activeNodeId) {
-      const current = nodeByID.get(activeNodeId);
-      if (current) {
-        current.classList.remove("is-active");
-      }
-    }
-    const next = nodeByID.get(entry.nodeId);
-    if (!next) {
-      return;
+    if (activeLine) {
+      activeLine.classList.remove("is-active");
     }
     next.classList.add("is-active");
-    activeNodeId = entry.nodeId;
+    activeLine = next;
     if (detailPanel) {
       // Panels are shared by every field of the same shape, so the path is
       // filled in here from the row that was selected.
@@ -1798,26 +1905,53 @@ func renderSearchScript(hostID, templateID string) string {
   // Single place that opens or closes a subtree, so the badge's aria-expanded
   // can never drift out of step with what the tree is actually showing. Every
   // path that changes visibility (row click, badge, ctrl-click, search, deep
-  // links) goes through here.
+  // links) goes through here. Opening is also what clones a level in.
   function setChildrenOpen(container, open) {
     if (!container) {
       return;
     }
+    if (open) {
+      fillContainer(container);
+    }
     container.hidden = !open;
-    const toggle = toggleByTarget.get(container.id);
+    const line = container.previousElementSibling;
+    const toggle = line ? line.querySelector(".ks-type-toggle.is-clickable") : null;
     if (toggle) {
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
     }
   }
 
-  function revealNode(node) {
-    let current = node;
-    while (current && current !== root) {
-      if (current.hasAttribute && current.hasAttribute("data-ks-children-container")) {
-        setChildrenOpen(current, true);
+  // Finds an entry's row, opening (and so cloning in) each level on the way.
+  function revealEntry(entry) {
+    let container = treeRoot;
+    let line = null;
+    for (let i = 0; i < entry.segments.length; i += 1) {
+      if (i > 0) {
+        const children = line.nextElementSibling;
+        if (!children || !children.hasAttribute("data-ks-children-container")) {
+          return null;
+        }
+        setChildrenOpen(children, true);
+        container = children;
       }
-      current = current.parentElement;
+      const list = container.firstElementChild;
+      line = null;
+      if (!list) {
+        return null;
+      }
+      for (const item of list.children) {
+        const candidate = item.firstElementChild;
+        const name = candidate ? candidate.querySelector(".ks-name") : null;
+        if (name && name.textContent === entry.segments[i]) {
+          line = candidate;
+          break;
+        }
+      }
+      if (!line) {
+        return null;
+      }
     }
+    return line;
   }
 
   function setHash(path) {
@@ -1834,12 +1968,11 @@ func renderSearchScript(hostID, templateID string) string {
 
   function selectEntry(entry, options = {}) {
     const { updateHash = false, scroll = true } = options;
-    const node = nodeByID.get(entry.nodeId);
+    const node = revealEntry(entry);
     if (!node) {
       return;
     }
-    revealNode(node);
-    setActiveNode(entry);
+    setActiveNode(node, entry);
     clearHighlight();
     node.classList.add("ks-search-hit");
     window.clearTimeout(highlightTimer);
@@ -1872,19 +2005,50 @@ func renderSearchScript(hostID, templateID string) string {
     }
   }
 
+  // The containers directly below one container's rows.
+  function childContainersOf(container) {
+    const found = [];
+    const list = container.firstElementChild;
+    if (!list) {
+      return found;
+    }
+    for (const item of list.children) {
+      const line = item.firstElementChild;
+      const children = line ? line.nextElementSibling : null;
+      if (children && children.hasAttribute("data-ks-children-container")) {
+        found.push(children);
+      }
+    }
+    return found;
+  }
+
+  // An open container is always filled, so a closed one anywhere below shows
+  // up before the walk reaches a level that was never cloned in.
+  function hasClosedLevel(container) {
+    if (container.hidden) {
+      return true;
+    }
+    return childContainersOf(container).some(hasClosedLevel);
+  }
+
+  // Opening clones every level below in; closing only touches levels that
+  // were ever opened, since the rest are closed already.
+  function setSubtreeOpen(container, open) {
+    if (!open && !container.hasAttribute("data-ks-filled")) {
+      setChildrenOpen(container, false);
+      return;
+    }
+    setChildrenOpen(container, open);
+    childContainersOf(container).forEach((child) => setSubtreeOpen(child, open));
+  }
+
   function toggleSubtree(control) {
-    const row = control.closest(".ks-row");
-    if (!row) {
+    const line = control.closest(".ks-row-line");
+    const container = line ? line.nextElementSibling : null;
+    if (!container || !container.hasAttribute("data-ks-children-container")) {
       return;
     }
-    const childContainers = Array.from(row.querySelectorAll("[data-ks-children-container]"));
-    if (childContainers.length === 0) {
-      return;
-    }
-    const shouldOpen = childContainers.some((candidate) => candidate.hasAttribute("hidden"));
-    childContainers.forEach((candidate) => {
-      setChildrenOpen(candidate, shouldOpen);
-    });
+    setSubtreeOpen(container, hasClosedLevel(container));
   }
 
   input.addEventListener("input", renderMatches);
@@ -1922,11 +2086,11 @@ func renderSearchScript(hostID, templateID string) string {
   });
   results.addEventListener("click", (event) => {
     const target = event.target;
-    const button = target instanceof Element ? target.closest("[data-node-id]") : null;
+    const button = target instanceof Element ? target.closest("[data-entry-index]") : null;
     if (!button) {
       return;
     }
-    const entry = matches.find((candidate) => candidate.nodeId === button.getAttribute("data-node-id"));
+    const entry = entries[Number(button.getAttribute("data-entry-index"))];
     if (entry) {
       selectEntry(entry);
     }
@@ -1937,22 +2101,24 @@ func renderSearchScript(hostID, templateID string) string {
       hideResults();
     }
   });
-  typeButtons.forEach((typeButton) => {
-    typeButton.addEventListener("click", (event) => {
-      event.stopPropagation();
+  // One delegated listener, since rows are cloned in after this runs. A type
+  // badge only opens or closes; the rest of a row also selects the field.
+  root.addEventListener("click", (event) => {
+    const target = event.target;
+    const typeButton = target instanceof Element ? target.closest(".ks-type-toggle.is-clickable") : null;
+    if (typeButton && root.contains(typeButton)) {
       if (event.ctrlKey || event.metaKey) {
         event.preventDefault();
         toggleSubtree(typeButton);
         return;
       }
-      const children = childrenByID.get(typeButton.getAttribute("data-ks-children-target"));
-      if (children) {
+      const line = typeButton.closest(".ks-row-line");
+      const children = line ? line.nextElementSibling : null;
+      if (children && children.hasAttribute("data-ks-children-container")) {
         setChildrenOpen(children, children.hidden);
       }
-    });
-  });
-  root.addEventListener("click", (event) => {
-    const target = event.target;
+      return;
+    }
     if (target instanceof Element && target.closest("button")) {
       return;
     }
@@ -1997,7 +2163,7 @@ func renderWidget(kind, group, version, scope string, pm *propertyMap, widgetID 
 
 	var b strings.Builder
 	panels := newPanelRegistry()
-	nodeCounter := 0
+	subtrees := newSubtreeRegistry()
 	templateID := widgetID + "-template"
 	fmt.Fprintf(&b, "<!-- kubespec widget: %s (%s) -->\n", esc(kind), esc(apiVersion))
 	fmt.Fprintf(&b, `<div id="%s"></div>`+"\n", esc(widgetID))
@@ -2015,10 +2181,13 @@ func renderWidget(kind, group, version, scope string, pm *propertyMap, widgetID 
 	b.WriteString("</div>\n")
 	b.WriteString(`<div class="ks-layout">` + "\n")
 	b.WriteString(`<div class="ks-tree-pane">` + "\n")
-	renderTree(pm, scope, 0, "", widgetID, docsByPath, &nodeCounter, panels, &b)
+	if rootID := renderSubtree(pm, scope, 0, "", docsByPath, panels, subtrees); rootID != "" {
+		fmt.Fprintf(&b, `<div data-ks-tree-root data-ks-subtree="%s"></div>`+"\n", rootID)
+	}
 	b.WriteString(`</div>` + "\n")
 	b.WriteString(`<aside class="ks-detail-pane"><div data-ks-active-panel></div></aside>` + "\n")
 	b.WriteString(`</div>` + "\n")
+	b.WriteString(subtrees.render())
 	b.WriteString(panels.render())
 	b.WriteString("\n")
 	b.WriteString("</div>\n")

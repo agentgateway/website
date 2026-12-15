@@ -12,12 +12,12 @@ A callout is any request that agentgateway sends for itself rather than for a cl
 
 * Remote JSON Web Key Set (JWKS) fetches for JSON Web Token (JWT) authentication.
 * OpenID Connect (OIDC) discovery, including for MCP authentication.
-* [External authorization]({{< link-hextra path="/documentation/configuration/security/external-authz" >}}), external processing, and remote rate limit requests.
+* [External authorization]({{< link-hextra path="/documentation/configuration/security/authorization/external-authz" >}}), external processing, and remote rate limit requests.
 * Guardrail requests, such as webhooks, OpenAI moderation, AWS Bedrock Guardrails, Google Model Armor, and Azure AI Content Safety.
 * Virtual model callout routing requests.
 * Credential fetches from cloud providers, such as AWS, Azure, and Google Cloud Platform (GCP).
 
-Client traffic to your primary backends is not a callout, so the callout proxy does not apply to it. To send backend traffic through a forward proxy, set the `backendTunnel` policy on the backend instead. To proxy CONNECT requests from your clients instead, see [Egress proxy]({{< link-hextra path="/documentation/configuration/egress-proxy/" >}}).
+Client traffic to your primary backends is not a callout. The callout proxy does not apply to client traffic. To send backend traffic through a forward proxy, set the [`backendTunnel` policy]({{< link-hextra path="/documentation/configuration/backends/#backend-tunnel" >}}) on the backend. To proxy CONNECT requests from your clients, see [Egress proxy]({{< link-hextra path="/documentation/configuration/egress-proxy/" >}}).
 
 ## Configure the callout proxy
 

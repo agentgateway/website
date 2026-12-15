@@ -11,7 +11,7 @@ FrontendTLS supports the following configurations:
 
 In addition, you can choose between the following validation modes. Note that you must install version 1.5 or later of the Kubernetes Gateway API to use these capabilities. 
 * **AllowValidOnly**: A connection between a client and the gateway proxy can only be established if the gateway can validate the client's TLS certificate successfully. For an example, see the [Default configuration for all listeners](#default) guide.
-* **AllowInsecureFallback**: The gateway proxy can establish a TLS connection, even if the client TLS certificate could not be validated successfully. For an example, see the [Per port configuration](#perport) guide. 
+* **AllowInsecureFallback**: The gateway proxy asks the client for a certificate, but establishes the TLS connection even if the client sends no certificate or a certificate that fails validation. If the default or any `perPort` configuration uses this mode, the Gateway reports the `InsecureFrontendValidationMode` condition as `True`. For an example, see the [Per port configuration](#perport) guide. 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 
 ### CA certificate sources {#ca-sources}
@@ -34,6 +34,104 @@ tls:
 ```
 
 Agentgateway uses the `certificates.k8s.io/v1` version of the ClusterTrustBundle API, which Kubernetes serves by default in version 1.37 and later. If the cluster does not serve the API, the listener's `ResolvedRefs` condition is `False` with the `InvalidCACertificateKind` reason. If every CA certificate reference is a ClusterTrustBundle, the listener is also not programmed. If other references resolve, the listener validates client certificates against only those CA certificates. For the steps to create a ClusterTrustBundle, see [CA certificate in a ClusterTrustBundle]({{< link-hextra path="/documentation/security/backendtls/#clustertrustbundle-ca" >}}).
+{{< /version >}}
+{{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+### CA certificate in another namespace {#cross-namespace-ca}
+
+This guide stores the CA certificates in a ConfigMap in the namespace of the Gateway. You can also store them in a ConfigMap in a different namespace. A ConfigMap in another namespace is a cross-namespace reference, so you must allow it with a ReferenceGrant. This feature is not experimental. After you create the CA certificate in [Create TLS certificates](#create-tls-certificates), try the following steps.
+
+1. Create the namespace and store the CA certificate in a ConfigMap in that namespace.
+
+   ```sh
+   kubectl create namespace ca-certs
+   kubectl create configmap ca-cert \
+     --from-file=ca.crt=ca-cert.pem \
+     -n ca-certs
+   ```
+
+   Example output:
+
+   ```txt
+   namespace/ca-certs created
+   configmap/ca-cert created
+   ```
+
+2. Create a ReferenceGrant in the namespace of the ConfigMap. The ReferenceGrant must allow the Gateway to reference the ConfigMap.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: gateway.networking.k8s.io/v1beta1
+   kind: ReferenceGrant
+   metadata:
+     name: allow-gateway-to-ca-cert
+     namespace: ca-certs
+   spec:
+     from:
+     - group: gateway.networking.k8s.io
+       kind: Gateway
+       namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+     to:
+     - group: ""
+       kind: ConfigMap
+       name: ca-cert
+   EOF
+   ```
+
+   Example output:
+
+   ```txt
+   referencegrant.gateway.networking.k8s.io/allow-gateway-to-ca-cert created
+   ```
+
+3. In the Gateway, set the `namespace` field in the `caCertificateRefs` entry.
+
+   ```yaml
+   tls:
+     frontend:
+       default:
+         validation:
+           mode: AllowValidOnly
+           caCertificateRefs:
+             - name: ca-cert
+               namespace: ca-certs
+               kind: ConfigMap
+               group: ""
+   ```
+
+Without the ReferenceGrant, the `ResolvedRefs` condition of the listener is `False` with the `RefNotPermitted` reason, and the listener is not programmed.
+
+### CA certificate references that do not resolve {#ca-unresolved}
+
+A `caCertificateRefs` entry does not resolve when the CA resource does not exist, is malformed, or is in another namespace without a ReferenceGrant. The listeners that the validation configuration applies to then report the `ResolvedRefs` condition as `False`. The effect on traffic depends on whether any other reference resolves.
+
+* **At least one other reference resolves**: The listeners stay programmed and validate client certificates against only the CA certificates that resolved.
+* **No reference resolves**: The listeners are not accepted and not programmed. Every client connection fails, including connections from clients with a valid certificate. This is also true in `AllowInsecureFallback` mode.
+
+A port with a `perPort` entry uses only the CA certificate references of that entry. If those references resolve, the listeners on that port keep serving traffic, even if the default references do not resolve.
+
+To check the conditions of each listener, run the following command.
+
+```sh
+kubectl get gateway mtls -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
+  -o jsonpath='{range .status.listeners[*]}{.name}: {range .conditions[*]}{.type}={.status} ({.reason}) {end}{"\n"}{end}'
+```
+
+Example output when one of two references names a missing ConfigMap:
+
+```console
+https-8443: Accepted=True (Accepted) Conflicted=False (NoConflicts) Programmed=True (Programmed) ResolvedRefs=False (InvalidCACertificateRef)
+https-8444: Accepted=True (Accepted) Conflicted=False (NoConflicts) Programmed=True (Programmed) ResolvedRefs=False (InvalidCACertificateRef)
+```
+
+Example output when no reference resolves:
+
+```console
+https-8443: Accepted=False (NoValidCACertificate) Conflicted=False (NoConflicts) Programmed=False (Invalid) ResolvedRefs=False (InvalidCACertificateRef)
+https-8444: Accepted=False (NoValidCACertificate) Conflicted=False (NoConflicts) Programmed=False (Invalid) ResolvedRefs=False (InvalidCACertificateRef)
+```
+
+The message of the `ResolvedRefs` condition names the reference that did not resolve.
 {{< /version >}}
 
 ## About this guide
@@ -186,7 +284,7 @@ Create the default client certificate validation configuration for all Gateway l
    EOF
    ```
 
-3. Get the external address of the gateway and save it in an environment variable. Note that it might take a few seconds for the gateway address to become available. 
+3. Get the external address of the gateway and save it in an environment variable. The gateway address might take a few seconds to become available. 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
@@ -400,7 +498,18 @@ In this example, you override the default certificate validation configuration f
    EOF
    ```
 
-2. If you have not done so yet, get the external address of the gateway and save it in an environment variable. Note that it might take a few seconds for the gateway address to become available. 
+2. Check that the Gateway reports the `InsecureFrontendValidationMode` condition because port 8444 now uses the `AllowInsecureFallback` mode.
+   ```sh
+   kubectl get gateway mtls -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     -o jsonpath='{.status.conditions[?(@.type=="InsecureFrontendValidationMode")]}{"\n"}'
+   ```
+
+   Example output:
+   ```console
+   {"lastTransitionTime":"2026-11-05T15:34:20Z","message":"Insecure fallback mode enabled","observedGeneration":2,"reason":"ConfigurationChanged","status":"True","type":"InsecureFrontendValidationMode"}
+   ```
+
+3. If you have not done so yet, get the external address of the gateway and save it in an environment variable. The gateway address might take a few seconds to become available. 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
@@ -415,7 +524,7 @@ In this example, you override the default certificate validation configuration f
    {{% /tab %}}
    {{< /tabs >}}
 
-3. Send a request to the httpbin app on both ports without a valid certificate. Verify that the request on port 8443 fails, because the default validation configuration does not allow you to establish a connection without a valid certificate. However, the connection on port 8444 is established, as the port-specific validation configuration mode is set to `AllowInsecureFallback`.
+4. Send a request to the httpbin app on both ports without a valid certificate. Verify that the request on port 8443 fails because the default validation configuration does not allow you to establish a connection without a valid certificate. However, the connection on port 8444 is established, as the port-specific validation configuration mode is set to `AllowInsecureFallback`.
    {{< tabs >}}
    {{% tab name="LoadBalancer IP address" %}}
    ```sh
@@ -461,7 +570,7 @@ In this example, you override the default certificate validation configuration f
    ...
    ```
 
-4. Repeat the request with a valid certificate. Verify that both requests succeed. 
+5. Repeat the request with a valid certificate. Verify that both requests succeed. 
    {{< tabs >}}
    {{% tab name="LoadBalancer IP address" %}}
    ```sh

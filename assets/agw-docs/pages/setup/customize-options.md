@@ -132,7 +132,23 @@ For configuration that is not exposed via the {{< reuse "agw-docs/snippets/gatew
 To find the raw configuration that you want to apply, review [Configuration](https://agentgateway.dev/docs/standalone/latest/documentation/configuration/) in the standalone agentgateway binary docs. 
 
 > [!CAUTION]
-> Note that raw configuration is not automatically validated. If configuration is malformatted or includes unsupported fields, the agentgateway proxy does not start. You can run `kubectl logs deploy/agentgateway-proxy -n agentgateway-system` to view the logs of the proxy and find more information about why the configuration could not be applied. 
+> Raw configuration is not validated when you apply it. The proxy reads the raw configuration at startup, so a change rolls out new proxy pods. If the configuration is malformatted or has unsupported fields or values, the new pods fail to start and restart in a loop. The pods that were already running keep serving traffic with the previous configuration. The Gateway still reports `Programmed`, so the misconfiguration is easy to miss. However, any old pod that restarts, such as when a node is drained, also fails to start. When no pod is left running, the Gateway serves no traffic. Fix the configuration before an old pod restarts.
+
+To find the error, check the rollout and read the logs of a pod that fails to start. Do not rely on `kubectl logs deploy/agentgateway-proxy`, which picks a running pod. The running pods have no error to show.
+
+```sh
+kubectl rollout status deploy/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} --timeout=60s
+kubectl get pods -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl logs -n {{< reuse "agw-docs/snippets/namespace.md" >}} <pod-in-CrashLoopBackOff> --previous
+```
+
+Example output for a custom CEL function that calls itself:
+
+```
+Error: invalid config.customFunctions: variable: custom CEL function recursion is not supported: recurse
+```
+
+To recover, fix or remove the raw configuration in the {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource. The rollout then completes. For the rules that `config.customFunctions` definitions must follow, see [Custom CEL functions](https://agentgateway.dev/docs/standalone/latest/reference/cel/custom-functions/) in the standalone agentgateway docs.
 
 For a setup example, see [Customize the gateway]({{< link-hextra path="/documentation/setup/customize/customize/#rawconfig" >}}). 
 

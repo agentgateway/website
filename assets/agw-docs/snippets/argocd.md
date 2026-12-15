@@ -60,6 +60,7 @@
          selfHeal: true 
        syncOptions:
        - CreateNamespace=true 
+       - ServerSideApply=true
    EOF
    ```
 
@@ -95,6 +96,7 @@
          selfHeal: true 
        syncOptions:
        - CreateNamespace=true 
+       - ServerSideApply=true
    EOF
    ```
    

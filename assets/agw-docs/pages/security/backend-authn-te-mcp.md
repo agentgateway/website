@@ -218,7 +218,7 @@ Call the `echo` tool through the gateway and confirm that the `Authorization` he
    echo $INBOUND_TOKEN
    ```
 
-3. Call the `echo` tool with `includeHttpHeaders=true`, so that the tool returns the HTTP headers that the MCP server received.
+3. Call the `echo` tool with `includeHttpHeaders=true`, so that the tool returns the HTTP headers that the MCP server received. This step uses the MCP Inspector CLI. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
 
    ```sh
    npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \

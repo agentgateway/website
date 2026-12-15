@@ -242,6 +242,11 @@ Verify that the policy server gates `tools/call` and mutates `tools/list` respon
    echo $MCP_SESSION_ID
    ```
 
+   Example output:
+   ```console
+   06a47098-e176-4874-a1e6-fcd6056fcd4a
+   ```
+
 3. Send the `notifications/initialized` notification to complete the MCP handshake. The MCP server does not answer other requests, such as `tools/list`, until initialization is complete.
    ```sh
    curl -s $MCP_ADDR \
@@ -251,6 +256,8 @@ Verify that the policy server gates `tools/call` and mutates `tools/list` respon
      -H "mcp-session-id: $MCP_SESSION_ID" \
      -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
    ```
+
+   The command returns no output.
 
 4. List the available tools. Verify that the `fetch` tool description ends with ` [extmcp]`, which the policy server added in the response phase.
    ```sh
@@ -264,10 +271,11 @@ Verify that the policy server gates `tools/call` and mutates `tools/list` respon
 
    Example output:
    ```console
+   event: message
    data: {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"fetch","description":"Fetches a website and returns its content [extmcp]","inputSchema":{...}}]}}
    ```
 
-5. Call a tool whose name contains `forbidden`. Verify that the policy server denies the call with a JSON-RPC error.
+5. Call a tool whose name contains `forbidden`. Verify that the policy server denies the call. Agentgateway returns the denial as a tool result with `isError: true` and an HTTP `200` status code, so that MCP clients show it as a failed tool call. For more information, see [Tool-call error results]({{< link-hextra path="/documentation/mcp/spec-compatibility/#tool-call-error-results" >}}).
    ```sh
    curl -s $MCP_ADDR \
      -H "Content-Type: application/json" \
@@ -279,7 +287,7 @@ Verify that the policy server gates `tools/call` and mutates `tools/list` respon
 
    Example output:
    ```console
-   {"jsonrpc":"2.0","id":3,"error":{"code":-32001,"message":"tool forbidden-tool is not allowed"}}
+   {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"tool forbidden-tool is not allowed"}],"isError":true}}
    ```
 
 6. Call the allowed `fetch` tool. Verify that the call succeeds and returns the fetched content.
@@ -294,24 +302,25 @@ Verify that the policy server gates `tools/call` and mutates `tools/list` respon
 
    Example output:
    ```console
+   event: message
    data: {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"<!doctype html><html lang=\"en\">..."}]}}
    ```
 
 ## Troubleshooting
 
-### MCP requests hang when the policy server is slow or cold
+### MCP requests are slow when the policy server is slow or cold
 
 **What's happening:**
 
-A `tools/call` or `tools/list` request hangs instead of returning a result or an error.
+A `tools/call` or `tools/list` request takes up to 10 seconds before it returns a result or an error.
 
 **Why it's happening:**
 
-The guardrails callout has no deadline by default. If the ExtMCP server is slow or its connection is cold, the request waits on the callout instead of letting `failureMode` engage.
+By default, agentgateway waits up to 10 seconds for the ExtMCP server to answer each callout. If the server is slow or its connection is cold, every guarded request waits for it. When the 10 seconds pass, agentgateway treats the server as unreachable and applies the processor's `failureMode`.
 
 **How to fix it:**
 
-Apply a request timeout to the ExtMCP server. When the timeout is reached, agentgateway applies the processor's `failureMode` configuration. If `failureMode` is set to `FailClosed`, the client receives a JSON-RPC error. If the mode is set to `FailOpen`, the request proceeds without the guardrail.
+To wait less than 10 seconds, apply a request timeout to the ExtMCP server. When the timeout is reached, agentgateway applies the processor's `failureMode` configuration. If `failureMode` is set to `FailClosed`, the client receives a JSON-RPC error. If the mode is set to `FailOpen`, the request proceeds without the guardrail.
 
 The timeout policy must be configured in an {{< reuse "agw-docs/snippets/policy.md" >}} resource that targets the `ext-mcp` Service. A backend policy that targets a `Service` attaches only after the Service becomes part of the proxy data plane configuration, which happens when a route references it. The HTTPRoute in the following example exists only to bring the `ext-mcp` Service into the data plane configuration so that the timeout policy attaches. The `ext-mcp.internal` hostname is a placeholder for the ExtMCP server. The hostname is not used for traffic to your MCP servers, and clients continue to call the gateway on the `/mcp` path from Step 4.
 

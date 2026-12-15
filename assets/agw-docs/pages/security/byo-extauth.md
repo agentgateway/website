@@ -102,6 +102,10 @@ You can attach an external authorization policy to a Gateway, HTTPRoute, or back
 
 Gateway and HTTPRoute targets use the `traffic.extAuth` section so that authorization runs before the proxy selects a backend. Backend targets use the `backend.extAuth` section so that authorization runs after backend selection, which is useful when the authorization service shapes the outgoing request, for example by inserting a token, or when a route load-balances or fails over across multiple backends.
 
+{{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+To check every request on a listener before route selection, you can also use a [listener ExternalAuth filter](#listener-filter).
+{{< /version >}}
+
 {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 For gRPC external authorization, agentgateway waits 2 seconds for the authorization service to respond by default. To use a different timeout, apply a second {{< reuse "agw-docs/snippets/policy.md" >}} whose `targetRefs` names the authorization service, either as a Kubernetes Service or as an {{< reuse "agw-docs/snippets/backend.md" >}}, and set `backend.http.requestTimeout` on it.
 {{< /version >}}
@@ -112,7 +116,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
    curl -v "${INGRESS_GW_ADDRESS}/openai" -H content-type:application/json -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -129,7 +133,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    {{% tab name="Port-forward for local testing" %}}
    ```sh
    curl -v "localhost:8080/openai" -H content-type:application/json -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -182,7 +186,8 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
              - request.headers["authorization"]
            ttl: 5m
            maxEntries: 10000
-         grpc: {}
+         grpc: {}{{< version exclude-if="1.0.x,2.2.x" >}}
+         failureMode: FailClosed{{< /version >}}
    EOF
    ```
    {{% /tab %}}
@@ -213,7 +218,8 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
              - request.headers["authorization"]
            ttl: 5m
            maxEntries: 10000
-         grpc: {}
+         grpc: {}{{< version exclude-if="1.0.x,2.2.x" >}}
+         failureMode: FailClosed{{< /version >}}
    EOF
    ```
    {{% /tab %}}
@@ -246,11 +252,21 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
              - request.headers["authorization"]
            ttl: 5m
            maxEntries: 10000
-         grpc: {}
+         grpc: {}{{< version exclude-if="1.0.x,2.2.x" >}}
+         failureMode: FailClosed{{< /version >}}
    EOF
    ```
    {{% /tab %}}
    {{< /tabs >}}
+
+   {{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+   The failureMode field sets what the proxy does when it cannot complete the call to the authorization service, such as when the service is unreachable or does not answer in time. The examples set the field to `FailClosed`, which is also the behavior if you omit the field. If the authorization service is unavailable, the proxy rejects the request with a 403 response. 
+   
+   With `FailOpen`, the proxy forwards the request to the backend when the check fails, such as when the authorization service is unavailable. The proxy does not reject the request in such cases. While the authorization service is down, `FailOpen` lets unauthenticated requests reach your app. If the authorization service answers and denies the request, the proxy still rejects it. What counts as no answer depends on the protocol.
+
+   * **gRPC.** The proxy treats a gRPC error from the call as no answer. For example, if the `backendRef` points to a gRPC service that is not an authorization server, the service returns `UNIMPLEMENTED`. With `FailOpen`, the proxy then forwards every request, so a wrong `backendRef` turns off authorization without an error.
+   * **HTTP.** The proxy treats any HTTP response from the service as an answer, even an error such as `500`. The proxy rejects the request and returns that response to the client, regardless of the failure mode. Only a missing response, such as a connection failure or a timeout, counts as no answer.
+   {{< /version >}}
 
 3. Repeat your request to the OpenAI backend and verify that the request is denied.
 
@@ -258,7 +274,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
    curl -v "${INGRESS_GW_ADDRESS}/openai" -H content-type:application/json -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -275,7 +291,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    {{% tab name="Port-forward for local testing" %}}
    ```sh
    curl -v "localhost:8080/openai" -H content-type:application/json -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -312,7 +328,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    -H "x-ext-authz: allow" \
    -H "x-ai-api-key:N2YwMDIxZTEtNGUzNS1jNzgzLTRkYjAtYjE2YzRkZGVmNjcy" \
    -d '{
-    "model": "gpt-3.5-turbo",
+    "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
     "messages": [
       {
         "role": "system",
@@ -332,7 +348,7 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
     -H "x-ext-authz: allow" \
     -H "x-ai-api-key:N2YwMDIxZTEtNGUzNS1jNzgzLTRkYjAtYjE2YzRkZGVmNjcy" \
     -d '{
-     "model": "gpt-3.5-turbo",
+     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
      "messages": [
       {
         "role": "system",
@@ -348,9 +364,145 @@ For gRPC external authorization, agentgateway waits 2 seconds for the authorizat
    {{% /tab %}}
    {{< /tabs >}}
 
+{{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+## Listener ExternalAuth filter {#listener-filter}
+
+Instead of a policy, you can add an external authorization filter to a Gateway listener. The Gateway API calls this a pre-routing filter. The proxy sends every request that the listener accepts to your authorization service before it selects a route. The proxy denies an unauthorized request even if no route matches it.
+
+> [!NOTE]
+> Listener filters require the experimental channel of Gateway API version 1.7 or later. For the install command, see [Experimental features in Gateway API]({{< link-hextra path="/release-notes/versions/#experimental-features" >}}).
+
+1. Add the `ExternalAuth` filter to the `filters.requests` field of a listener. The following example uses the `ext-authz` service that you deployed earlier. This command replaces the `agentgateway-proxy` Gateway. If you changed that Gateway, add the `filters` field to its listener instead of applying this manifest.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: gateway.networking.k8s.io/v1
+   kind: Gateway
+   metadata:
+     name: agentgateway-proxy
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     gatewayClassName: {{< reuse "agw-docs/snippets/gatewayclass.md" >}}
+     listeners:
+     - name: http
+       port: 80
+       protocol: HTTP
+       allowedRoutes:
+         namespaces:
+           from: All
+       filters:
+         requests:
+         - type: ExternalAuth
+           externalAuth:
+             protocol: GRPC
+             grpc: {}
+             backendRef:
+               name: ext-authz
+               port: 4444
+   EOF
+   ```
+
+   {{< reuse "agw-docs/snippets/review-table.md" >}}
+
+   | Field | Description |
+   |-------|-------------|
+   | `filters.requests[].type` | The type of the filter. Agentgateway supports only `ExternalAuth`. |
+   | `externalAuth.protocol` | The protocol that the authorization service speaks, either `GRPC` or `HTTP`. For `GRPC`, set `grpc`. For `HTTP`, set `http`. |
+   | `externalAuth.backendRef` | The Service of the authorization service. If the Service is in another namespace, create a [ReferenceGrant](https://gateway-api.sigs.k8s.io/api-types/referencegrant/) from the Gateway to the Service. |
+
+2. Verify that the controller accepted the listener and resolved the filter.
+
+   ```sh
+   kubectl get gateway agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     -o jsonpath='{range .status.listeners[*].conditions[*]}{.type}={.status} {.reason}{"\n"}{end}'
+   ```
+
+   Example output:
+
+   ```txt
+   Accepted=True Accepted
+   Conflicted=False NoConflicts
+   Programmed=True Programmed
+   ResolvedRefs=True ResolvedRefs
+   ```
+
+3. Send a request to a path that no route matches, without the `x-ext-authz` header. Because the filter runs before route selection, the proxy returns a `403` response from the authorization service instead of a `404` response.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```sh
+   curl -i "${INGRESS_GW_ADDRESS}/no-such-route"
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+   ```sh
+   curl -i "localhost:8080/no-such-route"
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+   Example output:
+
+   ```txt
+   HTTP/1.1 403 Forbidden
+   x-ext-authz-check-result: denied
+   ...
+
+   denied by ext_authz for not found header `x-ext-authz: allow` in the request
+   ```
+
+4. Repeat the request with the `x-ext-authz: allow` header. The authorization service allows the request, and the proxy then finds no matching route.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```sh
+   curl -i "${INGRESS_GW_ADDRESS}/no-such-route" -H "x-ext-authz: allow"
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+   ```sh
+   curl -i "localhost:8080/no-such-route" -H "x-ext-authz: allow"
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+   Example output:
+
+   ```txt
+   HTTP/1.1 404 Not Found
+   content-type: text/plain
+   ...
+
+   route not found
+   ```
+
+Review the following limits for listener filters.
+
+* **One filter only**: A listener can have only one `ExternalAuth` filter. If you add a second one, the `Accepted` condition of the listener is `False` with the `InvalidListenerFilter` reason.
+* **Type**: Other filter types, such as `ExtensionRef`, are not supported. The `Accepted` condition of the listener is `False` with the `UnsupportedValue` reason.
+* **References**: If the `backendRef` cannot be resolved, the `ResolvedRefs` condition is `False` with the `InvalidListenerFilterRef` reason. If the Service is in another namespace and no ReferenceGrant allows the Gateway to reference it, the reason is `RefNotPermitted`.
+
+Listener filters work the same way on listeners of a ListenerSet.
+{{< /version >}}
+
 ## Cleanup
 
 {{< reuse "agw-docs/snippets/cleanup.md" >}}
+
+{{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+If you added the listener filter, remove it from the Gateway before you delete the `ext-authz` Service. Otherwise, the filter's `backendRef` no longer resolves, the listener is no longer programmed, and the Gateway stops serving traffic.
+
+```sh
+kubectl patch gateway agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} --type=json \
+  -p='[{"op":"remove","path":"/spec/listeners/0/filters"}]'
+```
+
+Example output:
+
+```txt
+gateway.gateway.networking.k8s.io/agentgateway-proxy patched
+```
+{{< /version >}}
 
 ```sh
 kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} gateway-ext-auth-policy route-ext-auth-policy backend-ext-auth-policy -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found

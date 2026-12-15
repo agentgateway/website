@@ -63,7 +63,7 @@ Static templates use prompt enrichment to prepend or append fixed messages to ev
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
    curl "$INGRESS_GW_ADDRESS/openai" -H content-type:application/json -d '{
-     "model": "gpt-3.5-turbo",
+     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
      "messages": [
        {
          "role": "user",
@@ -76,7 +76,7 @@ Static templates use prompt enrichment to prepend or append fixed messages to ev
    {{% tab name="Port-forward for local testing" %}}
    ```sh
    curl "localhost:8080/openai" -H content-type:application/json -d '{
-     "model": "gpt-3.5-turbo",
+     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
      "messages": [
        {
          "role": "user",
@@ -133,7 +133,7 @@ Dynamic templates use CEL transformations to inject variables from the request c
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
    curl "$INGRESS_GW_ADDRESS/openai" -H content-type:application/json -H "x-user-id: alice" -d '{
-     "model": "gpt-3.5-turbo",
+     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
      "messages": [
        {
          "role": "user",
@@ -146,7 +146,7 @@ Dynamic templates use CEL transformations to inject variables from the request c
    {{% tab name="Port-forward for local testing" %}}
    ```sh
    curl "localhost:8080/openai" -H content-type:application/json -H "x-user-id: alice" -d '{
-     "model": "gpt-3.5-turbo",
+     "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
      "messages": [
        {
          "role": "user",

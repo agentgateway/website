@@ -9,7 +9,7 @@ Start from what the upstream expects, not from what the client sends.
 | The upstream expects | Use | Where the credential comes from |
 | -- | -- | -- |
 | A fixed API key or token | **Static key** | A value that you configure, or a Secret or file that you control |
-| The credential that the client already sent | **Passthrough** | The incoming request |
+| The JWT that the client already sent | **Passthrough** | The token that a JWT authentication policy on the route validated |
 | A token issued by AWS, Azure, or Google Cloud | **Cloud provider credentials** | The cloud provider, in exchange for the gateway's own identity |
 | A GitHub Copilot token | **Cloud provider credentials** | {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x" >}}A Kubernetes Secret, or local token discovery in standalone mode{{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x" >}}Local token discovery in standalone mode{{< /version >}} |
 | A JWT signed by your private key, fresh on every request | **Signed JWT** | The gateway signs one per request from a key that you supply |
@@ -19,7 +19,7 @@ Start from what the upstream expects, not from what the client sends.
 The families in more detail:
 
 * **Static key.** The simplest case, and the right one whenever the backend issues you a long-lived credential. Prefer a Secret or a file over an inline value, so that the credential is not stored in the configuration.
-* **Passthrough.** Sends the client credential on to the backend unchanged. Use it when the backend validates the same credential that the gateway validated, such as two services that trust the same issuer.
+* **Passthrough.** Sends the client JWT on to the backend unchanged. Use it when the backend validates the same JWT that the gateway validated, such as two services that trust the same issuer.
 * **Cloud provider credentials.** The gateway authenticates as itself, using the identity of the workload it runs as. This is the method to reach for on a managed cluster, because it needs no stored secret: the cloud supplies the identity and the gateway exchanges it for a token. Each provider also accepts an explicit credential when the ambient identity is not the one you want.
 * **Signed JWT.** For an upstream that rejects durable credentials outright and wants a fresh keypair-signed JWT on each call. The Snowflake SQL API is the common example.
 * **OAuth token exchange.** Narrows or re-scopes the client's credential. Use it when the client identity should reach the backend, but not the client's original token, and when one authorization server can issue the new token.
@@ -39,9 +39,9 @@ One mechanism is additive. A `credentials` list injects extra credentials, each 
 
 The two directions interact in one way that is easy to miss: **a client authentication policy removes the credential it validates.**
 
-A JWT, API key, or basic auth policy reads the client credential from a location, validates it, and then strips it from the request so the backend never sees it. That is usually what you want. It also means the credential is gone by the time backend authentication runs, which matters for two of the methods:
+A JWT, API key, or basic auth policy reads the client credential from a location, validates it, and then strips it from the request so that the backend does not see it. A credential that the policy reads with a CEL expression is the exception, as described in [Credentials that a CEL expression reads](#expression-location). Stripping the credential is usually what you want. It also means the credential is gone by the time backend authentication runs, which matters for two of the methods:
 
-* **Passthrough puts it back.** The method exists for exactly this reason. On a route with no client authentication policy, passthrough does nothing, because nothing removed the credential in the first place.
+* **Passthrough puts a JWT back.** The method re-sends the token that a JWT authentication policy on the route validated. An API key or basic auth credential stays stripped. On a route with no client authentication policy, passthrough does nothing because nothing removed the credential in the first place.
 * **Token exchange and Cross App Access read the request.** Both take the subject token from a location on the incoming request, defaulting to the `Authorization` header with a `Bearer ` prefix. If a client authentication policy on the same route has already stripped that header, the exchange finds nothing to exchange.
 
 > [!WARNING]
@@ -58,6 +58,68 @@ A JWT, API key, or basic auth policy reads the client credential from a location
 > * **Keep the credential in place.** Set `preserveToken: true` on the client authentication policy so that it leaves the validated token where it found it, and the exchange reads it as usual. The token then stays in the request for every policy that runs later, so prefer one of the other two options when only the exchange needs it.{{< /version >}}
 
 The other methods do not read the client credential at all, so they compose with any client authentication policy without further thought.
+
+### Credentials that a CEL expression reads {#expression-location}
+
+The gateway strips a validated credential only from a `header`, `queryParameter`, or `cookie` location. When a JWT, API key, or basic auth policy reads the credential with a CEL `expression` location, an expression can read any part of the request, so the location to remove is not known. The credential stays in the request, and the backend receives the credential. The same is true for an `expression` source in the `subjectToken` of a token exchange or Cross App Access, and in the `actorToken` of a token exchange.
+
+To keep a client authentication credential from the backend, read it from a `header` location if the expression reads only one header. Otherwise, remove the header with a request transformation, as in the following example. The client authentication policy validates the credential before the transformation removes the header, so a request with a missing or invalid credential still fails with a `401` response.
+
+{{% conditional-text include-if="kubernetes" %}}
+The following example updates the `apikey-auth` policy from the API key authentication guide, so that the policy reads the key with a CEL expression and removes the header.
+
+```yaml
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: apikey-auth
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: agentgateway-proxy
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      configMapSelector:
+        matchLabels:
+          app: httpbin
+      location:
+        expression: 'request.headers["x-api-key"]'
+    transformation:
+      request:
+        remove:
+        - x-api-key
+```
+
+| Field | Description |
+| -- | -- |
+| `traffic.apiKeyAuthentication.location.expression` | The CEL expression that reads the API key from the request. In this example, the expression reads the `x-api-key` header. The gateway validates the key, but does not remove it. |
+| `traffic.transformation.request.remove` | The request headers that the gateway removes before it forwards the request. List each header that the expression reads. |
+{{% /conditional-text %}}
+{{% conditional-text include-if="standalone" %}}
+```yaml
+policies:
+  apiKey:
+    mode: strict
+    keys:
+    - key: my-key
+    location:
+      expression: 'request.headers["x-api-key"]'
+  transformations:
+    request:
+      remove:
+      - x-api-key
+```
+
+| Field | Description |
+| -- | -- |
+| `apiKey.location.expression` | The CEL expression that reads the API key from the request. In this example, the expression reads the `x-api-key` header. The gateway validates the key, but does not remove it. |
+| `transformations.request.remove` | The request headers that the gateway removes before it forwards the request. List each header that the expression reads. |
+{{% /conditional-text %}}
+
+For a token exchange or Cross App Access, do not remove the header with a route or gateway transformation. Those transformations run before the exchange, so the exchange finds no token and the request fails with a `400` response. Instead, read the token from a `header` source, or remove the header with a backend transformation, which runs after the exchange. {{% conditional-text include-if="kubernetes" %}}To add a backend transformation, set `backend.transformation.request.remove` in an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the backend.{{% /conditional-text %}}{{% conditional-text include-if="standalone" %}}To add a backend transformation, set `transformations.request.remove` in the `policies` of the backend.{{% /conditional-text %}}
 
 ## Backend authentication is not authorization
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -75,8 +76,9 @@ $defs:
 				t.Fatalf("lost variant metadata: %+v", header)
 			}
 			html := renderWidget("Configuration schema", "", "", "Schema", pm, "test", nil)
+			paths := expandedPaths(t, html)
 			for _, name := range []string{"header.name", "queryParameter.name", "cookie", "expression"} {
-				if !strings.Contains(html, `data-ks-path="location.`+name+`"`) {
+				if !paths["location."+name] {
 					t.Errorf("missing rendered path %s", name)
 				}
 			}
@@ -109,10 +111,13 @@ properties:
 
 	for _, want := range []string{
 		// The row line opens the same container the badge does. The row is only
-		// marked expandable: the container is its next sibling, so repeating the
+		// marked expandable: the container is its next sibling, so repeating an
 		// id here would cost bytes on every field for nothing.
-		`<div class="ks-row-line" id="n1" data-ks-path="spec" data-ks-panel="p1" data-ks-expandable>`,
-		`<button type="button" class="ks-type-toggle is-clickable" data-ks-children-target="c1" aria-controls="c1" aria-expanded="false">`,
+		`data-ks-expandable><span class="ks-name-toggle"><span class="ks-name">spec</span>`,
+		// Ids and aria-controls are added by the script when it clones the
+		// level in, since one template is shared by every place it appears.
+		`<button type="button" class="ks-type-toggle is-clickable" aria-expanded="false">`,
+		`<div class="ks-children-container" data-ks-children-container data-ks-subtree="s0" hidden></div>`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing markup: %s", want)
@@ -120,7 +125,7 @@ properties:
 	}
 
 	// A leaf row must stay inert: no marker, so the click only selects.
-	if !strings.Contains(html, `<div class="ks-row-line" id="n0" data-ks-path="name" data-ks-panel="p0">`) {
+	if !strings.Contains(html, `<div class="ks-row-line" data-ks-panel="p0">`) {
 		t.Error("leaf row line gained a children target")
 	}
 
@@ -195,8 +200,9 @@ $defs:
 			t.Errorf("unit variant lost its description: %q", copilot.description)
 		}
 		html := renderWidget("Configuration schema", "", "", "Schema", pm, "test", nil)
+		paths := expandedPaths(t, html)
 		for _, want := range []string{"auth.key", "auth.copilot", "auth.jwtSign"} {
-			if !strings.Contains(html, `data-ks-path="`+want+`"`) {
+			if !paths[want] {
 				t.Errorf("missing rendered path %s", want)
 			}
 		}
@@ -282,4 +288,120 @@ $defs:
 			t.Fatalf("variants = %q, want the fallback's single variant", got)
 		}
 	})
+}
+
+// expandedPaths opens every level of a rendered widget the way its script
+// does, by following each row's data-ks-subtree into the matching template,
+// and returns every absolute field path. The paths are not in the markup
+// itself, because a template is shared by every place its type appears.
+func expandedPaths(t *testing.T, html string) map[string]bool {
+	t.Helper()
+	subtrees := map[string]string{}
+	for _, m := range regexp.MustCompile(`(?s)<template data-ks-subtree="(s\d+)">(.*?)</template>`).FindAllStringSubmatch(html, -1) {
+		subtrees[m[1]] = m[2]
+	}
+	root := regexp.MustCompile(`<div data-ks-tree-root data-ks-subtree="(s\d+)">`).FindStringSubmatch(html)
+	if root == nil {
+		t.Fatal("widget has no tree root")
+	}
+	nameRE := regexp.MustCompile(`<span class="ks-name">(.*?)</span>`)
+	childRE := regexp.MustCompile(`data-ks-subtree="(s\d+)" hidden></div>`)
+	paths := map[string]bool{}
+	var walk func(id, prefix string, depth int)
+	walk = func(id, prefix string, depth int) {
+		if depth > 64 {
+			t.Fatalf("subtree %s nests past 64 levels", id)
+		}
+		body, ok := subtrees[id]
+		if !ok {
+			t.Fatalf("row points at missing template %s", id)
+		}
+		for _, item := range strings.Split(body, `<li class="ks-row">`)[1:] {
+			name := nameRE.FindStringSubmatch(item)
+			if name == nil {
+				t.Fatalf("row without a name in %s", id)
+			}
+			path := name[1]
+			if prefix != "" {
+				path = prefix + "." + path
+			}
+			paths[path] = true
+			if child := childRE.FindStringSubmatch(item); child != nil {
+				walk(child[1], path, depth+1)
+			}
+		}
+	}
+	walk(root[1], "", 0)
+	return paths
+}
+
+// A type reached from several places is emitted once. Writing it out at every
+// place is what took the main-branch config schema past the 25 MiB file limit
+// on Cloudflare Pages, so this is the property the templates exist for.
+func TestSharedTypeRendersOnce(t *testing.T) {
+	var doc yaml.Node
+	err := yaml.Unmarshal([]byte(`type: object
+properties:
+  first: {$ref: '#/$defs/Policies'}
+  second: {$ref: '#/$defs/Policies'}
+  nested:
+    type: object
+    properties:
+      third: {$ref: '#/$defs/Policies'}
+$defs:
+  Policies:
+    type: object
+    properties:
+      retry:
+        type: object
+        properties:
+          attempts: {type: integer}
+`), &doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := doc.Content[0]
+	pm := toPropertyMapWithResolver(root, nil, &schemaResolver{root: root}, nil)
+	html := renderWidget("Configuration schema", "", "", "Schema", pm, "test", nil)
+
+	if got := strings.Count(html, `<span class="ks-name">attempts</span>`); got != 1 {
+		t.Errorf("shared type written %d times, want 1", got)
+	}
+	paths := expandedPaths(t, html)
+	for _, want := range []string{"first.retry.attempts", "second.retry.attempts", "nested.third.retry.attempts"} {
+		if !paths[want] {
+			t.Errorf("missing expanded path %s", want)
+		}
+	}
+}
+
+// Documentation links are looked up by absolute path, so two places with the
+// same shape but different links must not share a template, or one of them
+// would show the other's links.
+func TestPathSpecificDocsKeepTemplatesApart(t *testing.T) {
+	var doc yaml.Node
+	err := yaml.Unmarshal([]byte(`type: object
+properties:
+  first: {$ref: '#/$defs/Policies'}
+  second: {$ref: '#/$defs/Policies'}
+$defs:
+  Policies:
+    type: object
+    properties:
+      attempts: {type: integer}
+`), &doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := doc.Content[0]
+	pm := toPropertyMapWithResolver(root, nil, &schemaResolver{root: root}, nil)
+	docs := map[string][]docLink{"first.attempts": {{label: "Retries", href: "/docs/retries/"}}}
+	html := renderWidget("Configuration schema", "", "", "Schema", pm, "test", docs)
+
+	if got := strings.Count(html, `<span class="ks-name">attempts</span>`); got != 2 {
+		t.Fatalf("attempts written %d times, want 2 (one per set of links)", got)
+	}
+	if got := strings.Count(html, `/docs/retries/`); got != 1 {
+		t.Errorf("doc link appears in %d panels, want 1", got)
+	}
 }

@@ -5,9 +5,6 @@ Create an API key and print it
 Create an API key and print it. The key is stored as a SHA-256 hash and
 cannot be retrieved again.
 
-Budgets are written as AMOUNT[/WINDOW], where AMOUNT is in USD (10usd or $10)
-or tokens (1000000tokens), and WINDOW defaults to 30d.
-
 ```
 agctl standalone keys create NAME [flags]
 ```
@@ -16,16 +13,15 @@ agctl standalone keys create NAME [flags]
 
 ```
   agctl standalone keys create alice
-  agctl standalone keys create ci --model 'openai/*' --budget 5usd/24h --budget-action block
+  agctl standalone keys create ci --model 'openai/*' --metadata '{"team": "platform"}'
 ```
 
 ### Options
 
 ```
-      --budget stringArray     Budget as AMOUNT[/WINDOW], for example 10usd/30d or 1000000tokens/24h (repeatable)
-      --budget-action string   Action when a budget is exceeded: audit or block (default "audit")
-  -h, --help                   help for create
-      --model strings          Model pattern the key may use (repeatable; default all)
+  -h, --help              help for create
+      --metadata string   Metadata to attach to the key, as a JSON object, for example '{"team": "platform"}'
+      --model strings     Model pattern the key may use (repeatable; default all)
 ```
 
 ### Options inherited from parent commands

@@ -1,0 +1,501 @@
+{{/*
+  Homepage capability sections (Connect, Secure and govern, Cost and observability): a bento grid where each card
+  pairs a capability with a small, static visual built from agentgateway's own
+  vocabulary (virtual models, guardrails, MCP tools, traces, budgets).
+  Tailwind only; every visual has light and dark variants.
+
+  Each card's "See it in the UI" button (or a click on its visual) opens a viewer
+  with that card's screenshots from data/homepage_features.yaml (items whose
+  `card` matches the card's data-cap key).
+*/}}
+{{- $byCard := dict }}
+{{- range site.Data.homepage_features.tabs }}
+  {{- range .items }}
+    {{- if .card }}
+      {{- $list := index $byCard .card | default slice }}
+      {{- /* ?v=<content hash> so browsers refetch a screenshot when it changes (these paths are not fingerprinted). */}}
+      {{- $img := "" }}{{ with .image }}{{ $img = printf "%s?v=%s" . (substr (md5 (os.ReadFile (printf "static%s" .))) 0 8) }}{{ end }}
+      {{- $vid := "" }}{{ with .video }}{{ $vid = printf "%s?v=%s" . (substr (md5 (os.ReadFile (printf "static%s" .))) 0 8) }}{{ end }}
+      {{- $shot := dict "title" .title "body" .body "example" (.example | default "" | markdownify) "image" $img "video" $vid "href" (.href | default "") }}
+      {{- $byCard = merge $byCard (dict .card ($list | append $shot)) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $see := "inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-1.5 text-sm font-medium text-neutral-900 shadow-sm transition hover:border-black/25 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/30" }}
+{{- $card := "group relative flex flex-col overflow-hidden bg-white p-7 transition-colors hover:bg-neutral-50/60 sm:p-8 dark:bg-black dark:hover:bg-neutral-950" }}
+{{- $panel := "rounded-xl bg-neutral-100/70 p-4 dark:bg-white/[0.05]" }}
+{{- $title := "text-xl font-semibold tracking-[-0.01em] text-neutral-950 dark:text-white" }}
+{{- $body := "mt-2 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400" }}
+{{- $more := "inline-block text-sm font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white" }}
+
+<section id="product" class="scroll-mt-24 border-t border-black/5 dark:border-white/5">
+  <div class="mx-auto max-w-7xl px-6 py-24">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div class="max-w-2xl">
+        <h2 class="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Connect every model, tool, and agent.</h2>
+        <p class="mt-4 text-lg font-light leading-relaxed text-neutral-600 dark:text-neutral-400">Plug agentgateway in anywhere on the traffic path and reach LLM providers, MCP servers, and other agents through one endpoint. Open any card to see it in the agentgateway UI.</p>
+      </div>
+      <a href="/docs/" class="text-sm font-medium text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white">Read the documentation →</a>
+    </div>
+    {{- /* The three traffic types, folded in from the former pillar cards. */}}
+    {{- $pillars := slice
+      (dict "title" "LLM Gateway" "body" "One OpenAI-compatible API for every model provider and self-hosted model." "href" "/docs/standalone/latest/documentation/llm/"
+        "logos" (slice (dict "f" "openai" "n" "OpenAI" "mono" true) (dict "f" "anthropic" "n" "Anthropic" "mono" true) (dict "f" "azure-openai" "n" "Azure OpenAI") (dict "f" "google-gemini" "n" "Gemini") (dict "f" "mistral" "n" "Mistral") (dict "f" "hugging-face" "n" "Hugging Face") (dict "f" "claude" "n" "Claude")))
+      (dict "title" "Agent connectivity" "body" "MCP servers and agent-to-agent traffic, with auth and per-tool policy." "href" "/docs/standalone/latest/documentation/mcp/"
+        "logos" (slice (dict "f" "mcp" "n" "Model Context Protocol") (dict "f" "a2a" "n" "Agent2Agent (A2A)" "mono" true) (dict "f" "github" "n" "GitHub" "mono" true) (dict "f" "figma" "n" "Figma") (dict "f" "copilot" "n" "GitHub Copilot" "mono" true) (dict "f" "openai" "n" "Codex" "mono" true)))
+      (dict "title" "Service Gateway" "body" "HTTP and gRPC, north–south and east–west, with TLS, mTLS, and OIDC." "href" "/docs/standalone/latest/"
+        "logos" (slice (dict "f" "http" "n" "HTTP" "mono" true) (dict "f" "grpc" "n" "gRPC" "wide" true) (dict "f" "kubernetes" "n" "Kubernetes") (dict "f" "istio" "n" "Istio") (dict "f" "opentelemetry" "n" "OpenTelemetry")))
+    }}
+    <div id="features" class="mt-12 grid scroll-mt-28 gap-8 border-y border-black/10 py-8 md:grid-cols-3 dark:border-white/10">
+      {{- range $pillars }}
+      <a href="{{ .href }}" class="group block">
+        <h3 class="text-lg font-semibold tracking-[-0.01em] text-neutral-950 dark:text-white">{{ .title }} <span aria-hidden="true" class="inline-block text-neutral-400 transition-transform group-hover:translate-x-0.5">→</span></h3>
+        <p class="mt-1 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400">{{ .body }}</p>
+        <ul class="mt-4 flex flex-wrap items-center gap-1.5" aria-label="{{ .title }} works with">
+          {{- range .logos }}
+          <li title="{{ .n }}" class="flex h-8 items-center justify-center rounded-lg {{ if .wide }}bg-neutral-100 px-2 dark:bg-white{{ else }}w-8 bg-neutral-100 dark:bg-white/[0.07]{{ end }}">
+            <img src="/integrations/{{ .f }}.svg" alt="{{ .n }}" {{ if .wide }}width="40" height="16"{{ else }}width="20" height="20"{{ end }} class="{{ if .wide }}h-4 w-auto{{ else }}h-5 w-5{{ end }}{{ if .mono }} dark:invert{{ end }}" loading="lazy">
+          </li>
+          {{- end }}
+        </ul>
+      </a>
+      {{- end }}
+    </div>
+
+    <div class="mt-10 grid gap-px overflow-hidden rounded-3xl border border-black/10 bg-black/10 lg:grid-cols-3 dark:border-white/10 dark:bg-white/10">
+
+      {{ partial "home-pluggable.html" . }}
+
+      <!-- ROUTE: virtual model with weighted routing and failover -->
+      <div class="{{ $card }} lg:col-span-2" data-cap="route">
+        <div class="{{ $panel }} font-geist-mono text-[12px]">
+          <div class="flex flex-wrap items-center gap-2 text-neutral-600 dark:text-neutral-400">
+            <span class="rounded-md bg-neutral-900 px-2 py-1 text-white dark:bg-white dark:text-neutral-900">POST /v1/chat/completions</span>
+            <span>model:</span><span class="rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-1 text-violet-700 dark:text-violet-300">smart</span>
+            <span class="ml-auto hidden text-[12px] sm:inline">virtual model · weighted</span>
+          </div>
+          <div class="mt-4 space-y-2.5">
+            <div class="flex items-center gap-3">
+              <span class="flex w-44 shrink-0 items-center gap-2 text-neutral-800 dark:text-neutral-200"><img width="16" height="16" src="/integrations/anthropic.svg" alt="" class="h-4 w-4 dark:invert">claude-opus-5-5</span>
+              <span class="h-2.5 flex-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"><span class="block h-full w-[70%] rounded-full bg-violet-500"></span></span>
+              <span class="w-10 text-right text-neutral-600 dark:text-neutral-400">70%</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="flex w-44 shrink-0 items-center gap-2 text-neutral-800 dark:text-neutral-200"><img width="16" height="16" src="/integrations/openai.svg" alt="" class="h-4 w-4 dark:invert">gpt-5.6</span>
+              <span class="h-2.5 flex-1 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"><span class="block h-full w-[30%] rounded-full bg-violet-500 opacity-60"></span></span>
+              <span class="w-10 text-right text-neutral-600 dark:text-neutral-400">30%</span>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-black/10 pt-3 text-[12px] dark:border-white/10">
+            <span class="rounded-md bg-red-500/10 px-2 py-0.5 text-red-700 dark:text-red-300">anthropic · 529 overloaded</span>
+            <span class="text-neutral-600 dark:text-neutral-400">→ failover →</span>
+            <span class="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">bedrock-us-east-1 · 200 · 1.4s</span>
+          </div>
+        </div>
+        <div class="mt-7">
+          <h3 class="{{ $title }}">One API, every model, automatic failover</h3>
+          <p class="{{ $body }}">Apps call a model name. Virtual models split traffic by weight, fail over when a provider is down, and route to self-hosted models on vLLM, TGI, or Ollama. Speaks chat completions, Messages, Responses, embeddings, rerank, audio, and OpenAI Realtime.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "route" }}<button type="button" data-cap-open="route" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONNECT: every MCP server and agent behind one endpoint -->
+      <div class="{{ $card }}" data-cap="tools">
+        <div class="{{ $panel }} font-geist-mono text-[12px]">
+          <div class="flex items-center justify-between gap-2 text-neutral-600 dark:text-neutral-400"><span>one endpoint</span><span class="rounded-md bg-neutral-900 px-2 py-0.5 text-white dark:bg-white dark:text-neutral-900">gateway.acme.dev/mcp</span></div>
+          <ul class="mt-3 space-y-1.5">
+            {{- range slice (dict "n" "github" "i" "github" "mono" true "t" "github_search_issues, …") (dict "n" "kubernetes" "i" "kubernetes" "t" "kubernetes_pods_list, …") (dict "n" "figma" "i" "figma" "t" "figma_get_file, …") (dict "n" "context7" "i" "mcp" "t" "context7_query_docs, …") }}
+            <li class="flex items-center gap-2 rounded-lg bg-white px-2.5 py-1.5 text-neutral-800 dark:bg-white/[0.04] dark:text-neutral-200"><img width="16" height="16" src="/integrations/{{ .i }}.svg" alt="" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}"><span class="font-semibold">{{ .n }}</span><span class="truncate text-neutral-600 dark:text-neutral-400">{{ .t }}</span></li>
+            {{- end }}
+          </ul>
+          <div class="mt-3 flex items-center gap-2 border-t border-dashed border-black/10 pt-3 text-neutral-700 dark:border-white/10 dark:text-neutral-300"><img width="16" height="16" src="/integrations/a2a.svg" alt="" class="h-4 w-4 dark:invert">support-agent <span class="text-neutral-500">⇄</span> billing-agent <span class="ml-auto text-neutral-500">A2A</span></div>
+        </div>
+        <div class="mt-7">
+          <h3 class="{{ $title }}">Every MCP server and agent behind one endpoint</h3>
+          <p class="{{ $body }}">Federate remote and local MCP servers into one namespaced tool catalog, serve MCP Apps across them, and route agent-to-agent (A2A) calls, including to Bedrock AgentCore runtimes.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "tools" }}<button type="button" data-cap-open="tools" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/mcp/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      <span class="mr-1 text-[13px] font-medium text-neutral-600 dark:text-neutral-400">Also in connect:</span>
+      <a href="/docs/standalone/latest/documentation/llm/api-types/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Every LLM API type</a>
+      <a href="/docs/standalone/latest/documentation/configuration/resiliency/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Retries and timeouts</a>
+      <a href="/docs/standalone/latest/documentation/configuration/resiliency/mirroring/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Traffic mirroring</a>
+      <a href="/docs/standalone/latest/documentation/llm/inference/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Inference routing with llm-d</a>
+      <a href="/docs/standalone/latest/documentation/configuration/egress-proxy/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Egress proxy</a>
+      <a href="/docs/standalone/latest/documentation/agent/agentcore/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Bedrock AgentCore</a>
+      <a href="/docs/standalone/latest/documentation/mcp/apps/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">MCP Apps</a>
+      <a href="/docs/standalone/latest/documentation/configuration/import/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Migrate from LiteLLM</a>
+    </div>
+  </div>
+</section>
+
+<section id="security" class="scroll-mt-24 border-t border-black/5 dark:border-white/5">
+  <div class="mx-auto max-w-7xl px-6 py-24">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div class="max-w-2xl">
+        <h2 class="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Secure and govern every call.</h2>
+        <p class="mt-4 text-lg font-light leading-relaxed text-neutral-600 dark:text-neutral-400">Guardrails, identity, and per-tool policy for LLM, MCP, and A2A traffic, enforced before a request reaches a model, a tool, or another agent.</p>
+      </div>
+    </div>
+    <div class="mt-10 grid gap-px overflow-hidden rounded-3xl border border-black/10 bg-black/10 lg:grid-cols-3 dark:border-white/10 dark:bg-white/10">
+
+      <!-- SECURE: realtime guardrails -->
+      <div class="{{ $card }}" data-cap="guardrails">
+        <div class="space-y-2.5 font-geist-mono text-[12px]">
+          {{- range $i, $g := slice "Block prompt injection and jailbreaks" "Mask emails, cards, and SSNs" "Redact API keys before model calls" "Allow only approved models per key" "Stop agents deleting pods and repos" }}
+          <div class="flex w-fit items-center gap-2 rounded-full border border-black/[0.07] bg-white py-1.5 pl-1.5 pr-3.5 text-neutral-700 shadow-[0_6px_20px_-12px_rgba(76,29,149,0.35)] dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 {{ if eq (mod $i 2) 1 }}ml-6{{ end }}">
+            <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="m6 10.5 2.5 2.5L14 7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ $g }}
+          </div>
+          {{- end }}
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-[12px] text-neutral-600 dark:text-neutral-400">Plug in</span>
+            {{- range slice (dict "f" "openai" "n" "OpenAI moderation" "mono" true) (dict "f" "bedrock" "n" "AWS Bedrock Guardrails") (dict "f" "google-cloud" "n" "Google Model Armor") (dict "f" "azure-openai" "n" "Azure AI Content Safety") (dict "f" "code" "n" "Custom webhook" "mono" true) }}
+            <span title="{{ .n }}" class="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 dark:bg-white/[0.07]"><img width="16" height="16" src="/integrations/{{ .f }}.svg" alt="{{ .n }}" class="h-4 w-4{{ if .mono }} dark:invert{{ end }}" loading="lazy"></span>
+            {{- end }}
+          </div>
+        </div>
+        <div class="mt-7">
+          <h3 class="{{ $title }}">Realtime guardrails</h3>
+          <p class="{{ $body }}">Request and response guards on every model and every MCP tool call. Stack regex and built-in PII detectors with OpenAI moderation, AWS Bedrock Guardrails, Google Model Armor, Azure AI Content Safety, or your own webhook.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "guardrails" }}<button type="button" data-cap-open="guardrails" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/prompt-guards/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECURE: identity at the edge -->
+      <div class="{{ $card }}" data-cap="identity">
+        <div class="{{ $panel }} font-geist-mono text-[12px] leading-relaxed">
+          <div class="flex items-center justify-between text-[12px] text-neutral-600 dark:text-neutral-400"><span>Authorization: Bearer eyJhbGci…</span><span class="rounded bg-emerald-500/10 px-1.5 text-emerald-700 dark:text-emerald-300">JWT ✓</span></div>
+          <pre class="mt-3 overflow-hidden rounded-xl bg-neutral-950 p-3 text-[12px] text-neutral-300 dark:bg-black/60"><span class="text-neutral-400">{</span>
+  <span class="text-violet-300">"iss"</span>: <span class="text-emerald-300">"https://acme.okta.com"</span>,
+  <span class="text-violet-300">"sub"</span>: <span class="text-emerald-300">"maria.chen"</span>,
+  <span class="text-violet-300">"team"</span>: <span class="text-emerald-300">"platform"</span>,
+  <span class="text-violet-300">"scope"</span>: <span class="text-emerald-300">"mcp:github llm:smart"</span>
+<span class="text-neutral-400">}</span></pre>
+          <div class="mt-3 rounded-lg border border-violet-500/20 bg-violet-500/5 px-2.5 py-1.5 text-violet-800 dark:text-violet-200">jwt.team == "platform" <span class="text-emerald-700 dark:text-emerald-400">→ allow</span></div>
+        </div>
+        <div class="mt-7">
+          <h3 class="{{ $title }}">Identity at the edge</h3>
+          <p class="{{ $body }}">JWT, OIDC, API keys, and external authorization. Claims flow into routing, rate limits, and per-tool policy, and token exchange with Okta, Keycloak, or Google means agents never hold backend credentials.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "identity" }}<button type="button" data-cap-open="identity" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/configuration/security/jwt-authn/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- GOVERN: tool access -->
+      <div class="{{ $card }}" data-cap="mcppolicy">
+        <div class="{{ $panel }} font-geist-mono text-[12px]">
+          <div class="flex items-center gap-2 text-[12px] text-neutral-600 dark:text-neutral-400"><img width="16" height="16" src="/integrations/mcp.svg" alt="" class="h-4 w-4">tools/list · team platform</div>
+          <ul class="mt-3 space-y-1.5">
+            {{- range slice (dict "t" "github_search_issues" "ok" true) (dict "t" "github_create_issue" "ok" true) (dict "t" "kubernetes_pods_list" "ok" true) (dict "t" "kubernetes_pods_log" "ok" true) (dict "t" "kubernetes_pods_delete" "ok" false) }}
+            <li class="flex items-center justify-between rounded-lg border px-2.5 py-1.5 {{ if .ok }}border-black/[0.06] bg-white text-neutral-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-200{{ else }}border-red-500/25 bg-red-500/[0.06] text-red-700 line-through decoration-red-400/60 dark:text-red-300{{ end }}">
+              <span>{{ .t }}</span>
+              {{- if .ok }}<span class="text-emerald-700 dark:text-emerald-400">allow</span>{{ else }}<span class="no-underline">deny</span>{{ end }}
+            </li>
+            {{- end }}
+          </ul>
+        </div>
+        <div class="mt-7">
+          <h3 class="{{ $title }}">Tool access policies</h3>
+          <p class="{{ $body }}">Decide which tools on which MCP servers each caller can see and call. Everything else is filtered out of the tool list.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "mcppolicy" }}<button type="button" data-cap-open="mcppolicy" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/mcp/mcp-target-policies/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      <span class="mr-1 text-[13px] font-medium text-neutral-600 dark:text-neutral-400">Also in security:</span>
+      <a href="/docs/standalone/latest/documentation/configuration/security/authentication/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">API key, Basic, JWT, and OIDC auth</a>
+      <a href="/docs/standalone/latest/documentation/mcp/mcp-authn/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">MCP OAuth</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/authorization/external-authz/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">External authorization</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/authorization/http-authz/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">CEL authorization</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/backend-authn/token-exchange/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Token exchange (RFC 8693)</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/backend-authn/providers/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">AWS, Azure, and GCP credentials</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/backend-tls/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Backend TLS</a>
+      <a href="/docs/standalone/latest/documentation/configuration/security/cors/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">CORS and CSRF</a>
+      <a href="/docs/standalone/latest/documentation/configuration/resiliency/rate-limits/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Rate limiting</a>
+    </div>
+  </div>
+</section>
+
+<section id="observability" class="scroll-mt-24 border-t border-black/5 dark:border-white/5">
+  <div class="mx-auto max-w-7xl px-6 py-24">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div class="max-w-2xl">
+        <h2 class="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">See every call and what it costs.</h2>
+        <p class="mt-4 text-lg font-light leading-relaxed text-neutral-600 dark:text-neutral-400">Traces, logs, analytics, and budgets come from the gateway itself, and plug into the observability stack you already run.</p>
+      </div>
+    </div>
+    <div class="mt-10 grid gap-px overflow-hidden rounded-3xl border border-black/10 bg-black/10 lg:grid-cols-3 dark:border-white/10 dark:bg-white/10">
+
+      <!-- OBSERVE: trace waterfall -->
+      <div class="{{ $card }} lg:col-span-2" data-cap="trace">
+        <div class="overflow-hidden rounded-xl bg-neutral-100/70 dark:bg-white/[0.05]">
+          <div class="flex items-center gap-1.5 bg-neutral-900 dark:bg-neutral-800 px-3 py-2"><span class="h-2 w-2 rounded-full bg-white/70"></span><span class="h-2 w-2 rounded-full bg-white/50"></span><span class="h-2 w-2 rounded-full bg-white/30"></span><span class="ml-2 font-geist-mono text-[12px] font-medium text-white">trace 01a22fd5 · claude-code · maria.chen</span></div>
+          <div class="divide-y divide-black/[0.05] bg-white font-geist-mono text-[12px] dark:divide-white/[0.06] dark:bg-neutral-950">
+            {{- range slice
+              (dict "n" "POST /v1/chat/completions" "tag" "llm" "d" "2.31s" "l" "0%" "w" "100%" "c" "bg-violet-400" "i" "")
+              (dict "n" "auth · jwt" "tag" "policy" "d" "2ms" "l" "0%" "w" "1.5%" "c" "bg-sky-400" "i" "pl-4")
+              (dict "n" "guardrail · regex mask" "tag" "policy" "d" "1ms" "l" "1.5%" "w" "1.5%" "c" "bg-amber-400" "i" "pl-4")
+              (dict "n" "anthropic · claude-opus-5-5 · $0.0105" "tag" "llm" "d" "1.92s" "l" "3%" "w" "83%" "c" "bg-fuchsia-400" "i" "pl-4")
+              (dict "n" "tools/call · github_search_issues" "tag" "mcp" "d" "340ms" "l" "86%" "w" "14%" "c" "bg-emerald-400" "i" "pl-4")
+            }}
+            <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto]">
+              <span class="truncate text-neutral-800 dark:text-neutral-200 {{ .i }}">{{ if .i }}<span class="text-neutral-500 dark:text-neutral-400">└ </span>{{ end }}{{ .n }}</span>
+              <span class="relative hidden h-2 rounded-full bg-black/[0.04] sm:block dark:bg-white/[0.06]"><span class="absolute inset-y-0 rounded-full {{ .c }}" style="left:{{ .l }};width:{{ .w }}"></span></span>
+              <span class="w-12 text-right text-neutral-600 dark:text-neutral-400">{{ .d }}</span>
+            </div>
+            {{- end }}
+          </div>
+        </div>
+        <div class="mt-7">
+          <h3 class="{{ $title }}">Every call, traced end to end</h3>
+          <p class="{{ $body }}">See each step from prompt to policy to model to tool, with latency, tokens, cache hits, and the realized cost of every call. Debug live with the agctl CLI.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "trace" }}<button type="button" data-cap-open="trace" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/observability/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- OBSERVE: plug into the stack -->
+      <div class="{{ $card }}" data-cap="stack">
+        <div class="grid grid-cols-3 gap-3">
+          {{- range slice (dict "f" "opentelemetry" "n" "OpenTelemetry") (dict "f" "grafana" "n" "Grafana") (dict "f" "prometheus" "n" "Prometheus") (dict "f" "datadog" "n" "Datadog") (dict "f" "langfuse" "n" "Langfuse") }}
+          <span title="{{ .n }}" class="flex aspect-square items-center justify-center rounded-2xl bg-neutral-100/70 transition-transform group-hover:-translate-y-0.5 dark:bg-white/[0.06]">
+            <img width="36" height="36" src="/integrations/{{ .f }}.svg" alt="{{ .n }}" class="h-9 w-9" loading="lazy">
+          </span>
+          {{- end }}
+          <span class="flex aspect-square items-center justify-center rounded-2xl border border-dashed border-black/15 font-geist-mono text-[12px] text-neutral-600 dark:text-neutral-400 dark:border-white/15">+ OTLP</span>
+        </div>
+        <div class="mt-7">
+          <h3 class="{{ $title }}">Plug into your stack</h3>
+          <p class="{{ $body }}">OpenTelemetry traces with GenAI semantics for Jaeger, Honeycomb, or Grafana Cloud, Prometheus metrics with Grafana dashboards, and access logs over OTLP or in a database.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "stack" }}<button type="button" data-cap-open="stack" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/observability/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- OBSERVE: spend and usage analytics -->
+      <div class="{{ $card }} lg:col-span-2" data-cap="analytics">
+        <div class="{{ $panel }} text-[12px]">
+          {{- /* Single series ranked by spend: one hue, no legend. Headline total, then each row
+               is name / value / share over a thin bar; hovering a row dims the others. */}}
+          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+            <div>
+              <div class="font-geist-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">Spend · last 24h</div>
+              <div data-an-total class="mt-1 text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-neutral-950 dark:text-white">$510.00</div>
+            </div>
+            <div data-an-groups class="inline-flex flex-wrap rounded-lg bg-black/[0.04] p-0.5 font-geist-mono text-[11.5px] dark:bg-white/[0.06]" role="group" aria-label="Group spend by">
+              {{- range $i, $g := slice "model" "user" "harness" "key" "provider" }}<button type="button" data-an-group="{{ $g }}" aria-pressed="{{ if eq $i 0 }}true{{ else }}false{{ end }}" class="rounded-md px-2.5 py-1 text-neutral-500 transition-colors hover:text-neutral-900 aria-pressed:bg-white aria-pressed:text-neutral-950 aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-black/5 dark:text-neutral-400 dark:hover:text-white dark:aria-pressed:bg-white/[0.12] dark:aria-pressed:text-white dark:aria-pressed:ring-white/10">{{ $g }}</button>{{ end }}
+            </div>
+          </div>
+          <div data-an-rows class="mt-5 space-y-3.5 [&:hover>div]:opacity-45 [&>div:hover]:!opacity-100">
+            {{- range slice (dict "m" "claude-opus-5-5" "v" "$171.60" "p" "34%" "w" "100%") (dict "m" "gemini-3-pro" "v" "$124.00" "p" "24%" "w" "72%") (dict "m" "anthropic.claude-sonnet-5-5" "v" "$114.80" "p" "23%" "w" "67%") (dict "m" "gpt-6.2" "v" "$76.40" "p" "15%" "w" "45%") (dict "m" "grok-4.7" "v" "$23.20" "p" "5%" "w" "14%") }}
+            <div class="transition-opacity duration-200">
+              <div class="flex items-baseline justify-between gap-3 text-[12.5px]">
+                <span data-an-name class="truncate font-medium text-neutral-800 transition-opacity duration-300 dark:text-neutral-200">{{ .m }}</span>
+                <span class="shrink-0 font-geist-mono tabular-nums transition-opacity duration-300" data-an-fig><span data-an-val class="text-neutral-900 dark:text-white">{{ .v }}</span><span data-an-pct class="ml-2 inline-block w-8 text-right text-neutral-400 dark:text-neutral-500">{{ .p }}</span></span>
+              </div>
+              <div class="mt-1.5 h-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.07]"><span data-an-bar class="block h-full rounded-full bg-violet-500 transition-[width] duration-700 ease-out dark:bg-violet-400" style="width:{{ .w }}"></span></div>
+            </div>
+            {{- end }}
+          </div>
+          <script>
+          (function () {
+            // Spend by group, from the same sample data as the screenshots. Click a group, or let it rotate.
+            var DATA = {"model": [["claude-opus-5-5", 171.6], ["gemini-3-pro", 124.0], ["anthropic.claude-sonnet-5-5", 114.8], ["gpt-6.2", 76.4], ["grok-4.7", 23.2]], "user": [["maria.chen", 124.8], ["dev.patel", 99.2], ["sre-oncall", 78.8], ["support-bot", 65.6], ["ana.ruiz", 37.6]], "harness": [["Claude Code", 162.0], ["Codex", 108.4], ["GitHub Copilot", 75.2], ["kagent", 52.8], ["OpenCode", 31.6]], "key": [["Code review agent", 153.6], ["Platform team", 106.4], ["Customer support bot", 77.2], ["Search & RAG service", 48.4], ["CI eval pipeline", 28.4]], "provider": [["Anthropic", 200.8], ["OpenAI", 128.4], ["Amazon Bedrock", 114.8], ["Vertex AI", 38.4], ["Azure OpenAI", 23.2]]};
+            var card = document.currentScript.closest('[data-cap="analytics"]');
+            var btns = card.querySelectorAll('[data-an-group]'), rows = card.querySelectorAll('[data-an-rows] > div');
+            var order = ['model', 'user', 'harness', 'key', 'provider'], cur = 0, timer = null, stopped = false;
+            var totalEl = card.querySelector('[data-an-total]');
+            function show(g) {
+              var list = DATA[g], max = list[0][1];
+              var total = list.reduce(function (t, x) { return t + x[1]; }, 0);
+              btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.anGroup === g)); });
+              totalEl.textContent = '$' + total.toFixed(2);
+              rows.forEach(function (r, i) {
+                var n = r.querySelector('[data-an-name]'), f = r.querySelector('[data-an-fig]'), bar = r.querySelector('[data-an-bar]');
+                n.style.opacity = f.style.opacity = '0';
+                setTimeout(function () {
+                  n.textContent = list[i][0];
+                  r.querySelector('[data-an-val]').textContent = '$' + list[i][1].toFixed(2);
+                  r.querySelector('[data-an-pct]').textContent = Math.round(list[i][1] / total * 100) + '%';
+                  n.style.opacity = f.style.opacity = '1';
+                }, 180);
+                bar.style.width = Math.max(3, Math.round(list[i][1] / max * 100)) + '%';
+              });
+              cur = order.indexOf(g);
+            }
+            btns.forEach(function (b) { b.addEventListener('click', function () { stopped = true; clearInterval(timer); show(b.dataset.anGroup); }); });
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+            new IntersectionObserver(function (es) {
+              clearInterval(timer);
+              if (es[0].isIntersecting && !stopped) timer = setInterval(function () { show(order[(cur + 1) % order.length]); }, 3200);
+            }, { threshold: 0.4 }).observe(card);
+          })();
+          </script>
+        </div>
+        <div class="mt-7">
+          <h3 class="{{ $title }}">Spend and usage, sliced any way</h3>
+          <p class="{{ $body }}">Tokens, requests, and spend over time, grouped by model, user, team, key, provider, or the agent harness that sent the call. Carry caller identity into AWS and Google Cloud billing so spend shows up per team on the provider's own bill.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "analytics" }}<button type="button" data-cap-open="analytics" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/cost-controls/dashboard/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- COST: budgets, virtual keys, rate limits -->
+      <div class="{{ $card }}" data-cap="budgets">
+        <div class="{{ $panel }} space-y-3.5 text-[12px]">
+          {{- range slice
+            (dict "k" "Customer support bot" "b" "daily-tokens" "u" "762K of 2M tokens" "p" "38%" "c" "bg-violet-500")
+            (dict "k" "Code review agent" "b" "monthly-spend" "u" "$168 of $400" "p" "42%" "c" "bg-violet-500")
+            (dict "k" "Partner API sandbox" "b" "daily-tokens" "u" "50K of 50K · blocked" "p" "100%" "c" "bg-red-500")
+          }}
+          <div>
+            <div class="flex items-baseline justify-between gap-2"><span class="font-medium text-neutral-800 dark:text-neutral-100">{{ .k }}</span><span class="font-geist-mono text-[12px] text-neutral-600 dark:text-neutral-400">{{ .b }}</span></div>
+            <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/10"><span class="block h-full rounded-full {{ .c }}" style="width:{{ .p }}"></span></div>
+            <div class="mt-1 font-geist-mono text-[12px] text-neutral-600 dark:text-neutral-400">{{ .u }}</div>
+          </div>
+          {{- end }}
+        </div>
+        <div class="mt-7">
+          <h3 class="{{ $title }}">Budgets, keys, and rate limits</h3>
+          <p class="{{ $body }}">A virtual key per team or agent, with token and dollar caps and rate limits enforced in-line, so a runaway loop hits a 429 instead of your invoice.</p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {{ with index $byCard "budgets" }}<button type="button" data-cap-open="budgets" class="{{ $see }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>See it in the UI<span class="font-geist-mono text-[12px] font-normal opacity-70">{{ len . }}</span></button>{{ end }}
+            <a href="/docs/standalone/latest/documentation/llm/cost-controls/" class="{{ $more }}">Docs <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      <span class="mr-1 text-[13px] font-medium text-neutral-600 dark:text-neutral-400">Also in observability:</span>
+      <a href="/docs/standalone/latest/documentation/observability/metrics/prometheus/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Prometheus metrics</a>
+      <a href="/docs/standalone/latest/documentation/observability/metrics/grafana/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Grafana dashboards</a>
+      <a href="/docs/standalone/latest/documentation/observability/traces/configs/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Traces to Jaeger, Honeycomb, Grafana Cloud</a>
+      <a href="/docs/standalone/latest/documentation/observability/access-logs/database/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Logs in a database</a>
+      <a href="/docs/standalone/latest/documentation/observability/access-logs/export/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">OTLP log export</a>
+      <a href="/docs/standalone/latest/documentation/mcp/mcp-observability/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">MCP observability</a>
+      <a href="/docs/standalone/latest/documentation/llm/cost-controls/attribution/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Invoice-grade attribution</a>
+      <a href="/docs/standalone/latest/documentation/llm/cost-controls/budget-limits/rate-limit/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">Token budgets in rate limits</a>
+      <a href="/docs/standalone/latest/documentation/operations/agctl/" class="rounded-full border border-black/10 px-3 py-1 text-[13px] text-neutral-700 transition hover:border-black/30 hover:text-neutral-950 dark:border-white/15 dark:text-neutral-300 dark:hover:border-white/35 dark:hover:text-white">agctl CLI</a>
+    </div>
+  </div>
+</section>
+
+
+<!-- screenshot viewer for the capability cards -->
+<dialog data-cap-viewer aria-labelledby="cv-title" class="m-auto w-[min(1200px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-3xl border border-black/10 bg-white p-0 text-neutral-950 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm dark:border-white/10 dark:bg-neutral-950 dark:text-white">
+  <div class="grid max-h-[calc(100vh-2rem)] overflow-y-auto lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="relative bg-neutral-100 lg:min-h-[540px] dark:bg-black">
+      <div class="relative aspect-[16/10] lg:absolute lg:inset-0 lg:aspect-auto">
+        <img data-cv-img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="2000" height="1250" class="absolute inset-0 h-full w-full object-cover object-left-top transition-opacity duration-200">
+        <video data-cv-video class="absolute inset-0 hidden h-full w-full object-cover" muted loop playsinline preload="none"></video>
+      </div>
+      <button type="button" data-cv-prev aria-label="Previous screenshot" class="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-neutral-900 shadow-lg backdrop-blur transition hover:bg-white disabled:invisible dark:border-white/15 dark:bg-neutral-900/90 dark:text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button type="button" data-cv-next aria-label="Next screenshot" class="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-neutral-900 shadow-lg backdrop-blur transition hover:bg-white disabled:invisible dark:border-white/15 dark:bg-neutral-900/90 dark:text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+    <div class="flex flex-col p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-4">
+        <p data-cv-count class="font-geist-mono text-[12px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400"></p>
+        <button type="button" data-cv-close aria-label="Close" class="flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <h3 id="cv-title" data-cv-title class="mt-3 text-2xl font-semibold tracking-[-0.02em]"></h3>
+      <p data-cv-body class="mt-3 text-[15px] font-light leading-relaxed text-neutral-600 dark:text-neutral-400"></p>
+      <div data-cv-ex class="mt-5 hidden rounded-2xl border border-black/[0.06] bg-neutral-50 p-4 dark:border-white/10 dark:bg-white/[0.04]">
+        <p class="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400"><svg viewBox="0 0 24 24" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>Real-world example</p>
+        <div data-cv-ex-body class="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300 [&_code]:rounded-md [&_code]:bg-violet-500/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12.5px] [&_code]:text-violet-700 dark:[&_code]:bg-violet-400/15 dark:[&_code]:text-violet-200"></div>
+      </div>
+      <a data-cv-href href="/docs/" class="mt-5 inline-block text-sm font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900 dark:text-white dark:decoration-neutral-600 dark:hover:decoration-white">Learn more <span aria-hidden="true">→</span></a>
+      <div data-cv-dots class="mt-auto flex flex-wrap gap-2 pt-6"></div>
+      <template data-cv-dot-tpl><button type="button" class="h-2 w-6 rounded-full bg-black/15 transition-colors aria-[current=true]:bg-violet-600 dark:bg-white/20 dark:aria-[current=true]:bg-violet-400"></button></template>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  var SHOTS = {{ $byCard | jsonify | safeJS }};
+  var dlg = document.querySelector('[data-cap-viewer]');
+  if (!dlg || !dlg.showModal) return;
+  var q = function (s) { return dlg.querySelector(s); };
+  var img = q('[data-cv-img]'), vid = q('[data-cv-video]'), dots = q('[data-cv-dots]'), dotTpl = q('[data-cv-dot-tpl]');
+  var key = null, idx = 0;
+  function show(i) {
+    var list = SHOTS[key] || []; if (!list.length) return;
+    idx = (i + list.length) % list.length;
+    var s = list[idx];
+    q('[data-cv-count]').textContent = (idx + 1) + ' / ' + list.length;
+    q('[data-cv-title]').textContent = s.title;
+    q('[data-cv-body]').textContent = s.body;
+    q('[data-cv-ex]').classList.toggle('hidden', !s.example);
+    q('[data-cv-ex-body]').innerHTML = s.example || '';
+    var a = q('[data-cv-href]'); a.href = s.href || '/docs/'; a.classList.toggle('hidden', !s.href);
+    if (s.video) {
+      if (vid.getAttribute('src') !== s.video) vid.src = s.video;
+      if (s.image) vid.poster = s.image;
+      vid.classList.remove('hidden'); img.classList.add('hidden');
+      var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {});
+    } else {
+      vid.pause(); vid.classList.add('hidden'); img.classList.remove('hidden');
+      if (img.getAttribute('src') !== s.image) { img.style.opacity = '0'; img.src = s.image; }
+      img.alt = s.title;
+    }
+    q('[data-cv-prev]').disabled = q('[data-cv-next]').disabled = list.length < 2;
+    [].forEach.call(dots.children, function (d, k) { d.setAttribute('aria-current', k === idx ? 'true' : 'false'); });
+  }
+  img.addEventListener('load', function () { img.style.opacity = '1'; });
+  img.addEventListener('error', function () { img.style.opacity = '1'; });
+  function open(k, i) {
+    key = k; var list = SHOTS[k] || []; if (!list.length) return;
+    dots.innerHTML = '';
+    list.forEach(function (s, n) {
+      var b = dotTpl.content.firstElementChild.cloneNode(true);
+      b.setAttribute('aria-label', s.title);
+      b.addEventListener('click', function () { show(n); });
+      dots.appendChild(b);
+      if (s.image) { var pre = new Image(); pre.src = s.image; }
+    });
+    show(i || 0);
+    dlg.showModal();
+  }
+  q('[data-cv-prev]').addEventListener('click', function () { show(idx - 1); });
+  q('[data-cv-next]').addEventListener('click', function () { show(idx + 1); });
+  q('[data-cv-close]').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); show(idx + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); show(idx - 1); }
+  });
+  dlg.addEventListener('close', function () { vid.pause(); });
+  [].forEach.call(document.querySelectorAll('[data-cap-open]'), function (b) {
+    b.addEventListener('click', function () { open(b.getAttribute('data-cap-open')); });
+  });
+  // A click on a card's visual opens its screenshots too.
+  [].forEach.call(document.querySelectorAll('[data-cap]'), function (card) {
+    var k = card.getAttribute('data-cap'), vis = card.firstElementChild;
+    if (!SHOTS[k] || !vis) return;
+    vis.style.cursor = 'zoom-in';
+    vis.addEventListener('click', function (e) { if (!e.target.closest('button, a')) open(k); });
+  });
+})();
+</script>

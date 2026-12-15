@@ -101,3 +101,86 @@ For HTTP(S) signed URLs, MIME type detection uses the extension before the query
   ]
 }
 ```
+
+## Send images and files in Responses requests {#responses-images-files}
+
+For models other than Claude, agentgateway converts an OpenAI Responses request for Vertex AI to Chat Completions. Vertex AI has no Chat Completions `file` part, so the conversion sends both images and files as `image_url` parts.
+
+- An `input_image` part must set `image_url`. Vertex AI does not accept the `original` image detail, so the conversion changes `detail: "original"` to `high`.
+- An `input_file` part must carry the file as a base64 data URL, such as `data:application/pdf;base64,<base64>`, in `file_data` or `file_url`. The `filename` is not sent.
+
+The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message. To send a file by `gs://` or HTTPS URI, use a Chat Completions request instead, as described in [Send file content by URI](#send-file-content-by-uri).
+
+## Use structured outputs {#structured-outputs}
+
+{{< reuse "agw-docs/snippets/gemini-structured-outputs.md" >}}
+
+```sh
+curl "localhost:4000/v1/chat/completions" -H content-type:application/json -d '{
+  "model": "gemini-2.5-flash",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Return one calendar event for tomorrow."
+    }
+  ],
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "calendar_event",
+      "strict": true,
+      "schema": {
+        "$defs": {
+          "CalendarEvent": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "date": { "type": "string" }
+            },
+            "required": ["name", "date"]
+          }
+        },
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event": { "$ref": "#/$defs/CalendarEvent" }
+        },
+        "required": ["event"]
+      }
+    }
+  }
+}' | jq
+```
+
+Example output, in which `content` is a JSON string that matches the schema:
+
+```json
+{
+  "model": "gemini-2.5-flash",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"event\":{\"name\":\"Team sync\",\"date\":\"2026-11-25\"}}"
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  ...
+}
+```
+
+## Filter Anthropic beta headers {#anthropic-beta-headers}
+
+Vertex AI rejects a Claude request if the `anthropic-beta` header contains a value that Vertex AI does not support. Clients such as Claude Code send several of these values. When a `/v1/messages` or `/v1/messages/count_tokens` request reaches a Claude model on Vertex AI, agentgateway removes the `anthropic-beta` values that are not on a built-in allowlist. The allowlist has the beta values that Vertex AI accepts, such as `context-1m-2025-08-07` and `interleaved-thinking-2025-05-14`.
+
+To change the allowlist, set the `AGENTGATEWAY_VERTEX_ANTHROPIC_BETA_HEADERS` environment variable to a comma-separated list of beta values before you start agentgateway. The list replaces the built-in allowlist. Include the `default` value to keep the built-in allowlist and add to it. The following example keeps the built-in allowlist and adds one beta value.
+
+```sh
+export AGENTGATEWAY_VERTEX_ANTHROPIC_BETA_HEADERS="default,my-new-beta-2026-12-01"
+agentgateway -f config.yaml
+```
+
+With this setting, a request with `anthropic-beta: my-new-beta-2026-12-01,context-1m-2025-08-07,unsupported-beta` reaches Vertex AI with `anthropic-beta: my-new-beta-2026-12-01,context-1m-2025-08-07`.

@@ -322,9 +322,9 @@ Before you sign in, check that the gateway serves the discovery documents that M
 
 Verify the sign-in flow with the [MCP inspector](https://github.com/modelcontextprotocol/inspector). Because the flow redirects you to Microsoft to sign in, this verification is interactive and requires a live Entra tenant.
 
-1. Open the MCP inspector.
+1. Open the MCP inspector. This guide uses MCP Inspector {{< reuse "agw-docs/versions/mcp-inspector-oauth.md" >}}, because MCP Inspector 2.x rejects the OAuth callback with an issuer mismatch. For status, see [agentgateway/agentgateway#3668](https://github.com/agentgateway/agentgateway/issues/3668).
    ```sh
-   npx @modelcontextprotocol/inspector@{{% reuse "agw-docs/versions/mcp-inspector.md" %}}
+   npx @modelcontextprotocol/inspector@{{% reuse "agw-docs/versions/mcp-inspector-oauth.md" %}}
    ```
 
 2. From the MCP Inspector menu, connect to your agentgateway address:

@@ -152,12 +152,12 @@ For more information, see [Add span and resource attributes]({{< link-hextra pat
 ## Verify the integration
 
 1. Start agentgateway with the updated configuration.
-2. Send an LLM request through agentgateway. The following example assumes that agentgateway runs locally on port `4000` and has an OpenAI-compatible provider and the `gpt-3.5-turbo` model configured.
+2. Send an LLM request through agentgateway. The following example assumes that agentgateway runs locally on port `4000` and has an OpenAI-compatible provider and the `{{< reuse "agw-docs/snippets/openai-model.md" >}}` model configured.
    ```sh
    curl http://localhost:4000/v1/chat/completions \
      -H 'content-type: application/json' \
      -d '{
-       "model": "gpt-3.5-turbo",
+       "model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [
          {
            "role": "user",

@@ -172,6 +172,20 @@ backendAuth:
 
 The policy in the example sends three credentials on every request: the `Authorization` header from `key`, an `x-tenant-key` header, and a `subscription` query parameter.
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
+The primary `key` also has a short form, `key: <value>`, that you can use instead of `key: {value: <value>}`. The short form works together with `credentials` in the same `backendAuth` block, as in the following example. Configuration validation rejects unknown fields anywhere under `backendAuth`, such as a misspelled `credentails`. The error reads `data did not match any variant of untagged enum BackendAuthCompat`.
+
+```yaml
+backendAuth:
+  key: main-key
+  credentials:
+  - location:
+      header:
+        name: x-extra-credential
+    key: extra-key
+```
+{{% /version %}}
+
 {{< reuse "agw-docs/snippets/review-table.md" >}}
 
 | Field | Description |

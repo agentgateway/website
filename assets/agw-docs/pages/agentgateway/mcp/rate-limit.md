@@ -17,14 +17,28 @@ Before adding limits, it helps to understand what agentgateway is counting. A ty
 
 This means a `requests: 5` per-second limit doesn't allow 5 tool calls per second. Instead, the limit allows roughly 1 tool call session per second (5 requests ÷ ~5 per session). Size your limits accordingly: think in sessions, not raw HTTP requests.
 
-Each `npx @modelcontextprotocol/inspector --cli` invocation sends a full MCP session sequence: `initialize` handshake → `tools/list` → `tools/call`. That's **3 HTTP requests per tool call sequence**. With 15 total capacity (5 base + 10 burst), you get `15 ÷ 3 = 5 complete sequences` before the bucket empties.
+Each `npx @modelcontextprotocol/inspector --cli` invocation runs a full MCP session. MCP Inspector 2.16.0 sends five POST requests (`initialize`, `notifications/initialized`, `logging/setLevel`, `tools/list`, and `tools/call`), a GET request that opens the notification stream, and a DELETE request that ends the session. That's **7 HTTP requests per tool call sequence**. With 15 total capacity (5 base + 10 burst), you get `15 ÷ 7 = 2 complete sequences` before the bucket empties.
 
-This is the key insight for sizing MCP rate limits: **count sessions, not raw requests**. If your client makes 5 HTTP round-trips per tool call, a limit of `requests: 5` per second effectively allows only ~3 tool call sequences in the initial burst, not 15.
+This is the key insight for sizing MCP rate limits: **count sessions, not raw requests**. Because the MCP Inspector makes 7 HTTP requests per tool call, a limit of `requests: 5` per second with a burst of 10 effectively allows only 2 tool call sequences in the initial burst, not 15.
 
 If you need to differentiate between tool calls and other MCP operations (such as to allow unlimited `tools/list` requests but cap `tools/call` requests), use [global rate limiting with CEL descriptors](#global-per-tool) to inspect the JSON-RPC method body.
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
 Rate limit policies that target an HTTPRoute with an MCP backend can also read the parsed MCP request through the `mcp` CEL variable, so a descriptor can check `mcp.methodName` instead of parsing `request.body`, such as `mcp.methodName == "tools/call" ? "tools/call" : "other"`.
+{{< /version >}}
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
+### Rate-limited responses
+
+On MCP routes, most rate-limited requests get an HTTP `200` response with a JSON-RPC message instead of a `429`. MCP clients can then pass the error to the agent. The form of the response depends on the request type. Local and global rate limits use the same forms.
+
+| Request | Response |
+| --- | --- |
+| `tools/call` | HTTP `200` with a tool result that has `isError: true`. The text is similar to `rate limit exceeded (retry after 20s; limit 2, remaining 0)`. |
+| Other requests with a JSON-RPC `id`, such as `initialize` and `tools/list` | HTTP `200` with a JSON-RPC error with code `-32003`. The `data` field has the `limit`, `remaining`, and `retryAfterSeconds` values. |
+| Notifications, such as `notifications/initialized`, which have no JSON-RPC `id` | HTTP `429`. |
+
+For more information, see [Tool-call error results]({{< link-hextra path="/documentation/mcp/spec-compatibility/#tool-call-error-results" >}}).
 {{< /version >}}
 
 ### Response headers
@@ -78,7 +92,7 @@ Review the following table for example use cases and configuration guidance.
 | Allow burst for session initialization | Add `burst` because each session needs several requests before the first tool call runs. |
 | Hard ceiling across all gateway traffic | {{< reuse "agw-docs/snippets/policy.md" >}} on `Gateway`, `local[].requests`. |
 | Per-tool rate limits (e.g. tighter for expensive tools) | Global rate limit + CEL descriptors extracting `body.method` and `body.params.name`. |
-| Combine auth + rate limiting | Apply both `mcp.authentication` and `traffic.rateLimit` in the same {{< reuse "agw-docs/snippets/policy.md" >}} or use separate policies. |{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" %}}
+| Combine auth + rate limiting | Apply both {{< version include-if="1.0.x" >}}`backend.mcp.authentication`{{< /version >}}{{< version exclude-if="1.0.x" >}}`traffic.jwtAuthentication` (with the `mcp` field set){{< /version >}} and `traffic.rateLimit` in the same {{< reuse "agw-docs/snippets/policy.md" >}} or use separate policies. |{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" %}}
 | Give each caller its own limit | Add `local[].key`, such as `jwt.sub`. See [Claim-level rate limits](#claim-level). |{{% /version %}}
 
 Also, check out the rate limiting guides for other use cases:
@@ -97,7 +111,7 @@ Local rate limiting runs in-process on each agentgateway proxy replica. The foll
 
 1. Apply a rate limit directly to the MCP HTTPRoute. The following example allows 5 tool calls per second with a burst of up to 15 (5 base + 10 burst) before the request is rate limited and a 429 HTTP response is returned. The burst headroom is important for MCP clients: during session initialization, an agent typically fires `initialize` → `tools/list` → several `tools/call` requests back-to-back. Without burst capacity, the MCP server would hit the limit before doing any real work.
 
-   {{< version include-if="1.5.x" >}}For an MCP JSON-RPC request, the 429 is converted to an HTTP 200 response that carries a JSON-RPC error with code `-32003`.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}For an MCP JSON-RPC request, the 429 is converted to an HTTP 200 response. A rate-limited `tools/call` request gets a tool result with `isError: true`, so that MCP clients can show a tool-execution error instead of treating the session as broken. Other requests, such as `initialize` and `tools/list`, get a JSON-RPC error with code `-32003`.{{< /version >}}
+   {{< version include-if="1.5.x" >}}For an MCP request that has a JSON-RPC `id`, the 429 is converted to an HTTP 200 response that carries a JSON-RPC error with code `-32003`.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}For an MCP request that has a JSON-RPC `id`, the 429 is converted to an HTTP 200 response, as described in [Rate-limited responses](#rate-limited-responses).{{< /version >}}
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -138,7 +152,7 @@ Local rate limiting runs in-process on each agentgateway proxy replica. The foll
 
 3. Use an MCP client to call tools in a tight loop.
 
-   The following example assumes you have the MCP Inspector CLI installed. If prompted, install the MCP Inspector packages.
+   The following example uses the MCP Inspector CLI. If prompted, install the MCP Inspector package. {{< reuse "agw-docs/snippets/mcp-inspector-node.md" >}}
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
@@ -171,42 +185,46 @@ Local rate limiting runs in-process on each agentgateway proxy replica. The foll
 
    ```
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
-   {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
-   }
-   {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
-   }
-   {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
-   }
-   Failed to call tool echo: Failed to list tools: Streamable HTTP error: Error POSTing to endpoint: rate limit exceeded
-   Failed with exit code: 1
-   Failed to connect to MCP server: Streamable HTTP error: Error POSTing to endpoint: rate limit exceeded
-   Failed with exit code: 1
+   {"error":{"code":"error","message":"rate limit exceeded"}}
+   {"error":{"code":"error","message":"rate limit exceeded"}}
    ...
    ```
 
-   The first 5 complete tool call sequences succeed before the rate limit is reached. After that, subsequent requests are rate limited.
+   The first 2 complete tool call sequences succeed before the rate limit is reached. After that, subsequent requests are rate limited, and each failed command exits with a non-zero code.
 
    {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
-   The preceding failures happen when the bucket runs out on an `initialize` or `tools/list` request. If the bucket runs out on a `tools/call` request, the client gets a tool result similar to the following. The text includes the retry time and the bucket size, which is the base rate plus the burst.
+   Each MCP Inspector run opens a new session and sends several requests. The error that you see depends on which request runs out the bucket:
 
-   ```json
+   * `initialize` or `tools/list`: The Inspector prints the `rate limit exceeded` error from the example output.
+   * `notifications/initialized`: The Inspector reports `Error POSTing to endpoint: rate limit exceeded`.
+   * `tools/call`: The Inspector prints a tool result with `isError: true`, similar to the following example. The text includes the retry time and the bucket size, which is the base rate plus the burst. Then, the Inspector prints an error with the `tool_is_error` code and exits with code `5`.
+
+   ```
    {
-     "isError": true,
      "content": [
        {
          "type": "text",
          "text": "rate limit exceeded (retry after 0s; limit 15, remaining 0)"
        }
-     ]
+     ],
+     "isError": true
    }
+   {"error":{"code":"tool_is_error","message":"Tool 'echo' returned isError:true."}}
    ```
    {{< /version >}}
 
@@ -299,7 +317,7 @@ The following steps show how to set up global rate limiting infrastructure and c
        spec:
          containers:
            - name: redis
-             image: redis:7-alpine
+             image: redis:8-alpine
              ports:
                - containerPort: 6379
    ---
@@ -481,32 +499,81 @@ The following steps show how to set up global rate limiting infrastructure and c
    ```
    # trigger-long-running-operation calls (3/min limit)
    {
-     "content": [{ "type": "text", "text": "Operation started..." }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Long running operation completed. Duration: 1 seconds, Steps: 1."
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Operation started..." }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Long running operation completed. Duration: 1 seconds, Steps: 1."
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Operation started..." }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Long running operation completed. Duration: 1 seconds, Steps: 1."
+       }
+     ]
    }
-   Failed to call tool trigger-long-running-operation: Failed to list tools: Streamable HTTP error: Error POSTing to endpoint: rate limit exceeded
-   Failed with exit code: 1
+   {
+     "content": [
+       {
+         "type": "text",
+         "text": "rate limit exceeded (retry after <seconds>s; limit 3, remaining 0)"
+       }
+     ],
+     "isError": true
+   }
+   {"error":{"code":"tool_is_error","message":"Tool 'trigger-long-running-operation' returned isError:true."}}
+   ...
 
    # echo calls (10/min limit) - all succeed
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    {
-     "content": [{ "type": "text", "text": "Echo: Hello World!" }]
+     "content": [
+       {
+         "type": "text",
+         "text": "Echo: Hello World!"
+       }
+     ]
    }
    ```
 

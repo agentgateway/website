@@ -1,3 +1,5 @@
+import { proofFetch } from './browser-proof.js';
+
 /**
  * Error types for specific error handling
  */
@@ -54,7 +56,8 @@ export class ChatStreamer {
     };
 
     try {
-      const response = await fetch(url, {
+      // proofFetch adds the browser pass when Turnstile is configured.
+      const response = await proofFetch(url, {
         headers: { 'Accept': 'text/event-stream' }
       });
 

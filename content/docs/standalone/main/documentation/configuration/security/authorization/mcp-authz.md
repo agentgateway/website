@@ -15,7 +15,7 @@ The MCP {{< gloss "Authorization (AuthZ)" >}}authorization{{< /gloss >}} policy 
 > [!NOTE]
 > {{< reuse "agw-docs/snippets/mcp-policy-note.md" >}}
 
-Instead of running against an HTTP request, MCP authorization policies run against specific MCP method invocations such as `list_tools` and `call_tools`.
+Instead of running against an HTTP request, MCP authorization policies run against specific MCP method invocations such as `tools/list` and `tools/call`.
 
 If a tool or other resource is not allowed, the gateway automatically filters it from the `list` response, so unauthorized clients never see it.
 
@@ -110,11 +110,51 @@ routes:
 > [!NOTE]
 > Try out CEL expressions in the built-in [CEL playground]({{< link-hextra path="/reference/cel/playground/" >}}) in the agentgateway UI before using them in your configuration.
 
+## Allow, deny, and require rules {#rule-types}
+
+Each rule is a CEL expression with one of three effects. A rule written as a plain string is an `allow` rule.
+
+| Rule | Effect |
+|------|--------|
+| `allow` | Admits the requests that the rule matches. When a policy has `allow` rules, a request that matches none of the `allow` rules is denied. |
+| `deny` | Denies the requests that the rule matches, even when an `allow` rule admits the requests. |
+| `require` | Must be true for every request. A request for which a `require` rule is false is denied, regardless of the `allow` rules. |
+
+A denied tool, prompt, or resource is left out of the `tools/list`, `prompts/list`, and `resources/list` responses. A call to a denied item is answered as if the item did not exist, with JSON-RPC error `-32602`.
+
+Rules can match resources as well as tools. The `mcp.resource.name` variable holds the resource URI. The following policy admits everything except the `get-env` tool and one document. The policy also accepts requests only from clients that send the `x-client: trusted` header.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+mcp:
+  port: 3000
+  policies:
+    mcpAuthorization:
+      rules:
+      # Allow every tool, prompt, and resource...
+      - allow: 'true'
+      # ...except the get-env tool, which returns the server's environment variables
+      - deny: 'mcp.tool.name == "get-env"'
+      # ...and one document
+      - deny: 'has(mcp.resource) && mcp.resource.name == "demo://resource/static/document/architecture.md"'
+      # Every request must come from a client that sends x-client: trusted
+      - require: 'request.headers["x-client"] == "trusted"'
+  targets:
+  - name: everything
+    stdio:
+      cmd: npx
+      args: ["@modelcontextprotocol/server-everything"]
+```
+
+With this policy, a client that sends the `x-client: trusted` header sees every tool except `get-env` and every document except `architecture.md`. A call to `get-env` or a read of `architecture.md` fails with error `-32602`. A client without the header sees an empty tool list.
+
+A `deny` rule whose expression cannot be evaluated does not deny anything. For example, `mcp.tool.name` is not set on a resource request, so the `get-env` rule never denies a resource. Guard a `deny` rule with `has(...)`, as the resource rule in the example does, or prefer `allow` and `require` rules.
+
 ## Role-based access with JWT claims
 
 When you combine MCP authorization with [MCP authentication]({{< link-hextra path="/documentation/configuration/security/authentication/mcp-authn" >}}), you can write rules that reference JWT claims. The following configuration restricts tools based on the authenticated user's identity and role:
 
-- The MCP authentication policy validates JWTs against a local authorization server, such as Keycloak, running on port 9000.
+- The MCP authentication policy validates JWTs against a local authorization server that runs on port 9000.
 - Any authenticated user can call the `echo` tool.
 - Only the user `test-user` can call the `add` tool.
 - Only users with the nested claim `nested.key == "value"` can call the `printEnv` tool.
@@ -252,7 +292,7 @@ The following MCP-specific CEL variables are available in authorization rules:
 | `mcp.tool.result` | `any` | Post-request | The tool call result payload (access logs only). |
 | `mcp.tool.error` | `any` | Post-request | The tool call error payload (access logs only). |
 | `mcp.prompt.name` | `string` | Request-time | The name of the prompt being accessed. |
-| `mcp.resource.name` | `string` | Request-time | The name of the resource being accessed. |
+| `mcp.resource.name` | `string` | Request-time | The URI of the resource being accessed, such as `demo://resource/static/document/features.md`. On a backend with several targets, the value is the URI that the target declares, without the target prefix. |
 | `mcp.methodName` | `string` | Request-time | The MCP JSON-RPC method name, such as `tools/call` or `tools/list`. |
 | `mcp.sessionId` | `string` | Post-request | The MCP session ID. |
 
@@ -268,7 +308,10 @@ When you also configure [MCP authentication]({{< link-hextra path="/documentatio
 
 ### Tool arguments are not available during authorization
 
-`mcp.tool.arguments` isn't set when `mcpAuthorization` rules run, so the rules can't reference it. Base authorization decisions on `mcp.tool.name` and `mcp.tool.target` instead. To allow or deny a call based on its arguments, use a route-level `authorization` policy, which can read `mcp.tool.arguments`.
+`mcp.tool.arguments` is not set when `mcpAuthorization` rules run, so the rules cannot reference it. Base authorization decisions on `mcp.tool.name` and `mcp.tool.target` instead. To allow or deny a call based on its arguments, use one of the following options.
+
+* **Recommended:** Use an `mcpGuardrails` processor with `kind: expression`. The condition reads `mcp.params.arguments`, and a rejection returns an MCP-native tool result with `isError: true`, so MCP clients show a tool error. For more information, see [Set up CEL guardrails]({{< link-hextra path="/documentation/mcp/guardrails/cel" >}}).
+* Use a route-level `authorization` policy, which can read `mcp.tool.arguments`. A denied call returns an HTTP `403` response instead of an MCP tool result.
 
 To inspect tool arguments, use an access log policy, which evaluates post-request:
 

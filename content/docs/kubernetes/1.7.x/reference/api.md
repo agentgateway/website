@@ -1,0 +1,11 @@
+---
+title: API reference (single page)
+weight: 10
+description: Review the API reference for agentgateway custom resources.
+---
+
+{{< reuse "/agw-docs/snippets/api-ref-docs-intro.md" >}}
+
+## Packages
+
+{{< reuse "/agw-docs/pages/reference/api/api-17x.md" >}}

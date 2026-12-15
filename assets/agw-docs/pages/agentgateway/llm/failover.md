@@ -79,7 +79,7 @@ For weight-based traffic distribution within a priority group (such as 80/20 spl
    
    1. OpenAI `gpt-4.1` model (highest priority)
    2. OpenAI `gpt-5.1` model (fallback)
-   3. OpenAI `gpt-3.5-turbo` model (lowest priority)
+   3. OpenAI `{{< reuse "agw-docs/snippets/openai-model.md" >}}` model (lowest priority)
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -110,7 +110,7 @@ For weight-based traffic distribution within a priority group (such as 80/20 spl
          - providers: 
              - name: openai-gpt-3-5-turbo
                openai: 
-                 model: gpt-3.5-turbo
+                 model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
                policies:
                  auth:
                    secretRef:
@@ -123,7 +123,7 @@ For weight-based traffic distribution within a priority group (such as 80/20 spl
    {{% tab name="Cost-based priority across providers" %}}
    
    In this example, you configure failover across multiple providers with cost-based priority. The first priority group contains cheaper models. Responses are load-balanced across these models. In the event that both models are unavailable, requests fall back to the second priority group of more premium models.
-   - Highest priority: Load balance across cheaper OpenAI `gpt-3.5-turbo` and Anthropic `claude-haiku-4-5-20251001` models.
+   - Highest priority: Load balance across cheaper OpenAI `{{< reuse "agw-docs/snippets/openai-model.md" >}}` and Anthropic `claude-haiku-4-5-20251001` models.
    - Fallback: Load balance across more premium OpenAI `gpt-4.1` and Anthropic `claude-opus-4-6` models.
 
    Make sure that you configured both Anthropic and OpenAI providers.
@@ -139,9 +139,9 @@ For weight-based traffic distribution within a priority group (such as 80/20 spl
      ai:
        groups: 
          - providers: 
-             - name: openai-gpt-3.5-turbo
+             - name: openai-{{< reuse "agw-docs/snippets/openai-model.md" >}}
                openai: 
-                 model: gpt-3.5-turbo
+                 model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
                policies:
                  auth:
                    secretRef:

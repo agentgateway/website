@@ -57,7 +57,7 @@ spec:
       kinds:
       - group: gateway.networking.k8s.io
         kind: HTTPRoute
-      - group: agentgateway.dev
+      - group: {{< reuse "agw-docs/snippets/group.md" >}}
         kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 EOF
 ```
@@ -68,7 +68,7 @@ Create an `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` resource that
 
 ```yaml
 kubectl apply -f- <<EOF
-apiVersion: agentgateway.dev/v1alpha1
+apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
   name: openai
@@ -200,6 +200,6 @@ EOF
 {{< reuse "agw-docs/snippets/cleanup.md" >}}
 
 ```sh
-kubectl delete agentgatewaymodel openai -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl delete {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} openai -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 kubectl delete secret openai-secret -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 ```

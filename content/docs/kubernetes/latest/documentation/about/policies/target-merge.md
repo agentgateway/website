@@ -20,8 +20,8 @@ The following table shows which resource types each policy section can target.
 | Policy section | Valid targets | sectionName | Notes |
 | -- | -- | -- | -- |
 | `frontend` | Gateway | Depends on the field. See [Frontend section restrictions](#frontend-restrictions) for more information. | Applies to all listeners on the targeted Gateway. A `targetRef` or `targetSelector` can also set `port` to scope the policy to a single listener port on the Gateway. |
-| `traffic` | Gateway, HTTPRoute, GRPCRoute, ListenerSet | Optional | When targeting a Gateway, the `sectionName` selects a specific listener. When targeting an HTTPRoute or GRPCRoute, the `sectionName` selects a specific route rule. |
-| `backend` | Gateway, HTTPRoute, GRPCRoute, ListenerSet, Service, {{< reuse "agw-docs/snippets/backend.md" >}} | Optional | When targeting a Service, the `sectionName` selects a specific port. When targeting an {{< reuse "agw-docs/snippets/backend.md" >}}, the `sectionName` selects a specific sub-backend. |
+| `traffic` | Gateway, HTTPRoute, GRPCRoute, ListenerSet | Optional | When targeting a Gateway, the `sectionName` selects a specific listener. When targeting a ListenerSet, the `sectionName` selects a specific listener in that ListenerSet. When targeting an HTTPRoute or GRPCRoute, the `sectionName` selects a specific route rule. |
+| `backend` | Gateway, HTTPRoute, GRPCRoute, Service, {{< reuse "agw-docs/snippets/backend.md" >}} | Optional | When targeting a Service, the `sectionName` selects a specific port. When targeting an {{< reuse "agw-docs/snippets/backend.md" >}}, the `sectionName` selects a specific sub-backend. |
 
 ### Frontend section restrictions {#frontend-restrictions}
 
@@ -77,12 +77,20 @@ Each policy section follows a different precedence order based on the specificit
 | Section | Precedence order (lowest to highest) |
 | -- | -- |
 | `frontend` | Gateway < Port < Listener |
-| `traffic` | Gateway < Listener < Route < Route rule |
-| `backend` | Gateway < Listener < Route (targetRef) < Route rule (targetRef) < Backend (targetRef) < Backend (inline on the backend object) < Route backend ref (inline on the route) |
+| `traffic` (Gateway listeners) | Gateway < Listener < Route < Route rule |
+| `traffic` (ListenerSet listeners) | Gateway < ListenerSet < ListenerSet listener < Route < Route rule |
+| `backend` | Gateway < Listener < Service or Backend (targetRef) < Sub-backend (targetRef with `sectionName`) < Route (targetRef) < Route rule (targetRef) < Backend (inline on the backend object) < Route backend ref (inline on the route) |
+
+A listener is defined either on the Gateway or in a ListenerSet. So a `traffic` policy follows the Gateway listener order or the ListenerSet listener order, depending on where its listener is defined.
 
 For a `frontend` policy, you can only apply the policy at the Listener level when the `frontend` policy field supports setting a `sectionName`. For more information about the fields that support the `sectionName` setting, see [Frontend section restrictions](#frontend-restrictions).
 
 For `backend`, precedence works the same way but with more levels. For example, if a Gateway-level policy sets `backend.tcp` and `backend.tls`, and a Backend-level policy sets `backend.tls`, the effective policy uses `tcp` from the Gateway policy and `tls` from the Backend policy.
+
+A `backend` policy that targets a Route overrides a `backend` policy that targets the Service or Backend that the route sends traffic to. For example, if a Route-level policy and a Backend-level policy both set `backend.transformation`, the effective policy uses the value from the Route policy.
+
+> [!NOTE]
+> A `backend` policy that targets a ListenerSet has no effect. The Kubernetes API server accepts the policy and the policy reports `Attached`, but agentgateway does not apply it to the backend. To apply a `backend` policy to every route on a ListenerSet listener, target the Gateway or each Route instead. Policies in the `traffic` section can target a ListenerSet.
 
 ### Equal specificity {#ties}
 
@@ -91,6 +99,8 @@ If multiple policies with the same specificity set the same field, the oldest po
 Agentgateway uses the winning policy's entire value for the conflicting field. It does not combine the rules or list entries from the other policies, even when they run in the same traffic phase. For example, if two policies set `traffic.headerModifiers.response` at the same attachment point and phase, only the older policy's response header modifications apply. Fields that do not conflict still contribute to the effective policy.
 
 Every affected policy can still report `Accepted` and `Attached` status conditions as `True`, with no condition indicating that a field was dropped.
+
+`frontend.networkAuthorization` is the exception. The network authorization rules from every policy that targets the same Gateway are combined, so no policy wins a tie. For more information, see [Network authorization]({{< link-hextra path="/documentation/security/network-authorization/" >}}).
 
 A tie only happens when two policies share both the same specificity and the same field. You can attach multiple policies to the same target as long as each one sets a different field, or attaches at a different specificity level. For example, a `frontend` policy that sets `tls` at the Gateway level and another that sets `accessLog` using a listener `sectionName` don't tie, because they set different fields. A `frontend` policy that sets `tls` at the Gateway level and another that sets `tls` using `port` also don't tie, because `port` is more specific and wins for that field.
 

@@ -564,7 +564,7 @@ mcp:
           value: 'request.headers["x-organization"]'
         - key: authenticated
           value: 'has(jwt.sub)'
-        type: tokens # or 'requests'
+        type: requests
   targets:
   - name: everything
     stdio:
@@ -594,7 +594,7 @@ routes:
           value: 'request.headers["x-organization"]'
         - key: authenticated
           value: 'has(jwt.sub)'
-        type: tokens # or 'requests'
+        type: requests
   backends:
   - host: localhost:8080
 ```
@@ -632,7 +632,7 @@ routes:
           value: 'request.headers["x-organization"]'
         - key: authenticated
           value: 'has(jwt.sub)'
-        type: tokens # or 'requests'
+        type: requests
   backends:
   - host: localhost:8080
 EOF
@@ -684,7 +684,7 @@ mcp:
           value: 'request.headers["x-organization"]'
         - key: authenticated
           value: 'has(jwt.sub)'
-        type: tokens # or 'requests'
+        type: requests
   targets:
   - name: everything
     stdio:
@@ -695,6 +695,8 @@ agentgateway -f config3-mcp.yaml --validate-only
 {{< /doc-test >}}
 
 Each descriptor value is a [CEL expression]({{< link-hextra path="/documentation/configuration/traffic-management/transformations" >}}).
+
+Agentgateway sends a `tokens` descriptor to the rate limit server only for requests on a route whose backend is an LLM provider, because only those requests have an LLM token count. On a route to an HTTP or MCP backend, agentgateway never sends a `tokens` descriptor, so the rate limit server never counts or rejects requests on that route. Use `type: requests` for those routes.
 
 For a complete runnable setup, including the Envoy rate limit service configuration and the Docker commands to run it with Redis, see the [`traffic-ratelimiting-global` example](https://github.com/agentgateway/agentgateway/tree/v1.6.0/examples/traffic-ratelimiting-global) in the agentgateway repository.
 

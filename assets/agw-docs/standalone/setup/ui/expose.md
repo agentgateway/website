@@ -32,6 +32,9 @@ Whether the UI can save depends on your storage mode. For more information, see 
    * **Binary**: The paths are paths on the host that agentgateway runs on, such as `/etc/agentgateway/tls/tls.crt` and `/etc/agentgateway/tls/tls.key`.
    * **Docker**: The paths are paths inside the container. Mount the directory that holds the certificate and key, such as with `-v "$PWD/tls:/etc/agentgateway/tls:ro"`, and publish the UI gateway port with `-p 4001:4001`. The UI cannot add a mount or publish a port, so set both when you start the container. For the full command, see the **Docker** tab in the **Config file** tab.
 2. Open the UI on the admin interface, such as [http://localhost:15000/ui/traffic/gateways](http://localhost:15000/ui/traffic/gateways) (**Traffic** > **Gateways**). If you open the UI through the `ui-gateway` instead, the page stops loading when the gateway switches to HTTPS.
+
+   {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+
 3. For the `ui-gateway`, click the **Edit gateway** icon.
 4. In the **Edit gateway** drawer, add the certificate.
    1. From the **Protocol** dropdown, select **HTTPS**.
@@ -225,6 +228,8 @@ To save the configuration changes that you make in the UI, see [Configuration st
 ## Serve behind a stripped path prefix {#path-prefix}
 
 If a reverse proxy or cloud load balancer serves the UI under a path prefix and removes that prefix before forwarding, set `ui.basePath` to the public prefix. The gateway listener still receives and serves `/ui` and `/api`. The browser receives the `ui.basePath` value in links, bundled assets, API calls, and login redirects.
+
+The `ui.basePath` value applies to the UI that a gateway serves. The copy of the UI on the admin port, such as `http://localhost:15000/ui/`, stays at `/ui/`.
 
 For example, if users open `https://agentgateway.example.com/team/agentgateway/ui/` and the proxy forwards the request to the UI gateway as `/ui/`, set `ui.basePath` to `/team/agentgateway`.
 

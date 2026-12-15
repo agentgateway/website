@@ -126,7 +126,7 @@ To estimate the size of a request before you send it, use the `:countTokens` suf
 
 ## Step 4: Stream a response
 
-Streaming uses the `:streamGenerateContent` suffix, and requires the `alt=sse` query parameter.
+Streaming uses the `:streamGenerateContent` suffix. To receive server-sent events, include the `alt=sse` query parameter.
 
 {{< tabs >}}
 {{% tab name="Cloud Provider LoadBalancer" %}}
@@ -153,17 +153,7 @@ curl -N "localhost:8080/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt
 {{% /tab %}}
 {{< /tabs >}}
 
-Without `alt=sse`, the Gemini API streams a JSON array instead of server-sent events, which {{< reuse "agw-docs/snippets/agentgateway.md" >}} cannot parse incrementally. Rather than fail partway through a response, the request is rejected before it reaches the provider.
-
-```json
-{
-  "error": {
-    "code": 400,
-    "message": "streamGenerateContent requires alt=sse; the JSON-array streaming variant is not supported",
-    "status": "INVALID_ARGUMENT"
-  }
-}
-```
+{{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
 
 ## Cleanup
 

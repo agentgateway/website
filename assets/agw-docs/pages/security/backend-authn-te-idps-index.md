@@ -15,6 +15,7 @@ To exchange tokens at an authorization server that does not have a guide in this
 | Okta custom authorization server, on-behalf-of token exchange | Token exchange (RFC 8693) | Client secret | [Okta]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/idps/okta/" >}}) |
 | Keycloak 26.2 and later, standard token exchange | Token exchange (RFC 8693) | Client secret | [Keycloak]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/idps/keycloak/" >}}) |
 | Microsoft Entra ID, on-behalf-of flow | JWT bearer (RFC 7523), with `requested_token_use=on_behalf_of` | Client secret or certificate | [Microsoft Entra on-behalf-of]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/jwt-bearer/#entra-obo" >}}) |
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}| Microsoft Entra ID, on-behalf-of flow for Claude models in Azure AI Foundry | JWT bearer (RFC 7523), with `requested_token_use=on_behalf_of` | Client secret | [Azure AI Foundry with Entra ID]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/idps/entra-foundry/" >}}) |{{< /version >}}
 {{< /conditional-text >}}
 {{< conditional-text include-if="standalone" >}}
 | Identity provider | Grant | Client authentication | Guide |

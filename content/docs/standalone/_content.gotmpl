@@ -29,11 +29,12 @@
 {{/*   configuration/<version>/source-ref.txt  the agentgateway ref       */}}
 {{/* The reference docs workflow writes all four for latest and main from */}}
 {{/* the ref it generates from. A release copies latest's set into the   */}}
-{{/* frozen version (1.6.x), so frozen versions keep their own schema.   */}}
+{{/* frozen version (such as 1.7.x), so frozen versions keep their own   */}}
+{{/* schema.                                                              */}}
 {{/* Without a cel.json copy, the page falls back to the main-branch     */}}
 {{/* schema below. Add each newly frozen version here.                   */}}
 {{/* =================================================================== */}}
-{{ $targets := slice "latest/reference" "main/reference" "1.6.x/reference" "1.5.x/reference" }}
+{{ $targets := slice "latest/reference" "main/reference" "1.7.x/reference" "1.6.x/reference" "1.5.x/reference" }}
 
 {{/* =================================================================== */}}
 {{/* PAGES — source type → output path, one line per generated page      */}}

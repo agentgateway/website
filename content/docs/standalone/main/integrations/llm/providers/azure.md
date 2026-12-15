@@ -14,11 +14,15 @@ Before you can use Azure as an LLM provider, you must authenticate by using one 
 > [!IMPORTANT]
 > Azure CLI authentication requires `az` or `azd` to be installed and signed in. Agentgateway calls the CLI when it needs a token. It does not open an interactive flow or run `az login` or `azd auth login` for you. Agentgateway does not bundle either command. Mounting a credential directory such as `~/.azure` makes cached login state available inside the container, but it does not install the CLI. Use Azure CLI authentication only when running agentgateway directly on your local machine. If agentgateway runs in a container, use an API key, client secret, managed identity, or workload identity.
 
+### Use a least-privilege role for Azure AI Foundry {#foundry-least-privilege-role}
+
+{{< reuse "agw-docs/snippets/azure-foundry-least-privilege-role.md" >}}
+
 ## Configuration
 
 Azure supports two endpoint types:
 
-- **Azure AI Foundry** (`foundry`): Connect to Azure AI Foundry project endpoints at `{resourceName}-resource.services.ai.azure.com`.
+- **Azure AI Foundry** (`foundry`): Connect to Azure AI Foundry project endpoints at `{resourceName}.services.ai.azure.com`.
 - **Azure OpenAI** (`openAI`): Connect directly to Azure OpenAI Service deployments at `{resourceName}.openai.azure.com`.
 
 You can add the model in the UI or in your configuration file.
@@ -42,7 +46,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
    * **Managed**: Uses a managed identity. Optionally, enter the client ID of a user-assigned identity.
    * **API key**: Select **Env var**, and enter `AZURE_API_KEY`.
 7. Enter the **Azure resource name**, such as `your-resource-name`.
-8. For the **Azure resource type**, select **Foundry** or **OpenAI**. For **Foundry**, also enter the **Azure project name**, such as `your-project-name`.
+8. For the **Azure resource type**, select **Foundry** or **OpenAI**. For **Foundry**, you can also enter the **Azure project name**, such as `your-project-name`. If you leave it empty, agentgateway uses the resource name.
 9. Optional: Enter an **Azure API version**. Leave the field empty to use the default.
 
    {{< reuse-image src="img/ui-llm-add-model-azure-foundry.png" srcDark="img/ui-llm-add-model-azure-foundry-dark.png" alt="Add model drawer with Azure selected as the provider, Default as the Azure credentials, your-resource-name as the Azure resource name, Foundry as the Azure resource type, and your-project-name as the Azure project name" >}}
@@ -118,7 +122,7 @@ llm:
 | `provider` | The LLM provider, set to `azure` for Azure AI models. |
 | `params.azureResourceName` | The Azure resource name used to construct the endpoint hostname. |
 | `params.azureResourceType` | The endpoint type: `foundry` for Azure AI Foundry, or `openAI` for Azure OpenAI Service. |
-| `params.azureProjectName` | The Foundry project name. Required for `foundry` type. If omitted, defaults to `azureResourceName`. |
+| `params.azureProjectName` | The Foundry project name. Optional. If omitted, defaults to `azureResourceName`. |
 | `params.azureApiVersion` | Optional API version override. Defaults to `v1`. For legacy deployments, use a dated version like `2024-04-01-preview`. |
 | `params.model` | The specific Azure model to use. If set, this model is used for all requests. If not set, the request must include the model to use. |
 | `params.apiKey` | The Azure API key for authentication. If unset, implicit Entra ID authentication is used. You can reference environment variables using the `$VAR_NAME` syntax. |
@@ -318,7 +322,7 @@ On AKS, complete the following steps to prepare the cluster.
 
 1. [Enable Microsoft Entra Workload ID on the cluster](https://learn.microsoft.com/azure/aks/workload-identity-deploy-cluster).
 
-2. Create a user-assigned managed identity. Then, grant that identity the least-privilege role that the Azure AI resource requires. For example, the `Foundry User` role grants access to Azure AI Foundry. This role was previously named `Azure AI User`. For more information, see [Role-based access control for Microsoft Foundry](https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry).
+2. Create a user-assigned managed identity. Then, grant that identity a role on the Azure AI resource. For Azure AI Foundry, the built-in `Foundry User` role works but grants every data action on the resource. To allow only the inference requests that the gateway sends, use a custom role instead. For more information, see [Use a least-privilege role for Azure AI Foundry](#foundry-least-privilege-role).
 
 3. Create a federated credential that trusts the service account that agentgateway uses. By default, the standalone Helm chart names the service account after the Helm release. For a release named `agentgateway` in the `agentgateway` namespace, use the following subject. The subject must match the namespace and the service account name exactly.
 
@@ -408,12 +412,12 @@ routes:
 
 | Setting | Description |
 |---------|-------------|
-| `name` | The exact Claude model name to match in incoming requests, such as `claude-3-5-haiku-20241022`. Use `*` to match any model name. |
-| `provider` | Set to `azure` for Azure AI Foundry. |
-| `backendAuth.key.value` | The Azure AI Foundry API key. You can reference environment variables using the `$VAR_NAME` syntax. The key is automatically sent in the `Authorization` header. Other auth method can be applied [Backend authentication]({{< link-hextra path="/documentation/configuration/security/backend-authn/" >}})|
-| `params.azureResourceName` | The Azure AI Foundry resource name used to construct the endpoint hostname. |
-| `params.azureResourceType` | Set to `foundry` to use Azure AI Foundry endpoints. |
-| `params.azureProjectName` | The Foundry project name.|
+| `ai.name` | A name for the AI backend. |
+| `ai.provider.azure.resourceName` | The Azure AI Foundry resource name used to construct the endpoint hostname. |
+| `ai.provider.azure.projectName` | The Foundry project name. Optional. If omitted, defaults to `resourceName`. |
+| `ai.provider.azure.resourceType` | Set to `foundry` to use Azure AI Foundry endpoints. |
+| `ai.provider.azure.model` | The Claude model deployment to send requests to, such as `claude-sonnet-4-6`. |
+| `policies.backendAuth.key.value` | The Azure AI Foundry API key. You can reference environment variables using the `$VAR_NAME` syntax. The key is automatically sent in the `Authorization` header. For other authentication methods, see [Backend authentication]({{< link-hextra path="/documentation/configuration/security/backend-authn/" >}}). |
 
 After running agentgateway with this configuration, send a request to verify:
 

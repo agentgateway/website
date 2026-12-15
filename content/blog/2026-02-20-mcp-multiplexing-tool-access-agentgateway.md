@@ -30,7 +30,7 @@ We'll deploy two MCP servers (`mcp-server-everything` for utility tools and `mcp
 
 ## Prerequisites
 
-- [Docker](https://docs.docker.com/get-started/get-docker/) installed and running
+- [Docker](https://docs.docker.com/get-docker/) installed and running
 - [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) installed
 - `kubectl` and `helm` installed
 - At least one MCP client: Cursor, VS Code, Claude Code, Windsurf, or OpenCode
@@ -129,7 +129,7 @@ spec:
       - name: mcp-server-everything
         image: node:20-alpine
         command: ["npx"]
-        args: ["-y", "@modelcontextprotocol/server-everything", "streamableHttp"]
+        args: ["-y", "@modelcontextprotocol/server-everything@2025.12.18", "streamableHttp"]
         ports:
         - containerPort: 3001
 ---
@@ -302,7 +302,7 @@ kubectl port-forward -n agentgateway-system deployment/mcp-gateway 8080:80
 ### Test with MCP Inspector
 
 ```bash
-npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}}
+npx @modelcontextprotocol/inspector@0.22.0
 ```
 
 Connect with:

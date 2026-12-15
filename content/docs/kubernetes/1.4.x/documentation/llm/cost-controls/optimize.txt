@@ -19,7 +19,7 @@ Model aliasing maps a stable, client-facing name to a specific upstream model. C
 1. Configure aliases with `policies.ai.modelAliases` on the {{< reuse "agw-docs/snippets/backend.md" >}}. This example points `fast` at a cheaper model and `smart` at a pricier one. The provider sets no default model, so clients must request an alias.
 
    ```yaml
-   apiVersion: agentgateway.dev/v1alpha1
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
    kind: {{< reuse "agw-docs/snippets/backend.md" >}}
    metadata:
      name: openai

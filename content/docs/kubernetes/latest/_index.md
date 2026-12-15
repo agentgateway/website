@@ -1,5 +1,5 @@
 ---
-title: Version 1.7.x
+title: Version 1.8.x
 weight: 460
 description: Use agentgateway in a Kubernetes environment. 
 # PDF export. This one page opting into `book` is the whole opt-in: the format
