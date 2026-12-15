@@ -121,6 +121,22 @@ policies:
 
 For a token exchange or Cross App Access, do not remove the header with a route or gateway transformation. Those transformations run before the exchange, so the exchange finds no token and the request fails with a `400` response. Instead, read the token from a `header` source, or remove the header with a backend transformation, which runs after the exchange. {{% conditional-text include-if="kubernetes" %}}To add a backend transformation, set `backend.transformation.request.remove` in an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the backend.{{% /conditional-text %}}{{% conditional-text include-if="standalone" %}}To add a backend transformation, set `transformations.request.remove` in the `policies` of the backend.{{% /conditional-text %}}
 
+## When the gateway cannot get a credential {#fail-closed}
+
+Backend authentication fails closed. If the gateway cannot get or build the backend credential for a request, the gateway rejects the request. The gateway does not forward the request to the backend without the credential. Requests that use other backend authentication policies are not affected.
+
+Many of these failures do not appear in the policy status. A policy can report `Valid` while every request that uses the policy fails. When requests fail on a route with backend authentication, check the proxy logs for the cause. For the failures of each method, see the troubleshooting section of the page for that method.
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x,2026.7.1,2.3.x" >}}
+The status code of the response shows where the failure happened.
+
+| Status | Cause | Examples |
+| -- | -- | -- |
+| `502` | The credential provider failed. The response body starts with `backend authentication failed`. | AWS STS, Azure, or Google Cloud did not return credentials within five seconds. STS refused the `AssumeRole` call. A token endpoint could not be reached, returned a `5xx`, or returned a response that the gateway cannot use. |
+| `500` | The gateway could not build the credential from its own configuration. The response body starts with `backend authentication failed`. | A `jwtSign` private key that the gateway cannot parse. A token endpoint that rejects the client credentials of the gateway with a `401` or `403`. |
+| `400` | The request does not carry the token that a token exchange needs. The response body is `invalid request`. | No subject token or actor token at the configured source. The gateway does not call the token endpoint. |
+| `403` | The subject token does not authorize the actor of a token exchange. | A token exchange that requires the `may_act` claim, where the `may_act` claim of the subject token does not match the actor token. The gateway does not call the token endpoint. |
+{{< /version >}}
+
 ## Backend authentication is not authorization
 
 Backend authentication decides **what credential the gateway sends**. It does not decide **who is allowed through**. A route that attaches a static key to every backend request still forwards every request that reaches it.
