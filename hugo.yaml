@@ -10,9 +10,9 @@ frontmatter:
 canonifyURLs: true
 title: "agentgateway | AI Gateway for LLMs, MCPs & Agents"
 
-# Frozen version trees: kept in the repo but NOT built or published. The
-# enterprise docs build reads some of them as source (it mounts
-# content/docs/<section>/<version>/ directly and never reads this file), so the
+# Frozen version trees: kept in the repo but NOT built or published. Downstream
+# docs builds read some of them as source (they mount
+# content/docs/<section>/<version>/ directly and never read this file), so the
 # directories stay. Readers who follow an old link are redirected to `latest`
 # by static/_redirects, and each release is archived as a PDF ("Previous
 # releases" in the version dropdown).

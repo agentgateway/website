@@ -170,7 +170,7 @@ build: check-node-deps changes
 
 # The local servers build only the versions listed in hugo.yaml's
 # `params.versions`. content/docs/ also holds every older version tree, which is
-# kept for the enterprise docs but not published (hugo.yaml `ignoreFiles`).
+# kept for downstream docs but not published (hugo.yaml `ignoreFiles`).
 # scripts/local-version-config.py derives the skip list from hugo.yaml and
 # writes hugo-local-versions.yaml (gitignored). FULL=1 skips the overlay, so it
 # builds what production builds: every listed version, but no frozen tree.

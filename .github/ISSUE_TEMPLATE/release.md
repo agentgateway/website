@@ -14,11 +14,11 @@ assignees: ''
 
 - [ ] Confirm that the upgrade and release note pages are updated. Typically, this is a separate issue.
 - [ ] Rotate the version directories in `content/docs/kubernetes` and `content/docs/standalone`. agentgateway publishes only `n` as `latest` and `n+1` as `main` in development.
-  - Move the old `latest` to a frozen `<version>` directory, such as `1.5.x`. Keep it unzipped, because the enterprise docs consume upstream archived versions. The frozen directory is not built or published: the `ignoreFiles` pattern in `hugo.yaml` skips every numbered directory, so it needs no edit. Older standalone versions are kept as `<version>.zip`.
+  - Move the old `latest` to a frozen `<version>` directory, such as `1.5.x`. Keep it unzipped, because downstream docs read the frozen trees as source. The frozen directory is not built or published: the `ignoreFiles` pattern in `hugo.yaml` skips every numbered directory, so it needs no edit. Older standalone versions are kept as `<version>.zip`.
   - In `static/_redirects`, add one rule per section for the frozen version, next to the other frozen-version rules, such as `/docs/kubernetes/1.8.x* /docs/kubernetes/latest:splat?fromversion=1.8.x 301`. Without the rule, old links to that version return a 404 page.
   - Copy `main` to `latest`, and keep `main` for the next version. Copy only tracked files, such as with `git archive`, so that `.DS_Store` and other ignored files stay out.
   - In the new `latest` trees, rewrite `/docs/<section>/main/` to `/docs/<section>/latest/`. This covers `aliases`, `url` overrides, links, and front-matter comments that name the prefix without a trailing slash.
-  - In the frozen `<version>` trees, rewrite `/docs/<section>/latest/` and `content/docs/<section>/latest/` to `<version>`, including links between the two frozen trees. The frozen trees are not built here, but the enterprise docs read them as source, so their links must name their own version. Leave absolute `agentgateway.dev` URLs as they are.
+  - In the frozen `<version>` trees, rewrite `/docs/<section>/latest/` and `content/docs/<section>/latest/` to `<version>`, including links between the two frozen trees. The frozen trees are not built here, but downstream docs read them as source, so their links must name their own version. Leave absolute `agentgateway.dev` URLs as they are.
 - [ ] For the _index.md pages of each version, update the version in the title. Move the PDF `outputs: [... "book"]` opt-in to the new `latest` pages, and remove it from the frozen `<version>` pages.
 - [ ] In the `hugo.yaml` file, update the `versions` to include the new minor version as main and the previous main as latest. The previous latest leaves the list.
 - [ ] Update the version conrefs in the `assets/agw-docs/versions` directory. Often, there is not a release for the next version, so you might have to use the same for latest and main.
@@ -28,7 +28,7 @@ assignees: ''
     1. `"2.8.x,` > `"2.9.x,2.8.x,`
     2. `,2.8.x"` > `,2.8.x,2.9.x"`
     3. `"2.8.x"` > `"2.9.x,2.8.x"`
-  - Keep retired version tokens in the lists, and keep content that is gated to retired versions. The archived directories and the enterprise docs, which remap upstream tokens to enterprise versions, still use them. Gate with upstream version tokens only.
+  - Keep retired version tokens in the lists, and keep content that is gated to retired versions. The archived directories and downstream docs, which remap upstream tokens to their own versions, still use them. Gate with upstream version tokens only.
   - A gate around a generated snippet must reuse each version's own copy. For example, `include-if="<main version>"` reuses `metrics-control-plane-main.md`, and each released version reuses its numbered snapshot, such as `metrics-control-plane-1.6.x.md`.
   - Check each `include-if="main"` and `exclude-if="main"` gate. Gates around development-build instructions stay. A gate that hides a feature until release must now show it in `latest`, so check the feature against the release tag, and change the gate to `exclude-if=` with the list of older versions.
 - [ ] Search content for any hard-coded instances of the version, like `2.1`, as well as any retired versions, and update if needed. Example pages are upgrade, version skew, and reference pages.

@@ -4,7 +4,7 @@ version directories that are not in hugo.yaml's version list.
 
 content/docs/<section>/ holds every version tree this repo has ever had
 (1.0.x, 1.1.x, ...), not just the ones in `params.versions`. They stay in the
-repo on purpose (the enterprise docs read some of them as source), but frozen
+repo on purpose (downstream docs read some of them as source), but frozen
 trees are not published: hugo.yaml's own `ignoreFiles` skips them in every
 build. This overlay skips every unlisted tree, a superset of that list, and can
 narrow the build further to one version. It only speeds up `make serve` and PR
@@ -21,23 +21,25 @@ entry if there is none). `make serve VERSION=main` passes it.
 
 --preview-base is for PR previews (`make build` on a Cloudflare Pages branch
 build). It skips the same trees, unless the branch changed a file inside one
-of them compared with the base ref; then it writes an empty overlay and
-everything builds. Shared files (assets/, layouts/, hugo.yaml) do not count, so
-a snippet change that breaks an older version shows up only in the production
-build. If git cannot work out what changed, everything builds.
+of them compared with the base ref; then it writes an empty overlay and every
+version that production builds also builds here. Frozen trees still do not
+build, because hugo.yaml skips them. Shared files (assets/, layouts/,
+hugo.yaml) do not count. If git cannot work out what changed, the overlay is
+also written empty.
 
 --only-changed narrows a --preview-base build further, for the many short-lived
 pr-tracker branches: of the listed trees, only the ones the branch changed
 build (standalone/main, for example, without kubernetes/main or latest). If the
 branch also changed shared files, the first listed version builds in every
 section as well, because shared files feed all of them. Changing an unlisted
-tree still builds everything.
+tree writes an empty overlay, as above.
 
 Skipping a tree skips its content files only. The section content adapters
 (content/docs/<section>/_content.gotmpl) still generate their reference pages
 under it.
 
-If PyYAML is missing, the overlay is written empty and everything builds.
+If PyYAML is missing, the overlay is written empty, so every listed version
+builds. Frozen trees still do not build, because hugo.yaml skips them.
 """
 
 import argparse
@@ -140,8 +142,8 @@ def main() -> int:
     except ImportError:
         if args.version:
             sys.exit("ERROR: VERSION needs PyYAML to read hugo.yaml. Run `make deps`.")
-        OUT.write_text(HEADER + "# PyYAML not installed: building every version.\n")
-        print("PyYAML not installed (run `make deps`); building every version.")
+        OUT.write_text(HEADER + "# PyYAML not installed: building every listed version.\n")
+        print("PyYAML not installed (run `make deps`); building every listed version.")
         return 0
 
     config = yaml.safe_load(CONFIG.read_text(encoding="utf-8")) or {}
@@ -222,8 +224,7 @@ def main() -> int:
     elif skipped:
         print(
             f"Skipping the content files of versions not in hugo.yaml: {', '.join(skipped)}. "
-            "Generated reference pages still build. "
-            "Run with FULL=1 to build them."
+            "Generated reference pages still build."
         )
     return 0
 
