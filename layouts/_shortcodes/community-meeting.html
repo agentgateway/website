@@ -88,15 +88,15 @@
 
     // Convert to ET timezone
     const etTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
-    const day = etTime.getDay(); // 0 = Sunday, 4 = Thursday
+    const day = etTime.getDay(); // 0 = Sunday, 3 = Wednesday
     const hours = etTime.getHours();
     const minutes = etTime.getMinutes();
     const currentMinutes = hours * 60 + minutes;
 
-    // Meeting is Thursday (4) at 14:00 (2pm) ET, assume 1 hour duration
-    const meetingDay = 4;
-    const meetingStart = 14 * 60; // 2pm in minutes
-    const meetingEnd = 15 * 60; // 3pm in minutes
+    // Meeting is Wednesday (3) at 13:00 (1pm) ET, 30 minute duration
+    const meetingDay = 3;
+    const meetingStart = 13 * 60; // 1pm in minutes
+    const meetingEnd = 13 * 60 + 30; // 1:30pm in minutes
 
     const statusDot = document.getElementById('meetingStatusDot');
     const statusText = document.getElementById('meetingStatusText');
@@ -146,7 +146,7 @@
     // Calculate exact time until next meeting
     const nextMeetingDate = new Date(etTime);
     nextMeetingDate.setDate(nextMeetingDate.getDate() + daysUntilMeeting);
-    nextMeetingDate.setHours(14, 0, 0, 0); // 2pm
+    nextMeetingDate.setHours(13, 0, 0, 0); // 1pm
 
     const timeUntilMeeting = nextMeetingDate - etTime;
     const daysLeft = Math.floor(timeUntilMeeting / (1000 * 60 * 60 * 24));

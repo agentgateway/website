@@ -8,6 +8,16 @@ According to [OWASP](https://community.owasp.org/attacks/csrf), CSRF is defined 
 
 To help prevent CSRF attacks, you can enable CSRF protection for your gateway or a specific route. For each route that you apply the CSRF policy to, the filter checks to make sure that a request's origin matches its destination. If the origin and destination do not match, a 403 Forbidden error code is returned. 
 
+The policy checks each request against the following rows in order. The first row that matches decides the result. Current browsers send the `Sec-Fetch-Site` header.
+
+| Request | Result |
+|---|---|
+| Uses a safe method: `GET`, `HEAD`, or `OPTIONS` | Passes. Other methods, such as `POST`, `PUT`, `PATCH`, and `DELETE`, go on to the next rows. |
+| `Sec-Fetch-Site` is `same-origin` or `none` | Passes. |
+| `Sec-Fetch-Site` has another value, such as `same-site` or `cross-site` | Passes only if the `Origin` header is listed in `additionalOrigins`. A request without an `Origin` header is rejected. |
+| No `Sec-Fetch-Site` header, but an `Origin` header | Passes if the origin matches the destination of the request or is listed in `additionalOrigins`. |
+| Neither header | Passes. Most clients that are not browsers, such as `curl`, send neither header. |
+
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 For requests without a `Sec-Fetch-Site` header, the policy compares the host and port in the `Origin` header with the request `Host` header. The policy ignores the scheme, so the origin `https://www.example.com` matches a plain HTTP request to `www.example.com`. The policy treats an `Origin: null` header as a cross-origin request, and rejects it unless `additionalOrigins` contains `null`.
 {{< /version >}}
@@ -74,9 +84,6 @@ sequenceDiagram
 ```
 {{< /version >}}
 
-> [!NOTE]
-> Note that because CSRF attacks specifically target state-changing requests, the filter only acts on HTTP requests that have a state-changing method such as `POST` or `PUT`.
-
 {{< reuse "agw-docs/snippets/agentgateway/prereq.md" >}}
 
 ## Set up CSRF protection
@@ -102,15 +109,15 @@ Configure an {{< reuse "agw-docs/snippets/policy.md" >}} to enable CSRF protecti
          # Additional origins that are allowed to make requests
          # These are origins beyond the request's own origin that you trust
          additionalOrigins:
-         - example.org
-         - allowThisOne.example.com
+         - https://example.org
+         - https://allowthisone.example.com
    EOF
    ```
 
    | Field | Description | 
    |-------|-------------|
    | `csrf` | Enables CSRF protection for the targeted Gateway or routes. When configured, all cross-origin requests are validated. | 
-   | `additionalOrigins` | List of additional origins that are allowed to make requests to your app beyond the same-origin requests. This is useful for trusted partners, subdomains, or CDNs. Origins cannot include wildcards.{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}} To allow requests that send an `Origin: null` header, add `null` to this list.{{< /version >}} |
+   | `additionalOrigins` | Origins beyond the request's own origin that are allowed to make requests to your app, such as trusted partners, subdomains, or CDNs. Write each origin as browsers send it in the `Origin` header: the scheme, the lowercase hostname, and the port if it is not the default, such as `https://allowthisone.example.com`. The policy compares strings exactly, so `allowthisone.example.com` and `https://AllowThisOne.example.com` never match a browser request. Origins cannot include wildcards.{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}} To allow requests that send an `Origin: null` header, add `null` to this list.{{< /version >}} |
 
 2. Send a request to the httpbin app on the `www.example.com` domain. Include the `malicioussite.com` origin that is not allowed in your policy. Verify that the request is denied and that you get back a 403 HTTP response code.
 
@@ -118,7 +125,7 @@ Configure an {{< reuse "agw-docs/snippets/policy.md" >}} to enable CSRF protecti
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
    curl -vi -X POST http://$INGRESS_GW_ADDRESS:80/post \
-    -H "host: www.example.com:8080" \
+    -H "host: www.example.com" \
     -H "origin: malicioussite.com"
    ```
    {{% /tab %}}
@@ -154,21 +161,21 @@ Configure an {{< reuse "agw-docs/snippets/policy.md" >}} to enable CSRF protecti
    ```
    {{< /version >}}
 
-3. Send another request to the httpbin app. This time, you include the `allowThisOne.example.com` origin header that is allowed in your policy. Verify that you get back a 200 HTTP response code, because the origin matches the origin that you specified in the {{< reuse "agw-docs/snippets/policy.md" >}} resource.
+3. Send another request to the httpbin app. This time, you include the `https://allowthisone.example.com` origin header that is allowed in your policy. Verify that you get back a 200 HTTP response code because the origin matches the origin that you specified in the {{< reuse "agw-docs/snippets/policy.md" >}} resource.
    
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
    curl -vi -X POST http://$INGRESS_GW_ADDRESS:80/post \
    -H "host: www.example.com" \
-   -H "origin: allowThisOne.example.com"
+   -H "origin: https://allowthisone.example.com"
    ```
    {{% /tab %}}
    {{% tab name="Port-forward for local testing" %}}
    ```sh
    curl -vi -X POST localhost:8080/post \
    -H "host: www.example.com" \
-   -H "origin: allowThisOne.example.com"
+   -H "origin: https://allowthisone.example.com"
    ```
    {{% /tab %}}
    {{< /tabs >}}   
@@ -187,13 +194,60 @@ Configure an {{< reuse "agw-docs/snippets/policy.md" >}} to enable CSRF protecti
          "www.example.com"
        ],
        "Origin": [
-         "allowThisOne.example.com"
+         "https://allowthisone.example.com"
        ],
        "User-Agent": [
          "curl/8.7.1"
        ]
      }
    ...
+   ```
+
+4. Send three requests with the `Sec-Fetch-Site` header, as a browser does.
+   * A cross-site request from `https://malicioussite.com` is denied with a 403 HTTP response code because the origin is not in `additionalOrigins`.
+   * A cross-site request from `https://allowthisone.example.com` is allowed because the origin is in `additionalOrigins`.
+   * A same-origin request is allowed.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST http://$INGRESS_GW_ADDRESS:80/post \
+     -H "host: www.example.com" \
+     -H "origin: https://malicioussite.com" \
+     -H "sec-fetch-site: cross-site"
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST http://$INGRESS_GW_ADDRESS:80/post \
+     -H "host: www.example.com" \
+     -H "origin: https://allowthisone.example.com" \
+     -H "sec-fetch-site: cross-site"
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST http://$INGRESS_GW_ADDRESS:80/post \
+     -H "host: www.example.com" \
+     -H "origin: https://www.example.com" \
+     -H "sec-fetch-site: same-origin"
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8080/post \
+     -H "host: www.example.com" \
+     -H "origin: https://malicioussite.com" \
+     -H "sec-fetch-site: cross-site"
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8080/post \
+     -H "host: www.example.com" \
+     -H "origin: https://allowthisone.example.com" \
+     -H "sec-fetch-site: cross-site"
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8080/post \
+     -H "host: www.example.com" \
+     -H "origin: https://www.example.com" \
+     -H "sec-fetch-site: same-origin"
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+   Example output:
+   ```console
+   403
+   200
+   200
    ```
 
 ## Cleanup

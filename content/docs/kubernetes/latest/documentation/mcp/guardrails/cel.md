@@ -52,7 +52,7 @@ spec:
         - name: mcp-server-everything
           image: node:26-alpine
           command: ["npx"]
-          args: ["-y", "@modelcontextprotocol/server-everything@2.4.0", "streamableHttp"]
+          args: ["-y", "@modelcontextprotocol/server-everything@2.4.1", "streamableHttp"]
           env:
             - name: HOST
               value: "0.0.0.0"
