@@ -14,10 +14,11 @@
 {{/* TARGETS — version prefixes to generate pages into                    */}}
 {{/*                                                                     */}}
 {{/* latest and main read the moving api/{latest,main}/ and              */}}
-{{/* cel/{latest,main}/ widgets. Frozen versions are not built (see       */}}
-{{/* ignoreFiles in hugo.yaml), so they get no pages here; remove a       */}}
-{{/* version from this list when it leaves `latest`. Their point-in-time  */}}
-{{/* widget copies under api/<version>/ and cel/<version>/ stay.          */}}
+{{/* cel/{latest,main}/ widgets. Do not add frozen versions (1.7.x and   */}}
+{{/* older) here. They are not built (see ignoreFiles in hugo.yaml), and  */}}
+{{/* a target would generate pages inside the unbuilt tree anyway. Older  */}}
+{{/* point-in-time widget copies under api/<version>/ and cel/<version>/  */}}
+{{/* can stay.                                                            */}}
 {{/* =================================================================== */}}
 {{ $targets := slice "latest" "main" }}
 

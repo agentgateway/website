@@ -121,10 +121,11 @@ check-node-deps:
 
 # Frozen version trees are never built in production: hugo.yaml's `ignoreFiles`
 # skips them. On a Cloudflare Pages preview (CF_PAGES is set and the branch
-# isn't main), the overlay below skips every tree that isn't in hugo.yaml's
-# `params.versions`, unless the branch changed one of them. Then the overlay is
-# empty, and because it replaces hugo.yaml's `ignoreFiles`, the preview builds
-# every tree, frozen ones included, so the change can be checked. To try a
+# isn't main), the overlay below replaces hugo.yaml's `ignoreFiles` and skips
+# every tree that isn't in `params.versions`. The exception is a branch that
+# changes a frozen tree: its overlay is empty, so its preview builds every tree,
+# including frozen trees that production does not publish, so that the change
+# can be checked. The preview is slower in that case. To try a
 # preview build locally, including change highlights, run
 # `make fetch-test-artifacts-build PREVIEW=1`.
 PREVIEW ?= $(if $(CF_PAGES),$(filter-out main,$(CF_PAGES_BRANCH)))

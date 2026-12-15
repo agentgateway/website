@@ -28,13 +28,12 @@
 {{/*   cel/<version>/cel.json                the CEL schema for the page  */}}
 {{/*   configuration/<version>/source-ref.txt  the agentgateway ref       */}}
 {{/* The reference docs workflow writes all four for latest and main from */}}
-{{/* the ref it generates from. A release copies latest's set into the   */}}
-{{/* frozen version (such as 1.7.x), so frozen versions keep their own   */}}
-{{/* schema.                                                              */}}
-{{/* Without a cel.json copy, the page falls back to the main-branch     */}}
-{{/* schema below. Frozen versions are not built (see ignoreFiles in      */}}
-{{/* hugo.yaml), so they get no pages here; remove a version from this    */}}
-{{/* list when it leaves `latest`.                                        */}}
+{{/* the ref it generates from. Without a cel.json copy, the page falls  */}}
+{{/* back to the main-branch schema below.                               */}}
+{{/* Do not add frozen versions (such as 1.7.x) here. They are not built  */}}
+{{/* (see ignoreFiles in hugo.yaml), and a target would generate pages    */}}
+{{/* inside the unbuilt tree anyway, so a release copies no inputs for    */}}
+{{/* them. Older copies under <version>/ directories can stay.            */}}
 {{/* =================================================================== */}}
 {{ $targets := slice "latest/reference" "main/reference" }}
 
