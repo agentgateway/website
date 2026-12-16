@@ -15,18 +15,21 @@
 // spec's baselines were captured. The inputs are each spec file and the mode's `FIXTURE=` file,
 // read from the mode's package.json script. Every other mode keeps the bare flag.
 //
-// How "changed" is decided, per spec and DOC_VERSION:
-// - An inputs record, `__screenshots__/<spec>-snapshots/inputs-<DOC_VERSION>.sha256`, lists the
-//   hash of each input as of the last capture. Stale when the record no longer matches. CI writes
-//   it after a mode passes, and the refresh PR commits it with the images, so the mode stops
-//   being flagged once that PR merges, even when the recapture changed no pixels.
-// - No record yet: stale when an input has a commit that the baseline folder has not caught up
-//   with. This needs full git history, so a shallow clone warns and skips it.
+// How "changed" is decided, per spec and DOC_VERSION: an inputs record,
+// `__screenshots__/<spec>-snapshots/inputs-<DOC_VERSION>.sha256`, lists the hash of each input as
+// of the last capture. The baselines are stale when the record no longer matches, or when there
+// is no record yet. CI writes the record after a mode passes, and the refresh PR commits it with
+// the images, so the mode stops being flagged once that PR merges, even when the recapture changed
+// no pixels. A missing record means one full recapture, the first time, for every spec.
 // Not tracked: launcher config for the non-fixture modes (such as `llm-config.yaml`) and the
 // shared `fixtures/test.ts`. A UI change in a new release is still caught only above the ratio.
+//
+// Failed modes in CI: a mode can rewrite some baselines before a later test fails. So in CI a
+// failed mode's baselines for this DOC_VERSION go back to their committed state, and sync-docs and
+// the refresh PR see only images from modes that passed. Local runs keep them, for inspection.
 import { spawnSync, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -65,11 +68,6 @@ const pwDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const scripts = JSON.parse(readFileSync(resolve(pwDir, 'package.json'), 'utf8')).scripts;
 const git = (...args) => execFileSync('git', args, { cwd: pwDir, encoding: 'utf8' }).trim();
 
-// Last commit on HEAD that touched a path (relative to playwright/), or '' if none.
-const lastCommit = (path) => git('rev-list', '-1', 'HEAD', '--', path);
-const isAncestor = (a, b) =>
-  spawnSync('git', ['merge-base', '--is-ancestor', a, b], { cwd: pwDir }).status === 0;
-
 const VERSION = process.env.DOC_VERSION;
 const snapDirOf = (spec) => `__screenshots__/${spec.replace(/^tests\//, '')}-snapshots`;
 const recordPath = (spec) => resolve(pwDir, snapDirOf(spec), `inputs-${VERSION}.sha256`);
@@ -101,39 +99,47 @@ function staleInputs(mode) {
     const snapDir = snapDirOf(spec);
     // No baselines yet: the bare flag already writes missing ones.
     if (!existsSync(resolve(pwDir, snapDir))) continue;
-    if (VERSION && existsSync(recordPath(spec))) {
-      if (readFileSync(recordPath(spec), 'utf8') !== record(inputs)) {
-        stale.push(`${spec}: inputs differ from inputs-${VERSION}.sha256`);
-      }
-      continue;
-    }
-    if (shallow) continue;
-    const snapCommit = lastCommit(snapDir);
-    if (!snapCommit) continue;
-    for (const input of inputs) {
-      const inputCommit = lastCommit(input);
-      if (inputCommit && !isAncestor(inputCommit, snapCommit)) {
-        stale.push(`${spec}: ${input} changed in ${inputCommit.slice(0, 9)}, after the baselines`);
-      }
+    if (!VERSION) continue;
+    if (!existsSync(recordPath(spec))) {
+      stale.push(`${spec}: no inputs-${VERSION}.sha256 record yet`);
+    } else if (readFileSync(recordPath(spec), 'utf8') !== record(inputs)) {
+      stale.push(`${spec}: inputs differ from inputs-${VERSION}.sha256`);
     }
   }
   return stale;
 }
 
+// Put a failed mode's baselines for this DOC_VERSION back to their committed state: restore the
+// tracked files and delete new ones. Other versions' baselines in the same folders are untouched.
+function discardBaselines(mode) {
+  const target = process.env.CAPTURE_TARGET || 'standalone';
+  const marker = `-${target}-${VERSION}-`;
+  const restored = [];
+  for (const { spec } of specsOf(mode)) {
+    const snapDir = snapDirOf(spec);
+    if (!existsSync(resolve(pwDir, snapDir))) continue;
+    const tracked = new Set(git('ls-files', '--', snapDir).split('\n').filter(Boolean));
+    for (const name of readdirSync(resolve(pwDir, snapDir))) {
+      if (!name.includes(marker) || !name.endsWith('.png')) continue;
+      const rel = `${snapDir}/${name}`;
+      if (tracked.has(rel)) git('checkout', 'HEAD', '--', rel);
+      else rmSync(resolve(pwDir, rel));
+      restored.push(rel);
+    }
+  }
+  return restored;
+}
+
 const bareUpdate = extra.includes('--update-snapshots');
 // Records are written only in CI, where the Linux-rendered baselines are the canonical set.
-const writeRecords = bareUpdate && process.env.CI === 'true' && Boolean(VERSION);
-const shallow = git('rev-parse', '--is-shallow-repository') === 'true';
-if (bareUpdate && shallow) {
-  console.warn('! Shallow clone: specs without an inputs record cannot be checked against git ' +
-    'history, so they use the bare --update-snapshots. Check out with fetch-depth: 0.');
-}
+const inCI = process.env.CI === 'true' && Boolean(VERSION);
+const writeRecords = bareUpdate && inCI;
 
 function argsFor(mode) {
   if (!bareUpdate) return extra;
   const stale = staleInputs(mode);
   if (!stale.length) return extra;
-  console.log(`\n${mode}: inputs changed since their baselines, so rewriting every baseline:\n` +
+  console.log(`\n${mode}: baselines are stale, so rewriting every baseline:\n` +
     stale.map((s) => `  - ${s}`).join('\n'));
   return extra.map((a) => (a === '--update-snapshots' ? '--update-snapshots=all' : a));
 }
@@ -150,7 +156,14 @@ for (const mode of MODES) {
   const secs = Math.round((Date.now() - start) / 1000);
   const note = args !== extra ? '  (all baselines rewritten)' : '';
   timings.push(`${mode.padEnd(28)} ${String(secs).padStart(5)}s  ${status === 0 ? 'ok' : 'FAILED'}${note}`);
-  if (status !== 0) failed.push(mode);
+  if (status !== 0) {
+    failed.push(mode);
+    if (inCI) {
+      const restored = discardBaselines(mode);
+      console.log(`\n${mode} failed, so its ${VERSION} baselines were reset to the committed ` +
+        `state (${restored.length} file(s)) and stay out of sync-docs and the refresh PR.`);
+    }
+  }
   // Only a passing mode updates its records, so a failed capture is retried the next night.
   if (writeRecords && status === 0) {
     for (const { spec, inputs } of specsOf(mode)) {
@@ -163,7 +176,7 @@ npm(['run', 'clean:ui']);
 console.log('\nCapture modes:\n' + timings.join('\n'));
 if (recaptured.length) {
   console.log(`\nRewrote every baseline for ${recaptured.length} mode(s) whose spec or fixture ` +
-    `changed since its baselines: ${recaptured.join(', ')}`);
+    `changed, or that had no inputs record yet: ${recaptured.join(', ')}`);
 }
 if (failed.length) {
   console.error(`\n${failed.length} of ${MODES.length} modes failed: ${failed.join(', ')}`);

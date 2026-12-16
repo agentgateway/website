@@ -18,7 +18,8 @@ set -euo pipefail
 IMAGE="${AGW_IMAGE:-cr.agentgateway.dev/agentgateway:v1.3.0}"
 UI_PORT="${UI_HOST_PORT:-15100}"
 MCP_PORT=3030          # must match mcp.port in fixtures/openapi-config.yaml
-PETSTORE_PORT=8080
+# Override when 8080 is taken on the host; the copied config is pointed at the same port.
+PETSTORE_PORT="${PETSTORE_PORT:-8080}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 # AGW_RUNTIME_DIR moves the mounted config dir outside the repo, as in serve-fixture-ui.sh.
 CFG_DIR="${AGW_RUNTIME_DIR:-$HERE}/.agw-runtime"
@@ -26,6 +27,7 @@ SRC_CFG="$HERE/fixtures/openapi-config.yaml"
 
 mkdir -p "$CFG_DIR"
 cp "$SRC_CFG" "$CFG_DIR/config.yaml"
+perl -pi -e "s#host\.docker\.internal:8080#host.docker.internal:$PETSTORE_PORT#" "$CFG_DIR/config.yaml"
 
 cleanup() {
   echo "→ stopping…"

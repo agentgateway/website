@@ -268,9 +268,10 @@ function field(page: Page, label: string) {
 async function fillRegion(page: Page, label: string, value: string): Promise<void> {
   const region = textField(page, { name: label });
   await region.fill(value);
-  const menu = page.getByRole('listbox', { name: label });
-  await menu.getByRole('option', { name: new RegExp(`(^|\\s)${escapeRegExp(value)}$`) }).click();
-  await expect(menu).toBeHidden();
+  // The antd menu's listbox has no accessible name, so pick the option from the page (only this
+  // menu is open) and check the field's own expanded state rather than a named listbox.
+  await page.getByRole('option', { name: new RegExp(`(^|\\s)${escapeRegExp(value)}$`) }).first().click();
+  await expect(region).toHaveAttribute('aria-expanded', 'false');
   await expect(region).toHaveValue(value);
 }
 

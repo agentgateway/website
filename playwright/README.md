@@ -366,9 +366,12 @@ that being a problem:
   `--update-snapshots=all` when its spec or `FIXTURE=` file changed since that spec's
   baselines. It tracks this with an `inputs-<version>.sha256` record in each
   `<spec>.spec.ts-snapshots/` folder. CI writes the record after a passing mode, and the refresh
-  PR commits it, so expect those files in the PR. A spec with no record yet is checked against
-  git history instead, which is why the checkout uses `fetch-depth: 0`. Launcher configs for the
-  non-fixture modes and `fixtures/test.ts` are not tracked.
+  PR commits it, so expect those files in the PR. A spec with no record yet is recaptured in
+  full once, which is how the records start. Launcher configs for the non-fixture modes and
+  `fixtures/test.ts` are not tracked.
+- **Failed modes add no images.** A mode can rewrite some baselines before a later test fails.
+  In CI, `run-all.mjs` resets a failed mode's baselines for that version to their committed
+  state, so `sync-docs` and the refresh PR see only images from modes that passed.
 - If the regenerated images differ from `main`, it opens (or updates) a PR titled
   **"[Automated] Refresh product-UI screenshots"** on branch `playwright/screenshot-refresh`.
   If nothing changed, no PR is created. **Review the image diffs in the PR before merging** —

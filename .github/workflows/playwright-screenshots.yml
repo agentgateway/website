@@ -30,13 +30,8 @@ jobs:
     timeout-minutes: 120
 
     steps:
-      # Full history, so run-all.mjs can tell which specs or fixtures changed since their
-      # baselines were last committed and rewrite those baselines in full. A shallow clone
-      # disables that check (run-all.mjs warns), and small edits never reach the images.
       - name: Checkout website repo
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -129,7 +124,7 @@ jobs:
             capture environment. **Review the image diffs visually** before merging: a change
             here means the live UI no longer matches the committed screenshots.
 
-            ${{ steps.capture.outputs.failed != '' && format('**Warning: capture or sync failed for `{0}`.** This PR has only the images from the steps that passed, so do not treat it as a complete refresh. See the workflow run log.', steps.capture.outputs.failed) || 'Every capture mode and sync passed.' }}
+            ${{ steps.capture.outputs.failed != '' && format('**Warning: capture or sync failed for `{0}`.** run-all.mjs reset the baselines of each failed capture mode, so this PR has no images from those modes, and they keep their old screenshots. A failed sync can still leave a partial copy in `assets/img/`. Do not treat this as a complete refresh. See the workflow run log.', steps.capture.outputs.failed) || 'Every capture mode and sync passed.' }}
 
             Workflow run: https://github.com/agentgateway/website/actions/runs/${{ github.run_id }}
           token: ${{ secrets.GITHUB_TOKEN }}
