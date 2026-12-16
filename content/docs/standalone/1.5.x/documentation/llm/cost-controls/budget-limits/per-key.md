@@ -505,13 +505,13 @@ llm:
   models:
   - name: gpt-5
     # ...
-  - name: gpt-5-mini
+  - name: gpt-5.4-mini
     # ...
   - name: claude-sonnet-5
     # ...
 ```
 
-A key with `allowedModels: ["gpt-5*"]` sees `gpt-5` and `gpt-5-mini`. A key with no `allowedModels` sees all three. A key with an empty list sees none. Agentgateway returns a model that you configure as a pattern, such as `"*"`, as that pattern rather than as expanded names.
+A key with `allowedModels: ["gpt-5*"]` sees `gpt-5` and `gpt-5.4-mini`. A key with no `allowedModels` sees all three. A key with an empty list sees none. Agentgateway returns a model that you configure as a pattern, such as `"*"`, as that pattern rather than as expanded names.
 
 <!-- TODO troubleshooting
 

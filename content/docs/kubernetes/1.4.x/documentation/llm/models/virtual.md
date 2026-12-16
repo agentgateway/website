@@ -184,7 +184,7 @@ Use `virtualModel.weighted` to distribute requests across targets by relative we
    | `targets[].weight` | `80` | Relative weight, not a percentage. Weights are normalized across targets. Defaults to `1`. |
 
    > [!NOTE]
-   > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through it, such as `openai/gpt-5-mini`. Otherwise, the target's exact `match.model` value is used.
+   > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through it, such as `openai/gpt-5.4-mini`. Otherwise, the target's exact `match.model` value is used.
 
 2. Send several requests and count which target served each one.
 
@@ -519,7 +519,7 @@ Example output:
 {{< doc-test paths="virtual-models" >}}
 # Assert on the raw /v1/models body instead of YAMLTest bodyJsonPath: YAMLTest's
 # "$.data[*].id" only evaluates the first array element, and the serve-model
-# prerequisite also registers gpt-4/gpt-5-mini, so a JSONPath `contains` cannot
+# prerequisite also registers gpt-4/gpt-5.4-mini, so a JSONPath `contains` cannot
 # reach the virtual model IDs. Grep the response so we can verify every virtual
 # model is listed and that the Internal targets stay hidden.
 for i in $(seq 1 30); do

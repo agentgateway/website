@@ -64,7 +64,7 @@ EOF
 
 ### Step 3: Expose the OpenAI models
 
-Create an `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` resource that matches `openai/*` model names. Clients request names such as `openai/gpt-5-mini`. A `model` transformation strips the prefix, so OpenAI receives `gpt-5-mini`.
+Create an `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` resource that matches `openai/*` model names. Clients request names such as `openai/gpt-5.4-mini`. A `model` transformation strips the prefix, so OpenAI receives `gpt-5.4-mini`.
 
 ```yaml
 kubectl apply -f- <<EOF
@@ -138,7 +138,7 @@ EOF
    curl -s "http://$INGRESS_GW_ADDRESS/v1/chat/completions" \
      -H "Content-Type: application/json" \
      -d '{
-       "model": "openai/gpt-5-mini",
+       "model": "openai/gpt-5.4-mini",
        "messages": [{"role": "user", "content": "Say hello in one sentence."}]
      }' | jq
    ```
@@ -149,7 +149,7 @@ EOF
 
    ```json
    {
-     "model": "gpt-5-mini-2025-08-07",
+     "model": "gpt-5.4-mini",
      "object": "chat.completion",
      "choices": [
        {
@@ -180,8 +180,8 @@ EOF
    ```
    openai/gpt-4.1
    openai/gpt-4o
-   openai/gpt-5
-   openai/gpt-5-mini
+   openai/gpt-5.4
+   openai/gpt-5.4-mini
    ...
    ```
 

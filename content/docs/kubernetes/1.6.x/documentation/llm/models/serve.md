@@ -283,7 +283,7 @@ Use `spec.match.model` to match more than one model name. The provider does not 
    |-------|-------|-------------|
    | `model` | `openai/*` | Matches any model name that starts with `openai/`. Wildcards must be `*`, a suffix such as `openai/*`, or a prefix such as `*-latest`. |
    | `field` | `model` | The field in the provider request body to rewrite, as part of a transformation policy. |
-   | `expression` | `llmRequest.model.stripPrefix("openai/")` | Removes the client-facing prefix, so the provider receives `gpt-5-mini` rather than `openai/gpt-5-mini`. |
+   | `expression` | `llmRequest.model.stripPrefix("openai/")` | Removes the client-facing prefix, so the provider receives `gpt-5.4-mini` rather than `openai/gpt-5.4-mini`. |
 
 2. Request a model through the wildcard. The response shows the transformed model name.
 
@@ -291,23 +291,23 @@ Use `spec.match.model` to match more than one model name. The provider does not 
    curl -X POST http://$INGRESS_GW_ADDRESS/v1/chat/completions \
      -H "Content-Type: application/json" \
      -d '{
-       "model": "openai/gpt-5-mini",
+       "model": "openai/gpt-5.4-mini",
        "messages": [{"role": "user", "content": "Hello!"}],
        "httpbun": {"content": "Hello from the mock LLM"}
      }'
    ```
 
-   Example output. Note that `model` is `gpt-5-mini`, not `openai/gpt-5-mini`.
+   Example output. Note that `model` is `gpt-5.4-mini`, not `openai/gpt-5.4-mini`.
 
    ```json
-   {"model":"gpt-5-mini","usage":{"prompt_tokens":3,"completion_tokens":4,"total_tokens":7},"choices":[{"message":{"content":"Hello from the mock LLM","role":"assistant"},"finish_reason":"stop","index":0}],"object":"chat.completion"}
+   {"model":"gpt-5.4-mini","usage":{"prompt_tokens":3,"completion_tokens":4,"total_tokens":7},"choices":[{"message":{"content":"Hello from the mock LLM","role":"assistant"},"finish_reason":"stop","index":0}],"object":"chat.completion"}
    ```
 
    {{< doc-test paths="serve-model" >}}
    for i in $(seq 1 60); do
      curl -s --max-time 5 -o /dev/null -X POST "http://${INGRESS_GW_ADDRESS}/v1/chat/completions" \
        -H "Content-Type: application/json" \
-       -d '{"model":"openai/gpt-5-mini","messages":[],"httpbun":{"content":"warmup"}}' && break
+       -d '{"model":"openai/gpt-5.4-mini","messages":[],"httpbun":{"content":"warmup"}}' && break
      sleep 2
    done
 
@@ -320,7 +320,7 @@ Use `spec.match.model` to match more than one model name. The provider does not 
          Content-Type: application/json
        body: |
          {
-           "model": "openai/gpt-5-mini",
+           "model": "openai/gpt-5.4-mini",
            "messages": [{"role": "user", "content": "Hello!"}],
            "httpbun": {"content": "Hello from the mock LLM"}
          }
@@ -332,7 +332,7 @@ Use `spec.match.model` to match more than one model name. The provider does not 
        bodyJsonPath:
          - path: "$.model"
            comparator: equals
-           value: "gpt-5-mini"
+           value: "gpt-5.4-mini"
    EOF
    {{< /doc-test >}}
 
@@ -367,7 +367,7 @@ Real providers require credentials. Use `spec.policies.auth` to read them from a
    apiVersion: agentgateway.dev/v1alpha1
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
-     name: gpt-5-mini
+     name: gpt-5.4-mini
      namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
    spec:
      parentRefs:
@@ -405,7 +405,7 @@ Example output:
 {
   "data": [
     {"id": "gpt-4", "object": "model", "created": 1785166485, "owned_by": "openai"},
-    {"id": "gpt-5-mini", "object": "model", "created": 1785166485, "owned_by": "openai"},
+    {"id": "gpt-5.4-mini", "object": "model", "created": 1785166485, "owned_by": "openai"},
     {"id": "openai/gpt-4.1", "object": "model", "created": 1785166485, "owned_by": "openai"},
     {"id": "openai/gpt-4o", "object": "model", "created": 1785166485, "owned_by": "openai"},
     ...
@@ -497,7 +497,7 @@ The model did not attach to the listener, or it is not reachable by clients. Com
 > Remove the resources you created in this guide only if you do not plan to continue to [Route across models with virtual models]({{< link-hextra path="/documentation/llm/models/virtual/" >}}).
 
 ```sh {paths="serve-model-cleanup"}
-kubectl delete agentgatewaymodel gpt-4 openai-models gpt-5-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl delete agentgatewaymodel gpt-4 openai-models gpt-5.4-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 kubectl delete secret openai-secret -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 ```
 
