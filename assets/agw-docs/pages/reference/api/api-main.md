@@ -1386,7 +1386,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `authorization` _[Authorization](#authorization)_ | MCP backend authorization. Unlike authorization at the HTTP level, which rejects<br />unauthorized requests with a `403` error, this policy works at the<br />`MCPBackend` level.<br />List operations, such as `list_tools`, will have each item evaluated.<br />Items that do not meet the rule will be filtered.<br />Get or call operations, such as `call_tool`, will evaluate the specific<br />item and reject requests that do not meet the rule. |  | Optional: \{\} <br /> |
-| `authentication` _[MCPAuthentication](#mcpauthentication)_ | MCP backend-specific authentication rules.<br />This field is deprecated; prefer to use traffic policy `jwtAuthentication.mcp`, which ensures authentication runs before<br />other policies such as transformation and rate limiting. |  | Optional: \{\} <br /> |
+| `authentication` _[MCPAuthentication](#mcpauthentication)_ | Backend MCP authentication is deprecated.<br />Use `spec.traffic.jwtAuthentication.mcp` on an `AgentgatewayPolicy`<br />to authenticate requests before transformation and rate limiting. |  | Optional: \{\} <br /> |
 | `guardrails` _[MCPGuardrails](#mcpguardrails)_ | Remote and in-process CEL policy processors for MCP requests and responses. |  | Optional: \{\} <br /> |
 
 
