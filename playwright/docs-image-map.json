@@ -445,7 +445,7 @@
       "dark": "assets/img/ui-llm-model-prefixed-dark.png"
     },
     "ui-llm-model-alias.png": {
-      "$note": "llm/about.md (model-exposure-patterns.md snippet), \"Custom model name\" UI tab: Add model drawer for fast, Explicit outgoing model gpt-5.4-mini; never saved. Captured by tests/ui-tabs-b.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-b.yaml.",
+      "$note": "llm/about.md (model-exposure-patterns.md snippet), \"Custom model name\" UI tab: Add model drawer for fast, Explicit outgoing model gpt-5.4-nano; never saved. Captured by tests/ui-tabs-b.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-b.yaml.",
       "light": "assets/img/ui-llm-model-alias.png",
       "dark": "assets/img/ui-llm-model-alias-dark.png"
     },

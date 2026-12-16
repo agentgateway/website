@@ -208,7 +208,7 @@ Use `spec.match.model` to match more than one model name. The provider does not 
    |-------|-------|-------------|
    | `model` | `openai/*` | Matches any model name that starts with `openai/`. Wildcards must be `*`, a suffix such as `openai/*`, or a prefix such as `*-latest`. |
    | `field` | `model` | The field in the provider request body to rewrite, as part of a transformation policy. |
-   | `expression` | `llmRequest.model.stripPrefix("openai/")` | Removes the client-facing prefix, so the provider receives `gpt-5.4-mini` rather than `openai/gpt-5.4-mini`. |
+   | `expression` | `llmRequest.model.stripPrefix("openai/")` | Removes the client-facing prefix, so the provider receives `{{< reuse "agw-docs/snippets/openai-model.md" >}}` rather than `openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}`. |
 
 2. Request a model through the wildcard. The response shows the transformed model name.
 
@@ -216,16 +216,16 @@ Use `spec.match.model` to match more than one model name. The provider does not 
    curl -X POST http://$INGRESS_GW_ADDRESS/v1/chat/completions \
      -H "Content-Type: application/json" \
      -d '{
-       "model": "openai/gpt-5.4-mini",
+       "model": "openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "messages": [{"role": "user", "content": "Hello!"}],
        "httpbun": {"content": "Hello from the mock LLM"}
      }'
    ```
 
-   Example output. Note that `model` is `gpt-5.4-mini`, not `openai/gpt-5.4-mini`.
+   Example output. Note that `model` is `{{< reuse "agw-docs/snippets/openai-model.md" >}}`, not `openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}`.
 
    ```json
-   {"model":"gpt-5.4-mini","usage":{"prompt_tokens":3,"completion_tokens":4,"total_tokens":7},"choices":[{"message":{"content":"Hello from the mock LLM","role":"assistant"},"finish_reason":"stop","index":0}],"object":"chat.completion"}
+   {"model":"{{< reuse "agw-docs/snippets/openai-model.md" >}}","usage":{"prompt_tokens":3,"completion_tokens":4,"total_tokens":7},"choices":[{"message":{"content":"Hello from the mock LLM","role":"assistant"},"finish_reason":"stop","index":0}],"object":"chat.completion"}
    ```
 
 ## Authenticate to the provider
@@ -254,7 +254,7 @@ Real providers require credentials. Use `spec.policies.auth` to read them from a
    apiVersion: agentgateway.dev/v1alpha1
    kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    metadata:
-     name: gpt-5.4-mini
+     name: {{< reuse "agw-docs/snippets/openai-model.md" >}}
      namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
    spec:
      parentRefs:
@@ -305,7 +305,7 @@ Example output:
   "data": [
     {"id": "gpt-4", "object": "model", "created": 1785166485, "owned_by": "openai"},
     {
-      "id": "gpt-5.4-mini",
+      "id": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
       "object": "model",
       "created": 1754524800,
       "owned_by": "openai",
@@ -390,7 +390,7 @@ The model did not attach to the listener, or it is not reachable by clients. Com
 > Remove the resources you created in this guide only if you do not plan to continue to [Route across models with virtual models]({{< link-hextra path="/documentation/llm/models/virtual/" >}}).
 
 ```sh
-kubectl delete agentgatewaymodel gpt-4 openai-models gpt-5.4-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl delete agentgatewaymodel gpt-4 openai-models {{< reuse "agw-docs/snippets/openai-model.md" >}} -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 kubectl delete secret openai-secret -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 ```
 

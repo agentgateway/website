@@ -12,7 +12,7 @@ Learn how the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API provi
 
 ## About
 
-Clients talk to an LLM gateway in terms of models. They send a request with `"model": "gpt-5.4-mini"` in the body and expect the gateway to figure out the rest.
+Clients talk to an LLM gateway in terms of models. They send a request with `"model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}"` in the body and expect the gateway to figure out the rest.
 
 Historically in Kubernetes, you assembled that experience yourself from a listener, an `HTTPRoute` that matched on the request body, an {{< reuse "agw-docs/snippets/backend.md" >}} for each provider, and an {{< reuse "agw-docs/snippets/policy.md" >}} for the AI behavior. Every LLM deployment needed the same scaffolding, and that scaffolding stayed visible in your configuration.
 
@@ -126,7 +126,7 @@ The following example shows the pieces that a concrete model configures. Only `p
 apiVersion: agentgateway.dev/v1alpha1
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
-  name: gpt-5.4-mini
+  name: {{< reuse "agw-docs/snippets/openai-model.md" >}}
   namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
 spec:
   # The Gateway listener that serves this model
@@ -137,7 +137,7 @@ spec:
     sectionName: http
   # The model name that clients request; defaults to metadata.name
   match:
-    model: gpt-5.4-mini
+    model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
   # Whether clients can request this model directly
   visibility: Public
   # The provider that serves this model
@@ -166,13 +166,13 @@ spec:
 
 Use `spec.match.model` to control which model name in a request selects this resource. When you omit `spec.match`, the model matches `metadata.name` exactly.
 
-For example, a model named `gpt-5.4-mini` with no `spec.match` serves requests that send `"model": "gpt-5.4-mini"` in the body. To publish a different name, set `spec.match.model` explicitly.
+For example, a model named `{{< reuse "agw-docs/snippets/openai-model.md" >}}` with no `spec.match` serves requests that send `"model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}"` in the body. To publish a different name, set `spec.match.model` explicitly.
 
 A match must use one of the following forms. Wildcards in any other position are rejected.
 
 | Form | Example | Matches |
 |------|---------|---------|
-| Exact | `gpt-5.4-mini` | Only `gpt-5.4-mini`. |
+| Exact | `{{< reuse "agw-docs/snippets/openai-model.md" >}}` | Only `{{< reuse "agw-docs/snippets/openai-model.md" >}}`. |
 | Suffix wildcard | `openai/*` | Any model name that starts with `openai/`. |
 | Prefix wildcard | `*-latest` | Any model name that ends with `-latest`. |
 | Catch-all | `*` | Any model name. |

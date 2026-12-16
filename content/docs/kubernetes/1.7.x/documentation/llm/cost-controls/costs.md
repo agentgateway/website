@@ -322,7 +322,7 @@ To record the tier in the access log, follow these steps.
    curl -s "http://$INGRESS_GW_ADDRESS/v1/chat/completions" \
      -H content-type:application/json \
      -d '{
-       "model": "openai/gpt-5.4-mini",
+       "model": "openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "service_tier": "priority",
        "messages": [{"role": "user", "content": "Say hello."}]
      }' | jq '.service_tier'
@@ -333,7 +333,7 @@ To record the tier in the access log, follow these steps.
    curl -s "http://localhost:8080/v1/chat/completions" \
      -H content-type:application/json \
      -d '{
-       "model": "openai/gpt-5.4-mini",
+       "model": "openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}",
        "service_tier": "priority",
        "messages": [{"role": "user", "content": "Say hello."}]
      }' | jq '.service_tier'
@@ -356,8 +356,8 @@ To record the tier in the access log, follow these steps.
    Example output:
 
    ```console
-   ... gen_ai.provider.name=openai gen_ai.request.model=gpt-5.4-mini gen_ai.response.model=gpt-5.4-mini
-   agw.ai.original_model=openai/gpt-5.4-mini gen_ai.usage.input_tokens=10 gen_ai.usage.output_tokens=2
+   ... gen_ai.provider.name=openai gen_ai.request.model={{< reuse "agw-docs/snippets/openai-model.md" >}} gen_ai.response.model={{< reuse "agw-docs/snippets/openai-model.md" >}}
+   agw.ai.original_model=openai/{{< reuse "agw-docs/snippets/openai-model.md" >}} gen_ai.usage.input_tokens=10 gen_ai.usage.output_tokens=2
    agw.ai.usage.cost.total=0.0000117 service_tier="priority"
    ```
 
