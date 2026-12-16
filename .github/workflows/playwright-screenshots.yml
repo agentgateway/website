@@ -30,8 +30,13 @@ jobs:
     timeout-minutes: 120
 
     steps:
+      # Full history, so run-all.mjs can tell which specs or fixtures changed since their
+      # baselines were last committed and rewrite those baselines in full. A shallow clone
+      # disables that check (run-all.mjs warns), and small edits never reach the images.
       - name: Checkout website repo
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v6

@@ -20,7 +20,8 @@ UI_PORT="${UI_HOST_PORT:-15100}"
 MCP_PORT=3030          # must match mcp.port in fixtures/openapi-config.yaml
 PETSTORE_PORT=8080
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
-CFG_DIR="$HERE/.agw-runtime"
+# AGW_RUNTIME_DIR moves the mounted config dir outside the repo, as in serve-fixture-ui.sh.
+CFG_DIR="${AGW_RUNTIME_DIR:-$HERE}/.agw-runtime"
 SRC_CFG="$HERE/fixtures/openapi-config.yaml"
 
 mkdir -p "$CFG_DIR"
@@ -51,6 +52,7 @@ docker rm -f agw-ui-openapi >/dev/null 2>&1 || true
 docker run --rm --name agw-ui-openapi --user "$(id -u):$(id -g)" \
   --add-host=host.docker.internal:host-gateway \
   -e ADMIN_ADDR=0.0.0.0:15000 \
+  -e ADMIN_UI_ENABLED=true \
   -v "$CFG_DIR:/config" \
   -p "$UI_PORT:15000" -p "$MCP_PORT:$MCP_PORT" -p 4100:4000 \
   "$IMAGE" -f /config/config.yaml &
