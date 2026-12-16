@@ -10,7 +10,7 @@ In this guide, you register a public client for MCP clients in PingFederate and 
 
 After the MCP steps, you can also [protect HTTP routes with PingFederate tokens](#jwt), [sign in browser users](#oidc), and [secure the agentgateway UI](#ui).
 
-You can use the same setup for other identity providers that have no native provider in agentgateway and do not let MCP clients register themselves. The identity provider must meet the following requirements.
+You can use the same MCP setup for other identity providers that have no native provider in agentgateway and do not let MCP clients register themselves. The identity provider must meet the following requirements.
 
 - Serve OAuth or OpenID Connect discovery metadata.
 - Accept the `resource` parameter.
@@ -318,14 +318,14 @@ Agentgateway runs in the foreground, so run the following commands in another te
 
 ## Protect HTTP routes with PingFederate tokens {#jwt}
 
-Validate PingFederate access tokens on a route that serves HTTP or LLM traffic. Services get these tokens with the client credentials grant. The access token manager that issues the tokens must have an access token mapping for the client credentials context. For the other settings of the policy, see [JWT authentication]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn" >}}).
+Protect a route that serves HTTP or LLM traffic with PingFederate access tokens. Services get these tokens through the client credentials grant, so the access token manager that issues them must have an access token mapping for the client credentials context. For all `jwtAuth` settings, see [JWT authentication]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn" >}}).
 
 1. List the access token managers that have a client credentials mapping. Save the ID of the JWT access token manager that you want services to use.
 
    ```sh
    curl -s -u "${PF_ADMIN_AUTH}" -H 'X-XSRF-Header: PingFederate' \
      "${PF_ADMIN_API}/oauth/accessTokenMappings" \
-     | jq -r '.[] | select(.context.type == "CLIENT_CREDENTIALS") | .accessTokenManagerRef.id'
+     | jq -r '[.[] | select(.context.type == "CLIENT_CREDENTIALS") | .accessTokenManagerRef.id] | unique[]'
 
    export PF_API_ATM_ID='<YOUR_TOKEN_MANAGER_ID>'
    ```
@@ -348,7 +348,7 @@ Validate PingFederate access tokens on a route that serves HTTP or LLM traffic. 
    }
    ```
 
-3. Create a confidential client for the service that calls the gateway. The client gets its tokens from the token manager that you saved in step 1.
+3. Create a confidential client for the service that calls the gateway. The client gets its tokens from the token manager that you saved as `PF_API_ATM_ID`.
 
    ```sh
    export SERVICE_CLIENT_SECRET="$(openssl rand -hex 24)"
@@ -375,7 +375,7 @@ Validate PingFederate access tokens on a route that serves HTTP or LLM traffic. 
    }
    ```
 
-4. Create a `jwt-config.yaml` file with a route that requires a PingFederate token. Replace the issuer, audience, and JWKS URL with the values from step 2.
+4. Create a `jwt-config.yaml` file with a route that requires a PingFederate token. Replace the issuer, audience, and JWKS URL with the token manager settings that you read earlier in this section.
 
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -403,15 +403,17 @@ Validate PingFederate access tokens on a route that serves HTTP or LLM traffic. 
          body: "Hello from the API route\n"
    ```
 
+   {{< reuse "agw-docs/snippets/review-table.md" >}}
+
    | Setting | Description |
    | ------- | ----------- |
    | `routes[].policies.jwtAuth.issuer` | The `Issuer Claim Value` of the access token manager. |
    | `routes[].policies.jwtAuth.audiences` | The `Audience Claim Value` of the access token manager. |
    | `routes[].policies.jwtAuth.jwks.url` | The URL of PingFederate's signing keys, `/pf/JWKS` on the runtime port. |
-   | `routes[].policies.authorization.rules` | PingFederate puts the client ID in the `client_id` claim of the access token. This rule allows only the `agentgateway-service` client. A valid token from any other PingFederate client gets a 403 HTTP response code. |
+   | `routes[].policies.authorization.rules` | PingFederate puts the client ID in the `client_id` claim of the access token. This rule allows only the `agentgateway-service` client. A valid token from any other PingFederate client gets a `403 Forbidden` response. |
    | `routes[].policies.directResponse` | A fixed response, so that the example runs without a backend. In your own configuration, list `backends` instead. |
 
-5. Stop agentgateway if it still runs from the previous steps, because this configuration uses the same port. Then, start agentgateway with the new file.
+5. In the terminal where agentgateway runs from the previous steps, stop agentgateway, because this configuration uses the same port. Then, start agentgateway in that terminal with the new file.
 
    ```sh
    agentgateway -f jwt-config.yaml
@@ -435,7 +437,7 @@ Validate PingFederate access tokens on a route that serves HTTP or LLM traffic. 
 
 ## Sign in browser users with PingFederate {#oidc}
 
-Send browser users to PingFederate to sign in with OpenID Connect (OIDC). Agentgateway validates the ID token and keeps the session in an encrypted cookie. PingFederate issues the ID token according to the OpenID Connect policy of the client. For the other settings of the policy, see [OIDC browser authentication]({{< link-hextra path="/documentation/configuration/security/authentication/oidc" >}}).
+Send browser users to PingFederate to sign in with OpenID Connect (OIDC). Agentgateway validates the ID token and keeps the session in an encrypted cookie. PingFederate builds the ID token from the OpenID Connect policy that is assigned to the client in PingFederate. That policy decides which claims, such as `email`, the ID token contains. For all `oidc` settings, see [OIDC browser authentication]({{< link-hextra path="/documentation/configuration/security/authentication/oidc" >}}).
 
 1. Create a confidential client for the gateway. The second redirect URI is for the UI gateway in [Secure the agentgateway UI with PingFederate](#ui).
 
@@ -502,15 +504,17 @@ Send browser users to PingFederate to sign in with OpenID Connect (OIDC). Agentg
          body: "Hello from the browser route\n"
    ```
 
+   {{< reuse "agw-docs/snippets/review-table.md" >}}
+
    | Setting | Description |
    | ------- | ----------- |
    | `routes[].policies.oidc.issuer` | The PingFederate base URL. Agentgateway fetches the OpenID Connect discovery document from `{issuer}/.well-known/openid-configuration`. |
    | `routes[].policies.oidc.clientSecret` | The client secret. Agentgateway reads the value from the `BROWSER_CLIENT_SECRET` environment variable when it loads the file. |
    | `routes[].policies.oidc.redirectURI` | The callback URL on this gateway. The value must equal a redirect URI of the client in PingFederate. |
    | `routes[].policies.oidc.scopes` | The scopes to request in addition to `openid`. List only scopes that PingFederate defines. |
-   | `routes[].policies.authorization.rules` | The claims of the ID token are available as `jwt` in the rule. Replace `<YOUR_USER>` with the `sub` claim that PingFederate issues for your user, such as the user name. Other users get a 403 HTTP response code after they sign in. |
+   | `routes[].policies.authorization.rules` | The claims of the ID token are available as `jwt` in the rule. Replace `<YOUR_USER>` with the `sub` claim that PingFederate issues for your user, such as the user name. Other users get a `403 Forbidden` response after they sign in. |
 
-3. Stop any agentgateway instance that still uses port 3000. Then, generate the key that agentgateway uses to encrypt [session cookies]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/#session-cookies" >}}), and start agentgateway. Run the commands in the terminal where you set `BROWSER_CLIENT_SECRET`.
+3. Stop the agentgateway instance that uses port 3000. Then, in the terminal where you set `BROWSER_CLIENT_SECRET`, generate the key that agentgateway uses to encrypt [session cookies]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/#session-cookies" >}}), and start agentgateway. Agentgateway reads both values from its environment.
 
    ```sh
    export OIDC_COOKIE_SECRET="$(openssl rand -hex 32)"
@@ -526,22 +530,25 @@ Send browser users to PingFederate to sign in with OpenID Connect (OIDC). Agentg
 
 ## Secure the agentgateway UI with PingFederate {#ui}
 
-Require users to sign in at PingFederate before the agentgateway UI loads. The [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}) guide has the full steps. Use the following PingFederate values in that guide. The values reuse the `agentgateway-browser` client from [Sign in browser users with PingFederate](#oidc).
+Require users to sign in at PingFederate before the agentgateway UI loads. Follow the [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}) guide with the following PingFederate values, which reuse the `agentgateway-browser` client from [Sign in browser users with PingFederate](#oidc).
 
 1. Follow the steps to [serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}). The UI gateway on port 4001 matches the second redirect URI of the `agentgateway-browser` client.
 
-2. In the terminal where you set `BROWSER_CLIENT_SECRET`, set the environment variables of the Secure the UI guide to your PingFederate values.
+2. Stop the agentgateway instance from the previous section. Then, in the terminal where you set `BROWSER_CLIENT_SECRET`, complete the steps in [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/#secure-binary-docker" >}}) with the following changes.
 
-   ```sh
-   export ISSUER_URL=https://pingfederate.example.com:9031
-   export UI_CLIENT_ID=agentgateway-browser
-   export UI_CLIENT_SECRET="${BROWSER_CLIENT_SECRET}"
-   export REDIRECT_URI=http://localhost:4001/oauth/callback
-   ```
+   - **Environment variables**: In step 1 of that guide, set the following PingFederate values instead of the Keycloak examples. Keep the command that sets `OIDC_COOKIE_SECRET`.
 
-3. Complete the steps in [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/#secure-binary-docker" >}}) with one change to the example `authorization` rule. That rule checks the `email` claim, which the ID token has only when the OpenID Connect policy of the client issues it. Without the claim, agentgateway returns a 403 HTTP response code after every sign-in. Write the rule on a claim that the policy issues, such as `jwt.sub == "<YOUR_USER>"`.
+     ```sh
+     export ISSUER_URL=https://pingfederate.example.com:9031
+     export UI_CLIENT_ID=agentgateway-browser
+     export UI_CLIENT_SECRET="${BROWSER_CLIENT_SECRET}"
+     export REDIRECT_URI=http://localhost:4001/oauth/callback
+     ```
 
-4. Open [http://localhost:4001/ui/](http://localhost:4001/ui/) in your browser, click **Sign in with SSO**, and sign in at PingFederate. The UI loads and shows your user name in the header.
+   - **Scopes**: Add the `email` scope only if PingFederate defines it. Otherwise, PingFederate rejects the sign-in with `invalid_scope`.
+   - **Authorization rule**: The example rule checks the `email` claim. The ID token has this claim only if the OpenID Connect policy of the client issues it. Otherwise, every user gets a `403 Forbidden` response after sign-in. Write the rule on a claim that the policy issues instead, such as `jwt.sub == "<YOUR_USER>"`.
+
+3. Open [http://localhost:4001/ui/](http://localhost:4001/ui/) in your browser, click **Sign in with SSO**, and sign in at PingFederate. The UI loads and shows your user in the account menu.
 
 ## Troubleshooting {#troubleshooting}
 
