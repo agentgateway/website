@@ -15,7 +15,8 @@ set -euo pipefail
 IMAGE="${AGW_IMAGE:-cr.agentgateway.dev/agentgateway:latest-dev}"
 UI_PORT="${UI_HOST_PORT:-15100}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
-CFG_DIR="$HERE/.agw-file-runtime"
+# AGW_RUNTIME_DIR moves the mounted config dir outside the repo, as in serve-fixture-ui.sh.
+CFG_DIR="${AGW_RUNTIME_DIR:-$HERE}/.agw-file-runtime"
 
 # Start from the fixture every time: the UI writes into this file, so a stale copy would
 # already list the target that the capture is supposed to be adding.
@@ -33,6 +34,7 @@ cleanup
 echo "→ starting agentgateway UI ($IMAGE) on :$UI_PORT"
 docker run -d --rm --name agw-ui-file --user "$(id -u):$(id -g)" \
   -e ADMIN_ADDR=0.0.0.0:15000 \
+  -e ADMIN_UI_ENABLED=true \
   -v "$CFG_DIR:/config" \
   -p "$UI_PORT:15000" -p 4100:4000 \
   "$IMAGE" -f /config/config.yaml >/dev/null
