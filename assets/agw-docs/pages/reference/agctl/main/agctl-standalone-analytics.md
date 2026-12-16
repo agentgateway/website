@@ -4,9 +4,8 @@ Summarize request counts, tokens, cost, and latency
 
 Summarize request counts, tokens, cost, and latency from the request log database.
 
---by groups results by provider, model, response-model, status, ttft,
-tokens-per-second, or any logged attribute such as agentgateway.user.
-ttft and tokens-per-second group into histogram buckets labelled by their lower bound.
+--by groups results by provider, model, response-model, status, or any logged attribute such as agentgateway.user.
+Histograms show lower_bound=count for each group and interval. Use --distributions=false to omit them.
 --interval breaks results down over time.
 
 ```
@@ -20,13 +19,14 @@ agctl standalone analytics [flags]
   agctl standalone analytics --by provider,model --since 168h
   agctl standalone analytics --by agentgateway.user --provider openai
   agctl standalone analytics --by model --since 6h --interval 1h
-  agctl standalone analytics --by model,ttft
+  agctl standalone analytics --distributions=false
 ```
 
 ### Options
 
 ```
-      --by strings               Group by provider, model, response-model, status, ttft, tokens-per-second, or a log attribute (repeatable)
+      --by strings               Group by provider, model, response-model, status, or a log attribute (repeatable)
+      --distributions            Include time to first token (ms) and output speed (tokens/s) histograms (default true)
   -h, --help                     help for analytics
       --interval duration        Break results down into buckets of this duration
       --model strings            Filter by requested model (repeatable)
