@@ -132,24 +132,24 @@ test.describe('UI tabs: LLM core', () => {
     await expect(page).toHaveScreenshot('ui-llm-model-prefixed.png');
   });
 
-  // llm/about.md, "Custom model name": fast, with gpt-5-mini as the explicit model.
+  // llm/about.md, "Custom model name": fast, with gpt-5.4-nano as the explicit model.
   test('model alias', async ({ page }) => {
     const drawer = await openAddModel(page, 'OpenAI');
     await modelMatch(page, 'fast');
     await envVar(page, 'OPENAI_API_KEY');
     await drawer.getByRole('button', { name: 'Explicit', exact: true }).click();
     const outgoing = drawer.getByRole('textbox', { name: 'Explicit outgoing model' });
-    await outgoing.fill('gpt-5-mini');
+    await outgoing.fill('gpt-5.4-nano');
     // The field is a combobox: picking the option is what closes its menu.
     const menu = page.getByRole('listbox', { name: 'Explicit outgoing model' });
     if (await menu.isVisible().catch(() => false)) {
-      await menu.getByRole('option', { name: /(^|\s)gpt-5-mini$/ }).first().click();
+      await menu.getByRole('option', { name: /(^|\s)gpt-5\.4-nano$/ }).first().click();
     }
     await outgoing.blur();
     await expect(menu).toBeHidden();
     // The combobox keeps its focus ring after blur(); clicking the drawer title moves focus off it.
     await drawer.getByRole('heading', { name: 'Add model' }).click();
-    await expect(outgoing).toHaveValue('gpt-5-mini');
+    await expect(outgoing).toHaveValue('gpt-5.4-nano');
     await expect(page).toHaveScreenshot('ui-llm-model-alias.png');
   });
 
