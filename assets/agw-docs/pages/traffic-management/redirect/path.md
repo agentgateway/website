@@ -8,6 +8,10 @@ For more information, see the [{{< reuse "agw-docs/snippets/k8s-gateway-api-name
 
 Path redirects use the HTTP path modifier to replace either an entire path or path prefixes. 
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+If another policy mutates the upstream request URL before the redirect response is built, the redirect location keeps the client's query string. The redirect location does not include values that other policies inject for the upstream.
+{{< /version >}}
+
 ### Replace prefix path
 
 1. Create an HTTPRoute for the httpbin app. In the following example, requests to the `/get` path are redirected to the `/status/200` path, and a 302 HTTP response code is returned to the user.

@@ -164,7 +164,7 @@ Use `virtualModel.weighted` to distribute requests across targets by relative we
    Every `modelRef` in this guide also accepts the optional `group` and `kind` fields, such as `{{< reuse "agw-docs/snippets/group.md" >}}` and `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}`. Set both or omit both. If you omit them, the reference selects a model of the same kind as the virtual model.
 
    > [!NOTE]
-   > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through it, such as `openai/gpt-5-mini`. Otherwise, the target's exact `match.model` value is used.
+   > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through that model, such as `openai/gpt-5-mini`. Otherwise, the target's exact `match.model` value is used. The target is pinned to the referenced model route. A more specific model on the same listener cannot take the request. The `targets[].model` value must match the referenced model's `match.model` pattern.
 
 2. Send several requests and count which target served each one.
 
