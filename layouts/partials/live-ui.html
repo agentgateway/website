@@ -89,7 +89,7 @@
     </div>
   </div>
 
-  <p class="mx-auto mt-6 max-w-[52ch] text-center text-[14px] text-neutral-600 dark:text-neutral-400">This is the agentgateway UI, running on sample traffic in your browser. Click around: send a prompt through a guardrail, call an MCP tool, add a virtual key, and watch logs and spend update. <a href="/docs/standalone/latest/quickstart/" class="text-violet-600 hover:underline dark:text-violet-400">Run it yourself →</a></p>
+  <p class="mx-auto mt-6 max-w-[52ch] text-center text-[14px] text-neutral-600 dark:text-neutral-400">This is the agentgateway UI, running on sample traffic in your browser. Click around: send a prompt through a guardrail, call an MCP tool, add a virtual key, and watch logs and spend update. <a href="/docs/standalone/latest/documentation/quickstart/" class="text-violet-600 hover:underline dark:text-violet-400">Run it yourself →</a></p>
 
   {{- $js := resources.Get "js/live-ui.js" | minify | fingerprint }}
   <script src="{{ $js.RelPermalink }}" defer></script>
