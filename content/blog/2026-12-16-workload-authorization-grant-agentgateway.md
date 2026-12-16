@@ -1,7 +1,7 @@
 ---
 title: "Agentgateway supports the Workload Authorization Grant (WAG)"
 category: "Feature"
-publishDate: 2026-12-15
+publishDate: 2026-12-16
 author: "Christian Posta"
 description: "agentgateway now supports the Workload Authorization Grant, the draft OAuth grant that lets an agent call an API or MCP server as itself, with no shared API key and no client registration per agent. What WAG is, how it compares to ID-JAG, how to configure it, and the rest of the chained OAuth options in agentgateway."
 toc: false
@@ -83,9 +83,7 @@ If you've used agentgateway's `crossAppAccess` policy for ID-JAG, this is the sa
 
 ## Try it: agentgateway 1.9 and nightlies
 
-WAG support is in agentgateway 1.9. Until 1.9 is out, it's on `main` and in the [nightly builds](https://github.com/agentgateway/agentgateway/actions/workflows/nightly.yml). Pick a successful run from the Nightly Release workflow, copy the run ID from the URL, and download the binary with the [GitHub CLI](https://cli.github.com/):
-
-<!-- TODO: add a known-good nightly run ID after #4934 merges. -->
+WAG support is in agentgateway 1.9. Until 1.9 is out, it's on `main` and in the [nightly builds](https://github.com/agentgateway/agentgateway/actions/workflows/nightly.yml). Pick the latest successful run from the Nightly Release workflow, copy the run ID from the URL, and download the binary with the [GitHub CLI](https://cli.github.com/):
 
 ```sh
 gh run download <RUN_ID> \
