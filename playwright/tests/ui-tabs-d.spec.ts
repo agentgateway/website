@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { test, expect, dismissWelcome, uiTabsOnly } from '../fixtures/test';
+import { test, expect, dismissWelcome, uiTabsOnly, segment } from '../fixtures/test';
 
 /**
  * "UI" tab captures for the standalone MCP server guides:
@@ -123,7 +123,7 @@ test.describe('MCP server UI tabs', () => {
   test('add OpenAPI server, schema file', async ({ page }) => {
     const drawer = await addServer(page, 'openapi', 'OpenAPI');
     await drawer.getByPlaceholder('http://localhost:3001/mcp', { exact: true }).fill('localhost:8080');
-    await drawer.getByRole('button', { name: 'File', exact: true }).click();
+    await segment(drawer, 'File').click();
     const schema = drawer.getByPlaceholder('/etc/agentgateway/openapi.yaml', { exact: true });
     await schema.fill('openapi.json');
     await schema.blur();
@@ -133,7 +133,7 @@ test.describe('MCP server UI tabs', () => {
   // openapi.md, "Schema URL" UI tab: the openapi target's schema fetched from a URL.
   test('edit OpenAPI server, schema URL', async ({ page }) => {
     const drawer = await openEdit(page);
-    await drawer.getByRole('button', { name: 'URL', exact: true }).click();
+    await segment(drawer, 'URL').click();
     const schema = drawer.getByPlaceholder('https://example.com/openapi.json', { exact: true });
     await schema.fill('http://localhost:8080/api/v3/openapi.json');
     await schema.blur();
@@ -144,7 +144,7 @@ test.describe('MCP server UI tabs', () => {
   // Petstore document, so the drawer opens on Inline with that schema; nothing is typed.
   test('edit OpenAPI server, inline schema', async ({ page }) => {
     const drawer = await openEdit(page);
-    await expect(drawer.getByRole('button', { name: 'Inline', exact: true })).toHaveClass(/active/);
+    await expect(segment(drawer, 'Inline')).toBeChecked();
     await expect(drawer.getByText('"operationId": "getPetById"')).toBeVisible();
     await capture(page, 'ui-mcp-servers-edit-openapi-inline.png');
   });
