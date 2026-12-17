@@ -18,7 +18,7 @@ For API details, see [About models]({{< link-hextra path="/documentation/llm/mod
 
 ### Provider prefix
 
-Match names with a provider prefix, such as `openai/gpt-5-mini`, and strip the prefix before forwarding the request. One entry exposes all of the provider's models, including new releases.
+Match names with a provider prefix, such as `openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}`, and strip the prefix before forwarding the request. One entry exposes all of the provider's models, including new releases.
 
 {{% conditional-text include-if="standalone" %}}
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
@@ -75,7 +75,7 @@ spec:
 Create one resource like this for each provider, such as `anthropic/*` with `provider: Anthropic`.
 {{% /conditional-text %}}
 
-The `/v1/models` endpoint lists prefixed names from the [model catalog]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}), such as `openai/gpt-5-mini`.
+The `/v1/models` endpoint lists prefixed names from the [model catalog]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}), such as `openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}`.
 
 To restrict access, list [exact model names](#exact-model-name){{% conditional-text include-if="standalone" %}}, or set per-key patterns such as `openai/gpt-5*` with {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[`allowedModels`]({{< link-hextra path="/documentation/configuration/security/authentication/apikey-authn/#llm-budgets-and-model-access" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[`allowedModels`]({{< link-hextra path="/documentation/configuration/security/apikey-authn/#llm-budgets-and-model-access" >}}){{< /version >}}{{% /conditional-text %}}.
 
@@ -252,9 +252,9 @@ Publish a custom name, such as `fast` or `support-bot`, and map it to a provider
 2. From the **Provider** dropdown, select **OpenAI**.
 3. Replace the **Incoming model match** with `fast`.
 4. For the **Provider API key**, select **Env var**, and enter `OPENAI_API_KEY`.
-5. For the **Outgoing model**, select **Explicit**. In the **Explicit outgoing model** field, enter or select `gpt-5-mini`.
+5. For the **Outgoing model**, select **Explicit**. In the **Explicit outgoing model** field, enter or select `{{< reuse "agw-docs/snippets/openai-model.md" >}}`.
 
-   {{< reuse-image src="img/ui-llm-model-alias.png" srcDark="img/ui-llm-model-alias-dark.png" alt="Add model drawer for the fast model, with the explicit outgoing model gpt-5-mini" >}}
+   {{< reuse-image src="img/ui-llm-model-alias.png" srcDark="img/ui-llm-model-alias-dark.png" alt="Add model drawer for the fast model, with the explicit outgoing model gpt-5.4-nano" >}}
 
 6. Click **Save model**.
 7. Repeat the previous steps for `support-bot`, with the **Anthropic** provider, the `ANTHROPIC_API_KEY` environment variable, and `claude-haiku-4-5` as the explicit outgoing model.
@@ -290,7 +290,7 @@ spec:
         name: openai-secret
     transformations:
     - field: model
-      expression: '"gpt-5-mini"'
+      expression: '"{{< reuse "agw-docs/snippets/openai-model.md" >}}"'
 ```
 
 The `model` transformation sets the model that the provider receives.

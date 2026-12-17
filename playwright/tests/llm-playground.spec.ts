@@ -26,8 +26,13 @@ test('LLM playground returns a chat completion', async ({ page }) => {
     await page.waitForTimeout(2_000);
   }
 
-  // The configured model is a wildcard, so specify a concrete model name.
-  await page.getByPlaceholder(/select or type a model/i).fill('gpt-4o-mini');
+  // The configured model is a wildcard, so specify a concrete model name. The antd UI (v1.8 and
+  // later) has a separate "Specific model" field for that; older UIs typed it into the model box.
+  await page
+    .getByRole('textbox', { name: 'Specific model', exact: true })
+    .or(page.getByPlaceholder(/select or type a model/i))
+    .first()
+    .fill('gpt-4o-mini');
   await page.getByPlaceholder(/ask a test question/i).fill('Say hello to agentgateway');
 
   await page.getByRole('button', { name: /^send$/i }).click();
