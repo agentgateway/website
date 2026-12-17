@@ -31,7 +31,7 @@ agctl proxy log --set agentgateway::proxy=debug,agentgateway::http=info
 ### Options
 
 ```
-  -h, --help                   help for log
+  -h, --help[=true|false]      help for log
       --level string           Set global log level (error|warn|info|debug|trace|off)
   -n, --namespace string       Namespace for proxy pod resolution
   -p, --proxy-admin-port int   Proxy admin port (default 15000)

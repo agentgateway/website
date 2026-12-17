@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test';
-import { test, expect, dismissWelcome } from '../fixtures/test';
+import { test, expect, dismissWelcome, pickFromDropdown, segment, textField } from '../fixtures/test';
 
 /**
  * "Add model" form captures, one per provider, for the standalone LLM quickstart
@@ -215,11 +215,8 @@ async function openAddModel(page: Page): Promise<void> {
 }
 
 /**
- * Pick a provider from the searchable Provider dropdown.
- *
- * The Dropdown primitive renders a `combobox` trigger named "Provider", a "Search Provider"
- * combobox inside the open listbox, and `option` rows. Searching rather than scrolling keeps
- * this independent of where the provider sits in the provider list.
+ * Pick a provider from the Provider dropdown. `pickFromDropdown` searches when the dropdown has
+ * a search box and otherwise clicks the option, which Playwright scrolls into view.
  *
  * The option name is matched on a trailing-word boundary rather than exactly, because a
  * provider with no brand icon falls back to a text badge that lands inside the option's
@@ -227,10 +224,13 @@ async function openAddModel(page: Page): Promise<void> {
  * "OpenAI" from matching "OpenRouter".
  */
 async function selectProvider(page: Page, label: string): Promise<void> {
-  const escaped = escapeRegExp(label);
-  await page.getByRole('combobox', { name: 'Provider', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Search Provider', exact: true }).fill(label);
-  await page.getByRole('option', { name: new RegExp(`(^|\\s)${escaped}$`) }).click();
+  await pickFromDropdown(
+    page,
+    page.getByRole('combobox', { name: 'Provider', exact: true }),
+    'Provider',
+    label,
+    new RegExp(`(^|\\s)${escapeRegExp(label)}$`),
+  );
 }
 
 function escapeRegExp(value: string): string {
@@ -248,7 +248,7 @@ function escapeRegExp(value: string): string {
  * supplied.
  */
 function field(page: Page, label: string) {
-  return page.getByRole('textbox', { name: new RegExp(`^${escapeRegExp(label)}`) });
+  return textField(page, { name: new RegExp(`^${escapeRegExp(label)}`) });
 }
 
 /**
@@ -266,30 +266,31 @@ function field(page: Page, label: string) {
  * so a bare getByLabel matches both once the menu is up.
  */
 async function fillRegion(page: Page, label: string, value: string): Promise<void> {
-  const region = page.getByRole('textbox', { name: label });
+  const region = textField(page, { name: label });
   await region.fill(value);
-  const menu = page.getByRole('listbox', { name: label });
-  await menu.getByRole('option', { name: new RegExp(`(^|\\s)${escapeRegExp(value)}$`) }).click();
-  await expect(menu).toBeHidden();
+  // The antd menu's listbox has no accessible name, so pick the option from the page (only this
+  // menu is open) and check the field's own expanded state rather than a named listbox.
+  await page.getByRole('option', { name: new RegExp(`(^|\\s)${escapeRegExp(value)}$`) }).first().click();
+  await expect(region).toHaveAttribute('aria-expanded', 'false');
   await expect(region).toHaveValue(value);
 }
 
 async function applyCredential(page: Page, credential: Credential): Promise<void> {
   switch (credential.kind) {
     case 'envVar':
-      await page.getByRole('button', { name: 'Env var', exact: true }).click();
+      await segment(page, 'Env var').click();
       await page.getByPlaceholder('ENV_VAR_NAME').fill(credential.name);
       break;
 
     case 'awsAmbient':
       // "Ambient" is already the default mode for a new model, matching the guide's
       // "Keep AWS credentials set to Ambient", so only the region is entered.
-      await expect(page.getByRole('button', { name: 'Ambient', exact: true })).toHaveClass(/active/);
+      await expect(segment(page, 'Ambient')).toBeChecked();
       await fillRegion(page, 'AWS region', credential.region);
       break;
 
     case 'gcpAdc':
-      await expect(page.getByRole('button', { name: 'ADC', exact: true })).toHaveClass(/active/);
+      await expect(segment(page, 'ADC')).toBeChecked();
       await field(page, 'Vertex project').fill(credential.project);
       await fillRegion(page, 'Vertex region', credential.region);
       break;
@@ -298,8 +299,8 @@ async function applyCredential(page: Page, credential: Credential): Promise<void
       // Azure has its own credential control, and choosing "API key" there reveals the
       // usual Unset/Env var/API key/File row. Click them in that order: "API key" is
       // ambiguous once the nested control renders, but not before.
-      await page.getByRole('button', { name: 'API key', exact: true }).click();
-      await page.getByRole('button', { name: 'Env var', exact: true }).click();
+      await segment(page, 'API key').click();
+      await segment(page, 'Env var').click();
       await page.getByPlaceholder('ENV_VAR_NAME').fill(credential.name);
       await field(page, 'Azure resource name').fill(credential.resourceName);
       break;

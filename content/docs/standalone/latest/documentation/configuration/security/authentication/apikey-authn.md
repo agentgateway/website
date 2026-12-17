@@ -245,7 +245,7 @@ If the `apiKey` policy reads the key with a CEL `expression` location, agentgate
 
 To generate hashed LLM keys and manage their restrictions at runtime, see [Set up virtual keys (agctl)]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#agctl" >}}). The `agctl standalone keys` command manages the keys in `llm.policies.apiKey.keys`. An API key policy that you attach directly to an HTTP route or to the MCP configuration stays part of the resource that contains it.
 
-An API key entry can carry two fields that apply to LLM traffic. The `budgets` field sets a per-key budget that caps what the key spends. The `allowedModels` field limits the top-level model that the key can request. Provider server-side tools, such as the Anthropic advisor tool, can use models outside the list. Both fields work with a `key` entry and with a `keyHash` entry.
+An API key entry can include two fields that apply to LLM traffic. The `budgets` field sets a per-key budget that caps what the key spends. The `allowedModels` field limits the model requested from the `llm` model router. Routes with an `ai` backend do not check this field. Provider server-side tools, such as the Anthropic advisor tool, can use models outside the list. Both fields work with a `key` entry and with a `keyHash` entry.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -281,7 +281,7 @@ llm:
 
 | Setting | Description |
 | -- | -- |
-| `allowedModels` | Model name patterns that can match the request's top-level model. Each entry is an exact name or a pattern with one `*` wildcard. Omit the field to leave the key unconstrained, or set an empty list to deny every model. The field does not check models that provider server-side tools use. You cannot combine `*` with another pattern. |
+| `allowedModels` | Model name patterns that can match the model requested from the `llm` model router. Each entry is an exact name or a pattern with one `*` wildcard. Omit the field to leave the key unconstrained, or set an empty list to deny every model. Routes with an `ai` backend do not check this field. For a virtual model, the requested virtual model name is checked, not the concrete target model that the virtual model selects. The field does not check models that provider server-side tools use. You cannot combine `*` with another pattern. |
 | `budgets` | List of budgets that are charged independently after each LLM response. |
 | `budgets[].name` | Names the budget within its key. The name must be unique among that key's budgets. |
 | `budgets[].limit.unit` | `USD` to cap realized cost, or `Tokens` to cap token usage. |
