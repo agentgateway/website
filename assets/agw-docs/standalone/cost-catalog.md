@@ -176,6 +176,9 @@ When a request matches an entry in the catalog, agentgateway populates these CEL
 
 - `llm.cost`: The realized USD cost of the request. Includes `total` plus per-token-type components such as `input`, `output`, `cacheRead`, `cacheWrite`, `reasoning`, `inputAudio`, and `outputAudio`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}} The components also include `pages`, `cacheWriteDetails`, and `audioDuration`.{{< /version >}} Unset when the model cannot be priced.
 - `llm.costRates`: The effective USD-per-1,000,000-token rates that were applied. Includes the same per-token-type fields when available. Unset when the model cannot be priced.
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+- `llm.costStatus`: The cost catalog lookup status. Possible values are `exact`, `unpriced`, `missing`, and `noCatalog`. Unset when no catalog lookup ran.
+{{< /version >}}
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 - `llm.model`: The resolved model's catalog metadata, including `id`, `tags`, `limits`, `modalities`, `capabilities`, and `reasoning`. Unset when no catalog entry matches the request provider and model.
 {{< /version >}}
@@ -336,6 +339,10 @@ A rising `Missing` or `Unpriced` count means requests are flowing through models
 
 > [!NOTE]
 > In traces, the corresponding cost-resolution `status` attribute uses lowercase values: `exact`, `unpriced`, `missing`, and `noCatalog`.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+CEL expressions can also read the lookup status with `llm.costStatus`. Check `has(llm.costStatus)` before reading the field. For example, `has(llm.costStatus) && llm.costStatus == "exact"` matches priced requests. The expression `has(llm.costStatus) && llm.costStatus in ["unpriced", "missing", "noCatalog"]` matches lookups that did not produce a price.
+{{< /version >}}
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 ## Check priced traffic with agctl {#agctl}
