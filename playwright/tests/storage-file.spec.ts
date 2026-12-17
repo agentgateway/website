@@ -36,9 +36,9 @@ import { test, expect, dismissWelcome } from '../fixtures/test';
 const SERVER_NAME = 'my-target';
 const SERVER_URL = 'http://example.com/mcp';
 
+// serve-file-ui.sh puts the runtime dir under AGW_RUNTIME_DIR when that is set.
 const CONFIG_PATH = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
+  process.env.AGW_RUNTIME_DIR || resolve(dirname(fileURLToPath(import.meta.url)), '..'),
   '.agw-file-runtime',
   'config.yaml',
 );
