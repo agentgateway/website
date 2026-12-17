@@ -35,16 +35,17 @@ Install authentik in your cluster to act as the authorization server. The follow
    export AUTHENTIK_BOOTSTRAP_TOKEN='docs-bootstrap-token-0123456789'
    ```
 
-3. Install authentik with the bundled PostgreSQL and Redis dependencies. The `authentik.postgresql.password` value must match `postgresql.auth.password` so that the authentik server can connect to its database.
+3. Install authentik with the bundled PostgreSQL and Redis dependencies. The `authentik.postgresql.password` value must match `postgresql.auth.password` so that the authentik server can connect to its database. The `authentik.web.base_url` value sets the URL that authentik is reachable at. authentik requires a base URL for automated installs, and this example uses the in-cluster address of the authentik Service.
    ```sh
    helm upgrade --install authentik authentik/authentik \
      --namespace authentik --create-namespace \
-     --version 2026.8.7 \
+     --version 2026.11.0 \
      --timeout 15m \
      --set authentik.secret_key="${AUTHENTIK_SECRET_KEY}" \
      --set authentik.bootstrap_password="${AUTHENTIK_BOOTSTRAP_PASSWORD}" \
      --set authentik.bootstrap_token="${AUTHENTIK_BOOTSTRAP_TOKEN}" \
      --set authentik.bootstrap_email='admin@example.com' \
+     --set authentik.web.base_url='http://authentik-server.authentik.svc.cluster.local' \
      --set authentik.error_reporting.enabled=false \
      --set authentik.postgresql.password='authentik-docs-pg' \
      --set postgresql.enabled=true \

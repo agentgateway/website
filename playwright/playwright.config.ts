@@ -56,6 +56,7 @@ const VERSION = process.env.DOC_VERSION || 'latest';
 // separate and standalone remains a first-class, named target alongside Kubernetes.
 const TARGET = process.env.CAPTURE_TARGET || 'standalone';
 const HOST_PORT = process.env.UI_HOST_PORT || '15100';
+const RUNTIME_DIR = `${process.env.AGW_RUNTIME_DIR || process.cwd()}/.agw-runtime`;
 // AGW_IMAGE still wins (e.g. to pin a one-off build); otherwise resolve from the docs'
 // version source of truth (assets/agw-docs/versions/n-patch.md) via resolve-image.mjs.
 const IMAGE = process.env.AGW_IMAGE || resolveImage(VERSION);
@@ -95,14 +96,19 @@ const command = BIN
   ? `"${BIN}" -f fixtures/standalone-config.yaml`
   : MODE && SCRIPT_FOR[MODE]
     ? `bash ./scripts/${SCRIPT_FOR[MODE]}`
-    : `sh -c "docker rm -f agw-ui-pw 2>/dev/null; mkdir -p .agw-runtime; ` +
+    // AGW_RUNTIME_DIR moves the mounted config dir outside the repo, as the launchers do.
+    : `sh -c "docker rm -f agw-ui-pw 2>/dev/null; mkdir -p \\"${RUNTIME_DIR}\\"; ` +
       `exec docker run --rm --name agw-ui-pw --user $(id -u):$(id -g) ` +
-      `-v \\"$(pwd)/.agw-runtime:/config\\" ` +
+      `-v \\"${RUNTIME_DIR}:/config\\" ` +
       // The admin listener serves /ui/, and as of v1.4.0 it defaults to binding container
       // loopback (127.0.0.1/[::1]) — unreachable through `-p`, so the readiness poll below
       // would time out even though the container booted fine. Bind all interfaces, matching
       // what every scripts/serve-*.sh launcher already does.
       `-e ADMIN_ADDR=0.0.0.0:15000 ` +
+      // Since agentgateway #4771 (after v1.8), standalone serves the UI on the admin port only
+      // when ADMIN_UI_ENABLED is set; without it /ui/ is a 404. Older images ignore it. Every
+      // scripts/serve-*.sh launcher sets it too.
+      `-e ADMIN_UI_ENABLED=true ` +
       `-p ${HOST_PORT}:15000 -p 4100:4000 -p 3100:3000 ${IMAGE}"`;
 
 export default defineConfig({
@@ -134,6 +140,7 @@ export default defineConfig({
     env: BIN
       ? {
           ADMIN_ADDR,
+          ADMIN_UI_ENABLED: 'true',
           STATS_ADDR: process.env.STATS_ADDR || 'localhost:15020',
           READINESS_ADDR: process.env.READINESS_ADDR || 'localhost:15021',
         }
