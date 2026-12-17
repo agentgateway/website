@@ -78,7 +78,7 @@ Request and response guards run only on route types that carry an LLM conversati
 | `GeminiCountTokens` | No |
 | `Models` | No |
 | `Passthrough` | No |
-| `Detect` | No. Gemini and Vertex AI Interactions API requests use this route type. |
+| `Detect` | No. For example, Gemini and Vertex AI Interactions API requests use this route type. |
 
 On the route types that run guards, a streamed response is checked only when streaming guardrails are enabled. For more information, see [Streaming guardrails](#streaming). To configure route types, see [Multiple endpoints]({{< link-hextra path="/integrations/llm/providers/multiple-endpoints/" >}}). For a description of each route type, see the [API reference]({{< link-hextra path="/reference/api/#routetype" >}}).
 
