@@ -461,12 +461,25 @@ A valid `If-Match` header protects only database-stored resources. In `file` mod
 
    If the request returns `412`, another writer changed the resource after you read it. Repeat the previous step to get the new `revision`, review the current value, and retry your update.
 
+   The `If-Match` value must be a revision number, such as `3`. The API also accepts a quoted value such as `"3"` or a weak form such as `W/"3"`. Any other value returns `400`. To accept any revision, send `If-Match: *`. The write then has no precondition, which is the same as omitting the header.
+
 3. Optional: Delete the resource with a precondition. A successful update increments the `revision`, so get the current value again before you delete.
 
    ```sh
    curl -X DELETE http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
      -H 'If-Match: <revision>'
    ```
+
+A collection `PUT` creates or updates resources and ignores `If-Match`. To create resources without overwriting existing ones, send `If-None-Match: *` on the collection `PUT`. If any resource in the request already exists, the API rejects the whole request with `409` and a message such as `llm.model/<id> already exists`, and writes nothing. This check works in both `file` and database storage modes. In `hybrid` mode, a resource that is defined in the config file also counts as existing.
+
+```sh
+curl -X PUT http://127.0.0.1:15000/api/config/resources/<kind> \
+  -H 'Content-Type: application/json' \
+  -H 'If-None-Match: *' \
+  -d '{"resources":[{"value":{...}}]}'
+```
+
+`If-None-Match` accepts only `*`. Any other value returns `400`.
 {{< /version >}}
 
 ## Update rules for API keys
