@@ -370,6 +370,8 @@ Setting `spec.policies`, such as `transformations`, does not change which API fo
 
 Virtual models cannot set `spec.policies`, because a virtual model has no provider of its own to authenticate to, transform for, or health check. Configure these policies on the concrete models that the virtual model targets.
 
+{{< reuse "agw-docs/snippets/model-policies-extra.md" >}}
+
 ### Providers
 
 Set `spec.provider` to one of the supported provider names, such as `OpenAI`. For a full list of providers, see the [model provider API docs]({{< link-hextra path="/reference/api/#modelprovider" >}}).
