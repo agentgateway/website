@@ -439,25 +439,34 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
 ## Prevent stale writes {#prevent-stale-writes}
 
-If more than one user or script can edit the same stored resource, use `revision` as a write precondition. Get the `revision` from the list response. Then send that value in the `If-Match` header on a single-resource `PUT` or `DELETE`. If the resource changed or was deleted after that revision, the API rejects the write with `412` and a message such as `llm.apiKey/<id> was modified concurrently`.
+If more than one user or script can edit the same stored resource, use `revision` as a write precondition. Each successful update increments the `revision`. When you send the `revision` that you read in the `If-Match` header on a single-resource `PUT` or `DELETE`, the API rejects the write with `412` if the resource changed or was deleted after you read it. The error message is similar to `llm.apiKey/<id> was modified concurrently`.
 
 A valid `If-Match` header protects only database-stored resources. In `file` mode, resources have no `revision`. The header does not prevent writes in that mode. To make an unconditional write, omit `If-Match`.
 
-Update a resource with a precondition:
+1. Get the current `revision` of the resource. The API has no single-resource `GET`, so list the kind and select the resource by its ID. The following example uses `jq`.
 
-```sh
-curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
-  -H 'Content-Type: application/json' \
-  -H 'If-Match: <revision>' \
-  -d '{"value":{"key":"<existing key>","metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
-```
+   ```sh
+   curl -s http://127.0.0.1:15000/api/config/resources/llm.apiKey \
+     | jq '.resources[] | select(.id == "<id>") | .revision'
+   ```
 
-Delete a resource with a precondition:
+2. Update the resource. Send the `revision` from the previous step in the `If-Match` header.
 
-```sh
-curl -X DELETE http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
-  -H 'If-Match: <revision>'
-```
+   ```sh
+   curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
+     -H 'Content-Type: application/json' \
+     -H 'If-Match: <revision>' \
+     -d '{"value":{"key":"<existing key>","metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
+   ```
+
+   If the request returns `412`, another writer changed the resource after you read it. Repeat the previous step to get the new `revision`, review the current value, and retry your update.
+
+3. Optional: Delete the resource with a precondition. A successful update increments the `revision`, so get the current value again before you delete.
+
+   ```sh
+   curl -X DELETE http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
+     -H 'If-Match: <revision>'
+   ```
 {{< /version >}}
 
 ## Update rules for API keys
