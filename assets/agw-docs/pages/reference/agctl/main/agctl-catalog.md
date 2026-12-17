@@ -9,7 +9,7 @@ Use subcommands to import catalog data from supported sources.
 ### Options
 
 ```
-  -h, --help   help for catalog
+  -h, --help[=true|false]   help for catalog
 ```
 
 ### Options inherited from parent commands

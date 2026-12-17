@@ -7,7 +7,7 @@ agctl standalone keys [flags]
 ### Options
 
 ```
-  -h, --help   help for keys
+  -h, --help[=true|false]   help for keys
 ```
 
 ### Options inherited from parent commands

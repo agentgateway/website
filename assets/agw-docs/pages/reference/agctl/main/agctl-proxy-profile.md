@@ -7,11 +7,11 @@ Collect CPU or heap pprof profiles from an Agentgateway proxy admin endpoint.
 ### Options
 
 ```
-  -h, --help               help for profile
-      --local              Profile a local agentgateway instance on localhost
-  -n, --namespace string   Namespace to use when resolving resources
-  -o, --output string      Output profile path
-  -p, --port int           Agentgateway proxy admin port (default 15000)
+  -h, --help[=true|false]    help for profile
+      --local[=true|false]   Profile a local agentgateway instance on localhost
+  -n, --namespace string     Namespace to use when resolving resources
+  -o, --output string        Output profile path
+  -p, --port int             Agentgateway proxy admin port (default 15000)
 ```
 
 ### Options inherited from parent commands

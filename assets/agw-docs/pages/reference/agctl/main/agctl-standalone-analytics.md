@@ -25,17 +25,17 @@ agctl standalone analytics [flags]
 ### Options
 
 ```
-      --by strings               Group by provider, model, response-model, status, or a log attribute (repeatable)
-      --distributions            Include time to first token (ms) and output speed (tokens/s) histograms (default true)
-  -h, --help                     help for analytics
-      --interval duration        Break results down into buckets of this duration
-      --model strings            Filter by requested model (repeatable)
-  -o, --output string            Output format: table, yaml, or json (default "table")
-      --provider strings         Filter by LLM provider (repeatable)
-      --response-model strings   Filter by response model (repeatable)
-      --since duration           Summarize requests newer than a relative duration (default 24h0m0s)
-      --status int64Slice        Filter by HTTP status (repeatable)
-      --trace-id string          Filter by trace ID
+      --by strings                   Group by provider, model, response-model, status, or a log attribute (repeatable)
+      --distributions[=true|false]   Include time to first token (ms) and output speed (tokens/s) histograms (default true)
+  -h, --help[=true|false]            help for analytics
+      --interval duration            Break results down into buckets of this duration
+      --model strings                Filter by requested model (repeatable)
+  -o, --output string                Output format: table, yaml, or json (default "table")
+      --provider strings             Filter by LLM provider (repeatable)
+      --response-model strings       Filter by response model (repeatable)
+      --since duration               Summarize requests newer than a relative duration (default 24h0m0s)
+      --status int64Slice            Filter by HTTP status (repeatable)
+      --trace-id string              Filter by trace ID
 ```
 
 ### Options inherited from parent commands
