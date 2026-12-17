@@ -7,7 +7,7 @@ Inspect and manage the agentgateway controller admin API.
 ### Options
 
 ```
-  -h, --help   help for controller
+  -h, --help[=true|false]   help for controller
 ```
 
 ### Options inherited from parent commands
