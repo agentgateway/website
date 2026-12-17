@@ -119,11 +119,15 @@ test-status: deps | $(DOCS_TESTS_DIR)
 check-node-deps:
 	@test -d node_modules/tailwindcss || { echo "node_modules is missing. Run 'npm install' in $(CURDIR) first."; exit 1; }
 
-# On a Cloudflare Pages preview (CF_PAGES is set and the branch isn't main), skip
-# the version trees that aren't in hugo.yaml's `params.versions`, unless the
-# branch changed one of them. Production (main) and plain local builds still
-# build everything. To try a preview build locally, including change
-# highlights, run `make fetch-test-artifacts-build PREVIEW=1`.
+# Frozen version trees are never built in production: hugo.yaml's `ignoreFiles`
+# skips them. On a Cloudflare Pages preview (CF_PAGES is set and the branch
+# isn't main), the overlay below replaces hugo.yaml's `ignoreFiles` and skips
+# every tree that isn't in `params.versions`. The exception is a branch that
+# changes a frozen tree: its overlay is empty, so its preview builds every tree,
+# including frozen trees that production does not publish, so that the change
+# can be checked. The preview is slower in that case. To try a
+# preview build locally, including change highlights, run
+# `make fetch-test-artifacts-build PREVIEW=1`.
 PREVIEW ?= $(if $(CF_PAGES),$(filter-out main,$(CF_PAGES_BRANCH)))
 
 # pr-tracker-* branches come in batches and fill the Cloudflare build queue, so
@@ -165,9 +169,11 @@ build: check-node-deps changes
 	$(CHANGES_ENV)$(if $(PR_TRACKER_PREVIEW),HUGO_PARAMS_SEARCH_ENABLE=false )hugo --gc --minify $(if $(PREVIEW),--config hugo.yaml$(COMMA)hugo-local-versions.yaml)
 
 # The local servers build only the versions listed in hugo.yaml's
-# `params.versions`. content/docs/ also holds every older version tree, which
-# production still publishes. scripts/local-version-config.py derives the skip list from hugo.yaml and
-# writes hugo-local-versions.yaml (gitignored). FULL=1 builds everything.
+# `params.versions`. content/docs/ also holds every older version tree, which is
+# kept for downstream docs but not published (hugo.yaml `ignoreFiles`).
+# scripts/local-version-config.py derives the skip list from hugo.yaml and
+# writes hugo-local-versions.yaml (gitignored). FULL=1 skips the overlay, so it
+# builds what production builds: every listed version, but no frozen tree.
 # VERSION=<linkVersion> builds only that listed version (VERSION=latest for the
 # `latest` entry), for a faster preview.
 COMMA := ,

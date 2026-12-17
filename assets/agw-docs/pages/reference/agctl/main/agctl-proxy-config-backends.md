@@ -11,8 +11,8 @@ agctl proxy config backends [flags]
 ### Options
 
 ```
-      --all    Show endpoints with zero requests
-  -h, --help   help for backends
+      --all[=true|false]    Show endpoints with zero requests
+  -h, --help[=true|false]   help for backends
 ```
 
 ### Options inherited from parent commands

@@ -64,7 +64,8 @@ These attributes are only present when the relevant feature or traffic type is a
 | `error.type` | Proxy errors and 5xx responses | Why the request failed. For a proxy error, the value is the same as `reason`, such as `JwtAuth`, or `_OTHER` if no reason is set. For a 5xx response, the value is the status code, such as `503`. The span status carries the error message. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x" >}}
 | `agentgateway.group` | The group expression returns a value | Group of the caller. By default, the API key group or the first JWT group. To change it, set the `standardAttributes.group` CEL expression. |
 | `agentgateway.session` | The request belongs to an agent session | Agent session of the request, from the `standardAttributes.session` CEL expression or from well-known agent headers, such as `x-claude-code-session-id` |
-| `agentgateway.user` | The user expression returns a value | Caller of the request. By default, the first value that is set of the JWT `email` or `sub` claim, the API key owner or user, the basic auth username, or the client certificate identity. To change it, set the `standardAttributes.user` CEL expression. |{{< /version >}}
+| `agentgateway.user` | The user expression returns a value | Caller of the request. By default, the first value that is set of the JWT `email` or `sub` claim, the API key owner or user, the basic auth username, or the client certificate identity. To change it, set the `standardAttributes.user` CEL expression. |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
+| `rpc.system.name` | gRPC traffic with `otelAttributeNames` set to `duplicate` or `latest` | RPC system, set to `grpc` when the response has a gRPC status |{{< /version >}}
 
 ## Generative AI attributes (LLM)
 
@@ -181,6 +182,76 @@ These attributes are set on requests that agentgateway routes to Agent Substrate
 | `ate.actor.uid` | UID of the actor |
 | `ate.router.resume` | Whether the request had to wait for the actor to start: `none` if the actor was already running, `triggered` if this request started the actor, or `joined` if the request waited for a start that another request triggered |
 | `ate.router.route.duration` | Time in seconds from receiving the request to resolving the worker endpoint of the actor |{{< /version >}}
+{{% /version %}}
+
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" %}}
+## Latest attribute names {#latest-attribute-names}
+
+The tables on this page list the default attribute names. To use the [OpenTelemetry semantic convention](https://opentelemetry.io/docs/specs/semconv/) names instead, and the `agw.` prefix for the attributes that have no semantic convention name, set `otelAttributeNames`.
+
+{{< conditional-text include-if="kubernetes" >}}
+```yaml
+spec:
+  rawConfig:
+    config:
+      otelAttributeNames: latest
+```
+
+Set the field in the `rawConfig` section of your {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource.
+{{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}
+```yaml
+config:
+  otelAttributeNames: latest
+```
+{{< /conditional-text >}}
+
+| Value | Attribute names |
+|-------|-----------------|
+| `legacy` | The default. The names in the other tables on this page. |
+| `duplicate` | Each renamed attribute appears under its legacy name and under its latest name. Use this value to move dashboards, alerts, and queries to the latest names before you set `latest`. |
+| `latest` | The latest names only. |
+
+The setting applies to the request span, the policy call child spans, OTLP access logs, and the stdout access log with the `otel` preset. It does not change the other stdout access logs or the Prometheus metrics.
+
+With `duplicate` or `latest`, the following values also change:
+
+- `rpc.status_code` is the name of the gRPC status, such as `UNAVAILABLE`, not a number. The request span also gets `rpc.system.name`, set to `grpc`.
+- `server.address` takes the place of `tls.sni`.
+- With `latest`, the request span does not have `trace.id`, `span.id`, or `duration`, because the span itself has these values.
+
+The following table maps each legacy name to its latest name.
+
+| Legacy name | Latest name |
+|-------------|-------------|
+| `connection.id` | `agw.connection.id` |
+| `endpoint` | `agw.endpoint` |
+| `gateway` | `agw.gateway` |
+| `inferencepool.selected_endpoint` | `agw.inferencepool.selected_endpoint` |
+| `jwt.sub` | `agw.jwt.sub` |
+| `listener` | `agw.listener` |
+| `protocol` | `agw.protocol` |
+| `reason` | `agw.reason` |
+| `request.id` | `agw.request.id` |
+| `retry.attempt` | `agw.retry.attempt` |
+| `route` | `agw.route` |
+| `route_rule` | `agw.route_rule` |
+| `src.identity` | `agw.src.identity` |
+| `grpc.status` | `rpc.status_code` |
+| `gen_ai.usage.audio_seconds` | `agw.ai.usage.audio_seconds` |
+| `gen_ai.usage.input_audio_tokens` | `gen_ai.usage.audio.input_tokens` |
+| `gen_ai.usage.output_audio_tokens` | `gen_ai.usage.audio.output_tokens` |
+| `gen_ai.usage.cache_creation.input_tokens` | `gen_ai.usage.cache_write.input_tokens` |
+| `gen_ai.usage.output_image_tokens` | `gen_ai.usage.image.output_tokens` |
+| `gen_ai.usage.reasoning_tokens` | `gen_ai.usage.reasoning.output_tokens` |
+| `mcp.error.code` | `agw.mcp.error.code` |
+| `mcp.error.message` | `agw.mcp.error.message` |
+| `mcp.resource.type` | `agw.mcp.resource.type` |
+| `mcp.target` | `agw.mcp.target` |
+| `a2a.method` | `a2a.method.name` |
+| `a2a.response.error_code` | `agw.a2a.response.error_code` |
+| `a2a.response.outcome` | `agw.a2a.response.outcome` |
+| `a2a.result.kind` | `agw.a2a.result.kind` |
+| `a2a.context.id` | `gen_ai.conversation.id` |
 {{% /version %}}
 
 ## Policy call child spans {#policy-child-spans}
