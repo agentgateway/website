@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome, uiTabsOnly, openGateways, scrollDrawerTo, scrollDrawerTop } from '../fixtures/test';
+import { test, expect, dismissWelcome, uiTabsOnly, openGateways, scrollDrawerTo, scrollDrawerTop, textField } from '../fixtures/test';
 
 /**
  * Pin a drawer section heading to the top of the drawer body. The last click leaves the pointer
@@ -80,12 +80,12 @@ test.describe('UI tabs: gateways', () => {
     await card.getByRole('button', { name: 'Edit listener' }).click();
     const drawer = page.getByRole('dialog');
     await expect(drawer.getByRole('heading', { name: 'Edit listener' })).toBeVisible();
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('discrete');
+    await textField(drawer, { name: 'Name', exact: true }).fill('discrete');
     await pick(page, drawer, 'Protocol', 'HTTPS');
-    await drawer.getByRole('textbox', { name: 'Hostname', exact: true }).fill('a.example.com');
+    await textField(drawer, { name: 'Hostname', exact: true }).fill('a.example.com');
     await drawer.getByText('TLS', { exact: true }).click();
-    await drawer.getByRole('textbox', { name: 'Certificate', exact: true }).fill('./certs/cert-a.pem');
-    const key = drawer.getByRole('textbox', { name: 'Key', exact: true });
+    await textField(drawer, { name: 'Certificate', exact: true }).fill('./certs/cert-a.pem');
+    const key = textField(drawer, { name: 'Key', exact: true });
     await key.fill('./certs/key-a.pem');
     await key.blur();
     await expect(page).toHaveScreenshot('ui-gateways-listener.png');
@@ -102,7 +102,7 @@ test.describe('UI tabs: gateways', () => {
     await page.getByText('CORS', { exact: true }).first().click();
     const form = page.getByRole('dialog').getByRole('dialog');
     await expect(form.getByRole('heading', { name: 'CORS' })).toBeVisible();
-    await form.getByRole('textbox', { name: 'http://localhost:19000' }).fill('https://app.example.com');
+    await textField(form, { name: 'http://localhost:19000' }).fill('https://app.example.com');
     await form.getByRole('button', { name: 'Add', exact: true }).first().click();
     await expect(form.getByRole('button', { name: 'Remove https://app.example.com' })).toBeVisible();
     await form.getByRole('checkbox', { name: /allow all request headers/i }).uncheck();
@@ -120,7 +120,7 @@ test.describe('UI tabs: routes and matching', () => {
     const drawer = await openAddRoute(page);
     await pick(page, drawer, 'Route kind', 'TCP');
     await pick(page, drawer, 'Gateway', /^postgres-proxy/);
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('postgres-backend');
+    await textField(drawer, { name: 'Name', exact: true }).fill('postgres-backend');
     await addBackend(drawer, 0, 'postgres.example.com:5432');
     await expect(drawer.getByRole('spinbutton', { name: 'Weight' })).toHaveValue('1');
     await expect(page).toHaveScreenshot('ui-routes-tcp.png');
@@ -130,9 +130,9 @@ test.describe('UI tabs: routes and matching', () => {
   // /api/v1/users. The backend is filled in but sits below the fold.
   test('path match', async ({ page }) => {
     const drawer = await openAddRoute(page);
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('api-exact');
+    await textField(drawer, { name: 'Name', exact: true }).fill('api-exact');
     await pick(page, drawer, 'Path match', 'Exact');
-    const path = drawer.getByRole('textbox', { name: 'Path', exact: true });
+    const path = textField(drawer, { name: 'Path', exact: true });
     await path.fill('/api/v1/users');
     await addBackend(drawer, 0, 'api.example.com:8080');
     await scrollDrawerTop(drawer);
@@ -143,8 +143,8 @@ test.describe('UI tabs: routes and matching', () => {
   // Authorization condition and an exact Content-Type condition.
   test('header match', async ({ page }) => {
     const drawer = await openAddRoute(page);
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('multi-header');
-    await drawer.getByRole('textbox', { name: 'Path', exact: true }).fill('/api');
+    await textField(drawer, { name: 'Name', exact: true }).fill('multi-header');
+    await textField(drawer, { name: 'Path', exact: true }).fill('/api');
     await addCondition(drawer, 'header', 0, 'Authorization', '^Bearer .*', true);
     await addCondition(drawer, 'header', 1, 'Content-Type', 'application/json', false);
     await addBackend(drawer, 0, 'api.example.com:8080');
@@ -155,9 +155,9 @@ test.describe('UI tabs: routes and matching', () => {
   // traffic-management/matching.md, "Method matching": the get-only route.
   test('method match', async ({ page }) => {
     const drawer = await openAddRoute(page);
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('get-only');
-    await drawer.getByRole('textbox', { name: 'Path', exact: true }).fill('/api');
-    const method = drawer.getByRole('textbox', { name: 'Method', exact: true });
+    await textField(drawer, { name: 'Name', exact: true }).fill('get-only');
+    await textField(drawer, { name: 'Path', exact: true }).fill('/api');
+    const method = textField(drawer, { name: 'Method', exact: true });
     await method.fill('GET');
     await addBackend(drawer, 0, 'api.example.com:8080');
     await scrollDrawerTop(drawer);
@@ -168,8 +168,8 @@ test.describe('UI tabs: routes and matching', () => {
   // exact version=v1 condition and a regex format condition.
   test('query match', async ({ page }) => {
     const drawer = await openAddRoute(page);
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('multi-query');
-    await drawer.getByRole('textbox', { name: 'Path', exact: true }).fill('/api');
+    await textField(drawer, { name: 'Name', exact: true }).fill('multi-query');
+    await textField(drawer, { name: 'Path', exact: true }).fill('/api');
     await addCondition(drawer, 'query', 0, 'version', 'v1', false);
     await addCondition(drawer, 'query', 1, 'format', '^(json|xml)$', true);
     await addBackend(drawer, 0, 'api.example.com:8080');
@@ -183,8 +183,8 @@ test.describe('UI tabs: routes and matching', () => {
     const drawer = await openAddRoute(page);
     await pick(page, drawer, 'Route kind', 'TCP');
     await pick(page, drawer, 'Gateway', /^database-proxy/);
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('database-backend');
-    await drawer.getByRole('textbox', { name: 'Hostnames', exact: true }).fill('db.example.com');
+    await textField(drawer, { name: 'Name', exact: true }).fill('database-backend');
+    await textField(drawer, { name: 'Hostnames', exact: true }).fill('db.example.com');
     await addBackend(drawer, 0, 'postgres.example.com:5432');
     await expect(page).toHaveScreenshot('ui-matching-tcp-hostname.png');
   });
@@ -197,7 +197,7 @@ test.describe('UI tabs: routes and matching', () => {
     const drawer = await openAddRoute(page);
     await pick(page, drawer, 'Route kind', 'TCP');
     await pick(page, drawer, 'Gateway', /^redis-proxy/);
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('redis-cluster');
+    await textField(drawer, { name: 'Name', exact: true }).fill('redis-cluster');
     const backends: Array<[string, string]> = [
       ['redis-1.example.com:6379', '1'],
       ['redis-2.example.com:6379', '2'],

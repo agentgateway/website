@@ -1,5 +1,5 @@
 import { type Locator, type Page } from '@playwright/test';
-import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo } from '../fixtures/test';
+import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo, textField } from '../fixtures/test';
 import { lineAtLeast } from '../scripts/resolve-image.mjs';
 
 /**
@@ -162,8 +162,8 @@ async function fillSsnGuard(page: Page): Promise<Locator> {
   await patterns.first().fill('SSN');
   await drawer.getByRole('button', { name: 'Add pattern' }).click();
   await patterns.nth(1).fill('Social Security');
-  await drawer.getByRole('textbox', { name: 'Rejection status' }).fill('400');
-  const body = drawer.getByRole('textbox', { name: 'Rejection body' });
+  await textField(drawer, { name: 'Rejection status' }).fill('400');
+  const body = textField(drawer, { name: 'Rejection body' });
   await body.fill(SSN_BODY);
   // Show the body from its first line. fill() leaves the textarea scrolled to the end.
   await body.evaluate((el) => (el.scrollTop = 0));
@@ -254,8 +254,8 @@ test.describe('UI tabs: guardrails', () => {
     const email = await addGuard(page, 0, 'Built-in detectors');
     await expect(selectOf(email.getByRole('combobox', { name: 'Action' }))).toContainText('Reject request');
     await expect(email.getByRole('button', { name: 'Email', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await email.getByRole('textbox', { name: 'Rejection status' }).fill('400');
-    await email.getByRole('textbox', { name: 'Rejection body' }).fill(EMAIL_BODY);
+    await textField(email, { name: 'Rejection status' }).fill('400');
+    await textField(email, { name: 'Rejection body' }).fill(EMAIL_BODY);
     await email.getByRole('button', { name: 'Add guard' }).click();
     await expect(email).toBeHidden();
 
