@@ -118,15 +118,82 @@ export function maskSession(page: Page) {
 }
 
 /**
- * Select a tool in the MCP Playground's searchable Tool dropdown. The custom `Dropdown`
- * primitive renders a `combobox` trigger labelled "Tool", a "Search Tool" combobox inside
- * the open listbox, and `option` rows labelled `${name} - ${description}`. Pass the exact
- * tool name, e.g. `everything_echo` or `time_get_current_time`.
+ * Pick an option from the UI's `Dropdown` primitive. Opening the `combobox` trigger shows the
+ * `option` rows. Only a dropdown the page marks `searchable` also shows a "Search <label>"
+ * combobox. Which dropdowns are searchable changes between UI releases (the LLM Provider
+ * dropdown lost its search box), so fill the search box when it appears and otherwise click
+ * the option directly. Waiting on a search box that never renders timed out every capture.
+ */
+export async function pickFromDropdown(
+  page: Page,
+  trigger: Locator,
+  label: string,
+  search: string,
+  option: RegExp,
+): Promise<void> {
+  await trigger.click();
+  const searchBox = page.getByRole('combobox', { name: `Search ${label}`, exact: true });
+  const searchable = await searchBox
+    .waitFor({ state: 'visible', timeout: 1500 })
+    .then(() => true, () => false);
+  if (searchable) await searchBox.fill(search);
+  await page.getByRole('option', { name: option }).first().click();
+}
+
+/**
+ * One option of a toggle group, such as the "Unset / Env var / API key / File" credential
+ * source or "Incoming model / Explicit / Custom". Older UIs render these as `button`s with an
+ * `active` class. The antd UI (v1.8 and later) renders them as `radio`s, so a button lookup
+ * waits out the test timeout. Match either; check selection with `toBeChecked()`.
+ *
+ * antd hides the radio `<input>` under a styled `<label>`, so Playwright never sees the input
+ * as visible and a click on it times out. Target the label, which is what a reader clicks.
+ * `toBeChecked()` on a label reads the input it wraps.
+ */
+export function segment(scope: Page | Locator, name: string): Locator {
+  return scope
+    .getByRole('radio', { name, exact: true })
+    .locator('xpath=ancestor::label[1]')
+    .or(scope.getByRole('button', { name, exact: true }))
+    .first();
+}
+
+/**
+ * A text input by accessible name. The UI's free-text fields with suggestions (model names,
+ * regions, and others) are `FreeformCombobox`, which since the antd UI (v1.8 and later) is an
+ * `AutoComplete` whose input has the `combobox` role rather than `textbox`. Match either.
+ */
+export function textField(
+  scope: Page | Locator,
+  options: Parameters<Page['getByRole']>[1],
+): Locator {
+  return scope.getByRole('textbox', options).or(scope.getByRole('combobox', options));
+}
+
+/**
+ * The element that shows a dropdown's selected label, for `toHaveText` checks. The UI's
+ * dropdowns are antd `Select`s: the `combobox` is an empty `<input>` and the label renders
+ * beside it, so check the enclosing `.ant-select` rather than the combobox itself.
+ */
+export function dropdownValue(trigger: Locator): Locator {
+  return trigger.locator(
+    'xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " ant-select ")][1]',
+  );
+}
+
+/**
+ * Select a tool in the MCP Playground's Tool dropdown, whose `option` rows are labelled
+ * `${name} - ${description}`. Pass the exact tool name, for example `everything_echo` or
+ * `time_get_current_time`.
  */
 export async function selectTool(page: Page, toolName: string): Promise<void> {
-  await page.getByRole('combobox', { name: 'Tool', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Search Tool', exact: true }).fill(toolName);
-  await page.getByRole('option', { name: new RegExp(`^${toolName}\\b`) }).click();
+  await pickFromDropdown(
+    page,
+    page.getByRole('combobox', { name: 'Tool', exact: true }),
+    'Tool',
+    toolName,
+    new RegExp(`^${escapeRegExp(toolName)}\\b`),
+  );
 }
 
 /** Escape a string for use inside a RegExp. */
@@ -188,7 +255,7 @@ export async function openGateways(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Traffic Gateways', exact: true })).toBeVisible();
 }
 
-/** Open the Add model drawer and pick a provider from the searchable Provider dropdown. */
+/** Open the Add model drawer and pick a provider from the Provider dropdown. */
 export async function openAddModel(page: Page, provider: string): Promise<Locator> {
   await page.goto('/ui/llm/models');
   await dismissWelcome(page);
@@ -200,9 +267,13 @@ export async function openAddModel(page: Page, provider: string): Promise<Locato
   await expect(drawer.getByRole('heading', { name: 'Add model', exact: true })).toBeVisible();
   // Provider first: the editor rewrites the model match to the provider's default while it still
   // looks auto-filled, so the match is set after the provider (see llm-add-model.spec.ts).
-  await drawer.getByRole('combobox', { name: 'Provider', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Search Provider', exact: true }).fill(provider);
-  await page.getByRole('option', { name: new RegExp(`(^|\\s)${escapeRegExp(provider)}$`) }).click();
-  await expect(drawer.getByRole('combobox', { name: 'Provider', exact: true })).toHaveText(provider);
+  await pickFromDropdown(
+    page,
+    drawer.getByRole('combobox', { name: 'Provider', exact: true }),
+    'Provider',
+    provider,
+    new RegExp(`(^|\\s)${escapeRegExp(provider)}$`),
+  );
+  await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Provider', exact: true }))).toHaveText(provider);
   return drawer;
 }
