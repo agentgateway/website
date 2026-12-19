@@ -242,6 +242,10 @@ Configure [Vertex AI](https://cloud.google.com/products/gemini-enterprise-agent-
    }
    ```
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+For Vertex AI embedding models that use the native `embedContent` API, such as `gemini-embedding-2`, an OpenAI-compatible Embeddings request can set `input` to one string or an array of strings. If `input` has more than one string, the Vertex AI request uses `batchEmbedContents`. The response contains one embedding result for each input. An empty `input` array is rejected.
+{{% /version %}}
+
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 ## Send file content by URI {#send-file-content-by-uri}
 
