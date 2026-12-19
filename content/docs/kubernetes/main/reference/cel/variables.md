@@ -36,6 +36,18 @@ Use `llm.responseId` for the provider response ID and `llm.finishReasons` for th
 
 The following functions can be used in all policy types.
 
+The generated tables list the available function signatures. The following behavior affects common CEL expressions:
+
+| Expression type | Behavior |
+| -- | -- |
+| Type conversion | Use `bool(value)` to convert Boolean values and the strings `true`, `false`, `t`, `f`, `1`, or `0`. Use `dyn(value)` when an expression needs CEL dynamic typing. Use `int(timestamp)` to return Unix seconds. |
+| Lists | Use `slice(start, end)`, `distinct()`, `reverse()`, `sort()`, and `sortBy(item, item.field)` on lists. List indexes can be integers or whole-number doubles, such as `items[1.0]`. |
+| Strings and bytes | `size(string)` counts Unicode code points. `string(bytes)` succeeds only when the bytes are valid UTF-8. |
+| Timestamps and durations | Timestamp accessors, such as `getHours()`, use UTC and do not accept timezone arguments. Timestamp values must be from year 1 through year 9999. Duration strings cannot include trailing input and must fit the CEL duration range. |
+| Maps and comparisons | Whole-number numeric keys match across compatible integer, unsigned integer, and double forms. Comparisons that include `NaN` return `false`. |
+| IP and CIDR helpers | Use `isCIDR(string)` to check CIDR strings, `ip.isCanonical(string)` to check canonical IP strings, and `string(ip(...))` or `string(cidr(...))` to convert parsed values back to strings. The `containsCIDR()` function accepts either a parsed CIDR value or a CIDR string. |
+| CEL literals and macros | Raw and triple-quoted string literals follow CEL escape rules. Bytes literals must start with `b` or `B` and reject Unicode escapes. For `all()` and `exists()`, an element that produces an error does not always decide the expression. Another element can still decide the result. |
+
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Functions" %}}
 
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Standard Functions" %}}
