@@ -98,7 +98,7 @@ With Keycloak deployed and your MCP backend configured, you can now create an {{
    kubectl get {{< reuse "agw-docs/snippets/policy.md" >}} mcp-echo-authn -o yaml
    ```
 
-3. Update the HTTPRoute that routes incoming traffic to the MCP server to include the discovery paths for the MCP resource and authorization server. This way, the agentgateway proxy can retrieve the resource and authorization server metadata during the MCP auth flow.
+3. Update the HTTPRoute that routes incoming traffic to the MCP server to include the discovery paths for the MCP resource and authorization server. This way, the agentgateway proxy can retrieve the resource and authorization server metadata during the MCP auth flow. {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}The OAuth discovery path matches must route to the MCP backend without URL rewrites. The gateway serves protected resource metadata on `/.well-known/oauth-protected-resource/<path>`. The gateway serves authorization server metadata and client registration only under `/.well-known/oauth-authorization-server/<path>`. Other well-known OAuth paths return `404` before the request reaches the MCP server.{{< /version >}}
    ```yaml
    kubectl apply -f - <<EOF
    apiVersion: gateway.networking.k8s.io/v1
