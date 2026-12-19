@@ -67,7 +67,7 @@ For Gemma 4 models, `none`, `minimal`, and `low` use `thinkingLevel: "minimal"`,
 
 ## Use Decisions and SystemOne {#decisions}
 
-Gemini decision models, such as `gemini-decision-1`, can answer OpenAI Decisions (`/v1/decisions`) and TypeSafe SystemOne (`/v1/systemone`) requests. Agentgateway converts both formats to the Gemini Decisions API (`/v1beta/decisions`) and converts the answers back to the client's format. The conversion is best effort.
+Gemini decision models, such as `gemini-decision-1`, can answer OpenAI Decisions (`/v1/decisions`) and TypeSafe SystemOne (`/v1/systemone`) requests. Agentgateway converts both formats to the Gemini Decisions API (`/v1beta/decisions`) and converts the answers back to the client's format. The conversion is best effort. Decisions input can include conversation history, function and custom tool calls, images, `input_json` content, and PDF data URLs.
 
 With the `llm` configuration, both paths are mapped automatically. Add a model entry for the decision model.
 

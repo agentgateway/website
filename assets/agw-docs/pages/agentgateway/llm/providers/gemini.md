@@ -16,7 +16,7 @@ For Gemma 4 models, `none`, `minimal`, and `low` use `thinkingLevel: "minimal"`,
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
 ## Use Decisions and SystemOne {#decisions}
 
-Gemini decision models, such as `gemini-decision-1`, can answer OpenAI Decisions (`/v1/decisions`) and TypeSafe SystemOne (`/v1/systemone`) requests. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} converts both formats to the Gemini Decisions API (`/v1beta/decisions`) and converts the answers back to the client's format. The conversion is best effort. For the supported request content, see [Decisions]({{< link-hextra path="/documentation/llm/api-types/decisions/#supported-providers" >}}).
+Gemini decision models, such as `gemini-decision-1`, can answer OpenAI Decisions (`/v1/decisions`) and TypeSafe SystemOne (`/v1/systemone`) requests. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} converts both formats to the Gemini Decisions API (`/v1beta/decisions`) and converts the answers back to the client's format. The conversion is best effort. {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}Decisions input can include conversation history, function and custom tool calls, images, `input_json` content, and PDF data URLs. {{< /version >}}For the supported request content, see [Decisions]({{< link-hextra path="/documentation/llm/api-types/decisions/#supported-providers" >}}).
 
 Create a separate {{< reuse "agw-docs/snippets/backend.md" >}} and HTTPRoute for decision models, so that the `google` {{< reuse "agw-docs/snippets/backend.md" >}} and route that you created earlier keep serving chat requests.
 

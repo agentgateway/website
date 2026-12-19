@@ -11,13 +11,16 @@ Review how {{< reuse "agw-docs/snippets/agentgateway.md" >}} translates the fiel
 | OpenAI Decisions API request field | Translated SystemOne API field |
 |---|---|
 | `input` as a string | Sent as `state`, unchanged. |
-| `input` as a list of messages | Sent as `state`, as a list of objects with the `role` and `content` of each message. If a message has a list of text parts, the parts are joined with newlines. |
+| `input` as a list of messages | Sent as `state`, as a list of objects with the `role` and `content` of each message. If a message has a list of text parts, the parts are joined with newlines. |{{< version exclude-if="1.7.x,1.8.x" >}}
+| `input` as a list | Sent as `state`, as a list. Messages keep their `role` and `content`. Function calls, function call outputs, custom tool calls, and custom tool call outputs become objects with their `type`, `call_id`, and content fields. |
+| Text, JSON, and refusal parts in `input` | Text is sent as text. JSON is sent as compact JSON text. A refusal is sent as text prefixed with `(refusal)`. |{{< /version >}}
 | An image in `input` | Not supported. The request is rejected with a `400` error that contains `unsupported content`. |
 | `questions` | Sent as an object keyed by question `name`. A question without a `name` is keyed by its position in the list, starting at `0`. If another question already uses that position number as its `name`, underscores are appended to the key until it is unique, such as `1_`. Two questions with the same `name` are rejected with a `400` error. |
 | `type` of a question | `predicate` is sent as `noul`. `choice` and `score` keep their names. |
 | `choices` in a `choice` question | Each choice value becomes a key in the `criteria` object of the SystemOne question. The value of that key is the choice `description`, or `null` if the choice has no description. Two choices with the same value are rejected with a `400` error. |
 | `levels` in a `score` question | Each level becomes an entry in the `criteria` list of the SystemOne question, either the level label alone or an object with the level label and description. The `probabilities` in the answer include the labels from the request. |
-| Other fields, such as `safety_identifier` | Dropped. |
+| Other fields, such as `safety_identifier` | Dropped. |{{< version exclude-if="1.7.x,1.8.x" >}}
+| Other fields, such as `safety_identifier` and prompt cache controls | Dropped. |{{< /version >}}
 
 The reply lists the answers in the order that the provider returns them, which might differ from the order of `questions`. The `usage` field reports the input and output tokens from the provider. The `total_tokens` field is the sum of the input and output tokens.
 
