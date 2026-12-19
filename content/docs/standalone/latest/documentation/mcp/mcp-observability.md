@@ -17,8 +17,8 @@ You can access the agentgateway metrics endpoint to view MCP-specific metrics, s
 1. Open the agentgateway [metrics endpoint](http://localhost:15020/metrics). 
 2. Look for the `agentgateway_mcp_requests_total` metric. This metric counts the MCP requests that agentgateway processed and includes labels that describe each request, such as:
    * `server`: The MCP server that was used for the request.
-   * `method`: The MCP method that was invoked, such as `tools/call` or `tools/list`.
-   * `resource`: The name of the tool or resource that was accessed.
+   * `method`: The MCP method that was invoked, such as `tools/call` or `tools/list`. The label records standard MCP request and notification methods by name, and records extension methods as `_OTHER`.
+   * `resource`: The tool or prompt name that was accessed. The label records resource URIs, task IDs, unknown tools, and values that exceed the label limit as `_OTHER`.
    * `resource_type`: The type of resource, such as `tool`, `prompt`, or `resource`.
    * `outcome`: How the request ended. Agentgateway checks the following conditions in order and uses the first value that matches. For example, a response with a 5xx HTTP status that also carries a JSON-RPC error is counted as `gateway_error`, not `protocol_error`.
      1. `gateway_error`: Agentgateway returned an error for the request, or the response has a 4xx or 5xx HTTP status.
