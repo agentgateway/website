@@ -227,6 +227,13 @@ If the Responses request does not have function tools after conversion, includin
 when it has an empty `tools` list, the converted request omits `tools`,
 `tool_choice`, and `parallel_tool_calls`.
 
+The conversion sends `safety_identifier` as the Chat Completions `user` field,
+and does not use `metadata.user_id` as the end-user value. It sends
+`reasoning.effort` as `reasoning_effort`, except for
+`reasoning.effort: "none"`. If `tool_choice` names a custom tool, the request
+fails before it reaches the provider. The `service_tier` field is not sent to
+Chat Completions.
+
 | Responses input | Chat Completions output |
 |-----------------|-------------------------|
 | `input_image` with `image_url` | `image_url` part. The conversion keeps `detail` and `prompt_cache_breakpoint`. |
@@ -246,6 +253,15 @@ The built-in Gemini and Vertex AI providers also convert Responses requests to
 Chat Completions, with different file rules. For details, see
 [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
+
+When a buffered Chat Completions reply is converted to Responses, signed
+reasoning becomes a Responses `reasoning` item with `encrypted_content`. A reply
+that stops because of a length limit returns `status: "incomplete"` with
+`incomplete_details.reason: "max_output_tokens"`. A reply that stops because of
+content filtering returns `status: "incomplete"` with
+`incomplete_details.reason: "content_filter"`. When the provider reports
+`service_tier` or a total token count, the converted Responses reply keeps those
+values.
 
 ### Reasoning carryover between formats
 
