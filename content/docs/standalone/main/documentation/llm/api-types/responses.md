@@ -20,6 +20,10 @@ A function tool choice can use the bare member name only when that name is uniqu
 
 During flattening, the conversion copies namespace descriptions onto each function tool. If the copied namespace descriptions exceed 8 MiB for one request, the request fails with `RequestTooLarge` before it reaches the provider.
 
+## Converted Responses requests {#converted-responses-requests}
+
+When a Responses request reaches a provider that takes Chat Completions, the conversion keeps OpenAI service-tier values that both formats share. The `ultrafast` value stays `ultrafast`.
+
 ## Route type configuration
 
 In the simplified `llm` configuration, agentgateway automatically maps `/v1/responses` requests to the `responses` route type, so no explicit route configuration is required.

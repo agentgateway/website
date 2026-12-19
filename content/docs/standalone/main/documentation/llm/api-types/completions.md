@@ -70,6 +70,16 @@ When a Chat Completions user message reaches a provider that takes the Messages 
 
 The conversion rejects file parts that it cannot send inline to the Messages provider. A `file_id`, raw base64 string, remote URL, or file part with no content returns an unsupported conversion error.
 
+## Converted Chat Completions requests {#converted-chat-completions-requests}
+
+When a Chat Completions request reaches a provider that takes the Messages format, the conversion preserves the conversation order. Consecutive user-side entries, such as tool results followed by user text, are sent as one Messages user turn. Blocks on the wrong side of a turn are left out.
+
+Only function tools reach the Messages provider. OpenAI custom tools and provider server tools are dropped. If `tool_choice` requires one of those dropped tools, the request fails before it reaches the provider.
+
+The conversion keeps OpenAI `prompt_cache_breakpoint` markers as Messages `cache_control` marks, but drops OpenAI cache lifetimes such as `30m` and `12h`. Messages has no safe equivalent for those lifetime values.
+
+OpenAI `service_tier` values `priority`, `fast`, and `ultrafast` become Messages `speed: "fast"`. The Messages format has only `fast` above standard, so the provider request uses one value for all three tiers. The `flex` tier is dropped.
+
 ## Usage in converted replies
 
 Chat Completions replies follow OpenAI usage conventions, even when agentgateway converts the upstream provider response from another format. When a provider reports prompt-cache tokens, `usage.prompt_tokens` includes those tokens. When they are available, cache counts are also reported separately in fields such as `usage.prompt_tokens_details.cached_tokens`, `usage.prompt_tokens_details.cache_write_tokens`, `usage.cache_read_input_tokens`, and `usage.cache_creation_input_tokens`.
