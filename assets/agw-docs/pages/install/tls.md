@@ -3,6 +3,9 @@ Enable server-side TLS encryption for the xDS gRPC server in the {{< reuse "agw-
 {{< version exclude-if="1.0.x,1.1.x,2.2.x" >}}
 The control plane serves xDS over TLS by default (`controller.xds.mode: tls`) and self-manages the certificate: it generates and rotates an internal CA and serving certificate, and propagates the CA bundle to the {{< reuse "agw-docs/snippets/pod-name.md" >}} data plane proxies. No cert-manager setup or pre-created secret is required. Optionally, you can bring your own certificate authority.
 {{< /version >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+The control plane generates P-384 keys for its self-managed xDS CA and serving certificates. If you bring your own certificate authority, the key type comes from the secret that you provide.
+{{< /version >}}
 {{< version include-if="1.0.x,1.1.x,2.2.x" >}}
 TLS encryption is disabled by default. When enabled, the control plane mounts a `{{< reuse "agw-docs/snippets/pod-name.md" >}}-xds-cert` TLS secret that you create and propagates the CA bundle to any {{< reuse "agw-docs/snippets/pod-name.md" >}} data plane proxies to establish a secure connection. You might integrate your secret with a provider such as [cert-manager](https://cert-manager.io/docs) to automate certificate management and rotation.
 {{< /version >}}
