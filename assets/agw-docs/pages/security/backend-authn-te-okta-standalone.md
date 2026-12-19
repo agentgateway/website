@@ -135,7 +135,7 @@ The exchange does not validate the incoming token itself; Okta does. To reject a
 
 ## Troubleshooting {#troubleshooting}
 
-When Okta rejects the exchange, the gateway returns `400` with the body `invalid request`. When Okta rejects the gateway's client credentials, the gateway returns `500` with the body `backend authentication failed`. The response from Okta is logged at debug level. To see it, run agentgateway with the `RUST_LOG=info,agentgateway::http::auth::oauth=debug` environment variable, and look for `oauth token exchange rejected by authorization server` or `oauth token exchange rejected gateway credentials` in the output.
+When Okta rejects the exchange, the gateway returns `400` with the body `invalid request`. When Okta rejects the gateway's client credentials, the gateway returns `500` with the body `backend authentication failed`. The response from Okta is logged at debug level. To see the response, run agentgateway with the `RUST_LOG=info,agentgateway::http::auth::oauth=debug` environment variable, and look for `oauth token exchange rejected by authorization server` or `oauth token endpoint rejected gateway credentials` in the output.
 
 | Error | Cause |
 | -- | -- |{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}

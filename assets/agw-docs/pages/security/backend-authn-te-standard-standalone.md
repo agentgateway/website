@@ -87,6 +87,27 @@ In this example, a user authenticates to Keycloak as one client, and the gateway
 
 The [`traffic-token-exchange` examples](https://github.com/agentgateway/agentgateway/tree/main/examples/traffic-token-exchange) in the agentgateway repository also include an `extauthz` example that performs a token exchange by building the token request by hand with {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[external authorization]({{< link-hextra path="/documentation/configuration/security/authorization/external-authz/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[external authorization]({{< link-hextra path="/documentation/configuration/security/external-authz/" >}}){{< /version >}} and CEL, as an alternative to the built-in `oauthTokenExchange` method.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+### Client credentials grant {#client-credentials}
+
+Use `oauthClientCredentials` when the grant does not include an incoming user token. The gateway uses its own OAuth client to request a backend token. The gateway sends `grant_type=client_credentials` to the token endpoint, caches successful token responses, and adds the issued bearer token to the backend request.
+
+```yaml
+backendAuth:
+  oauthClientCredentials:
+    host: localhost:7080
+    path: /realms/backend-oauth/protocol/openid-connect/token
+    clientAuth:
+      method: clientSecretBasic
+      clientId: requester-client
+      clientSecret: requester-secret
+    audiences:
+    - target-client
+```
+
+The `clientAuth` block is required. For `clientSecretBasic` and `clientSecretPost`, set `clientSecret`. For `privateKeyJwt`, set the private key fields described in [Authenticate the gateway to the token endpoint](#authenticate-the-gateway-to-the-token-endpoint). The `path` value must start with `/`. By default, the gateway caches successful token responses in memory and sends issued tokens to the backend in the `Authorization` header with a `Bearer ` prefix. Set `cache.maxEntries: 0` to disable the cache.
+{{< /version >}}
+
 ### Custom headers
 
 To read the incoming token from a custom location and place the exchanged token somewhere other than the `Authorization` header, update the source header.

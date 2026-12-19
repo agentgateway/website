@@ -381,7 +381,10 @@ Some providers require a matching settings field.
 - `VertexAI` requires `spec.vertexai`.
 - `Bedrock` requires `spec.bedrock`.
 - `Custom` requires `spec.custom`.
+- `Databricks` requires `spec.databricks.workspace`.
 - `Ollama` requires `spec.baseURL`.
+
+For Databricks, `spec.databricks.workspace` is the Databricks workspace host, such as `my-workspace.cloud.databricks.com`. The value can be a bare host or a workspace URL. Databricks model names use Unity Catalog names, such as `system.ai.claude-sonnet-4-5`. When every request to the resource should use one Databricks model, set `spec.databricks.model`.
 
 Use `spec.custom.backendRef` to serve a model from a Kubernetes backend, such as an `InferencePool`.
 
