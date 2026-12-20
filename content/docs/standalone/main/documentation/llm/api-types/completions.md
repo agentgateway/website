@@ -64,6 +64,12 @@ For the same behavior in the other direction, where a Messages client reaches a 
 > [!NOTE]
 > Mistral reasoning models can return `message.content` or streaming `delta.content` as an array of `thinking` and `text` parts. The built-in [`mistral` provider]({{< link-hextra path="/integrations/llm/providers/mistral/" >}}) supports only the Chat Completions format for chat requests. On a Chat Completions route, agentgateway passes the parts through unchanged. Messages and Responses requests to this provider are converted to Chat Completions. The converted reply drops the reasoning. The reply has no `thinking` block or reasoning item, and it keeps only the text parts.
 
+## Tool calls on a converted route {#tool-calls-on-a-converted-route}
+
+When a Chat Completions request is converted to the Anthropic Messages format, function tools keep the `strict` setting. A tool that omits `parameters` is sent with an empty object schema.
+
+Assistant `tool_use` history in Anthropic Messages requires object input. If a replayed tool call has free-form custom input, the conversion wraps the value in an `input` field. If a replayed tool call has arguments that cannot be converted to an object, the conversion sends `{}` as the input and records the dropped arguments in the debug log. Arguments cut off by a token limit are one example.
+
 ## File parts on a converted route {#file-parts-on-a-converted-route}
 
 When a Chat Completions user message reaches a provider that takes the Messages format, an inline `file` content part becomes a Messages `document` block. Set `file.file_data` to a base64 `data:` URI, such as `data:application/pdf;base64,<base64>`. The document title comes from `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an ephemeral `cache_control` breakpoint on the document block.
