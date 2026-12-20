@@ -213,6 +213,8 @@ config:
 
 The setting applies to the request span, the policy call child spans, OTLP access logs, and the stdout access log with the `otel` preset. It does not change the other stdout access logs or the Prometheus metrics.
 
+When you remove a renamed attribute from tracing or OTLP log fields, either the legacy name or the latest name matches the same attribute.
+
 With `duplicate` or `latest`, the following values also change:
 
 - `rpc.status_code` is the name of the gRPC status, such as `UNAVAILABLE`, not a number. The request span also gets `rpc.system.name`, set to `grpc`.

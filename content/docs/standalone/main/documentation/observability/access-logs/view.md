@@ -85,6 +85,8 @@ The preset renames the following built-in fields.
 
 The preset also adds `url.scheme`, and it adds `server.port` and `url.query` when the request supplies them. These added fields are appended to the end of the log line, after `duration`, rather than placed next to the other HTTP fields. With the preset set, the earlier example is logged as follows.
 
+The `preset: otel` value renames the built-in HTTP fields. To switch renamed agentgateway-specific fields to `agw.*` names, set `config.otelAttributeNames` to `latest`. Set the field to `duplicate` while you update downstream queries. For the full mapping, see [Trace span attributes]({{< link-hextra path="/documentation/observability/traces/attribute-reference/#latest-attribute-names" >}}).
+
 ```console
 2025-12-12T21:56:02.809082Z	info	request gateway=agentgateway listener=http route=openai endpoint=api.openai.com:443
 client.address=127.0.0.1 http.request.method=POST server.address=localhost url.path=/openai
