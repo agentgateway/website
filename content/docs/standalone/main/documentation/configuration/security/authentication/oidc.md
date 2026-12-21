@@ -77,7 +77,7 @@ Review the following details about session cookies.
 
 Add the `oidc` policy to a route to protect it with browser-based OIDC authentication.
 
-Agentgateway requires the `OIDC_COOKIE_SECRET` environment variable to encrypt session cookies when an `oidc` policy is configured. The value is an AES-256 key, written as exactly 64 hexadecimal characters. The gateway does not start with any other value, such as a shorter key or a base64 string. Generate the key before you start the gateway, such as in the following example.
+Agentgateway requires an OIDC cookie key to encrypt session cookies when an `oidc` policy is configured. Set the key in the `OIDC_COOKIE_SECRET` environment variable, in `config.oidc.cookieSecret`, or in the file that `config.oidc.cookieSecret.file` points to. If you omit those settings and `/var/run/secrets/agentgateway/oidc-cookie-key/key` exists, agentgateway reads the key from that file. The key is an AES-256 key, written as exactly 64 hexadecimal characters. The gateway does not start with any other value, such as a shorter key or a base64 string. Generate the key before you start the gateway, such as in the following example.
 
 ```bash
 export OIDC_COOKIE_SECRET="$(python3 -c 'import os; print(os.urandom(32).hex())')"
@@ -101,7 +101,11 @@ The following steps add the same `oidc` policy as the **Simplified (LLM)** examp
        params:
          apiKey: "$OPENAI_API_KEY"
    ```
-2. Start agentgateway with this configuration, in a shell where `OIDC_COOKIE_SECRET` is set. Otherwise, the save fails with an `OIDC_COOKIE_SECRET is required` error.
+2. Start agentgateway with this configuration, in a shell where `OIDC_COOKIE_SECRET` is set. Otherwise, the save fails with the following error.
+
+   ```txt
+   OIDC_COOKIE_SECRET, config.oidc.cookieSecret or /var/run/secrets/agentgateway/oidc-cookie-key/key is required when oidc is configured
+   ```
 3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **OIDC** tile.
 4. In the **Provider** section, fill out the following fields.
    1. In the **Issuer** suggestions, click **Keycloak**. The UI fills in `http://localhost:7080/realms/{realm}`. Replace `{realm}` with `agentgateway`.

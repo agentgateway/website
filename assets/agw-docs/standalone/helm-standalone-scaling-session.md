@@ -137,11 +137,19 @@ Set `session.secretName` to read the key from an existing Kubernetes Secret inst
 
 4. Verify that the Deployment reads the Secret.
 
+   {{< version include-if="1.6.x,1.7.x,1.8.x" >}}
    ```sh
    kubectl get deployment {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} \
      -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
      -o jsonpath='{.spec.template.spec.containers[*].env[?(@.name=="SESSION_KEY")].valueFrom.secretKeyRef.name}'
    ```
+   {{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+   ```sh
+   kubectl get deployment {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} \
+     -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     -o jsonpath='{.spec.template.spec.volumes[?(@.name=="session-key")].secret.secretName}'
+   ```
+   {{< /version >}}
 
    Expected output:
 
