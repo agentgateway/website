@@ -11,7 +11,7 @@ agctl proxy config all [flags]
 ### Options
 
 ```
-  -h, --help   help for all
+  -h, --help[=true|false]   help for all
 ```
 
 ### Options inherited from parent commands

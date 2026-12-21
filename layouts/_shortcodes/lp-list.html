@@ -65,15 +65,25 @@
         data-category="{{ $cat }}"
       >
 
-        <!-- Cover image (optional): set `image` in front matter to a path under assets/ -->
+        <!-- Cover image (optional): set `image` in front matter to a path under assets/.
+             Without one, the first image in the post's summary is used, so every card shows its image above the title. -->
         {{ $href := .RelPermalink }}
+        {{ $coverSrc := "" }}{{ $coverW := 0 }}{{ $coverH := 0 }}
         {{ with .Params.image }}
           {{ with resources.Get . }}
             {{ $cover := .Resize "800x webp" }}
-        <a href="{{ $href }}" class="block mb-5 overflow-hidden rounded-xl" tabindex="-1" aria-hidden="true">
-          <img src="{{ $cover.RelPermalink }}" width="{{ $cover.Width }}" height="{{ $cover.Height }}" alt="" loading="lazy" class="w-full h-auto">
-        </a>
+            {{ $coverSrc = $cover.RelPermalink }}{{ $coverW = $cover.Width }}{{ $coverH = $cover.Height }}
           {{ end }}
+        {{ end }}
+        {{ if not $coverSrc }}
+          {{ with findRESubmatch `<img[^>]*\ssrc="([^"]+)"` (string .Summary) 1 }}
+            {{ $coverSrc = index (index . 0) 1 | htmlUnescape }}
+          {{ end }}
+        {{ end }}
+        {{ with $coverSrc }}
+        <a href="{{ $href }}" class="block mb-5 overflow-hidden rounded-xl" tabindex="-1" aria-hidden="true">
+          <img src="{{ . }}"{{ with $coverW }} width="{{ . }}"{{ end }}{{ with $coverH }} height="{{ . }}"{{ end }} alt="" loading="lazy" class="w-full h-auto">
+        </a>
         {{ end }}
 
         <!-- Category badge -->
@@ -105,7 +115,8 @@
 
         <!-- Excerpt/Description -->
         <div class="text-gray-600 dark:text-gray-400 text-base leading-relaxed mb-6 line-clamp-3">
-          {{ .Summary }}
+          {{- /* Text only: the card's image is shown above the title. */ -}}
+          {{ .Summary | plainify | htmlUnescape | truncate 300 }}
         </div>
 
         <!-- Read more indicator -->

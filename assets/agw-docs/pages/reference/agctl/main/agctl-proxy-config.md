@@ -8,7 +8,7 @@ Retrieve agentgateway configuration for a resource, such as the agentgateway con
 
 ```
   -f, --file string            Agentgateway config dump JSON file
-  -h, --help                   help for config
+  -h, --help[=true|false]      help for config
   -n, --namespace string       Namespace to use when resolving resources
   -o, --output string          Output format: one of short|json|yaml (default "short")
       --proxy-admin-port int   Agentgateway admin port (default 15000)
