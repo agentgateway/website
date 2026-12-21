@@ -65,6 +65,10 @@ llm:
 
 For Gemma 4 models, `none`, `minimal`, and `low` use `thinkingLevel: "minimal"`, and `medium`, `high`, `xhigh`, and `max` use `thinkingLevel: "high"`.
 
+## Stream Chat Completions responses {#stream-chat-completions-responses}
+
+When a Chat Completions request sets `"stream": true`, agentgateway sends the request to Gemini's native `streamGenerateContent` endpoint and returns OpenAI-compatible server-sent event chunks. Streamed replies can include text, `reasoning_content`, tool calls, and `service_tier`. When Gemini reports usage, the stream includes one final `usage` chunk before `data: [DONE]`.
+
 ## Use Decisions and SystemOne {#decisions}
 
 Gemini decision models, such as `gemini-decision-1`, can answer OpenAI Decisions (`/v1/decisions`) and TypeSafe SystemOne (`/v1/systemone`) requests. Agentgateway converts both formats to the Gemini Decisions API (`/v1beta/decisions`) and converts the answers back to the client's format. The conversion is best effort.
