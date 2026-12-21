@@ -84,6 +84,10 @@ When implementing a guardrail webhook server, consider the following performance
 
 The webhook returns an `action` object whose fields determine how {{< reuse "agw-docs/snippets/agentgateway.md" >}} handles the content.
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+The webhook response must have a 2xx HTTP status. A non-2xx response is a webhook error, even when the body contains an `action` object.
+{{% /version %}}
+
 | Action | Fields in the `action` object | Result |
 | -- | -- | -- |
 | Pass | Empty object or `reason` only. | The content continues unchanged. |

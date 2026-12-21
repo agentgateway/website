@@ -19,9 +19,9 @@ agctl standalone keys create NAME [flags]
 ### Options
 
 ```
-  -h, --help              help for create
-      --metadata string   Metadata to attach to the key, as a JSON object, for example '{"team": "platform"}'
-      --model strings     Model pattern the key may use (repeatable; default all)
+  -h, --help[=true|false]   help for create
+      --metadata string     Metadata to attach to the key, as a JSON object, for example '{"team": "platform"}'
+      --model strings       Model pattern the key may use (repeatable; default all)
 ```
 
 ### Options inherited from parent commands

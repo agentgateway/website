@@ -13,7 +13,7 @@ description: Learn how the AgentgatewayModel API provides a model-centric way to
 
 ## About
 
-Clients talk to an LLM gateway in terms of models. They send a request with `"model": "gpt-5-mini"` in the body and expect the gateway to figure out the rest.
+Clients talk to an LLM gateway in terms of models. They send a request with `"model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}"` in the body and expect the gateway to figure out the rest.
 
 Historically in Kubernetes, you assembled that experience yourself from a listener, an `HTTPRoute` that matched on the request body, an {{< reuse "agw-docs/snippets/backend.md" >}} for each provider, and an {{< reuse "agw-docs/snippets/policy.md" >}} for the AI behavior. Every LLM deployment needed the same scaffolding, and that scaffolding stayed visible in your configuration.
 
@@ -23,6 +23,7 @@ Every model that attaches to the same parent is aggregated into a single model t
 
 - Model extraction from the request body.
 - The standard LLM API paths, such as `/v1/chat/completions`, `/v1/decisions`, `/v1/systemone`, `/v1/audio/transcriptions`, `/v1/audio/translations`, and `/v1/audio/speech`. Transcription and translation requests record the audio duration and cost. For more information, see [Audio models]({{< link-hextra path="/integrations/llm/providers/audio/#usage-and-cost" >}}).
+- Provider-specific paths that include a model, such as Vertex AI `:rawPredict` paths. The path model selects the model configuration and the request sent upstream, even if the request body also has a `model` field.
 - Gemini and Vertex AI Interactions API requests on `/{version}/interactions` and `/{version}/projects/{project}/locations/{location}/interactions`. These requests use the `Detect` route type. The request and the response pass through without format conversion, and the model and token usage are read from them when present. For more information, see [Gemini]({{< link-hextra path="/documentation/llm/api-types/gemini/#interactions" >}}).
 - Claude token-count requests on Vertex AI at `/{version}/projects/{project}/locations/{location}/publishers/anthropic/models/count-tokens:rawPredict`. The request body supplies the model.
 - Model discovery on `/v1/models`.
@@ -180,7 +181,7 @@ spec:
 apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
-  name: gpt-5-mini
+  name: {{< reuse "agw-docs/snippets/openai-model.md" >}}
   namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
 spec:
   parentRefs:
@@ -213,8 +214,8 @@ spec:
 
 With this configuration, clients reach the router under the route's prefix.
 
-- `GET /tenant-a/v1/models` lists `gpt-5-mini` and no other models.
-- `POST /tenant-a/v1/chat/completions` with `"model": "gpt-5-mini"` serves the request.
+- `GET /tenant-a/v1/models` lists `{{< reuse "agw-docs/snippets/openai-model.md" >}}` and no other models.
+- `POST /tenant-a/v1/chat/completions` with `"model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}"` serves the request.
 - Both paths require the basic authentication credentials that the policy sets.
 
 Agentgateway strips the `/tenant-a` prefix before it forwards the request, so the provider receives the standard `/v1/chat/completions` path.
@@ -259,7 +260,7 @@ The following example shows the pieces that a concrete model configures. Only `p
 apiVersion: {{< reuse "agw-docs/snippets/agentgatewaymodel-api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 metadata:
-  name: gpt-5-mini
+  name: {{< reuse "agw-docs/snippets/openai-model.md" >}}
   namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
 spec:
   # The parent that serves this model, here a Gateway listener
@@ -270,7 +271,7 @@ spec:
     sectionName: http
   # The model name that clients request; defaults to metadata.name
   match:
-    model: gpt-5-mini
+    model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
   # Whether clients can request this model directly
   visibility: Public
   # The provider that serves this model
@@ -299,13 +300,13 @@ spec:
 
 Use `spec.match.model` to control which model name in a request selects this resource. When you omit `spec.match`, the model matches `metadata.name` exactly.
 
-For example, a model named `gpt-5-mini` with no `spec.match` serves requests that send `"model": "gpt-5-mini"` in the body. To publish a different name, set `spec.match.model` explicitly.
+For example, a model named `{{< reuse "agw-docs/snippets/openai-model.md" >}}` with no `spec.match` serves requests that send `"model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}"` in the body. To publish a different name, set `spec.match.model` explicitly.
 
 A match must use one of the following forms. Wildcards in any other position are rejected.
 
 | Form | Example | Matches |
 |------|---------|---------|
-| Exact | `gpt-5-mini` | Only `gpt-5-mini`. |
+| Exact | `{{< reuse "agw-docs/snippets/openai-model.md" >}}` | Only `{{< reuse "agw-docs/snippets/openai-model.md" >}}`. |
 | Suffix wildcard | `openai/*` | Any model name that starts with `openai/`. |
 | Prefix wildcard | `*-latest` | Any model name that ends with `-latest`. |
 | Catch-all | `*` | Any model name. |
@@ -370,6 +371,8 @@ Concrete models accept an inline `spec.policies` block that supports the followi
 Setting `spec.policies`, such as `transformations`, does not change which API formats the model serves. Requests to `/v1/messages`, `/v1/responses`, and the other standard serving paths keep their format.
 
 Virtual models cannot set `spec.policies`, because a virtual model has no provider of its own to authenticate to, transform for, or health check. Configure these policies on the concrete models that the virtual model targets.
+
+{{< reuse "agw-docs/snippets/model-policies-extra.md" >}}
 
 ### Providers
 
@@ -454,7 +457,7 @@ For examples of each strategy, see [Virtual models]({{< link-hextra path="/docum
 
 ## Model resolution order {#agentgatewaymodel-resolution}
 
-The model value is resolved before provider-specific routing, request conversion, token-count behavior, and response conversion. First, the request model selects an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} from `spec.match.model`. A virtual model can then select a concrete target model, and `spec.policies.transformations` on the concrete model can rewrite the `model` field. On a `Detect` route with a JSON request body, the resolved model replaces the client model before transformations run. Transformations can still change `model`. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, the transformation rewrites the model ID in the path. For a Claude token-count request on Vertex AI, the model comes from the request body, not from the `count-tokens:rawPredict` path. The final resolved model is used for provider-specific behavior, such as Azure Foundry Claude routing, Bedrock endpoint selection, and Vertex Gemini path selection.
+The model value is resolved before provider-specific routing, request conversion, token-count behavior, and response conversion. First, the request model selects an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} from `spec.match.model`. For requests whose provider path includes a model, such as Vertex AI `:rawPredict`, the path value is the request model even when the body has a `model` field. A virtual model can then select a concrete target model, and `spec.policies.transformations` on the concrete model can rewrite the `model` field. On a `Detect` route with a JSON request body, the resolved model replaces the client model before transformations run. Transformations can still change `model`. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, the transformation rewrites the model ID in the path. For a Claude token-count request on Vertex AI, the model comes from the request body, not from the `count-tokens:rawPredict` path. The final resolved model is used for provider-specific behavior, such as Azure Foundry Claude routing, Bedrock endpoint selection, and Vertex Gemini path selection.
 
 The following diagram shows how the request model resolves to the model that the provider receives.
 
@@ -475,7 +478,7 @@ The request must include `model`, because the model router uses it to select an 
 Each `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` reports one entry in `status.parents` per parent reference, with an `Accepted` condition for the attachment and a `ResolvedRefs` condition for the references in the spec, such as virtual model targets and Secrets. Parent status includes the selected `sectionName` or `port`, so one rejected parent reference does not hide another accepted reference to the same parent resource.
 
 ```sh
-kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} gpt-5-mini -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
+kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} {{< reuse "agw-docs/snippets/openai-model.md" >}} -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
 ```
 
 `Accepted: False` means the parent did not accept the model, and the condition message states why. For an `HTTPRoute` parent, the message names the requirement that the route or the rule broke. For more information, see [Route requirements](#route-requirements).

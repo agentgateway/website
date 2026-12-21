@@ -70,6 +70,28 @@
 /tutorials/* /docs/standalone/latest/integrations/ 301
 
 # ----------------------------------------------------------------------------
+# Frozen versions: not built (see ignoreFiles in hugo.yaml), so send old links
+# to the same path in `latest`. `fromversion` makes the docs-theme-extras
+# retired-version banner (and the 404 page, if the path is gone) say which
+# version the reader asked for. These come BEFORE the doc-tab rules below:
+# Cloudflare applies the first match, and a doc-tab rule would otherwise
+# rewrite the path inside the frozen version first, costing an extra hop.
+# A trailing `*` covers the bare path, the trailing slash, and everything below.
+# ----------------------------------------------------------------------------
+/docs/kubernetes/1.7.x* /docs/kubernetes/latest:splat?fromversion=1.7.x 301
+/docs/kubernetes/1.6.x* /docs/kubernetes/latest:splat?fromversion=1.6.x 301
+/docs/kubernetes/1.5.x* /docs/kubernetes/latest:splat?fromversion=1.5.x 301
+/docs/kubernetes/1.4.x* /docs/kubernetes/latest:splat?fromversion=1.4.x 301
+/docs/kubernetes/1.3.x* /docs/kubernetes/latest:splat?fromversion=1.3.x 301
+/docs/kubernetes/1.2.x* /docs/kubernetes/latest:splat?fromversion=1.2.x 301
+/docs/kubernetes/1.1.x* /docs/kubernetes/latest:splat?fromversion=1.1.x 301
+/docs/kubernetes/1.0.x* /docs/kubernetes/latest:splat?fromversion=1.0.x 301
+/docs/kubernetes/2.2.x* /docs/kubernetes/latest:splat?fromversion=2.2.x 301
+/docs/standalone/1.7.x* /docs/standalone/latest:splat?fromversion=1.7.x 301
+/docs/standalone/1.6.x* /docs/standalone/latest:splat?fromversion=1.6.x 301
+/docs/standalone/1.5.x* /docs/standalone/latest:splat?fromversion=1.5.x 301
+
+# ----------------------------------------------------------------------------
 # Doc tabs: where the old versioned URLs go
 #
 # Writing these per version came to 278 rules, so they are collapsed: :section

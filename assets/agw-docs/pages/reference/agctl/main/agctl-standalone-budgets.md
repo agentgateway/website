@@ -7,8 +7,8 @@ agctl standalone budgets [flags]
 ### Options
 
 ```
-  -h, --help         help for budgets
-      --key string   Only show budgets for this API key name
+  -h, --help[=true|false]   help for budgets
+      --key string          Only show budgets for this API key name
 ```
 
 ### Options inherited from parent commands

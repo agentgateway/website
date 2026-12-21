@@ -86,7 +86,7 @@ Azure AI Content Safety guardrails are model-agnostic and can be applied to any 
    | Field | Description |
    | -- | -- |
    | `azureContentSafety.endpoint` | Required. The endpoint hostname of your Content Safety resource, such as `<resource-name>.cognitiveservices.azure.com`. An `https://` prefix is accepted and ignored. |
-   | `azureContentSafety.analyzeText` | Analyze text for the harmful content categories hate, self-harm, sexual, and violence, and for blocklist matches. Set `analyzeText`, `detectJailbreak`, or both. At least one is required. |
+   | `azureContentSafety.analyzeText` | Analyze text for the harmful content categories hate, self-harm, sexual, and violence, and for blocklist matches. On a request guard, set `analyzeText`, `detectJailbreak`, or both. On a response guard, `analyzeText` is required. |
    | `azureContentSafety.analyzeText.severityThreshold` | The severity level from `0` to `6` at or above which content is flagged. Defaults to `2`. |
    | `azureContentSafety.analyzeText.blocklistNames` | Optional list of 1 to 64 [blocklists](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/how-to/use-blocklist) to check the content against. A match on any blocklist flags the content. |
    | `azureContentSafety.analyzeText.haltOnBlocklistHit` | When `true`, further analysis stops after a blocklist match. |
