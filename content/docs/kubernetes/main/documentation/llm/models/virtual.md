@@ -27,7 +27,7 @@ To see which target served a request, check the access log or the trace span. Th
 
 Targets are usually `Internal` concrete models. Clients cannot request them directly, and they stay out of `/v1/models`. Weighted, conditional, and callout routing can also select another virtual model. A nested virtual model must be `Public`, and nesting is limited to 4 levels. Failover targets must be concrete models. For more on visibility and nesting, see [About models]({{< link-hextra path="/documentation/llm/models/about/" >}}).
 
-In `/v1/models`, a weighted or conditional virtual model gets its metadata from its targets. The model reports the smallest limits and only the values that every target has, such as `preferred_endpoints`. One target without metadata empties a list. A nested virtual model has no metadata, so a nested target empties the lists of its parent. Failover and callout virtual models list no target metadata, because callout selects the target for each request.
+In `/v1/models`, a weighted, conditional, or failover virtual model gets target-derived fields from its targets. The model reports the smallest limits and only the values that every target has, such as `preferred_endpoints`. If one target has no catalog metadata, the shared list is empty. A nested virtual model has no target-derived fields, so any list that its parent shares across targets is empty. Callout virtual models list no target-derived fields, because callout selects the target for each request.
 
 {{< reuse "agw-docs/snippets/model-exposure-patterns-tip.md" >}}
 
