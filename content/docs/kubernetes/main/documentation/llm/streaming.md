@@ -60,6 +60,8 @@ The streaming process differs for each LLM provider.
 
 OpenAI, Azure, and Anthropic support streaming responses through Server-Sent Events (SSE). Note that Anthropic allows for more granular events such as `message_start` and `content_block_start`.
 
+For a streaming Chat Completions request to an Anthropic provider, {{< reuse "agw-docs/snippets/agentgateway.md" >}} converts the Anthropic Messages stream back to Chat Completions chunks as provider events arrive. The final chunk includes `finish_reason` and `usage`. A completed reply is followed by `[DONE]`. If the provider returns an error after output has started, the client receives an error event and no `[DONE]`. The missing `[DONE]` marker lets the client detect the incomplete reply.
+
 In the body of your request to the LLM, include the `stream` parameter, such as in the following example:
 
 ```json

@@ -78,6 +78,22 @@ When a Gemini OpenAI-compatible response reports reasoning tokens separately fro
 
 {{< reuse "agw-docs/snippets/chat-completions-streamed-usage.md" >}}
 
+## Streamed replies from Messages providers {#streamed-replies-from-messages-providers}
+
+When a Chat Completions request reaches a provider that answers in the Anthropic Messages format, agentgateway converts streamed provider events to Chat Completions chunks as the events arrive. Text, reasoning content, reasoning signatures, and tool-call deltas stream as incremental `delta` values. The final chunk includes `finish_reason` and `usage`. A completed reply is followed by `[DONE]`.
+
+| Provider event | Chat Completions stream behavior |
+|----------------|----------------------------------|
+| `stop_reason: "end_turn"` | The final chunk has `finish_reason: "stop"`. |
+| `stop_reason: "tool_use"` after a tool call reached the client | The final chunk has `finish_reason: "tool_calls"`. |
+| `stop_reason: "tool_use"` without a client-visible tool call | The final chunk has `finish_reason: "stop"`. |
+| `stop_reason: "max_tokens"` or `stop_reason: "model_context_window_exceeded"` | The final chunk has `finish_reason: "length"`. |
+| `stop_reason: "refusal"` | The final chunk has `finish_reason: "content_filter"`. |
+| Provider error before client output | The stream sends an error event and then `[DONE]`. |
+| Provider error, invalid SSE, or an upstream failure after client output | The stream sends an error event and omits `[DONE]`. The missing `[DONE]` marker lets the client detect the incomplete reply. |
+
+Anthropic server tool calls are not sent to Chat Completions clients, because the provider runs those tools itself. Client tool calls still stream as Chat Completions `tool_calls` deltas.
+
 ## Using the API
 
 Using the Chat Completions API works exactly the same as consuming OpenAI directly, with only a change to the base URL. This allows you to continue using existing code and SDKs.
