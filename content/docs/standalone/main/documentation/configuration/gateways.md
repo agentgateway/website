@@ -302,6 +302,8 @@ For more information about each protocol, including TLS termination and passthro
 
 The `llm`, `mcp`, and `ui` sections each take a `gateways` field, so you can serve them all from one port. Each section serves its own paths: LLM uses the standard serving paths such as `/v1/chat/completions`, MCP uses `/mcp`, and the UI serves the remaining paths.
 
+When `llm` and `ui` attach to the same gateway listener, the playground and generated client setup URLs use the UI origin. If you set both `ui.basePath` and `llm.pathPrefix`, the playground and generated client setup URLs include both prefixes, such as `/gateway/openai` for `ui.basePath: /gateway` and `llm.pathPrefix: /openai/`.
+
 The following configuration exposes an LLM model, an MCP target, and the UI on port 3000. None of the three sections sets `gateways`, so all of them attach to the gateway named `default`.
 
 ```yaml
