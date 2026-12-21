@@ -140,6 +140,10 @@ The route type determines the `gen_ai.operation.name` attribute. For `detect` ro
 | `compaction` | None | `/v1/responses/compact` |
 | `unknown` | None | Any other path |
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+Gemini and Vertex AI Interactions API requests also report `chat`. These requests use the `detect` route type on the `/{version}/interactions` and `/{version}/projects/{project}/locations/{location}/interactions` paths.
+{{% /version %}}
+
 Passthrough routes omit `gen_ai.operation.name`.
 {{% /version %}}
 

@@ -56,7 +56,7 @@ llm:
 | `name` | The model name to match in incoming requests. When a client sends `"model": "<name>"`, the request is routed to this provider. The `gemini/*` pattern matches any model name that starts with `gemini/`. |
 | `provider` | The LLM provider, set to `gemini` for Google Gemini models. |
 | `params.model` | The specific Gemini model to use. If set, this model is used for all requests. If not set, the request must include the model to use. |
-| `params.apiKey` | The Gemini API key for authentication. You can reference environment variables using the `$VAR_NAME` syntax. |
+| `params.apiKey` | The Gemini API key for authentication. You can reference environment variables using the `$VAR_NAME` syntax. On native Gemini, Interactions API, and passthrough requests, agentgateway sends a Google API key, one that starts with `AIza` or `AQ.`, in the `x-goog-api-key` header instead of the `Authorization: Bearer` header. |
 | `transformation.model` | Removes the `gemini/` prefix from the model name before the request is forwarded, so the provider receives its own model name. |
 {{% /tab %}}
 {{< /tabs >}}
