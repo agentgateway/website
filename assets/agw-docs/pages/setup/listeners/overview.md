@@ -123,6 +123,12 @@ Precedence follows the order that [GEP-1713](https://gateway-api.sigs.k8s.io/gep
 
 Precedence starts from the creation timestamp, so deleting and re-creating a ListenerSet gives that ListenerSet a later timestamp and sorts it behind every other ListenerSet on the same Gateway. Listeners that previously won a contested port then report a conflict instead.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+### HTTPRoute and GRPCRoute precedence {#httproute-grpcroute-precedence}
+
+When two routes have equally specific matches for the same listener, the route with the oldest `metadata.creationTimestamp` wins. If the creation timestamps also match, the route names break the tie.
+{{< /version >}}
+
 ### Listener status conditions {#listener-status}
 
 The agentgateway controller manages only the standard `Accepted`, `Programmed`, `Conflicted`, and `ResolvedRefs` listener conditions. If another controller adds a listener condition, that condition stays in status. The added condition's `observedGeneration` and `lastTransitionTime` values stay unchanged during a status rebuild.
