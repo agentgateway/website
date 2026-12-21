@@ -113,6 +113,12 @@ it also applies to `Ollama`, `Groq`, `Huggingface`, and `XAI`.
 The Responses conversion drops extended-thinking history. Chat Completions
 preserves it.
 
+If the upstream is the OpenAI Chat Completions API, some reasoning models reject
+requests that set both function tools and a reasoning effort other than `none`.
+For GPT model names with version `5.3` or later, including GPT-6 series names,
+requests converted with function tools use `reasoning_effort: "none"`. Use the
+Responses format for models that do not support the `none` reasoning effort.
+
 Use the `openai` provider only for the OpenAI API. For other OpenAI-compatible
 servers, use a custom provider with the formats that the server supports.
 To preserve thinking history or connect to a server without `/v1/responses`,
