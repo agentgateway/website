@@ -54,7 +54,8 @@ Agentgateway encrypts session IDs with an AES-256-GCM key, which is 32 random by
 
 1. The `SESSION_KEY` environment variable.
 2. The `config.session.key` field in your configuration file.
-3. A key that agentgateway generates at startup, if it has a writable place to save the key. Where agentgateway saves the key depends on the [storage mode]({{< link-hextra path="/documentation/setup/storage/" >}}).
+3. The file set in `config.session.key.file`, or the default `/var/run/secrets/agentgateway/session-key/key` file when it exists.
+4. A key that agentgateway generates at startup, if it has a writable place to save the key. Where agentgateway saves the key depends on the [storage mode]({{< link-hextra path="/documentation/setup/storage/" >}}).
    * In `hybrid` mode, agentgateway stores the key in the database. Every instance that shares the database uses the same key.
    * In `file` mode, agentgateway writes the key to the `config.session.key` field of your configuration file, and reads it from there on the next start. The generated entry looks like the following example.
 
@@ -77,7 +78,7 @@ An unencrypted session ID is only base64-encoded, so a client can read the targe
 no session key configured; MCP session IDs are not encrypted. Set SESSION_KEY or config.session.key
 ```
 
-To set your own key, generate one and pass it in the `SESSION_KEY` environment variable. Set your own key when you keep your configuration file in version control, so that agentgateway does not write a secret into it. Also set your own key when more than one agentgateway instance serves the same clients without a shared database, so that every instance can decode the session IDs that the others issue.
+To set your own key, generate one and pass it in the `SESSION_KEY` environment variable. You can also set the key in `config.session.key`, or set `config.session.key.file` to a file that contains the key. Set your own key when you keep your configuration file in version control, so that agentgateway does not write a secret into it. Also set your own key when more than one agentgateway instance serves the same clients without a shared database, so that every instance can decode the session IDs that the others issue.
 
 ```sh
 export SESSION_KEY=$(openssl rand -hex 32)
