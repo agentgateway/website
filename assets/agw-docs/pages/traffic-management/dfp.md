@@ -96,19 +96,20 @@ DFPs offer great flexibility for defining routing patterns for your upstream hos
    ```
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
-## Loopback and link-local destinations {#loopback-destinations}
+## Prohibited dynamic backend destinations {#loopback-destinations}
 
 A Dynamic Forward Proxy uses the destination named in each request. Without restrictions, clients could reach services inside the proxy pod or on its node.
 
 Examples include the admin interface on `localhost:15000` and the cloud metadata server at `169.254.169.254`, which can issue cloud credentials. This is called server-side request forgery (SSRF).
 
-To prevent this attack, a Dynamic Forward Proxy refuses to connect to the following addresses.
+To prevent this attack, a Dynamic Forward Proxy refuses to connect to the following addresses by default.
 
 | Address type | IPv4 | IPv6 |
 | -- | -- | -- |
-| Loopback | `127.0.0.0/8` | `::1` |
+| Loopback | `127.0.0.0/8` | `::1/128` |
 | Link-local, including the cloud metadata server | `169.254.0.0/16` | `fe80::/10` |
-| Unspecified, which connects to the local host | `0.0.0.0` | `::` |
+| Unspecified or current-network addresses | `0.0.0.0/8` | `::/128` |
+| Known IPv6 metadata endpoints |  | `fd20:ce::254/128`, `fd00:ec2::254/128`, `fd00:ec2::23/128` |
 
 The check has the following scope:
 
@@ -116,7 +117,9 @@ The check has the following scope:
 * **Pod and Service addresses remain reachable.** For example, requests to `httpbin.httpbin.svc.cluster.local:8000` still work.
 * **Only the Dynamic Forward Proxy is checked.** Other backends, such as a Service or a static {{< reuse "agw-docs/snippets/backend.md" >}}, are not affected.
 
-A refused request fails with a `503` response and the body `backend not allowed`.
+A refused request fails with a `403` response and the body `backend not allowed`.
+
+To add more prohibited ranges, set `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS` to a comma-separated list of CIDR ranges in the proxy environment. The proxy adds these ranges to the default list. If a value is not a CIDR range, the configuration fails to load.
 
 ### Allow loopback destinations {#allow-dynamic-loopback}
 
@@ -143,7 +146,7 @@ These steps first verify the default behavior using the proxy's readiness endpoi
 
    Example output:
    ```console
-   HTTP/1.1 503 Service Unavailable
+   HTTP/1.1 403 Forbidden
    content-type: text/plain
    content-length: 19
 
@@ -152,12 +155,12 @@ These steps first verify the default behavior using the proxy's readiness endpoi
 
 2. Check the proxy logs for the reason.
    ```sh
-   kubectl logs deployment/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} | grep loopback
+   kubectl logs deployment/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} | grep 'prohibited address'
    ```
 
    Example output:
    ```console
-   error	request gateway={{< reuse "agw-docs/snippets/namespace.md" >}}/agentgateway-proxy listener=http route=httpbin/dfp-httproute endpoint=localhost:15021 ... http.status=503 protocol=http error="dynamic backend resolved to a loopback or link-local address" reason=NoHealthyBackend
+   error	request gateway={{< reuse "agw-docs/snippets/namespace.md" >}}/agentgateway-proxy listener=http route=httpbin/dfp-httproute endpoint=localhost:15021 ... http.status=403 protocol=http error="dynamic backend resolved to a prohibited address" reason=Authorization
    ```
 
 3. Create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource that allows loopback destinations.
