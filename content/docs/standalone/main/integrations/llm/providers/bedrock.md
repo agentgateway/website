@@ -49,8 +49,8 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
 4. From the **Provider** dropdown, select **Amazon Bedrock**.
 5. Keep the default `bedrock/*` in the **Incoming model match** field.
-6. Keep **Ambient** for the **AWS credentials**. To enter an access key instead, select **Static**. This option writes the key to an `auth.aws` block.
-7. For the **AWS region**, enter or select `us-west-2`.
+6. Keep **Ambient** for the **AWS credentials**. To enter an access key instead, select **Static**. This option writes the key to an `auth.aws` block. When agentgateway detects AWS authentication settings, the UI shows a gateway-detected credentials hint. The hint does not verify Bedrock access.
+7. For the **AWS region**, enter or select `us-west-2`. If agentgateway detects a region from its environment or AWS profile, the UI preselects that region.
 8. Keep **Prefer Runtime**, the default, in the **Bedrock endpoint** dropdown. The UI saves `params.bedrockEndpointPreference` only after you select a value. For more information, see [Bedrock Mantle](#bedrock-mantle).
 9. For **Outgoing model**, keep **Strip bedrock/**. This option removes the `bedrock/` prefix before the request is forwarded. To send every request to one model instead, select **Explicit**, and enter the model ID. This option sets `params.model`.
 
