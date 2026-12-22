@@ -14,7 +14,7 @@ Traffic through an AI gateway carries prompts, tool calls, credentials and model
 
 agentgateway has supported post-quantum key exchange since v1.2.0 ([PR #1725](https://github.com/agentgateway/agentgateway/pull/1725)), and v1.8.1 turns it on by default for every HTTPS listener. On backend connections, the change that makes the gateway lead with it is merged ([PR #4670](https://github.com/agentgateway/agentgateway/pull/4670)) and becomes the default in releases after v1.8.1. ML-DSA post-quantum certificates already work.
 
-The NSA's December 2 advisory, [Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), tells operators to move TLS services to TLS 1.3 and turn on post-quantum key exchange where it is available, using the hybrids defined in [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024). This post shows how to do that on agentgateway.
+The NSA's December 2 advisory, [Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), tells operators to move TLS services to TLS 1.3 and turn on post-quantum key exchange where it is available, using the hybrids defined in [RFC 10024](https://www.rfc-editor.org/info/rfc10024/). This post shows how to do that on agentgateway.
 
 agentgateway supports the hybrid `X25519MLKEM768`, which combines classical X25519 with ML-KEM-768 (FIPS 203). A session recorded today stays safe unless an attacker breaks both X25519 and ML-KEM.
 
@@ -325,7 +325,7 @@ Negotiated TLS1.3 group: X25519MLKEM768
 ## References
 
 - NSA, [Immediate Actions to Push Toward Post-Quantum](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) (PP-26-4956, December 2026, Version 1.0)
-- [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024): PQ/T hybrid key agreement for TLS
+- [RFC 10024](https://www.rfc-editor.org/info/rfc10024/): PQ/T hybrid key agreement for TLS
 - Google, [Where to Go Next with Quantum-Safe Certificates](https://bughunters.google.com/blog/next-with-quantum-safe-certificates): why post-quantum signatures are harder on the public Web PKI than on private PKIs
 - agentgateway [PR #1725](https://github.com/agentgateway/agentgateway/pull/1725) (post-quantum key exchange), [PR #4670](https://github.com/agentgateway/agentgateway/pull/4670) (hybrid first by default for backend connections), [#3130](https://github.com/agentgateway/agentgateway/issues/3130) (ML-KEM for the SymCrypt backend)
 - [Listener TLS settings](https://agentgateway.dev/docs/kubernetes/latest/documentation/setup/listeners/tls-settings/) in the agentgateway docs

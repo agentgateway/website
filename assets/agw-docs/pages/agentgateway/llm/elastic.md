@@ -6,7 +6,7 @@
 2. [Set up an agentgateway proxy]({{< link-hextra path="/documentation/setup/gateway/" >}}).
 3. Set up an [LLM provider]({{< link-hextra path="/documentation/llm/providers/" >}}) and route in agentgateway.
 4. Install the `kubectl` and `helm` command-line tools.
-5. Set up an Elastic deployment. You can use [Elastic Cloud](https://cloud.elastic.co/) or run the Elastic Stack in your cluster with the [ECK Operator](https://www.elastic.co/guide/en/cloud-on-k8s/current/k8s-overview.html).
+5. Set up an Elastic deployment. You can use [Elastic Cloud](https://cloud.elastic.co/) or run the Elastic Stack in your cluster with the [ECK Operator](https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s).
 
 ## Configure the Elastic APM endpoint
 
@@ -340,7 +340,7 @@ Agentgateway and the collector batch their exports, so allow several seconds for
     -n {{< reuse "agw-docs/snippets/namespace.md" >}}
   ```
 
-For more information, see the [Elastic APM OpenTelemetry documentation](https://www.elastic.co/guide/en/apm/guide/current/open-telemetry.html).
+For more information, see the [Elastic APM OpenTelemetry documentation](https://www.elastic.co/docs/solutions/observability/apm/opentelemetry).
 
 ## Cleanup
 
