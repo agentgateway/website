@@ -2,8 +2,8 @@ The following table describes the most common `oauthTokenExchange` fields.{{% up
 
 | Field | Description |
 | -- | -- |
-| `host`, `policies` | The token endpoint, referenced as a backend. A `host` port of `443` does not enable TLS by itself, so set `policies.backendTLS` for a token endpoint that serves HTTPS. |
-| `path` | Path of the token endpoint on the backend. Must start with `/`. Defaults to `/`. |
+| `host`, `policies` | The token endpoint, referenced as a backend. A `host` port of `443` does not enable TLS by itself, so set `policies.backendTLS` for a token endpoint that serves HTTPS.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} A `host` value can include the endpoint path, such as `https://idp.example.com/token`.{{< /version >}} |
+| `path` | Path of the token endpoint on the backend. Must start with `/`. Defaults to `/`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} Omit `path` when `host` includes the endpoint path.{{< /version >}} |
 | `grantType` | `tokenExchange` (default, RFC 8693) or `jwtBearer` (RFC 7523). |
 | `clientAuth` | Client authentication for the token endpoint: `clientSecretBasic` (default), `clientSecretPost`, or `privateKeyJwt`. Omit the field and agentgateway sends no client authentication. See [Authenticate the gateway to the token endpoint]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/standard/#authenticate-the-gateway-to-the-token-endpoint" >}}). |
 | `audiences`, `scopes`, `resources` | The `audience`, `scope`, and `resource` parameters sent to the token endpoint. `resources` are [RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707) resource indicators. |
