@@ -10,7 +10,13 @@ Alternatively, you can define the routes in a separate {{< reuse "agw-docs/snipp
 - `Detect`: Forwards the request as-is, but makes a best effort to extract the model and token counts so that a subset of policies still applies, specifically token-based rate limiting and telemetry. Guardrails and other request-shaping policies do not apply. Use this route type for endpoints with a format that cannot be automatically parsed by {{< reuse "agw-docs/snippets/agentgateway.md" >}}, but where you still want metrics and rate limiting.
 - `Passthrough`: Forwards the request to the LLM provider as-is, with no parsing, processing, or policies. Use passthrough for endpoints that do not need any traffic policy or manipulation, such as health checks or custom endpoints. Otherwise, use the other route types.
 
-Paths are matched in order, and the first match determines how the request is handled. The wildcard character `*` can be used to match anything. If no route is set, the route defaults to the Completions endpoint.
+Paths are matched in order. The first match determines how the request is handled. The wildcard character `*` can be used to match anything. If no route is set, the route defaults to the Completions endpoint. The same default applies to a path that matches no key in a map without a `*` key.
+
+Other route types parse a specific API format, such as `Embeddings` for the OpenAI `/v1/embeddings` endpoint, `Responses` for the OpenAI `/v1/responses` endpoint, and `Messages` for the Anthropic `/v1/messages` endpoint. Unlike `Passthrough`, the `Embeddings` route type records the token usage of embeddings requests.
+
+### Paths behind a route prefix {#route-prefix}
+
+Each key is matched against the end of the request path, after any URL rewrite in the HTTPRoute. The parsed route types, such as `Completions`, `Responses`, and `Embeddings`, set the path of the provider endpoint themselves. The `Detect` and `Passthrough` route types forward the path unchanged. If your HTTPRoute matches a path prefix such as `/openai`, rewrite the prefix to `/` so that a request to `/openai/v1/embeddings` reaches the provider as `/v1/embeddings`. Without the rewrite, the provider receives `/openai/v1/embeddings` and typically returns a 404 response.
 
 ## Before you begin
 
@@ -44,7 +50,7 @@ Configure access to multiple endpoints in your LLM provider, such as for chat co
        ai:
          routes:
            "/v1/chat/completions": "Completions"
-           "/v1/embeddings": "Passthrough"
+           "/v1/embeddings": "Embeddings"
            "/v1/models": "Passthrough"
            "*": "Passthrough"
    EOF
@@ -53,11 +59,11 @@ Configure access to multiple endpoints in your LLM provider, such as for chat co
    | Setting | Description |
    |---------|-------------|
    | `v1/chat/completions` | Routes to the chat completions endpoint with LLM-specific processing. This endpoint is used for chat-based interactions. For more information, see the [OpenAI API docs for the endpoint](https://developers.openai.com/api/reference/resources/chat).|
-   | `v1/embeddings` | Routes to the embeddings endpoint with `Passthrough` processing. This endpoint is used to get vector embeddings that machine learning models can use more easily than chat-based interactions. For more information, see the [OpenAI API docs for the endpoint](https://developers.openai.com/api/reference/resources/embeddings).|
+   | `v1/embeddings` | Routes to the embeddings endpoint with `Embeddings` processing, which parses the request and records the token usage of the request. This endpoint is used to get vector embeddings that machine learning models can use more easily than chat-based interactions. For more information, see the [OpenAI API docs for the endpoint](https://developers.openai.com/api/reference/resources/embeddings).|
    | `v1/models` | Routes to the models endpoint with `Passthrough` processing. This endpoint is used to get basic information about the models that are available. For more information, see the [OpenAI API docs for the endpoint](https://developers.openai.com/api/reference/resources/models/methods/list).|
    | `*` | Matches any path that doesn't match the specific endpoints otherwise set. Typically, you set this value to `Passthrough` to pass through to the provider API without LLM-specific processing.|
 
-2. Create an HTTPRoute resource that routes traffic to the OpenAI {{< reuse "agw-docs/snippets/backend.md" >}} along the `/openai` path matcher.
+2. Create an HTTPRoute resource that routes traffic to the OpenAI {{< reuse "agw-docs/snippets/backend.md" >}} along the `/openai` path matcher. The `URLRewrite` filter replaces the `/openai` prefix with `/`. As a result, a request to `/openai/v1/embeddings` reaches OpenAI as `/v1/embeddings`. For more information, see [Paths behind a route prefix](#route-prefix).
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -80,7 +86,7 @@ Configure access to multiple endpoints in your LLM provider, such as for chat co
          urlRewrite:
            path:
              type: ReplacePrefixMatch
-             replacePrefixMatch: /v1/chat/completions
+             replacePrefixMatch: /
        backendRefs:
        - name: openai
          namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
@@ -134,7 +140,7 @@ Configure access to multiple endpoints in your LLM provider, such as for chat co
        ai:
          routes:
            "/v1/chat/completions": "Completions"
-           "/v1/embeddings": "Passthrough"
+           "/v1/embeddings": "Embeddings"
            "/v1/models": "Passthrough"
            "*": "Passthrough"
    EOF
