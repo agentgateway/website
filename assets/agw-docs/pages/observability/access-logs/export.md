@@ -3,6 +3,10 @@ OpenTelemetry Protocol (OTLP) is a vendor-neutral standard for exporting telemet
 
 Log export happens in addition to the standard stdout output, so you can send logs to an OTLP collector without losing local visibility. You can also [filter which logs are exported](#filter-logs-before-export) independently of the stdout filter, and [customize the exported fields](#customize-exported-fields) independently of the stdout attributes.
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+To migrate dashboards, alerts, and queries to the latest OpenTelemetry names, set `config.otelAttributeNames` in the raw agentgateway configuration. Set the field to `duplicate` to export each renamed built-in attribute under both names while you update downstream systems. Set the field to `latest` to export only the latest names. For the full mapping, see [Trace span attributes]({{< link path="/documentation/observability/traces/attribute-reference/#latest-attribute-names" >}}).
+{{% /version %}}
+
 {{< reuse "agw-docs/snippets/agentgateway/prereq.md" >}}
 
 ## Set up an OpenTelemetry collector
