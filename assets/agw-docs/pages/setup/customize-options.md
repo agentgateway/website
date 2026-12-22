@@ -64,6 +64,7 @@ Overlays are applied **after** the agentgateway control plane renders the base K
 
 > [!WARNING]
 > Unlike the built-in customization options, overlays are **not validated** by the agentgateway control plane when you create the Gateway. Instead, the resulting resources, such as the Deployment or DaemonSet, are validated by Kubernetes when the resources are created or updated.
+> {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}Overlay values for quantity fields in typed Kubernetes resources, such as container resource limits and `emptyDir.sizeLimit`, must use bounded Kubernetes resource quantity syntax. Values with unbounded exponents, such as `1e300`, are rejected before the resource is applied.{{< /version >}}
 >
 > Keep in mind that the overlay API is **not stable** and might change between Kubernetes versions, which can lead to breaking changes or unexpected behaviors. Make sure to test your overlay configurations thoroughly after each upgrade and use these configurations only if the customization cannot be achieved with the built-in option. 
 
