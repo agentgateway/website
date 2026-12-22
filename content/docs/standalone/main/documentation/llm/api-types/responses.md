@@ -10,7 +10,13 @@ The OpenAI Responses API (`/v1/responses`) is OpenAI's interface for stateful, m
 
 The [OpenAI Responses API](https://developers.openai.com/api/reference/resources/responses) is a unified interface that supports text and multimodal generation, built-in tools, and multi-turn conversation state. Agentgateway proxies these requests to your configured providers while providing token usage tracking, observability metrics, and policy enforcement.
 
-A provider that advertises the `responses` format also serves clients that send the [Anthropic Messages]({{< link-hextra path="/documentation/llm/api-types/messages/" >}}) format. Agentgateway converts a Messages request into a Responses request, and converts the buffered or streamed reply back. For the conversion order and its limits, see [Provider format conversion]({{< link-hextra path="/documentation/llm/api-types/messages/#provider-format-conversion" >}}).
+A provider that advertises the `responses` format also serves [Anthropic Messages]({{< link-hextra path="/documentation/llm/api-types/messages/" >}}) clients and [OpenAI Chat Completions]({{< link-hextra path="/documentation/llm/api-types/completions/" >}}) clients. The conversion maps the client request to Responses and maps the buffered or streamed reply back. For the Messages conversion order and its limits, see [Provider format conversion]({{< link-hextra path="/documentation/llm/api-types/messages/#provider-format-conversion" >}}).
+
+## Chat Completions clients on Responses providers {#chat-completions-clients-on-responses-providers}
+
+When the selected provider supports Responses but not native Chat Completions, the conversion maps the Chat Completions request to the Responses format. The conversion keeps shared OpenAI request fields such as `metadata`, `prompt_cache_key`, `prompt_cache_retention`, `safety_identifier`, and `service_tier`. If the client omits `store`, the converted request sets `store: false`, matching the Chat Completions default.
+
+The conversion supports buffered and streamed replies. A Responses refusal becomes a Chat Completions refusal. If a streamed Responses reply is incomplete and does not include `incomplete_details`, the Chat Completions stream finishes with `finish_reason: "length"`, matching the buffered fallback. Custom tools are not supported in this conversion, and the request fails before the request reaches the provider.
 
 ## Namespaced tools {#responses-namespaced-tools}
 
