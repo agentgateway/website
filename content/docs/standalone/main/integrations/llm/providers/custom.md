@@ -30,7 +30,7 @@ Agentgateway will automatically handle mapping between the incoming format and t
 
 The `formats` list controls request conversion. The Responses conversion drops extended-thinking history without an error. To preserve it across turns, declare `completions` and omit `responses`.
 
-Declare only the formats that the upstream server supports. For example, include `responses` only if the server supports `/v1/responses`. Include `decisions` only if the server supports `/v1/decisions`. For the conversion that each `formats` combination uses, see [Provider format conversion]({{< link-hextra path="/documentation/llm/api-types/messages/#provider-format-conversion" >}}).
+Declare only the formats that the upstream server supports. For example, include `responses` only if the server supports `/v1/responses`. Include `decisions` only if the server supports `/v1/decisions`. For the conversion that each `formats` combination uses, see [Provider format conversion]({{< link-hextra path="/documentation/llm/api-types/messages/#provider-format-conversion" >}}). Formats such as `transcription`, `speech`, `audioTranslation`, `imageGeneration`, `imageEdit`, `imageVariation`, and `ocr` are forwarded without conversion. Each of those formats can set its own `path`.
 
 When a provider declares `completions` and omits `responses`, agentgateway converts an OpenAI Responses request to Chat Completions. The conversion sends user message media as Chat Completions content parts. An `input_image` part becomes an `image_url` part and keeps `detail` and `prompt_cache_breakpoint`. An `input_file` part becomes a `file` part when the request sets `file_data`, `file_id`, or a data URL in `file_url`. The `file` part keeps `filename` and `prompt_cache_breakpoint`. If the Responses request does not have function tools after conversion, including when it has an empty `tools` list, the converted request omits `tools`, `tool_choice`, and `parallel_tool_calls`.
 
@@ -98,6 +98,13 @@ llm:
           # - type: rerank
           # - type: decisions
           # - type: systemOne
+          # - type: transcription
+          # - type: speech
+          # - type: audioTranslation
+          # - type: imageGeneration
+          # - type: imageEdit
+          # - type: imageVariation
+          # - type: ocr
     params:
       apiKey: "$CUSTOM_PROVIDER_API_KEY"
       model: example-chat-model

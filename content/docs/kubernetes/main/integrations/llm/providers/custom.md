@@ -66,6 +66,13 @@ non-default path for that format.
 | `AnthropicTokenCount` | `/v1/messages/count_tokens` |
 | `Realtime` | `/v1/realtime` |
 | `Rerank` | `/v1/rerank` |
+| `Transcription` | `/v1/audio/transcriptions` |
+| `Speech` | `/v1/audio/speech` |
+| `AudioTranslation` | `/v1/audio/translations` |
+| `ImageGeneration` | `/v1/images/generations` |
+| `ImageEdit` | `/v1/images/edits` |
+| `ImageVariation` | `/v1/images/variations` |
+| `OCR` | `/v1/ocr` |
 
 Agentgateway chooses from the provider-native formats that you declare. For
 example, if a custom provider supports OpenAI chat completions but not OpenAI
@@ -83,6 +90,13 @@ shapes, declare each supported format and optionally set a per-format path.
 | Anthropic token count | `AnthropicTokenCount` |
 | OpenAI realtime | `Realtime` |
 | Rerank | `Rerank` |
+| OpenAI audio transcription | `Transcription` |
+| OpenAI audio speech | `Speech` |
+| OpenAI audio translation | `AudioTranslation` |
+| OpenAI image generation | `ImageGeneration` |
+| OpenAI image edit | `ImageEdit` |
+| OpenAI image variation | `ImageVariation` |
+| OCR | `OCR` |
 
 If no declared provider format can serve the client request format,
 agentgateway rejects the request.
