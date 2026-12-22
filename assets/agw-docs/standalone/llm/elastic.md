@@ -321,7 +321,7 @@ Agentgateway and the collector batch their exports, so allow several seconds for
 - Check the agentgateway output for OTLP trace or access-log exporter errors.
 - Check the collector output for metrics scrape or export errors.
 
-For more information, see the [Elastic APM OpenTelemetry documentation](https://www.elastic.co/guide/en/apm/guide/current/open-telemetry.html).
+For more information, see the [Elastic APM OpenTelemetry documentation](https://www.elastic.co/docs/solutions/observability/apm/opentelemetry).
 
 ## Cleanup
 
