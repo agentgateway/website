@@ -7,6 +7,10 @@ The control plane serves xDS over TLS by default (`controller.xds.mode: tls`) an
 TLS encryption is disabled by default. When enabled, the control plane mounts a `{{< reuse "agw-docs/snippets/pod-name.md" >}}-xds-cert` TLS secret that you create and propagates the CA bundle to any {{< reuse "agw-docs/snippets/pod-name.md" >}} data plane proxies to establish a secure connection. You might integrate your secret with a provider such as [cert-manager](https://cert-manager.io/docs) to automate certificate management and rotation.
 {{< /version >}}
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+The xDS gRPC server sends keepalive pings every 30 seconds and waits 10 seconds for a ping acknowledgement before the server closes a dead client connection. The server does not set a maximum connection age by default. To tune this connection lifecycle, set `AGW_XDS_KEEPALIVE_TIME`, `AGW_XDS_KEEPALIVE_TIMEOUT`, `AGW_XDS_MAX_CONNECTION_AGE`, and `AGW_XDS_MAX_CONNECTION_AGE_GRACE` on the controller.
+{{< /version >}}
+
 ## Before you begin
 
 {{< reuse "agw-docs/snippets/agentgateway-prereq.md" >}}
