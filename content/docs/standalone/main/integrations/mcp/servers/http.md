@@ -46,6 +46,8 @@ The `config.mcp.sessionTtl` setting, 30 minutes by default, is how long a sessio
 
 Client `POST` requests to the MCP endpoint must list both `application/json` and `text/event-stream` in the `Accept` header. Clients can send the two media types as one comma-separated value or as separate `Accept` header lines. If either media type is missing, the request fails with HTTP 406.
 
+Send each MCP routing header, session header, and protocol header at most once. Agentgateway rejects requests that repeat `Mcp-Method`, `Mcp-Name`, or `MCP-Protocol-Version`. In stateful mode, agentgateway also rejects requests that repeat `Mcp-Session-Id` before the session is resumed or closed.
+
 ### Session key {#session-key}
 
 Agentgateway encrypts session IDs with an AES-256-GCM key, which is 32 random bytes encoded as 64 hexadecimal characters. Agentgateway uses the first key that it finds in the following order.
