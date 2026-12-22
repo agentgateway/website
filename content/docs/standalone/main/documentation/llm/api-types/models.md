@@ -13,14 +13,32 @@ Agentgateway supports the OpenAI-compatible Models API. Use this endpoint when c
 Each listed model includes the OpenAI model object fields `id`, `object`, `created`, and `owned_by`. When the model catalog has metadata for a model, the entry also includes the following fields, and `created` is set to the model's release date from the catalog. Fields that the catalog does not record are left out.
 
 - `name`: The display name.
-- `context_window`, `context_length`, `max_input_tokens`, and `max_tokens`: The token limits.
+- `context_window`, `context_length`, `max_input_tokens`, `max_tokens`, and `max_output_tokens`: The token limits.
+- `reasoning.supported_efforts`: The supported reasoning effort values.
+- `pricing`: The per-token prices from the model catalog. Prices are in USD per token and can include `prompt`, `completion`, `input_cache_read`, `input_cache_write`, `input_cache_write_1h`, `internal_reasoning`, `audio`, and `audio_output`.
 - `architecture.input_modalities` and `architecture.output_modalities`: The accepted input and output types, such as `text`, `image`, and `file`.
 - `capabilities`: Whether the model supports `reasoning`, `structured_outputs`, `tools`, and `temperature`.
 - `supported_parameters`: The request parameters that the model accepts, derived from its limits and capabilities.
 
+To include custom data with a model, set `metadata` on an `llm.models[]` or `llm.virtualModels[]` entry. The value must be a JSON object. Agentgateway returns non-empty metadata unchanged in that model's `/v1/models` entry.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+llm:
+  models:
+  - name: support-premium
+    provider: openAI
+    metadata:
+      tier: premium
+      features:
+        approved: true
+    params:
+      apiKey: "$OPENAI_API_KEY"
+```
+
 Agentgateway looks up catalog metadata by provider and model name. It uses the fixed model in `params.model` when you set one, and otherwise the model name that the client sends. An Azure deployment name that differs from the catalog ID, such as `agw-openai`, gets no metadata. To get metadata, name the deployment after the catalog ID, such as `gpt-4o`. If you do not set `params.model`, you can also add a `model` transformation that maps the catalog ID to the deployment name. This works only for a transformation that adds or strips a fixed prefix or suffix, such as `"prod-" + llmRequest.model` for a `prod-gpt-4o` deployment. Agentgateway cannot reverse any other expression, such as a conditional or a fixed name like `agw-openai`, so the model gets no metadata. In either case, you can instead add an `azure` entry for the deployment name, with the metadata fields that you want, such as `limits`, to your own [model catalog]({{< link-hextra path="/documentation/llm/cost-controls/costs/#configure-a-model-catalog" >}}).
 
-Each entry also lists `preferred_endpoints`. This field holds the client endpoint paths that the gateway parses for the model, such as `/chat/completions`, `/responses`, or `/embeddings`. For most providers, the list holds the chat paths that the provider supports by default. For a `custom` provider, the list also includes the other paths in its `formats`. If the model's catalog entry sets [`endpoints`]({{< link-hextra path="/documentation/llm/cost-controls/costs/#catalog-endpoints" >}}), that list replaces the default, limited to the paths that the provider can serve. For example, the built-in catalog lists only `/embeddings` for `text-embedding-3-small`. For Bedrock models, the chat paths are listed only if the catalog entry records output `modalities`. A wildcard that stays unexpanded lists no endpoints. For a virtual model, the list holds only the paths that every target shares. One target without endpoint metadata empties the list. Invalid targets, unresolved targets, and nested virtual models have no endpoint metadata.
+Each entry also lists `preferred_endpoints`. This field holds the client endpoint paths that the gateway parses for the model, such as `/chat/completions`, `/responses`, or `/embeddings`. For most providers, the list holds the chat paths that the provider supports by default. For a `custom` provider, the list also includes the other paths in its `formats`. If the model's catalog entry sets [`endpoints`]({{< link-hextra path="/documentation/llm/cost-controls/costs/#catalog-endpoints" >}}), that list replaces the default, limited to the paths that the provider can serve. For example, the built-in catalog lists only `/embeddings` for `text-embedding-3-small`. For Bedrock models, the chat paths are listed only if the catalog entry records output `modalities`. A wildcard that stays unexpanded lists no endpoints. For a virtual model, the target-derived fields hold only values that every target shares. One target without endpoint metadata makes the list empty. Invalid targets, unresolved targets, and nested virtual models have no endpoint metadata.
 
 ## Route type configuration
 
