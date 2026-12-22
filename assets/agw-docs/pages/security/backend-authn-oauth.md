@@ -414,6 +414,10 @@ The gateway accepts the following three settings for compatibility with provider
 | A `scopes` entry with characters outside the [RFC 6749](https://datatracker.ietf.org/doc/html/rfc6749) scope-token grammar, such as a space, a quotation mark, a backslash, a control character, or a non-ASCII character | `oauth token exchange scopes contains an invalid OAuth scope-token` |
 | `location.queryParameter`, which carries the exchanged token in a URI query parameter | `oauth token exchange is configured to forward the exchanged bearer token in a URI query parameter` |
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+In token endpoint responses, the gateway accepts `expires_in` as a JSON number or a numeric string. The gateway still rejects non-numeric strings.
+{{< /version >}}
+
 <!--
 
 ## Troubleshooting
