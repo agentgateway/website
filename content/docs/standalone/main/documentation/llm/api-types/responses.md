@@ -66,6 +66,8 @@ When a Gemini OpenAI-compatible response reports reasoning tokens separately fro
 
 When a Gemini model returns a tool call, agentgateway puts the Gemini thought signature in the `encrypted_content` of a `reasoning` item before the `function_call` item. Keep that item in the `input` of the next request. Agentgateway sends the signature back to Gemini with the tool call. Gemini requires the signature to accept the tool result.
 
+The Chat Completions API rejects some OpenAI reasoning models when the request sets both function tools and a reasoning effort other than `none`. If you use one of those models and the model does not support the `none` effort, use Responses.
+
 ## Using the API
 
 Using the Responses API works exactly the same as consuming OpenAI directly, with only a change to the base URL. This allows you to continue using existing code and SDKs.
