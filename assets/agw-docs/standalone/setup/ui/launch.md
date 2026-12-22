@@ -127,6 +127,10 @@ The **MCP** area configures the MCP servers behind the gateway and the policies 
 
   {{< reuse-image src="img/ui-tour-mcp-policies.png" srcDark="img/ui-tour-mcp-policies-dark.png" alt="MCP Policies page with policy cards such as MCP authentication, MCP authorization, and CORS, each marked enabled or disabled" >}}
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+* **Client Setup**: Generates connection settings for MCP clients that use Streamable HTTP.
+{{< /version >}}
+
 For more information, see the [MCP quickstart]({{< link-hextra path="/documentation/quickstart/mcp/" >}}).
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
@@ -218,6 +222,20 @@ The selected model appears only in recipes that accept a model setting. For exam
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 To look up a custom provider in the [model cost catalog]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}), the UI uses `custom.providerOverride`. If the field is not set, the UI uses the name of the shared provider that the model references, or `custom`. Client Setup, the **Chat Playground**, and the model drawer use this lookup, such as to suggest model names for a wildcard model.
+{{< /version >}}
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+### Generate MCP client settings {#mcp-client-setup}
+
+Use the **MCP** > **Client Setup** page to generate connection settings and snippets for MCP clients. The page fills in the MCP endpoint URL from the gateway configuration. You can choose the server name that clients store and add an optional bearer token to the generated configuration.
+
+1. Configure at least one MCP server and the MCP policies that clients must satisfy.
+2. Open the **MCP** > **Client Setup** page in the UI, for example [http://localhost:15000/ui/mcp/client-setup](http://localhost:15000/ui/mcp/client-setup).
+3. Review the **MCP endpoint URL**, and change it if clients reach agentgateway through a different address.
+4. Enter the **Server name** and, if the endpoint requires MCP authentication, the **Bearer token**.
+5. Select the client from the **Integration** dropdown, and copy the generated settings or snippet.
+
+The MCP Client Setup page supports Claude Code, Claude Desktop, Codex CLI, Cursor, VS Code, Windsurf, OpenCode, Goose, Continue, and MCP Inspector. Client snippets appear only when **MCP endpoint URL** has a value.
 {{< /version >}}
 
 ## Next steps
