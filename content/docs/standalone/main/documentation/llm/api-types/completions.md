@@ -48,6 +48,12 @@ routes:
 > [!NOTE]
 > For detailed information about model routing and configuration modes, see [Model routing and aliases]({{< link-hextra path="/documentation/llm/about/" >}}).
 
+## Guardrails and predicted output {#guardrails-and-predicted-output}
+
+When a Chat Completions request includes OpenAI predicted output, request guardrails treat `prediction.content` as message content. A guard can inspect and mask sensitive values in `prediction.content` before the request reaches the provider. The same guard inspects `messages[].content`.
+
+Guardrail coverage applies to the Chat Completions request body. Webhook guardrail payloads do not include `prediction.content`.
+
 ## Reasoning carryover on a converted route
 
 A Chat Completions request does not need a provider that speaks the OpenAI Chat Completions format. When the request is converted to the Anthropic Messages format on the way out, reasoning history is carried across turns, so a client that replays its own assistant messages keeps the model's prior reasoning.
