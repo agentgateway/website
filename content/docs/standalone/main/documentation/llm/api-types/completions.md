@@ -64,6 +64,16 @@ For the same behavior in the other direction, where a Messages client reaches a 
 > [!NOTE]
 > Mistral reasoning models can return `message.content` or streaming `delta.content` as an array of `thinking` and `text` parts. The built-in [`mistral` provider]({{< link-hextra path="/integrations/llm/providers/mistral/" >}}) supports only the Chat Completions format for chat requests. On a Chat Completions route, agentgateway passes the parts through unchanged. Messages and Responses requests to this provider are converted to Chat Completions. The converted reply drops the reasoning. The reply has no `thinking` block or reasoning item, and it keeps only the text parts.
 
+## Gemini and Vertex AI converted routes {#gemini-and-vertex-ai-converted-routes}
+
+When a Chat Completions request reaches the Gemini or Vertex AI provider, agentgateway converts the request to the native Gemini `generateContent` format. Buffered Gemini replies are converted back to Chat Completions. Streaming replies continue to use the streaming Gemini translator.
+
+Gemini cannot call custom tools, so a `tool_choice` that forces a custom tool is rejected before the request reaches the provider. A Gemini reply that returns more than one candidate becomes a Chat Completions reply with one choice per candidate. When Gemini reports usage, the converted reply keeps Gemini's reported total token count and includes reasoning tokens in the output count.
+
+When Gemini returns a tool call with a thought signature, agentgateway encodes the signature in the Chat Completions `tool_call.id` value. Keep the full ID in the next request. Agentgateway decodes the ID and sends the signature back to Gemini with the tool call, which Gemini requires to accept the tool result.
+
+Gemini finish reasons are mapped to Chat Completions finish reasons. `MAX_TOKENS` becomes `length`. Safety, recitation, language, blocklist, prohibited-content, personally identifiable information, unexpected tool call, too many tool calls, and image-safety stops become `content_filter`. `STOP`, malformed function call, image-other, no-image, other, unspecified, missing, and future values become `stop`.
+
 ## File parts on a converted route {#file-parts-on-a-converted-route}
 
 When a Chat Completions user message reaches a provider that takes the Messages format, an inline `file` content part becomes a Messages `document` block. Set `file.file_data` to a base64 `data:` URI, such as `data:application/pdf;base64,<base64>`. The document title comes from `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an ephemeral `cache_control` breakpoint on the document block.
