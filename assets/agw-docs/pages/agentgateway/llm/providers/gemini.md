@@ -7,6 +7,10 @@ Configure [Google Gemini](https://gemini.google.com/) as an LLM provider in {{< 
 ## Set up access to Gemini
 {{< reuse "agw-docs/snippets/gemini-setup.md" >}}
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+On native Gemini, Interactions API, and passthrough requests, {{< reuse "agw-docs/snippets/agentgateway.md" >}} sends a Google API key, one that starts with `AIza` or `AQ.`, in the `x-goog-api-key` header instead of the `Authorization: Bearer` header.
+{{% /version %}}
+
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
 {{< reuse "agw-docs/snippets/gemini-reasoning-effort.md" >}}
 
