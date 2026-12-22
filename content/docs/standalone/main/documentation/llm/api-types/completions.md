@@ -66,9 +66,9 @@ For the same behavior in the other direction, where a Messages client reaches a 
 
 ## File parts on a converted route {#file-parts-on-a-converted-route}
 
-When a Chat Completions user message reaches a provider that takes the Messages format, an inline `file` content part becomes a Messages `document` block. Set `file.file_data` to a base64 `data:` URI, such as `data:application/pdf;base64,<base64>`. The document title comes from `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an ephemeral `cache_control` breakpoint on the document block.
+When a Chat Completions user message reaches a provider that takes the Messages format, an inline `file` content part becomes Messages content. Set `file.file_data` to a base64 `data:` URI. A PDF file, such as `data:application/pdf;base64,<base64>`, becomes a Messages `document` block. A UTF-8 plain-text file becomes a Messages text block. The document title comes from `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an ephemeral `cache_control` breakpoint on the converted block.
 
-The conversion rejects file parts that it cannot send inline to the Messages provider. A `file_id`, raw base64 string, remote URL, or file part with no content returns an unsupported conversion error.
+The conversion rejects file parts that have no inline Messages equivalent. A `file_id`, raw base64 string, remote URL, unsupported file type, binary text file, or file part with no content returns an unsupported conversion error.
 
 ## Usage in converted replies
 
