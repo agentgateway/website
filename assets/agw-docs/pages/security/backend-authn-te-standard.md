@@ -286,14 +286,14 @@ Unlike the subject and actor token types, `requestedTokenType` is a closed set. 
 | `IdJag` | `requestedTokenType IdJag is only supported by crossAppAccess`. The value appears in the list because the type list is shared with [Cross App Access]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/cross-app-access/" >}}). |
 | Any value, with the `JwtBearer` grant type | `requestedTokenType is only valid with TokenExchange grantType` |
 
-When you set `requestedTokenType`, the gateway sends `requested_token_type` on the token request, then compares the `issued_token_type` of the response against it. A mismatch fails the exchange with {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`502`{{< /version >}}{{< version include-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`500`{{< /version >}}, and the request never reaches the backend.
+When you set `requestedTokenType`, the gateway sends `requested_token_type` on the token request, then compares the `issued_token_type` of the response against it. A mismatch fails the exchange with {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}`502`{{< /version >}}{{< version include-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}`500`{{< /version >}}. The request never reaches the backend.
 
-{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}
 ```
 backend authentication failed: token exchange returned issued_token_type urn:ietf:params:oauth:token-type:jwt, expected urn:ietf:params:oauth:token-type:access_token
 ```
 {{< /version >}}
-{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}
 ```
 backend authentication failed
 ```
@@ -303,6 +303,33 @@ The proxy logs record the cause, such as `token exchange returned issued_token_t
 
 > [!NOTE]
 > When you omit `requestedTokenType`, the gateway sends no `requested_token_type` parameter, and it does not check `issued_token_type` at all. The authorization server chooses the type, and the gateway accepts whatever the response returns. Set the field when the type of the issued token matters to the backend.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2.2.x,2026.7.1,2.3.x" >}}
+### Require the subject to authorize the actor {#may-act}
+
+In a delegation exchange, the request carries an actor token next to the subject token. By default, the gateway sends any actor token to the token endpoint. To exchange only for an actor that the subject token authorizes, set `actorToken.mayAct` to `Required`.
+
+```yaml
+actorToken:
+  source:
+    header:
+      name: x-actor-token
+  tokenType: Jwt
+  mayAct: Required
+```
+
+With `mayAct: Required`, the gateway compares the `may_act` claim of the subject token with the claims of the actor token. Each member of `may_act` must match the claim of the same name in the actor token. For example, `"may_act": {"sub": "my-agent"}` authorizes only an actor token whose `sub` claim is `my-agent`. A member with an array value matches any of the listed values.
+
+The gateway rejects the request with a `403` and does not call the token endpoint in the following cases.
+
+* The subject token has no `may_act` claim or has a `may_act` claim that is not a JSON object.
+* The `may_act` claim is an empty object.
+* A member of the `may_act` claim does not match the actor token.
+
+The gateway decodes the actor token to read the token claims but does not verify the signature. The token endpoint still validates both tokens.
+
+The API server rejects `mayAct: Required` without `tokenType: Jwt`, with the message `mayAct Required requires tokenType Jwt`.
+{{< /version >}}
 
 ### Support for non-compliant providers {#oauth-warnings}
 
@@ -316,8 +343,10 @@ The gateway accepts the following three settings for compatibility with provider
 
 ## Troubleshooting
 
-{{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+{{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}
 Failures contacting the token endpoint or processing its response return `502`. Gateway-local configuration or credential insertion failures return `500`. Caller-caused OAuth errors retain their existing `4xx` status codes. A `502` does not automatically make the authentication flow retryable.
+
+A token response whose `token_type` is not `Bearer`, such as `N_A`, is one of the failures that return `502`. The gateway does not forward the exchanged token to the backend.
 {{< /version >}}
 
 ### subject_token validation failure
