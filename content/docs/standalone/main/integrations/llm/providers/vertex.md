@@ -69,6 +69,10 @@ llm:
 
 {{< reuse "agw-docs/snippets/gemini-reasoning-effort.md" >}}
 
+## Stream Chat Completions responses {#stream-chat-completions-responses}
+
+When a Chat Completions request sets `"stream": true`, agentgateway sends the request to Vertex AI's native `streamGenerateContent` endpoint and returns OpenAI-compatible server-sent event chunks. Streamed replies can include text, `reasoning_content`, tool calls, and `service_tier`. When Vertex AI reports usage, the stream includes one final `usage` chunk before `data: [DONE]`.
+
 ## Send file content by URI {#send-file-content-by-uri}
 
 In an OpenAI-compatible Chat Completions request, you can put a `gs://`, `http://`, or `https://` URI in a `file` content part's `file_data` or `file_id`. The request to Vertex AI uses `fileData`.

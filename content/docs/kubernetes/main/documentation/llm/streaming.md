@@ -89,6 +89,8 @@ For more information, see the LLM provider docs:
 
 Google uses an HTTP stream protocol that requires special handling. {{< reuse "agw-docs/snippets/agentgateway.md" >}} handles this automatically: when a request to a Gemini or Vertex AI provider sets `"stream": true`, agentgateway sends the request to the provider's native `streamGenerateContent` endpoint and translates the response back into the OpenAI-compatible stream format that your client expects. No extra policy configuration is required.
 
+Gemini reasoning output is translated to `reasoning_content`. Gemini function calls are translated to Chat Completions `tool_calls`. Google service tiers are translated to OpenAI `service_tier`. When the provider reports usage, the stream includes one final `usage` chunk before `data: [DONE]`.
+
 For more information, see the LLM provider docs:
 
 - [Gemini](https://aistudio.google.com/docs/text-generation#streaming-responses)
