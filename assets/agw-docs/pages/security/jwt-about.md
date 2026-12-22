@@ -36,7 +36,7 @@ JWT authentication uses asymmetric cryptography with public and private key pair
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}When multiple JWT providers are configured, the agentgateway proxy tries each provider whose `issuer` matches the token's `iss` claim and whose JWKS contains the token's `kid`, in the order that the providers are listed. The first provider that validates the signature and claims accepts the token. This matching is important for multi-tenant identity providers, because a `kid` is unique only within one issuer's JWKS. Several providers can also share one issuer, such as one provider for each audience.{{< /version >}}
 
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}When a JWKS contains both usable and unusable keys, the agentgateway proxy uses the usable keys to validate tokens and skips the unusable keys. If a non-empty JWKS contains no usable keys, the agentgateway proxy rejects the provider.{{< /version >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}When a JWKS contains both usable and unusable keys, the agentgateway proxy uses the usable keys to validate tokens and skips the unusable keys. Skipped keys include keys that have a `use` value other than `sig`, because those keys are not published for signature verification. If a non-empty JWKS contains no usable keys, the agentgateway proxy rejects the provider.{{< /version >}}
 
 Review the following diagram to understand the JWT request flow: 
 ```mermaid

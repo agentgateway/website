@@ -155,6 +155,105 @@ curl -N "localhost:8080/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt
 
 {{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+## Use the Interactions API {#interactions}
+
+The [Interactions API](https://aistudio.google.com/docs/interactions-overview) is a newer Gemini and Vertex AI endpoint that carries the model in the request body instead of the path. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} forwards Interactions API requests with the `Detect` route type. The request and the response pass through without format conversion. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} reads the model and the token usage from them, so model routing, token-based rate limiting, cost tracking, and telemetry still work. Guardrails, prompt enrichment, and translation to another provider do not apply. Route these requests to a Gemini or Vertex AI backend only.
+
+| Provider | Interactions API path |
+|----------|-----------------------|
+| Gemini API | `/{version}/interactions`, such as `/v1beta/interactions` |
+| Vertex AI | `/{version}/projects/{project}/locations/{location}/interactions` |
+
+A listener that serves [{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources]({{< link-hextra path="/documentation/llm/models/about/" >}}) recognizes both paths automatically. On an HTTPRoute with an AI backend, map the path yourself, as shown in the following steps.
+
+1. Add the `/interactions` key to the routes of the {{< reuse "agw-docs/snippets/backend.md" >}}. The key is matched as a path suffix, so it covers both paths. Without the key, the request is parsed as chat completions and fails with a `400` error such as `missing field messages`.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/backend.md" >}}
+   metadata:
+     name: google-native
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     ai:
+       provider:
+         gemini: {}
+     policies:
+       auth:
+         secretRef:
+           name: google-secret
+       ai:
+         routes:
+           ":generateContent": "GenerateContent"
+           ":streamGenerateContent": "GenerateContent"
+           ":countTokens": "GeminiCountTokens"
+           "/interactions": "Detect"
+   EOF
+   ```
+
+2. Add the Interactions API path to the HTTPRoute.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: gateway.networking.k8s.io/v1
+   kind: HTTPRoute
+   metadata:
+     name: google-native
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     parentRefs:
+     - name: agentgateway-proxy
+       namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+     rules:
+     - matches:
+       - path:
+           type: PathPrefix
+           value: /v1beta/models
+       - path:
+           type: PathPrefix
+           value: /v1beta/interactions
+       backendRefs:
+       - name: google-native
+         namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+         group: {{< reuse "agw-docs/snippets/group.md" >}}
+         kind: {{< reuse "agw-docs/snippets/backend.md" >}}
+   EOF
+   ```
+
+3. Send an Interactions API request. Put the model in the request body.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+
+   ```sh
+   curl "$INGRESS_GW_ADDRESS/v1beta/interactions" \
+     -H content-type:application/json \
+     -d '{
+       "model": "gemini-2.5-flash",
+       "input": "Say hello"
+     }' | jq
+   ```
+
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+
+   ```sh
+   curl "localhost:8080/v1beta/interactions" \
+     -H content-type:application/json \
+     -d '{
+       "model": "gemini-2.5-flash",
+       "input": "Say hello"
+     }' | jq
+   ```
+
+   {{% /tab %}}
+   {{< /tabs >}}
+
+   The proxy logs record the request with the `chat` operation and the token usage from the response. A streamed response records the usage from its final `interaction.completed` event.
+{{% /version %}}
+
 ## Cleanup
 
 {{< reuse "agw-docs/snippets/cleanup.md" >}}
