@@ -26,7 +26,7 @@ agctl controller log --set reconciler=debug --set xds=info  # set multiple
 
 ```
   -p, --controller-admin-port int   Controller admin port (default 9095)
-  -h, --help                        help for log
+  -h, --help[=true|false]           help for log
       --level string                Set log level for all components (error|warn|info|debug|trace)
   -n, --namespace string            Namespace where the controller is running (default "agentgateway-system")
       --set stringArray             Set a component log level: component=level (may be repeated)

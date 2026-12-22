@@ -24,6 +24,10 @@ A `GET` request that opens the notification stream of a stateful session also de
 A client can reuse a session ID on a different route to the same MCP backend. The request then uses the MCP authorization and MCP guardrail policies of the route that it arrives on, not the route that created the session.
 {{< /version >}}
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+If a stateful session is pinned to an upstream endpoint that leaves the Service, the proxy returns `HTTP 404`. This response tells the MCP client to start a new session.
+{{< /version >}}
+
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 Each request on an existing session also uses the current backend configuration and backend policies. If you change a policy for the MCP backend, or a client reuses the session ID on a route that applies different backend policies, the change reaches sessions that are already open. The connection to the upstream MCP server, including its upstream session ID, stays the same.
 {{< /version >}}

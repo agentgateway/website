@@ -222,12 +222,16 @@ The JSON and YAML outputs include a server-managed `uid` for each resource that 
 
 Each resource also has a `source` field. The value is `file` for a resource from the config file, and `database` for a resource that agentgateway stores. The table output shows the value in the `SOURCE` column. To list the resources from one source only, add `--source file` or `--source database`.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+File-backed HTTP and TCP routes that do not have a name use position IDs, such as `@index:0`.
+{{< /version >}}
+
 The `--no-metadata` flag omits the `uid` and the other server-managed fields, which are `source`, `revision`, `createdAt`, and `updatedAt`. It also omits the `id`, except for API keys and policies.
 {{< /version >}}
 
 ### Apply resources {#apply}
 
-Apply YAML or JSON resource documents to add or update configuration. Each document has a `kind` and a `value`. To update an existing API key or policy, also include its `id`. This format differs from a complete agentgateway configuration file.
+Apply YAML or JSON resource documents to add or update configuration. Each document has a `kind` and a `value`. To update an existing API key or policy, also include its `id`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The API rejects any other top-level field instead of ignoring it.{{< /version >}} This format differs from a complete agentgateway configuration file.
 
 1. Create a model resource. This example uses Ollama on the gateway host. Before you send requests to the model, [install Ollama and pull the model]({{< link-hextra path="/integrations/llm/providers/ollama/" >}}).
 
@@ -435,6 +439,52 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
    ```sh
    curl -X DELETE http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id>
    ```
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+## Prevent stale writes {#prevent-stale-writes}
+
+If more than one user or script can edit the same stored resource, use `revision` as a write precondition. Each successful update increments the `revision`. When you send the `revision` that you read in the `If-Match` header on a single-resource `PUT` or `DELETE`, the API rejects the write with `412` if the resource changed or was deleted after you read it. The error message is similar to `llm.apiKey/<id> was modified concurrently`.
+
+A valid `If-Match` header protects only database-stored resources. In `file` mode, resources have no `revision`. The header does not prevent writes in that mode. To make an unconditional write, omit `If-Match`.
+
+1. Get the current `revision` of the resource. The API has no single-resource `GET`, so list the kind and select the resource by its ID. The following example uses `jq`.
+
+   ```sh
+   curl -s http://127.0.0.1:15000/api/config/resources/llm.apiKey \
+     | jq '.resources[] | select(.id == "<id>") | .revision'
+   ```
+
+2. Update the resource. Send the `revision` from the previous step in the `If-Match` header.
+
+   ```sh
+   curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
+     -H 'Content-Type: application/json' \
+     -H 'If-Match: <revision>' \
+     -d '{"value":{"key":"<existing key>","metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
+   ```
+
+   If the request returns `412`, another writer changed the resource after you read it. Repeat the previous step to get the new `revision`, review the current value, and retry your update.
+
+   The `If-Match` value must be a revision number, such as `3`. The API also accepts a quoted value such as `"3"` or a weak form such as `W/"3"`. Any other value returns `400`. To accept any revision, send `If-Match: *`. The write then has no precondition, which is the same as omitting the header.
+
+3. Optional: Delete the resource with a precondition. A successful update increments the `revision`, so get the current value again before you delete.
+
+   ```sh
+   curl -X DELETE http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
+     -H 'If-Match: <revision>'
+   ```
+
+A collection `PUT` creates or updates resources and ignores `If-Match`. To create resources without overwriting existing ones, send `If-None-Match: *` on the collection `PUT`. If any resource in the request already exists, the API rejects the whole request with `409` and a message such as `llm.model/<id> already exists`, and writes nothing. This check works in both `file` and database storage modes. In `hybrid` mode, a resource that is defined in the config file also counts as existing.
+
+```sh
+curl -X PUT http://127.0.0.1:15000/api/config/resources/<kind> \
+  -H 'Content-Type: application/json' \
+  -H 'If-None-Match: *' \
+  -d '{"resources":[{"value":{...}}]}'
+```
+
+`If-None-Match` accepts only `*`. Any other value returns `400`.
+{{< /version >}}
 
 ## Update rules for API keys
 

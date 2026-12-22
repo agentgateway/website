@@ -1,5 +1,5 @@
 import { type Locator, type Page } from '@playwright/test';
-import { test, expect, dismissWelcome, uiTabsOnly, blurAll, escapeRegExp, openAddModel, scrollIntoViewChecked } from '../fixtures/test';
+import { test, expect, dismissWelcome, uiTabsOnly, blurAll, escapeRegExp, openAddModel, scrollIntoViewChecked, dropdownValue, segment, textField } from '../fixtures/test';
 
 /**
  * "UI" tab captures for the standalone LLM provider, LLM client, and web UI guides:
@@ -36,7 +36,7 @@ import { test, expect, dismissWelcome, uiTabsOnly, blurAll, escapeRegExp, openAd
  */
 async function fillCombo(drawer: Locator, label: string, value: string): Promise<void> {
   const page = drawer.page();
-  const box = drawer.getByRole('textbox', { name: label, exact: true });
+  const box = textField(drawer, { name: label, exact: true });
   await box.fill(value);
   const menu = page.getByRole('listbox', { name: label });
   const option = menu.getByRole('option', { name: new RegExp(`(^|\\s)${escapeRegExp(value)}$`) });
@@ -55,7 +55,7 @@ async function fillCombo(drawer: Locator, label: string, value: string): Promise
 
 /** Choose the Explicit outgoing model and enter its name. */
 async function explicitModel(drawer: Locator, model: string): Promise<void> {
-  await drawer.getByRole('button', { name: 'Explicit', exact: true }).click();
+  await segment(drawer, 'Explicit').click();
   await fillCombo(drawer, 'Explicit outgoing model', model);
 }
 
@@ -72,9 +72,9 @@ test.describe('LLM provider, client, and web UI tabs', () => {
     await add.click();
     const drawer = page.getByRole('dialog', { name: 'Add provider' });
     await expect(drawer.getByRole('heading', { name: 'Add provider', exact: true })).toBeVisible();
-    await drawer.getByRole('textbox', { name: /^Provider name/ }).fill('openai-prod');
-    await expect(drawer.getByRole('combobox', { name: /^Provider/ }).last()).toHaveText(/OpenAI/);
-    await drawer.getByRole('button', { name: 'Env var', exact: true }).click();
+    await textField(drawer, { name: /^Provider name/ }).fill('openai-prod');
+    await expect(dropdownValue(drawer.getByRole('combobox', { name: /^Provider/ }).last())).toHaveText(/OpenAI/);
+    await segment(drawer, 'Env var').click();
     const env = drawer.getByPlaceholder('ENV_VAR_NAME');
     await env.fill('OPENAI_API_KEY');
     await blurAll(page);
@@ -92,7 +92,7 @@ test.describe('LLM provider, client, and web UI tabs', () => {
     await expect(page.getByRole('heading', { name: 'Gateway Overview' })).toBeVisible();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'Settings' });
-    const port = drawer.getByRole('spinbutton', { name: /^Port/ }).or(drawer.getByRole('textbox', { name: /^Port/ }));
+    const port = drawer.getByRole('spinbutton', { name: /^Port/ }).or(textField(drawer, { name: /^Port/ }));
     await expect(port).toBeVisible();
     await port.fill('3000');
     await blurAll(page);
@@ -104,15 +104,15 @@ test.describe('LLM provider, client, and web UI tabs', () => {
   // credentials, resource name, Foundry resource type, project name.
   test('add model azure foundry', async ({ page }) => {
     const drawer = await openAddModel(page, 'Azure');
-    await drawer.getByRole('textbox', { name: 'Incoming model match', exact: true }).fill('*');
-    await drawer.getByRole('button', { name: 'Default', exact: true }).click();
-    await drawer.getByRole('textbox', { name: 'Azure resource name', exact: true }).fill('your-resource-name');
+    await textField(drawer, { name: 'Incoming model match', exact: true }).fill('*');
+    await segment(drawer, 'Default').click();
+    await textField(drawer, { name: 'Azure resource name', exact: true }).fill('your-resource-name');
     await drawer.getByRole('combobox', { name: 'Azure resource type', exact: true }).click();
     await page.getByRole('option', { name: /Foundry/ }).click();
-    const project = drawer.getByRole('textbox', { name: 'Azure project name', exact: true });
+    const project = textField(drawer, { name: 'Azure project name', exact: true });
     await project.fill('your-project-name');
     await blurAll(page);
-    await expect(drawer.getByRole('combobox', { name: 'Azure resource type', exact: true })).toHaveText(/Foundry/);
+    await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Azure resource type', exact: true }))).toHaveText(/Foundry/);
     await expect(project).toHaveValue('your-project-name');
     await expect(page).toHaveScreenshot('ui-llm-add-model-azure-foundry.png', { animations: 'disabled' });
   });
@@ -122,8 +122,8 @@ test.describe('LLM provider, client, and web UI tabs', () => {
   test('add model bedrock runtime', async ({ page }) => {
     const drawer = await openAddModel(page, 'Amazon Bedrock');
     // The guide keeps the default match, which the UI fills in when the provider is selected.
-    await expect(drawer.getByRole('textbox', { name: 'Incoming model match', exact: true })).toHaveValue('bedrock/*');
-    await expect(drawer.getByRole('button', { name: 'Ambient', exact: true })).toHaveClass(/active/);
+    await expect(textField(drawer, { name: 'Incoming model match', exact: true })).toHaveValue('bedrock/*');
+    await expect(segment(drawer, 'Ambient')).toBeChecked();
     await fillCombo(drawer, 'AWS region', 'us-west-2');
     const endpoint = drawer.getByRole('combobox', { name: 'Bedrock endpoint', exact: true });
     await endpoint.click();
@@ -138,9 +138,9 @@ test.describe('LLM provider, client, and web UI tabs', () => {
   // anthropic/* match, unlike the provider page that ui-llm-add-model-anthropic.png illustrates.
   test('add model anthropic wildcard', async ({ page }) => {
     const drawer = await openAddModel(page, 'Anthropic');
-    const match = drawer.getByRole('textbox', { name: 'Incoming model match', exact: true });
+    const match = textField(drawer, { name: 'Incoming model match', exact: true });
     await match.fill('*');
-    await drawer.getByRole('button', { name: 'Env var', exact: true }).click();
+    await segment(drawer, 'Env var').click();
     await drawer.getByPlaceholder('ENV_VAR_NAME').fill('ANTHROPIC_API_KEY');
     await blurAll(page);
     await expect(match).toHaveValue('*');
@@ -152,9 +152,9 @@ test.describe('LLM provider, client, and web UI tabs', () => {
   // explicit outgoing model.
   test('add model vertex explicit', async ({ page }) => {
     const drawer = await openAddModel(page, 'Gemini Enterprise (GCP Vertex)');
-    await drawer.getByRole('textbox', { name: 'Incoming model match', exact: true }).fill('gemini-2.5-flash');
-    await expect(drawer.getByRole('button', { name: 'ADC', exact: true })).toHaveClass(/active/);
-    await drawer.getByRole('textbox', { name: 'Vertex project', exact: true }).fill('my-project-id');
+    await textField(drawer, { name: 'Incoming model match', exact: true }).fill('gemini-2.5-flash');
+    await expect(segment(drawer, 'ADC')).toBeChecked();
+    await textField(drawer, { name: 'Vertex project', exact: true }).fill('my-project-id');
     await fillCombo(drawer, 'Vertex region', 'us-west2');
     await explicitModel(drawer, 'google/gemini-2.5-flash-lite-preview-06-17');
     await scrollIntoViewChecked(drawer.getByText('Outgoing model', { exact: true }));
@@ -168,10 +168,10 @@ test.describe('LLM provider, client, and web UI tabs', () => {
   test('add model custom perplexity', async ({ page }) => {
     const drawer = await openAddModel(page, 'Custom');
     // The guide keeps the default match, which the UI fills in when the provider is selected.
-    await expect(drawer.getByRole('textbox', { name: 'Incoming model match', exact: true })).toHaveValue('custom/*');
-    await drawer.getByRole('button', { name: 'Env var', exact: true }).click();
+    await expect(textField(drawer, { name: 'Incoming model match', exact: true })).toHaveValue('custom/*');
+    await segment(drawer, 'Env var').click();
     await drawer.getByPlaceholder('ENV_VAR_NAME').fill('PERPLEXITY_API_KEY');
-    await drawer.getByRole('textbox', { name: 'Base URL', exact: true }).fill('https://api.perplexity.ai');
+    await textField(drawer, { name: 'Base URL', exact: true }).fill('https://api.perplexity.ai');
     await expect(drawer.getByRole('checkbox', { name: 'Chat completions (/chat/completions)' })).toBeChecked();
     await explicitModel(drawer, 'llama-3.1-sonar-large-128k-online');
     // Filling the explicit model scrolled the drawer down; return to the top.
@@ -207,8 +207,8 @@ test.describe('LLM provider, client, and web UI tabs', () => {
   for (const p of PREFIX_PROVIDERS) {
     test(`add model ${p.prefix} prefix`, async ({ page }) => {
       const drawer = await openAddModel(page, p.label);
-      await expect(drawer.getByRole('textbox', { name: 'Incoming model match', exact: true })).toHaveValue(`${p.prefix}/*`);
-      await drawer.getByRole('button', { name: 'Env var', exact: true }).click();
+      await expect(textField(drawer, { name: 'Incoming model match', exact: true })).toHaveValue(`${p.prefix}/*`);
+      await segment(drawer, 'Env var').click();
       const env = drawer.getByPlaceholder('ENV_VAR_NAME');
       await env.fill(p.envVar);
       await blurAll(page);
@@ -222,7 +222,7 @@ test.describe('LLM provider, client, and web UI tabs', () => {
   // match, no API key, the default base URL, and the explicit outgoing model llama3.2.
   test('add model ollama prefix', async ({ page }) => {
     const drawer = await openAddModel(page, 'Ollama');
-    await expect(drawer.getByRole('textbox', { name: 'Incoming model match', exact: true })).toHaveValue('ollama/*');
+    await expect(textField(drawer, { name: 'Incoming model match', exact: true })).toHaveValue('ollama/*');
     await expect(page.getByText('No provider credential configured.')).toBeVisible();
     await explicitModel(drawer, 'llama3.2');
     await scrollIntoViewChecked(drawer.getByText('Outgoing model', { exact: true }));
