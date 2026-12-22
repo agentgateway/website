@@ -46,6 +46,10 @@ The UI is not exposed as a Kubernetes Service. To access it, use `kubectl port-f
 
 Because configuration is managed by xDS, every page shows a read-only mode banner and editing is disabled. The views reflect the configuration that the proxy currently runs, so use them to verify that the proxy received the configuration that you expect. The navigation menu groups the views into **Gateway**, {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}**LLM**, {{< /version >}}**Traffic**, and **Tools**.
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+On desktop, the sidebar also contains the project links, user menu, and theme toggle. On narrower screens, use the menu button at the top of the UI to switch pages.
+{{% /version %}}
+
 ### Listeners {#listeners}
 
 The **Listeners** page lists the ports that the proxy binds and the routes that are attached to each listener. Use it to confirm the proxy's port bindings and how routes map to each listener.
@@ -82,6 +86,12 @@ The **Models** page, under **LLM**, lists the models that the proxy serves from 
 {{% /version %}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+### MCP Playground {#mcp-playground}
+
+The **MCP Playground**, under **MCP**, initializes a session with an MCP endpoint, lists the tools that the endpoint returns, and lets you call a selected tool. When multiple MCP servers are configured, select an endpoint. Enter an optional bearer token in **Configuration**. To override the MCP endpoint URL, use **Advanced**. After initialization, the configuration panel shows how many tools are available. Use **Reset** before you connect with a different endpoint or token.
+{{% /version %}}
+
 ## Generate LLM client settings {#client-setup}
 
 Use the **LLM** > **Client Setup** page to generate connection settings and snippets for LLM clients, such as curl, Claude Code, Codex CLI, Continue, Cursor, and the OpenAI SDKs. The page configures the client only and does not create or change Gateway, HTTPRoute, AgentgatewayBackend, AgentgatewayPolicy, or Secret resources.

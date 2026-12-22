@@ -26,13 +26,15 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
 
 3. If you see a **Browser access is not allowed** notice, click **Apply CORS** so the playground can call the LLM listener from the UI.
 
-4. In the **Model** list, select a model. If several models share a match pattern, such as `*`, the list shows the label and details that distinguish each model. If your configuration uses a wildcard model, enter a specific model name in the **Specific model** field, such as `gpt-4o-mini`. If the selected model uses exact header matches, the playground sends those headers with the test request.
+4. Optional: Expand **Advanced** to review or change the gateway base URL. The playground sends requests to the `/v1/chat/completions` path under the gateway base URL.
 
-5. Optional: Expand **System prompt** to review or change the system prompt.
+5. In the **Model** list, select a model. If several models share a match pattern, such as `*`, the list shows the label and details that distinguish each model. If your configuration uses a wildcard model, enter a specific model name in the **Specific model** field, such as `gpt-4o-mini`. If the selected model uses exact header matches, the playground sends those headers with the test request.
 
-6. In the **User message** box, enter a prompt, such as `Say hello to agentgateway`, and click **Send**.
+6. Optional: Expand **System prompt** to review or change the system prompt.
 
-7. Verify that the gateway forwards the request to your provider and returns a response in the chat panel. Each response also shows the provider, model, latency, and token usage.
+7. In the **User message** box, enter a prompt, such as `Say hello to agentgateway`, and click **Send**.
+
+8. Verify that the gateway forwards the request to your provider and returns a response in the chat panel. Each response also shows the provider, model, latency, and token usage.
 
    {{< reuse-image-light src="img/ui-llm-playground.png" >}}
    {{< reuse-image-dark srcDark="img/ui-llm-playground-dark.png" >}}
@@ -43,7 +45,7 @@ The LLM and MCP playgrounds omit browser credentials, including cookies and HTTP
 
 For a bearer token in the LLM playground, select a saved key from **Virtual API key**. Alternatively, select **Raw value** and enter the token in **Raw API key**. The playground sends it in an `Authorization: Bearer` header.
 
-In the MCP playground, expand **Authorization header** and enter the token in **Bearer token**.
+In the MCP playground, enter the token in the **Bearer token** field in the **Configuration** panel.
 
 ## Next steps
 
