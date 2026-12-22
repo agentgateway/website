@@ -6,6 +6,8 @@ description: Configure your IDE or editor to validate agentgateway YAML against 
 
 Many integrated development environments (IDEs) and editors support schema validation for your standalone agentgateway configuration file.
 
+The schema's field descriptions identify discouraged fields. For new LLM configurations, prefer `llm.models` instead of `ai` backend blocks, which remain valid for existing configurations.
+
 ## Default schema validation off `main`
 
 The examples throughout the docs use the following schema that redirects to the agentgateway config on `main`.
