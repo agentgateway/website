@@ -19,6 +19,63 @@ For more information on connecting to LLM providers, see [LLM consumption]({{< l
 |`modelAliases`| Configure aliases for model names.                                                                 |
 |`promptCaching`| Add prompt-cache markers to requests automatically. See [Prompt caching](#prompt-caching).          |
 
+## Substrate actor access {#substrate-actor-access}
+
+When agentgateway runs as the Substrate egress gateway, an actor can call a model served by the gateway through an internal LLM listener. The actor sends the request to `http://llm.internal/v1/...`. The `substrateEgress` policy still authorizes the `llm.internal` authority from the actor egress policy. After authorization, agentgateway serves the request from its own `llm` section and uses the provider credentials from the gateway configuration.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+frontendPolicies:
+  connect:
+    mode: tunnel
+  substrateEgressActorResolution:
+    host: http://ate-api:8080
+gateways:
+  egress:
+    port: 15031
+    bindAddress: 127.0.0.1
+llm:
+  gateways: llm-internal
+  models:
+  - name: gpt-5
+    provider: openAI
+    params:
+      apiKey: "$OPENAI_API_KEY"
+binds:
+- mode: internal
+  protocol: AUTO
+  listeners:
+  - protocol: HTTP
+    routes:
+    - backends:
+      - dynamic: {}
+      policies:
+        substrateEgress: &egressPolicy
+          host: http://ate-api:8080
+  - name: llm-internal
+    hostname: llm.internal
+    protocol: HTTP
+    routes: []
+policies:
+- name:
+    name: llm-egress
+    namespace: ""
+  target:
+    gateway:
+      gatewayName: default
+      gatewayNamespace: default
+      listenerName: llm-internal
+  phase: route
+  policy:
+    substrateEgress: *egressPolicy
+```
+
+| Field | Details |
+| --- | --- |
+| `llm.gateways` | Attaches the LLM routes to the named internal listener. A named listener on a `binds` entry can be referenced in the same way as a gateway. |
+| `binds[].listeners[].hostname` | Sets the authority that actors call. Access uses only the authority. An actor policy that allows `llm.internal` can call every model served by that listener. |
+| `policies[].phase` | Applies `substrateEgress` as a route policy to the LLM listener's generated routes. |
+
 ## Prompt caching {#prompt-caching}
 
 The `promptCaching` policy adds prompt-cache markers to requests, so that the provider can reuse a cached prompt prefix. It works with Anthropic, with Claude models on Vertex AI, and with Claude 3 and later and Nova models on Amazon Bedrock.
