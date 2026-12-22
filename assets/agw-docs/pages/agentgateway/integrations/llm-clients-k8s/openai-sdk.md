@@ -145,7 +145,7 @@ Create an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} for each provid
          kinds:
          - group: gateway.networking.k8s.io
            kind: HTTPRoute
-         - group: agentgateway.dev
+         - group: {{< reuse "agw-docs/snippets/group.md" >}}
            kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    EOF
    ```
