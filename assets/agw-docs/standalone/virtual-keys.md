@@ -60,7 +60,7 @@ Turn on API key authentication, and create two virtual keys, one for Alice and o
 4. Click **Enable API key auth**. For the **Validation mode**, select **Strict**, and click **Enable API key auth** again. Strict mode requires a valid API key for all requests.
 5. Click **New key**, and create Alice's key.
    1. Enter `alice` for the **Name**.
-   2. For the **Key value**, select **Use custom key**, and enter `vk-alice-4f9c2a`. To have agentgateway generate the key instead, keep the auto-generate option, and use the generated value in the later steps.
+   2. For the **Key value**, select **Use custom key**, and enter `vk-alice-4f9c2a`. To have agentgateway generate the key instead, keep the auto-generate option, and use the generated value in the later steps.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The server generates the key and shows it once after you save.{{< /version >}}
    3. Expand **Metadata**, enter `user` and `alice`, and click **Add**.
    4. Click **Save key**.
 
@@ -429,6 +429,16 @@ The CLI prints the generated key once, and stores only a SHA-256 hash of the key
      --budget-action block)"
    ```
 
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+   For server-side key generation, use this command. To add budgets, use the update workflow in [Step 5](#agctl-update).
+
+   ```sh
+   VIRTUAL_KEY="$(agctl standalone keys create team-a \
+     --model 'gpt-4o*' \
+     --metadata '{"user":"team-a"}')"
+   ```
+   {{< /version >}}
+
    Example output:
 
    ```text
@@ -575,6 +585,10 @@ To change the metadata, model restrictions, or budgets of a key without changing
    ```
 
 The key in `VIRTUAL_KEY` still works, because its hash did not change. The `keys create` command has no flags for other metadata, such as `user` or `group`. To add this metadata to a key, use this update workflow.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+For server-side key generation, you can also set simple metadata during creation with `--metadata`.
+{{< /version >}}
 
 ### Step 6: Revoke a key {#agctl-revoke}
 
