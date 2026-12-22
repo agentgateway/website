@@ -117,7 +117,7 @@ Copilot models do not all accept the same API format. Agentgateway chooses the f
 |------------|---------------------------------|
 | `claude-*` | Messages, which is sent unchanged to `/v1/messages`, and Chat Completions. |
 | `gpt-3*`, `gpt-4*`, `gemini-*` | Chat Completions. |
-| `gpt-5.4`, `gpt-5-mini` | Chat Completions and Responses. |
+| `gpt-5`, `gpt-5.4`, `gpt-5-mini` | Chat Completions and Responses. |
 | Other `gpt-*`, `grok-*`, `mai-*` | Responses. |
 | `microsoft-decision-*` | SystemOne, which is sent to `/v1/systemone`. |
 | `text-embedding-*` | Embeddings, which is sent to `/embeddings`. |
@@ -125,7 +125,7 @@ Copilot models do not all accept the same API format. Agentgateway chooses the f
 
 Tags in the model catalog take precedence over these built-in rules.
 
-For example, a Responses request to `gpt-4.1` is converted to Chat Completions, a Decisions request to `microsoft-decision-1` is converted to SystemOne, and a Messages request to a `claude-*` model passes through. A Chat Completions request fails for models that accept only Responses, such as `gpt-5`, and for `microsoft-decision-1` or `text-embedding-*` models.
+For example, a Responses request to `gpt-4.1` is converted to Chat Completions, a Chat Completions request to `gpt-5` is converted to Responses, a Decisions request to `microsoft-decision-1` is converted to SystemOne, and a Messages request to a `claude-*` model passes through. A Chat Completions request fails for models that do not accept chat input, such as `microsoft-decision-1` or `text-embedding-*` models.
 
 ## Troubleshoot
 
