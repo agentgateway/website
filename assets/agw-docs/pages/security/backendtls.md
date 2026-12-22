@@ -36,6 +36,10 @@ If you keep your CA certificates in Kubernetes Secrets, such as when a Secret is
 > The `key` setting applies only to the `caCertificateRefs` field in the {{< reuse "agw-docs/snippets/policy.md" >}} and {{< reuse "agw-docs/snippets/backend.md" >}} resources. A BackendTLSPolicy and a Gateway listener's `frontendValidation` field use the {{< reuse "agw-docs/snippets/k8s-gateway-api-name.md" >}} reference type, which has no key setting. A ConfigMap or Secret that those references name must hold the certificate in the `ca.crt` key.
 
 The `tls.caCertificateRefs` field is available in each place that the {{< reuse "agw-docs/snippets/policy.md" >}} and {{< reuse "agw-docs/snippets/backend.md" >}} resources configure backend TLS, such as `spec.backend.tls` in a policy, `spec.policies.tls` in a backend, and the per-target `policies.tls` settings of an MCP or LLM backend.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+When more than one {{< reuse "agw-docs/snippets/policy.md" >}} targets the same backend resource, agentgateway selects backend TLS from the highest-precedence matching policy that sets `spec.backend.tls`. A more specific policy that sets a different backend field, such as `spec.backend.http`, does not override TLS settings from another matching policy.
+{{< /version >}}
 {{< /version >}}
 
 ## About this guide
