@@ -60,6 +60,8 @@ non-default path for that format.
 | `Completions` | `/v1/chat/completions` |
 | `Messages` | `/v1/messages` |
 | `Responses` | `/v1/responses` |
+| `GenerateContent` | `models/{model}:generateContent` and `models/{model}:streamGenerateContent` |
+| `GeminiCountTokens` | `models/{model}:countTokens` |
 | `Decisions` | `/v1/decisions` |
 | `SystemOne` | `/v1/systemone` |
 | `Embeddings` | `/v1/embeddings` |
@@ -75,12 +77,14 @@ shapes, declare each supported format and optionally set a per-format path.
 | Client request format | Preferred custom provider format |
 |-----------------------|----------------------------------|
 | OpenAI chat completions | `Completions`, then `Messages` |
-| Anthropic messages | `Messages`, then `Responses`, then `Completions` |
-| OpenAI responses | `Responses`, then `Completions` |
+| Anthropic messages | `Messages`, then `GenerateContent` for buffered requests, then `Responses`, then `Completions` |
+| OpenAI responses | `Responses`, then `GenerateContent` for buffered requests, then `Completions` |
 | OpenAI decisions | `Decisions`, then `SystemOne` |
 | TypeSafe SystemOne | `SystemOne`, then `Decisions` |
 | OpenAI embeddings | `Embeddings` |
 | Anthropic token count | `AnthropicTokenCount` |
+| Native Gemini generation | `GenerateContent` |
+| Native Gemini token count | `GeminiCountTokens` |
 | OpenAI realtime | `Realtime` |
 | Rerank | `Rerank` |
 
@@ -112,6 +116,16 @@ it also applies to `Ollama`, `Groq`, `Huggingface`, and `XAI`.
 
 The Responses conversion drops extended-thinking history. Chat Completions
 preserves it.
+
+For buffered Messages and Responses requests, `GenerateContent` can be a
+conversion target before OpenAI-compatible formats. Streaming Messages and
+Responses requests do not use this conversion target. When a Responses request
+is converted to `GenerateContent`, the conversion rejects custom tool call
+history because Gemini function calls require object arguments. Image URLs that
+start with `http://`, `https://`, or `gs://` are sent as Gemini `fileData`. The
+MIME type comes from the URL extension or the request's MIME hint. If an HTTP
+URL has neither a URL extension nor a MIME hint, the image is sent as
+`image/jpeg`.
 
 Use the `openai` provider only for the OpenAI API. For other OpenAI-compatible
 servers, use a custom provider with the formats that the server supports.

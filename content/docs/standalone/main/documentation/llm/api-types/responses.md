@@ -66,6 +66,14 @@ When a Gemini OpenAI-compatible response reports reasoning tokens separately fro
 
 When a Gemini model returns a tool call, agentgateway puts the Gemini thought signature in the `encrypted_content` of a `reasoning` item before the `function_call` item. Keep that item in the `input` of the next request. Agentgateway sends the signature back to Gemini with the tool call. Gemini requires the signature to accept the tool result.
 
+When a converted Responses request contains `function_call_output` history without a `call_id`, the conversion sends that output as user message text, not as a tool result. Use a non-empty `call_id` when the output must pair with a previous function call.
+
+## OpenAI stored state {#openai-stored-state}
+
+Only OpenAI can resolve state that OpenAI stores for the Responses API. To route a Responses request to another provider through agentgateway, send the full conversation history in `input`. Render a stored prompt template into the `instructions` and `input` fields before you send the request.
+
+If a converted Responses request sets `previous_response_id`, `conversation`, or `prompt`, the conversion rejects the request and tells the client to send the full history or rendered prompt. An `input` item that references stored OpenAI state is rejected for the same reason. Examples include an item with `type: "item_reference"` or an untyped item with only an `id`.
+
 ## Using the API
 
 Using the Responses API works exactly the same as consuming OpenAI directly, with only a change to the base URL. This allows you to continue using existing code and SDKs.

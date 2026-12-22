@@ -65,15 +65,18 @@ Agentgateway uses the first of these formats that the provider supports.
 | Order | Provider format | What happens |
 |-------|-----------------|--------------|
 | 1 | `messages` | The request is sent natively, with no conversion. |
-| 2 | `responses` | The request is converted to the OpenAI Responses format. |
-| 3 | `completions` | The request is converted to the OpenAI Chat Completions format. |
-| 4 | Bedrock Converse | The request is converted to the Amazon Bedrock Converse format. |
+| 2 | Gemini `generateContent` | A buffered request is converted to the native Gemini format. |
+| 3 | `responses` | The request is converted to the OpenAI Responses format. |
+| 4 | `completions` | The request is converted to the OpenAI Chat Completions format. |
+| 5 | Bedrock Converse | The request is converted to the Amazon Bedrock Converse format. |
 
-The first three rows are values that a `custom` provider declares in its `formats` list. Built-in providers support a fixed set of formats. The `openAI`, `ollama`, `groq`, `huggingface`, and `xai` providers support both `responses` and `completions`. The `azure` provider also supports both formats for models other than Claude.
+The first four rows are values that a `custom` provider declares in its `formats` list. Built-in providers support a fixed set of formats. The `openAI`, `ollama`, `groq`, `huggingface`, and `xai` providers support both `responses` and `completions`. The `azure` provider also supports both formats for models other than Claude. The `gemini` and `vertex` providers support `generateContent`.
 
 Bedrock Converse is not a `formats` value. A [`bedrock` provider]({{< link-hextra path="/integrations/llm/providers/bedrock/" >}}) handles Messages requests based on the Bedrock endpoint. On Mantle, Claude models receive the native Anthropic Messages format. On Runtime, Claude models receive the native Anthropic Messages format when native support is available. Requests fall back to Bedrock Converse when native support is not available.
 
 When a provider supports both `responses` and `completions`, agentgateway always converts Messages requests to Responses. This rule is fixed, regardless of the `formats` list order.
+
+For a buffered Messages request to a Gemini or Vertex AI provider, the native `generateContent` format is used before the OpenAI-compatible formats. A streamed Messages request still uses the OpenAI-compatible format.
 
 The Responses conversion drops extended-thinking history. The Chat Completions conversion preserves it.
 
