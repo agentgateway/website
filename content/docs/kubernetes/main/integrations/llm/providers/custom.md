@@ -136,11 +136,11 @@ When an Anthropic messages request is converted to the `Responses` or the
 - A buffered Chat Completions reply with empty `message.content`, empty
   `message.refusal`, and no tool calls returns an empty `content` array, not an
   empty text block.
-- A function call with empty arguments becomes a `tool_use` block whose `input`
-  is `{}`. When the reply reaches the output token limit partway through the
-  arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the
-  partial arguments in `input` as a string instead of an object. Check
-  `stop_reason` before you parse `input`.
+- A function call with object arguments becomes a `tool_use` block whose `input`
+  is that object. Empty or `null` arguments become `{}`. A function call whose
+  arguments are malformed, a JSON array or scalar, or truncated by the output
+  token limit is omitted from the client response. A truncated reply still
+  reports `stop_reason: "max_tokens"`.
 - When the provider rejects a prompt that is longer than the model's context
   window, the converted error message starts with
   `capability_rejected: prompt_too_long`, followed by the original message.

@@ -224,6 +224,7 @@ These rules govern the field:
 - **Provider calls use only text in scope.** If a request has no text in scope, the guard skips the provider call.
 - **Streaming response guards support only message scope.** If `streaming: Enabled` and a response guard sets `scope`, every value must be `Messages`.
 - **Encrypted payloads are excluded.** Signed response payloads are scanned, but a `Mask` action that would change signed content rejects the response instead.
+- **ToolInput scope changes tool-call telemetry.** When no response guard scans tool input, tool-call telemetry records the provider's original arguments, including calls that cannot be sent to the client after format conversion. When a response guard includes `ToolInput`, telemetry records the client-visible tool calls after the guard runs, so masked values and omitted calls match the response.
 - **Masking `ToolInput` can produce invalid JSON.** In APIs that carry tool arguments as opaque JSON, such as chat completions, the whole argument string is treated as one piece of text. A rule that matches across the JSON punctuation rewrites the arguments into something the provider cannot parse. Prefer `ToolOutput`, or write a `ToolInput` pattern that matches only a value.
 
 For a worked example, see [Regex filters]({{< link-hextra path="/documentation/llm/guardrails/regex/#scope" >}}).
