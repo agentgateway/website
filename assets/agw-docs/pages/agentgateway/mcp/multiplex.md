@@ -37,7 +37,7 @@ Deploy multiple Model Context Protocol (MCP) servers that you want agentgateway 
            - name: mcp-server-everything
              image: node:26-alpine
              command: ["npx"]
-             args: ["-y", "@modelcontextprotocol/server-everything@2.4.1", "streamableHttp"]
+             args: ["-y", "@modelcontextprotocol/server-everything@2.5.0", "streamableHttp"]
              env:
                - name: HOST
                  value: "0.0.0.0"
