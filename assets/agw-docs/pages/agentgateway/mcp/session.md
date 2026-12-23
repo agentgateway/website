@@ -37,6 +37,11 @@ Each request on an existing session also uses the current backend configuration 
 
 The following configuration disables stateful session routing for a streamable HTTP endpoint. You typically use this configuration if you have stateless agents that connect to your MCP server or where the state is handled in the client directly. The MCP server treats every request as a new request and therefore requires the entire context to be sent as part of the request.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.2.x" >}}
+> [!NOTE]
+> The `sessionRouting` field controls how agentgateway proxies session-based servers. It is separate from the newer, inherently sessionless `2026-07-28` MCP protocol, which agentgateway supports automatically through version negotiation. For more information, see [MCP spec compatibility]({{< link-hextra path="/documentation/mcp/spec-compatibility" >}}).
+{{< /version >}}
+
 ```yaml
 apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/backend.md" >}}
