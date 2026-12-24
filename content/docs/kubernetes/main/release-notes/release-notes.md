@@ -21,6 +21,10 @@ Selector-based MCP targets now include a Service from another namespace only whe
 
 GCP Secret credentials that use `credential_source.file` or `credential_source.executable`, including nested `source_credentials`, are now rejected. Use a Secret credential JSON without those sources, or omit `secretRef` and configure ambient GCP credentials on the gateway.
 
+### Error status is not a verdict {#v19-error-status-is-not-a-verdict}
+
+Guardrail calls treat non-2xx webhook and OpenAI Moderation responses as provider errors, so `failureMode` controls whether traffic is rejected or allowed through.
+
 
 ## 🌟 New features {#v19-new-features}
 
@@ -58,6 +62,7 @@ GCP Secret credentials that use `credential_source.file` or `credential_source.e
 - **Models API returns configured metadata and catalog details**: The `/v1/models` response can now include configured `metadata` for standalone concrete and virtual models. Model entries can also include `max_output_tokens`, supported reasoning efforts, and per-token pricing from the model catalog. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5056 -->
 - **Responses streams can serve Anthropic Messages clients**: OpenAI Responses providers can now stream replies to Anthropic Messages clients through the shared conversion path, preserving streamed content part and tool call boundaries. For more information, see [Messages]({{< link-hextra path="/documentation/llm/api-types/messages/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/5053 -->
 - **Substrate actors can call gateway-served LLM and MCP destinations**: Substrate egress gateways can now serve actor requests to `llm.internal` and `mcp.internal` from the gateway's own `llm` and `mcp` sections. The actor policy still authorizes the requested authority, while the gateway uses its configured provider or MCP target credentials. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4914 -->
+- **Update model catalog**: The model catalog includes the latest models, pricing, capabilities, and endpoint metadata from models.dev, including Claude Haiku 5.5 and MAI image models. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5045 -->
 - **Webhook guard policies**: Add guard-level `policies`, such as retry settings, to webhook prompt guards in Kubernetes mode. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4693 -->
 
 ### MCP {#v19-mcp}

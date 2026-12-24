@@ -21,6 +21,10 @@ Generated certificate authority (CA) certificate signing requests (CSRs) and dyn
 
 The standalone `/api/config/effective` endpoint was removed. Use the config resource API for resource reads and the runtime inspection guide for loaded runtime state. The standalone UI can now use runtime hints from agentgateway to prefill model setup, such as provider API key environment variables, AWS credentials and region, and Google Cloud project and region.
 
+### Error status is not a verdict {#v19-error-status-is-not-a-verdict}
+
+Guardrail calls treat non-2xx webhook and OpenAI Moderation responses as provider errors, so `failureMode` controls whether traffic is rejected or allowed through.
+
 
 ## ⚠️ Removed {#v19-removed}
 
