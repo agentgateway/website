@@ -1871,6 +1871,7 @@ _Appears in:_
 - [CalloutModelRouting](#calloutmodelrouting)
 - [ConcurrencyLimit](#concurrencylimit)
 - [ConditionalModelTarget](#conditionalmodeltarget)
+- [CustomResponse](#customresponse)
 - [Delay](#delay)
 - [DirectResponse](#directresponse)
 - [DirectResponseConditional](#directresponseconditional)
@@ -2301,6 +2302,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `message` _string_ | Custom response message to return to the client. If not specified, defaults to<br />`The request was rejected due to inappropriate content`. |  | Optional: \{\} <br /> |
+| `bodyExpression` _[CELExpression](#celexpression)_ | CEL expression that produces the response body. `guardrails[0]` describes<br />the guard that rejected. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `statusCode` _integer_ | Status code to return to the client. Defaults to 403. |  | Maximum: 599 <br />Minimum: 200 <br />Optional: \{\} <br /> |
 | `headers` _HTTPHeader array_ | Headers to include in the rejection response. |  | Optional: \{\} <br /> |
 
