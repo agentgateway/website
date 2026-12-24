@@ -278,7 +278,16 @@ Configure `opensandbox-server` to inject the `opensandbox/egress` sidecar in for
 
    {{< tabs >}}
    {{% tab name="In-cluster (recommended)" %}}
-   Deploy `opensandbox-server` inside the cluster using `opensandbox/server:release-{{< reuse "agw-docs/versions/opensandbox.md" >}}` (for example with the OpenSandbox server Helm chart). Keep `[server] host = "0.0.0.0"`, `port = 80`, and `[kubernetes].kubeconfig_path` unset in `configToml`, copy `[runtime]`, `[kubernetes]`, `[egress]`, and `[egress.upstream_proxy]` from `server.toml`, and port-forward the server locally.
+   In the OpenSandbox server Helm chart's `configToml`, replace the existing `[server]` section with the following settings. The API key must match `SANDBOX_API_KEY` in the verification step.
+
+   ```toml
+   [server]
+   host = "0.0.0.0"
+   port = 80
+   api_key = "opensandbox-demo-key"
+   ```
+
+   Copy the `[runtime]`, `[kubernetes]`, `[egress]`, and `[egress.upstream_proxy]` sections from `server.toml` into `configToml`, replacing any existing sections with the same names. Leave `kubeconfig_path` unset. Deploy `opensandbox/server:release-{{< reuse "agw-docs/versions/opensandbox.md" >}}` with these values and forward the server port locally.
 
    ```bash
    kubectl port-forward -n opensandbox-system svc/opensandbox-server 8080:80
@@ -495,7 +504,7 @@ Use this optional configuration when you want TLS encryption between the `opensa
    | `binds[].mode` | Sets `internal` on ports `443` and `80` so only tunneled traffic from the `CONNECT` listener reaches those listeners. |
    | `spec.template.spec.containers[].image` | Runs `cr.agentgateway.dev/agentgateway:{{< reuse "agw-docs/versions/image-tag.md" >}}` (`v1.8.0+` is required for outer-HTTPS `CONNECT` with inner HTTP on port `80`). |
 
-3. Update `[egress.upstream_proxy]` in `server.toml` to point at `agentgateway-standalone`. Comment out the previous `url` and `authorization` keys before setting the new values so the TOML parser does not reject duplicate keys.
+3. Replace the entire `[egress.upstream_proxy]` section, including its header, with the following block. Edit `configToml` in your Helm values for an in-cluster server or `server.toml` for a host-side server.
 
    ```toml
    [egress.upstream_proxy]
@@ -504,7 +513,16 @@ Use this optional configuration when you want TLS encryption between the `opensa
    ca_secret_name = "gateway-ca"
    ```
 
-4. Apply the updated configuration to `opensandbox-server` (keeping `kubectl port-forward` active if running in-cluster), re-run `main.py`, and inspect the standalone proxy logs.
+4. Apply the updated configuration to `opensandbox-server`. For a host-side server, restart it with the updated `server.toml`.
+
+   For an in-cluster server, run `helm upgrade` with the updated values. The upgrade replaces the server Pod and ends the existing port-forwarding session. Wait for the rollout to finish, then restart port forwarding.
+
+   ```bash
+   kubectl rollout status deployment/opensandbox-server -n opensandbox-system
+   kubectl port-forward -n opensandbox-system svc/opensandbox-server 8080:80
+   ```
+
+5. In another terminal, rerun `main.py` and inspect the standalone proxy logs.
 
    ```bash
    SANDBOX_DOMAIN=127.0.0.1:8080 \
@@ -525,7 +543,7 @@ To inspect HTTPS payloads or inject upstream API keys on HTTPS endpoints (such a
 - **Gateway is not programmed or `TLSRoute` fails CRD validation:** Confirm that the cluster runs Kubernetes `1.30+` and has Gateway API `v{{< reuse "agw-docs/versions/k8s-gw-version.md" >}}` standard CRDs installed. On older clusters, use [Encrypt the CONNECT hop with outer HTTPS](#encrypt-the-connect-hop-with-outer-https).
 - **Sandbox creation times out when running `opensandbox-server` on the host:** On local `kind` clusters, the Pod CIDR is not routable from the host, so `SANDBOX_USE_SERVER_PROXY=true` cannot reach sandbox Pods. Deploy `opensandbox-server` inside the cluster and connect through `kubectl port-forward`.
 - **Connections fail `networkAuthorization`:** Verify that `[egress.upstream_proxy].authorization` in `server.toml` matches `source.connectHeaders["proxy-authorization"]` and that `[kubernetes].namespace` matches the namespace check in `opensandbox-egress-authz`.
-- **TOML error `Cannot overwrite a value` when switching to outer HTTPS:** Comment out the existing `url` and `authorization` keys under `[egress.upstream_proxy]` before adding the outer-HTTPS keys.
+- **TOML reports a duplicate table or key when switching to outer HTTPS:** Replace the entire `[egress.upstream_proxy]` section, including the header, with the outer HTTPS block. Commenting out only `url` and `authorization` leaves a duplicate header.
 - **Inner HTTP traffic on port `80` dials port `443` under outer HTTPS:** Upgrade agentgateway to `v1.8.0` or newer, which includes the fix in [agentgateway#4546](https://github.com/agentgateway/agentgateway/pull/4546).
 
 ## Clean up

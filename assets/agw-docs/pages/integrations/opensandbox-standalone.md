@@ -116,11 +116,11 @@ Create a standalone agentgateway configuration that authenticates OpenSandbox `C
      -f /etc/agentgateway/config.yaml --validate-only
    ```
 
-3. Start the `agentgateway-egress` container publishing port `3128`.
+3. Start the `agentgateway-egress` container. On Docker Desktop, bind port `3128` to `127.0.0.1` to keep the demo proxy off other host interfaces. On Linux Docker Engine, omit the `-p` line and connect directly to the container over the default bridge network.
 
    ```bash
    docker run -d --name agentgateway-egress \
-     -p 3128:3128 \
+     -p 127.0.0.1:3128:3128 \
      -v "$(pwd)/agentgateway.yaml:/etc/agentgateway/config.yaml:ro" \
      cr.agentgateway.dev/agentgateway:{{< reuse "agw-docs/versions/image-tag.md" >}} \
      -f /etc/agentgateway/config.yaml
@@ -162,7 +162,7 @@ Configure `opensandbox-server` for Docker bridge networking with Egress Forward 
    | `runtime.execd_image` | Pins the OpenSandbox `execd` image to `release-{{< reuse "agw-docs/versions/opensandbox.md" >}}`. |
    | `docker.drop_capabilities` | Drops `NET_ADMIN` and `NET_RAW` from the sandbox container while `opensandbox/egress` enforces `nftables` outside the sandbox workload. |
    | `egress.mode` | Enables `forward` mode so the egress sidecar redirects outbound sandbox TCP connections via `nftables`. |
-   | `egress.upstream_proxy.url` | Points to `host.docker.internal:3128` on Docker Desktop or OrbStack. On Linux Docker Engine, replace this value with the `agentgateway-egress` bridge IP or Docker host gateway IP. |
+   | `egress.upstream_proxy.url` | Use `http://host.docker.internal:3128` on Docker Desktop or OrbStack. On Linux Docker Engine, replace `host.docker.internal` with the bridge IP address of the `agentgateway-egress` container. |
    | `egress.upstream_proxy.authorization` | Static `Proxy-Authorization` credential validated by `frontendPolicies.networkAuthorization`. |
 
 2. Start `opensandbox-server`. If your Docker runtime uses a non-default socket (such as OrbStack), export `DOCKER_HOST` first.
@@ -213,7 +213,7 @@ Run the verification script from the [OpenSandbox agentgateway-egress example](h
 
 ## Troubleshooting
 
-- **Sandbox cannot reach `host.docker.internal:3128` on Linux:** `host.docker.internal` is automatically mapped on Docker Desktop and OrbStack. On Linux Docker Engine, update `egress.upstream_proxy.url` in `server.toml` to the `agentgateway-egress` container bridge IP or host gateway IP.
+- **Sandbox cannot reach `host.docker.internal:3128` on Linux:** Run `docker inspect agentgateway-egress` and find `NetworkSettings.Networks.bridge.IPAddress`. Use that address in `egress.upstream_proxy.url` in `server.toml`, keeping the `http://` scheme and port `3128`.
 - **OpenSandbox server cannot connect to Docker:** Set `DOCKER_HOST` to your active Docker context socket before starting `opensandbox-server`.
 - **Blocked HTTPS destinations fail with a TLS error instead of HTTP `403` or `404`:** In Tunnel mode, agentgateway establishes the `CONNECT` tunnel before inspecting TLS SNI, so unmatched destinations fail during the TLS handshake.
 - **Outer HTTPS `CONNECT` with inner HTTP on port `80` fails on older releases:** Use agentgateway `v1.8.0` or newer, which fixes inner plaintext HTTP port handling under an outer HTTPS `CONNECT` listener ([agentgateway#4546](https://github.com/agentgateway/agentgateway/pull/4546)).
