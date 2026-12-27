@@ -97,7 +97,7 @@ The values that `action` takes depend on the guard, because a regex guard can ma
 
 ## Customize rejection responses
 
-When a guard rejects content, agentgateway returns a `403` response with the body `The request was rejected due to inappropriate content` by default. Set `rejection.body` to change the response body, `rejection.status` to change the status code, and `rejection.headers` to add, set, or remove response headers. You can set the `rejection` field on any request or response guard except a `webhook` guard, which ignores it. A webhook sets the status code and body of its own rejections. For more information, see [Reject content from a webhook]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/#reject" >}}).
+When a guard rejects content, agentgateway returns a `403` response with the body `The request was rejected due to inappropriate content` by default. To return a custom response body, configure one response body field. Set `rejection.body` for a fixed response body. Set `rejection.bodyExpression` to build the body by using CEL and the rejected guard in `guardrails[0]`. Set either `rejection.body` or `rejection.bodyExpression`, not both. Use `rejection.status` to change the status code, and use `rejection.headers` to add, set, or remove response headers. You can set the `rejection` field on any request or response guard except a `webhook` guard, which ignores it. A webhook sets the status code and body of its own rejections. For more information, see [Reject content from a webhook]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/#reject" >}}).
 
 For example, the following request guard returns a JSON `422` response when it detects a credit card number.
 
@@ -118,7 +118,26 @@ llm:
           body: '{"error":"Request contains sensitive information."}'
 ```
 
-The `rejection` settings apply only when the guard rejects content. They do not apply to a guard in `audit` mode or to a regex guard that masks content. This syntax applies to the standalone configuration. Kubernetes resources use `response.message`, `response.statusCode`, and `response.headers`, which is a list of `name` and `value` entries that are added to the response. Kubernetes has no `set` or `remove`.
+The `rejection` settings apply only when the guard rejects content. They do not apply to a guard in `audit` mode or to a regex guard that masks content. This syntax applies to the standalone configuration. Kubernetes resources use `response.message` or `response.bodyExpression` for the response body. Kubernetes resources use `response.statusCode` for the status code and `response.headers` for the list of headers to add. Kubernetes has no `set` or `remove`.
+
+The following request guard uses `bodyExpression` to return the action reason from the rejected guard as JSON.
+
+```yaml
+llm:
+  policies:
+    guardrails:
+      request:
+      - regex:
+          action: reject
+          rules:
+          - builtin: creditCard
+        rejection:
+          status: 422
+          headers:
+            set:
+              content-type: "application/json"
+          bodyExpression: '{"error":{"message": guardrails[0].actionReason}}'
+```
 
 ## Audit mode {#audit}
 

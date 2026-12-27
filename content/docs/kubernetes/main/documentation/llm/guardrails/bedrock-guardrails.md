@@ -166,7 +166,7 @@ AWS Bedrock Guardrails are model-agnostic and can be applied to any Large Langua
    Your request contains an email address.
    ```
 
-   If Bedrock returns no blocked message, the body is `The request was rejected due to inappropriate content`. To return your own message instead, set `response.message` on the guard. If you set only `response.statusCode`, the status code changes, but the body is still the Bedrock message.
+   If Bedrock returns no blocked message, the body is `The request was rejected due to inappropriate content`. To return your own body, configure one response body field. Set `response.message` for a fixed body, or set `response.bodyExpression` to build the body from the rejected guard in `guardrails[0]`. Set either `response.message` or `response.bodyExpression`, not both. If you set only `response.statusCode`, the status code changes, but the body is still the Bedrock message.
 
 ## Backend connection and authentication policies
 

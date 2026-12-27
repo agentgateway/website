@@ -97,7 +97,7 @@ The values that `action` takes depend on the guard, because a regex guard can ma
 
 ## Customize rejection responses
 
-When a guard rejects content, {{< reuse "agw-docs/snippets/agentgateway.md" >}} returns a `403` response by default. Set `response.message` to return a custom response body, `response.statusCode` to change the status code, and `response.headers` to add response headers. You can set the `response` field on any request or response guard except a `webhook` guard, which ignores it. A webhook sets the status code and body of its own rejections. For more information, see [Custom webhooks]({{< link-hextra path="/documentation/llm/guardrails/webhook/" >}}).
+When a guard rejects content, {{< reuse "agw-docs/snippets/agentgateway.md" >}} returns a `403` response by default. To return a custom response body, configure one response body field. Set `response.message` for a fixed response body. Set `response.bodyExpression` to build the body by using CEL and the rejected guard in `guardrails[0]`. Set either `response.message` or `response.bodyExpression`, not both. Use `response.statusCode` to change the status code, and use `response.headers` to add response headers. You can set the `response` field on any request or response guard except a `webhook` guard, which ignores it. A webhook sets the status code and body of its own rejections. For more information, see [Custom webhooks]({{< link-hextra path="/documentation/llm/guardrails/webhook/" >}}).
 
 For example, the following request guard returns a JSON `422` response when it detects a credit card number.
 
@@ -124,6 +124,26 @@ spec:
 The `response` settings apply only when the guard rejects content. They do not apply to a guard in `Audit` mode or to a regex guard that masks content.
 
 A rejection response includes no headers unless you set them, including `content-type`. Set `content-type` when the message is JSON. Each `headers` entry is added to the response, so listing the same name twice sends two values. Kubernetes has no option to set or remove a header on a rejection.
+
+The following request guard uses `bodyExpression` to return the action reason from the rejected guard as JSON.
+
+```yaml
+spec:
+  backend:
+    ai:
+      promptGuard:
+        request:
+        - regex:
+            action: Reject
+            builtins:
+            - CreditCard
+          response:
+            bodyExpression: '{"error":{"message": guardrails[0].actionReason}}'
+            statusCode: 422
+            headers:
+            - name: content-type
+              value: application/json
+```
 
 ## Audit mode {#audit}
 
