@@ -659,4 +659,6 @@ curl "localhost:8080/v1/chat/completions" -H content-type:application/json -d '{
 }' | jq
 ```
 
+{{% upstream %}}
 {{< reuse "agw-docs/snippets/agentgateway/llm-next.md" >}}
+{{% /upstream %}}
