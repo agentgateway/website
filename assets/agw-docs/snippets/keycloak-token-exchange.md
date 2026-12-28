@@ -10,7 +10,7 @@ Steps to deploy Keycloak:
    ```sh
    BASE=https://agentgateway.dev/examples/traffic-token-exchange/jwt-authz-grant/jwtbearer-import
    for realm in backend-oauth-realm idp-realm; do
-     curl -sL "$BASE/$realm.json" \
+     curl -fsSL --retry 5 "$BASE/$realm.json" \
        | sed 's#http://localhost:7080#http://keycloak.httpbin.svc.cluster.local:8080#g' \
        > "$realm.json"
    done
