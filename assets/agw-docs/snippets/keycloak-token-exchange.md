@@ -20,7 +20,7 @@ Steps to deploy Keycloak:
      --from-file=idp-realm.json
    ```
 
-2. Deploy Keycloak and its Service into the `httpbin` namespace. The `--features=preview` flag enables Keycloak's JWT Authorization Grant, which the RFC 7523 JWT bearer grant requires. The `KC_HOSTNAME` variable pins the token issuer to the in-cluster DNS name, so that tokens minted through a port-forward and the gateway's token-exchange call agree on the issuer (`iss`). Without this, Keycloak rejects the token with an issuer mismatch. The `KC_HEALTH_ENABLED` variable turns on the health endpoints on the management port `9000`, which the readiness probe checks.
+2. Deploy Keycloak and its Service into the `httpbin` namespace. The `--features=preview` flag enables Keycloak's JWT Authorization Grant, which the RFC 7523 JWT bearer grant requires. The `KC_HOSTNAME` variable pins the token issuer to the in-cluster DNS name, so that tokens minted through a port-forward and the gateway's token-exchange call agree on the issuer (`iss`). Without this, Keycloak rejects the token with an issuer mismatch.
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -54,18 +54,12 @@ Steps to deploy Keycloak:
              value: "false"
            - name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC
              value: "false"
-           - name: KC_HEALTH_ENABLED
-             value: "true"
            ports:
            - containerPort: 8080
-           - name: management
-             containerPort: 9000
            readinessProbe:
              httpGet:
-               path: /health/ready
-               port: management
-             initialDelaySeconds: 15
-             periodSeconds: 5
+               path: /realms/backend-oauth
+               port: 8080
            volumeMounts:
            - name: realm
              mountPath: /opt/keycloak/data/import
@@ -90,7 +84,7 @@ Steps to deploy Keycloak:
    EOF
    ```
 
-3. Wait for Keycloak to be ready. Because of the readiness probe, the command returns only after Keycloak imports the realms and starts serving requests.
+3. Wait for Keycloak to be ready.
 
    ```sh
    kubectl rollout status deployment/keycloak -n httpbin --timeout=180s
