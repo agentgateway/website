@@ -2,21 +2,18 @@ Dynamically resolve upstream hosts at request time.
 
 ## About Dynamic Forward Proxy
 
-Dynamic Forward Proxy (DFP) is a filter in Envoy that allows a gateway proxy to act as a generic HTTP(S) forward proxy without the need to preconfigure all possible upstream hosts. Instead, the DFP dynamically resolves the upstream host at request time by using DNS. 
+A Dynamic Forward Proxy (DFP) backend lets agentgateway forward HTTP and HTTPS requests without a predefined list of upstream hosts. Agentgateway determines the destination from the host and port in each request.
 
-DFPs are especially useful in highly dynamic environments where services come up and down frequently. Such churn makes it hard for a service registry to list all available endpoints at a given time. With DFP, you do not need to have pre-defined destinations. This approach gives you more flexibility to resolve endpoints as the request comes in. 
-	
-Another common use case for DFPs is to control and monitor all egress traffic. For example, you can apply policies, such as rate limiting, authentication, authorization, and access logging. You can also easily access metrics for the egress traffic that is routed through the forward proxy. 
+Use a DFP when upstream hosts change frequently or when you want to control and monitor egress traffic. You can apply rate limiting, authentication, and authorization policies, and use access logs and metrics to monitor requests.
 
-DFPs are configured in a Backend resource and an HTTPRoute that routes traffic to the DFP Backend. If a request reaches the gateway proxy, the proxy extracts the host header value from the request and uses DNS to resolve the host to an IP address. Then, the request is forwarded to the resolved IP address.
+To configure a DFP, set `spec.dynamicForwardProxy` on an {{< reuse "agw-docs/snippets/backend.md" >}} and reference it in an HTTPRoute. In this guide, agentgateway reads the hostname from the HTTP `Host` header and uses DNS to resolve it to an IP address. Agentgateway then forwards the request to that address.
 
 ### Considerations
 
 DFPs offer great flexibility for defining routing patterns for your upstream hosts. However, consider the following downsides when using a DFP:
 
 * You cannot configure failover or client-side load balancing policies for DFP-configured routes because no pre-defined upstream hosts exist that determine the desired upstream service.
-* DNS resolution is done at runtime, which can have performance implications. If Envoy detects a new domain name, Envoy pauses the request and synchronously resolves this domain to get the IP address of the endpoint. Then, Envoy caches the IP address locally. 
-
+* Agentgateway resolves hostnames asynchronously. A request for an uncached hostname must wait for the DNS lookup to finish, which can add latency. By default, agentgateway caches the resolved addresses and refreshes them in the background while the hostname is in use.
 
 ## Before you begin
 
@@ -24,7 +21,7 @@ DFPs offer great flexibility for defining routing patterns for your upstream hos
 
 ## Set up a Dynamic Forward Proxy
 
-1. Create a Backend for the Dynamic Forward Proxy.
+1. Create an {{< reuse "agw-docs/snippets/backend.md" >}} with `spec.dynamicForwardProxy` set to `{}`.
    ```yaml
    kubectl apply -f- <<EOF
    apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
@@ -37,7 +34,7 @@ DFPs offer great flexibility for defining routing patterns for your upstream hos
    EOF
    ```
 
-2. Create an HTTPRoute that routes incoming traffic to the DFP Backend.
+2. Create an HTTPRoute that routes incoming traffic to the `dfp-backend` {{< reuse "agw-docs/snippets/backend.md" >}}.
    ```yaml
    kubectl apply -f- <<EOF
    apiVersion: gateway.networking.k8s.io/v1
@@ -57,7 +54,7 @@ DFPs offer great flexibility for defining routing patterns for your upstream hos
    EOF
    ```
 
-3. Send a request to a hostname of your choice, such as `httpbin.org`. The Dynamic Forward Proxy resolves the host at request time and forwards the request to it, so the host's welcome page is returned. Because no upstream hosts are pre-defined in the Backend, you can send a request to any reachable host without changing the configuration. For example, for quick testing, you might send a request with the host header set to an in-cluster service, such as `httpbin.httpbin.svc.cluster.local:8000`.
+3. Send a request to the gateway with the `Host` header set to `httpbin.org`. Agentgateway forwards the request to `httpbin.org`, which returns its welcome page. To test a different destination without changing the configuration, set the `Host` header to an in-cluster service such as `httpbin.httpbin.svc.cluster.local:8000`.
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
