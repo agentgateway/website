@@ -521,7 +521,7 @@ The following table shows how agentgateway responds.
 | -- | -- |
 | `200` | Agentgateway saved the change and loaded it. The body is the same as without the parameter. |
 | `500` with an error that starts with `Configuration saved, but reload failed` | Agentgateway saved the change but could not load it, so the previous configuration keeps running. The `response` field has the saved resource. |
-| `504` | Agentgateway did not finish the reload within 30 seconds. The change is saved, and might still take effect later. |
+| `504` | Agentgateway did not finish the reload within 30 seconds. The change is saved, and might still take effect later. The `response` field has the saved resource. |
 
 If the change is not valid, agentgateway returns an error and does not save it.
 {{< /version >}}
