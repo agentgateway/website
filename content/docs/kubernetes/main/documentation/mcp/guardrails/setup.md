@@ -308,19 +308,19 @@ Verify that the policy server gates `tools/call` and mutates `tools/list` respon
 
 ## Troubleshooting
 
-### MCP requests hang when the policy server is slow or cold
+### MCP requests are slow when the policy server is slow or cold
 
 **What's happening:**
 
-A `tools/call` or `tools/list` request hangs instead of returning a result or an error.
+A `tools/call` or `tools/list` request takes up to 10 seconds before it returns a result or an error.
 
 **Why it's happening:**
 
-The guardrails callout has no deadline by default. If the ExtMCP server is slow or its connection is cold, the request waits on the callout instead of letting `failureMode` engage.
+By default, agentgateway waits up to 10 seconds for the ExtMCP server to answer each callout. If the server is slow or its connection is cold, every guarded request waits for it. When the 10 seconds pass, agentgateway treats the server as unreachable and applies the processor's `failureMode`.
 
 **How to fix it:**
 
-Apply a request timeout to the ExtMCP server. When the timeout is reached, agentgateway applies the processor's `failureMode` configuration. If `failureMode` is set to `FailClosed`, the client receives a JSON-RPC error. If the mode is set to `FailOpen`, the request proceeds without the guardrail.
+To wait less than 10 seconds, apply a request timeout to the ExtMCP server. When the timeout is reached, agentgateway applies the processor's `failureMode` configuration. If `failureMode` is set to `FailClosed`, the client receives a JSON-RPC error. If the mode is set to `FailOpen`, the request proceeds without the guardrail.
 
 The timeout policy must be configured in an {{< reuse "agw-docs/snippets/policy.md" >}} resource that targets the `ext-mcp` Service. A backend policy that targets a `Service` attaches only after the Service becomes part of the proxy data plane configuration, which happens when a route references it. The HTTPRoute in the following example exists only to bring the `ext-mcp` Service into the data plane configuration so that the timeout policy attaches. The `ext-mcp.internal` hostname is a placeholder for the ExtMCP server. The hostname is not used for traffic to your MCP servers, and clients continue to call the gateway on the `/mcp` path from Step 4.
 

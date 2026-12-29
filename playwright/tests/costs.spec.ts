@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome } from '../fixtures/test';
+import { test, expect, dismissWelcome, textField } from '../fixtures/test';
 import { lineAtLeast } from '../scripts/resolve-image.mjs';
 
 /**
@@ -53,7 +53,7 @@ test('cost dashboard — filter search', async ({ page }) => {
   test.skip(!lineAtLeast(process.env.DOC_VERSION || 'latest', '1.7'), 'filter search: docs 1.7 and later');
   await openAnalytics(page);
   await page.getByRole('button', { name: 'All models' }).click();
-  await page.getByRole('textbox', { name: 'Search model' }).fill('claude');
+  await textField(page, { name: 'Search model' }).fill('claude');
   await expect(page.getByRole('checkbox', { name: 'claude-3-haiku' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'gpt-4o' })).toHaveCount(0);
   await expect(page).toHaveScreenshot('ui-cost-dashboard-filter-search.png', {
@@ -85,16 +85,16 @@ test('virtual keys — create drawer', async ({ page }) => {
   await page.getByRole('button', { name: 'New key' }).first().click();
   const drawer = page.getByRole('dialog', { name: 'Create virtual key' });
   await expect(drawer.getByRole('heading', { name: 'Create virtual key' })).toBeVisible();
-  await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('alice');
+  await textField(drawer, { name: 'Name', exact: true }).fill('alice');
   await drawer.getByRole('combobox', { name: 'Key value' }).click();
   await page.getByRole('option', { name: 'Use custom key' }).click();
-  const keyValue = drawer.getByRole('textbox', { name: 'Key value' });
+  const keyValue = textField(drawer, { name: 'Key value' });
   await keyValue.fill('vk-alice-4f9c2a');
   await expect(keyValue).toHaveValue('vk-alice-4f9c2a');
   // Metadata: the two inputs are addressed by their placeholders (owner / platform).
   await drawer.getByRole('button', { name: /^Metadata/ }).click();
-  await drawer.getByRole('textbox', { name: 'owner' }).fill('user');
-  const metaValue = drawer.getByRole('textbox', { name: 'platform' });
+  await textField(drawer, { name: 'owner' }).fill('user');
+  const metaValue = textField(drawer, { name: 'platform' });
   await metaValue.fill('alice');
   await drawer.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(drawer.getByText('alice', { exact: true }).last()).toBeVisible();

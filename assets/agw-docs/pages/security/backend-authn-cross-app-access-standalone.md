@@ -36,7 +36,18 @@ The following walkthrough runs a complete Cross App Access flow locally, with a 
 
    ```sh
    git clone https://github.com/agentgateway/agentgateway.git
-   cd agentgateway/examples/traffic-cross-app-access/keycloak
+   cd agentgateway
+   {{< version exclude-if="main" >}}git checkout "v{{< reuse "agw-docs/versions/n-patch.md" >}}"{{< /version >}}
+   cd examples/traffic-cross-app-access/keycloak
+   {{< version include-if="1.8.x" >}}python3 - <<'PY'
+   from pathlib import Path
+   p = Path("gateway.yaml")
+   p.write_text(p.read_text().replace(
+       "host: http://localhost:8480/realms/idjag-demo/protocol/openid-connect/token",
+       "host: localhost:8480\n                path: /realms/idjag-demo/protocol/openid-connect/token",
+   ))
+   PY
+   {{< /version >}}
    ```
 
 ## Local example
@@ -102,7 +113,21 @@ Run agentgateway with the Cross App Access policy.
      - `resourceAuthorizationServer` authenticates as `resource-client`. 
    - `audience` must equal the resource identifier that the resource client is registered with.
 
+   {{< version include-if="main" >}}
    {{% github-yaml url="https://agentgateway.dev/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
+   {{< version include-if="1.5.x" >}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.5.0/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
+   {{< version include-if="1.6.x" >}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.6.0/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
+   {{< version include-if="1.7.x" >}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
+   {{< version include-if="1.8.x" >}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.1/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
 
 2. Export the client secrets that the configuration reads as environment variables, and start the gateway. The gateway fetches the realm's JWKS at startup, so configure Keycloak before you start the gateway.
 
@@ -184,7 +209,7 @@ The following table describes the most common `crossAppAccess` fields. For the f
 
 | Field | Description |
 | -- | -- |
-| `identityProvider` | The user's IdP authorization server token endpoint. Agentgateway sends the authenticated ID token as the RFC 8693 `subject_token`. Set the endpoint as a `host` in `host:port` form, or in `https://host` form to automatically enable TLS, and set the token endpoint `path`, which defaults to `/`. Optional connection `policies` such as `backendTLS` can be attached. |
+| `identityProvider` | The user's IdP authorization server token endpoint. Agentgateway sends the authenticated ID token as the RFC 8693 `subject_token`. Set the endpoint as a `host` in `host:port` form, or in `https://host` form to automatically enable TLS, and set the token endpoint `path`, which defaults to `/`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} You can include the endpoint path in `host`. If `host` includes the endpoint path, omit `path`.{{< /version >}} Optional connection `policies` such as `backendTLS` can be attached. |
 | `resourceAuthorizationServer` | The resource authorization server token endpoint, in the same shape as `identityProvider`. This leg uses the RFC 7523 JWT-bearer grant, with the ID-JAG from the IdP leg sent as the assertion. This is a separate client registration from the IdP one. |
 | `clientAuth` | Client authentication for each token endpoint. Supported methods are `clientSecretBasic`, `clientSecretPost`, and `privateKeyJwt`. |
 | `subjectToken` | Optional. `source` sets where agentgateway reads the subject credential. The default is the `Authorization` header with the `Bearer` prefix. A `jwtAuth` policy on the same route removes the `Authorization` header after the policy validates the token. To read the validated token instead, set `source.expression` to `jwt.rawToken.unredacted()`. `tokenType` is the RFC 8693 token type URI of the credential, such as `urn:ietf:params:oauth:token-type:access_token`. The default is an OpenID Connect ID token. |
