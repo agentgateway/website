@@ -18,6 +18,8 @@ gen_ai.request.model=gpt-4o gen_ai.response.model=gpt-4o-2024-08-06
 gen_ai.usage.input_tokens=68 gen_ai.usage.output_tokens=298 duration=2488ms
 ```
 
+Text-format access logs quote and escape client or upstream values that contain a space, quote, backslash, or control character. These values include request paths, token claims, MCP names, and LLM model names. For other text values, the text format escapes control characters. This escaping prevents a value from adding another log line or terminal control sequence. JSON logs, OTLP exports, and request-log database records keep the raw values.
+
 LLM log lines include `gen_ai.*` fields. The route type determines `gen_ai.operation.name`, such as `chat` for Chat Completions or `embeddings` for Embeddings.
 
 - `detect` routes log the operation that the request path implies, such as `ocr` for `/v1/ocr`. They log `unknown` when agentgateway does not recognize the path.
@@ -95,6 +97,8 @@ gen_ai.usage.output_tokens=298 duration=2488ms url.scheme=http
 ```
 
 Only the built-in HTTP field set is renamed. The `gen_ai.*` and `mcp.*` fields already use semantic convention names, and fields that are not part of the HTTP set, such as `gateway`, `route`, and `duration`, keep their names. Fields that you [add yourself](#add-custom-fields-to-logs) are not renamed, so choose semantic convention names for them if you want the whole line to be consistent.
+
+The `preset: otel` value renames the built-in HTTP fields. To switch renamed agentgateway-specific fields to `agw.*` names, set `config.otelAttributeNames` to `latest`. Set the field to `duplicate` while you update downstream queries. For the full mapping, see [Trace span attributes]({{< link-hextra path="/documentation/observability/traces/attribute-reference/#latest-attribute-names" >}}).
 
 > [!NOTE]
 > The preset changes only the stdout access log, and only for HTTP traffic. A TCP listener has no HTTP field set to rename, so the preset has no effect there. An OTLP export already uses semantic convention attribute names, so it is unaffected. For more information, see [Export logs over OTLP]({{< link-hextra path="/documentation/observability/access-logs/export/" >}}).

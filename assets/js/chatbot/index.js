@@ -7,8 +7,15 @@
  */
 
 import { ChatStreamer, ErrorType } from './stream.js';
+import { configureBrowserProof, prepareBrowserProof, proofFetch, retryBrowserProof } from './browser-proof.js';
 import { ThinkingAnimator, MarkdownRenderer } from './ui.js';
 import { parseMarkdown } from './markdown.js';
+
+/**
+ * The element that had the focus when the browser-proof overlay showed. It is
+ * not in the Alpine data: Alpine would wrap the element in a proxy.
+ */
+let proofReturnFocus = null;
 
 const AGENT_ENDPOINT = 'https://assistant.docs.solo.io';
 const STORAGE_KEY = 'chatbot-state';
@@ -76,6 +83,15 @@ document.addEventListener('alpine:init', () => {
     historyLimitNoteIndex: -1,
     showNewConvBanner: false,
 
+    // Cloudflare asks the visitor to click the checkbox (browser-proof.js).
+    proofInteractive: false,
+    // A question waits for the browser check (browser-proof.js).
+    proofChecking: false,
+    // The browser check failed: what the visitor can do (browser-proof.js).
+    proofFailed: '',
+    // The visitor selected "Try again", and that check is not done.
+    proofRetrying: false,
+
     // Feedback
     showFeedbackModal: false,
     feedbackModalIndex: -1,
@@ -104,6 +120,29 @@ document.addEventListener('alpine:init', () => {
     // ─── Lifecycle ───────────────────────────────────────────
 
     init() {
+      // Cloudflare Turnstile site key from the site config (params
+      // chatbotTurnstileSiteKey). Empty: no browser proof, requests go as before.
+      configureBrowserProof({
+        endpoint: AGENT_ENDPOINT,
+        siteKey: (document.getElementById('chatbot-widget')?.dataset.turnstileSitekey) || '',
+      });
+      // Show the overlay only while Cloudflare asks the visitor to click.
+      // Most visitors never see it. Say "Checking your browser" while a
+      // question waits for the check (browser-proof.js).
+      window.addEventListener('docs-assistant-proof', (e) => {
+        const state = e.detail && e.detail.state;
+        if (state === 'interactive') this.proofInteractive = true;
+        else if (state === 'done') this.proofInteractive = false;
+        else if (state === 'checking') this.proofChecking = true;
+        else if (state === 'checked') this.proofChecking = false;
+        else if (state === 'failed') {
+          this.proofFailed = e.detail.message || '';
+          this.proofRetrying = false;
+        } else if (state === 'passed') {
+          this.proofFailed = '';
+          this.proofRetrying = false;
+        }
+      });
       this.streamer = new ChatStreamer(AGENT_ENDPOINT);
       this.thinkingAnimator = new ThinkingAnimator();
       this.markdownRenderer = new MarkdownRenderer(parseMarkdown);
@@ -135,12 +174,21 @@ document.addEventListener('alpine:init', () => {
 
       // ── Watchers ───────────────────────────────────────────
 
+      this.$watch('proofInteractive', (shown) => this.syncProofOverlay(shown));
+
+      // The chat was open on the previous page: start the browser check now.
+      if (this.isOpen) this.$nextTick(() => prepareBrowserProof());
+
       this.$watch('isOpen', (open) => {
         if (open) {
           if (!this.sessionId) this.sessionId = this.generateSessionId();
           this.$nextTick(() => {
+            // Start the browser check while the visitor types, so the first
+            // question has a pass (browser-proof.js).
+            prepareBrowserProof();
             this.autoResizeInput();
-            this.$refs.input?.focus();
+            if (this.proofInteractive) this.$refs.proofOverlay?.focus();
+            else this.$refs.input?.focus();
           });
         } else {
           this.stopActiveStream();
@@ -336,6 +384,41 @@ document.addEventListener('alpine:init', () => {
       }
       this.isProcessing = false;
       this.saveState();
+    },
+
+    /**
+     * While the browser-proof overlay shows, the rest of the dialog is inert:
+     * the keyboard cannot reach the controls under it, and the focus moves to
+     * the card. When the check ends, the focus goes back to where it was
+     * before the check, or else to the question box.
+     */
+    /** "Try again" on the notice that the browser check failed. */
+    retryProof() {
+      this.proofRetrying = true;
+      retryBrowserProof();
+    },
+
+    syncProofOverlay(shown) {
+      const overlay = this.$refs.proofOverlay;
+      if (!overlay) return;
+      for (const el of overlay.parentElement.children) {
+        if (el !== overlay) el.inert = shown;
+      }
+      if (!this.isOpen) return;
+      const dialog = overlay.parentElement;
+      if (shown) {
+        const active = document.activeElement;
+        if (active && dialog.contains(active) && !overlay.contains(active)) proofReturnFocus = active;
+        overlay.focus();
+      } else {
+        const back = proofReturnFocus;
+        proofReturnFocus = null;
+        const active = document.activeElement;
+        if (!active || active === document.body || overlay.contains(active)) {
+          if (back && back.isConnected && back.offsetParent !== null) back.focus();
+          else this.$refs.input?.focus();
+        }
+      }
     },
 
     // ─── Open / Close / Reset ────────────────────────────────
@@ -1062,7 +1145,7 @@ document.addEventListener('alpine:init', () => {
 
       // Send vote to backend (fire-and-forget)
       try {
-        await fetch(`${AGENT_ENDPOINT}/feedback`, {
+        await proofFetch(`${AGENT_ENDPOINT}/feedback`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1098,7 +1181,7 @@ document.addEventListener('alpine:init', () => {
       if (!comment) return;
 
       try {
-        await fetch(`${AGENT_ENDPOINT}/feedback/comment`, {
+        await proofFetch(`${AGENT_ENDPOINT}/feedback/comment`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
