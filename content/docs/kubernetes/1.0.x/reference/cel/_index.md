@@ -131,7 +131,7 @@ Each policy execution consistently gets the current view of the request and resp
 
 #### Table of variables
 
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel.md" section="CEL context Schema" %}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.0.1/schema/cel.md" section="CEL context Schema" %}}
 
 #### Variables by policy type
 
@@ -152,6 +152,6 @@ Depending on the policy, different fields are accessible based on when in the re
 
 The following functions can be used in all policy types.
 
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Functions" %}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.0.1/schema/cel-functions.md" section="Functions" %}}
 
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Standard Functions" %}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.0.1/schema/cel-functions.md" section="Standard Functions" %}}
