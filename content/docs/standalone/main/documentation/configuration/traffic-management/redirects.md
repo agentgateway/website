@@ -54,7 +54,7 @@ routes:
 {{< /tab >}}
 {{< /tabs >}}
 
-Each part of the redirect is optional. The redirect keeps every part of the request URL that you do not set. If another policy mutates the upstream request URL before the redirect response is built, the `location` header keeps the client's query string. The `location` header does not include values that other policies inject for the upstream.
+Each part of the redirect is optional. The redirect keeps every part of the request URL that you do not set. The `location` header keeps the query string that the client sent, even if another policy changes the query string of the upstream request.
 
 | Setting | Description |
 | --- | --- |
