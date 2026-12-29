@@ -170,7 +170,7 @@ If two or more targets resolve to the same MCP target name, only one target is k
 
 Set `listCache` on a target to cache list responses from that target. The cache applies to `tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, and `skills/list` responses. The cache stores each page before MCP authorization and guardrails run. MCP authorization and guardrails still run on every request that uses the cached response.
 
-A list response that the upstream server marks as public with a positive `ttlMs` can be cached without `listCache`. For other responses, such as responses with a private cache scope, `ttlMs: 0`, or no `ttlMs`, set `listCache` on the target. If the upstream sends a positive `ttlMs` with a private cache scope, the shorter of the upstream TTL and `listCache.ttl` applies.
+A list response with a positive `ttlMs` is cached without `listCache`, and the cached response is shared by all callers, unless the upstream server sets `cacheScope` to `private`. To cache other responses, such as responses with a private cache scope, `ttlMs: 0`, or no `ttlMs`, set `listCache` on the target. If the upstream sends a positive `ttlMs` with a private cache scope, the shorter of the upstream TTL and `listCache.ttl` applies.
 
 The following example caches the selected target's list responses for 5 minutes. The constant key shares cached entries across all requests. Use this pattern only when the target returns the same list to every caller.
 
@@ -206,7 +206,7 @@ Keep these behaviors in mind:
 
 * Use a client-controlled value, such as `request.headers["x-user"]`, only when the client is trusted to assert that value. Otherwise, a client can read another client's cached list by sending the same value.
 * Use a constant value, such as `key: "'all'"`, only when the upstream returns the same list to every caller.
-* `notifications/tools/list_changed`, `notifications/prompts/list_changed`, and `notifications/resources/list_changed` clear cached pages for that method while the stream to the target is open. Otherwise, cached entries expire by TTL.
+* A `notifications/tools/list_changed`, `notifications/prompts/list_changed`, or `notifications/resources/list_changed` notification from the target clears the cached lists of that type. The resources notification also clears cached resource templates. The gateway receives these notifications only while a client has a stream open to the target. Otherwise, cached entries expire by TTL. Cached `skills/list` responses always expire by TTL.
 * Responses with `resultType: "input_required"` are not cached.
 * Requests for a target with backend `authorization` or `extAuthz` policies bypass the cache, because those policies decide per request whether to call the upstream.
 {{< /version >}}
