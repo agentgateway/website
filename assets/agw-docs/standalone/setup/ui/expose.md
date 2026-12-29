@@ -5,7 +5,7 @@ Now that the UI requires a login, serve it over HTTPS on a hostname of your own 
 How the address becomes reachable depends on your installation method.
 
 * **Kubernetes** gives the UI an external address through a LoadBalancer Service. Because the UI usually needs different exposure than proxy traffic, give it a Service of its own instead of adding the port to the main Service.
-* **A binary or a container** has no equivalent, so you provide the network path yourself. Gateway listeners bind to all network interfaces, unlike the admin interface, so a UI gateway is already reachable from other hosts that can route to the machine. To publish it more widely, do the following:
+* **A binary or a container** has no equivalent, so you provide the network path yourself. Gateway listeners bind to all network interfaces, unlike the admin interface, so a UI gateway is already reachable from other hosts that can route to the machine.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} The exception is a gateway that sets `bindAddress: 127.0.0.1`, such as the `default` gateway in the configuration that a new binary installation generates. Remove that field, and restart agentgateway.{{< /version >}} To publish it more widely, do the following:
    * Run agentgateway on a host that has the address you want to serve the UI on, such as a VM with a public IP address.
    * Allow the gateway port through the host's firewall. In Docker, publish the port with `-p`.
    * Create a DNS record that points your UI hostname at that host. The hostname must match your TLS certificate and the `redirectURI` value in the `oidc` policy.
@@ -33,7 +33,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
    * **Docker**: The paths are paths inside the container. Mount the directory that holds the certificate and key, such as with `-v "$PWD/tls:/etc/agentgateway/tls:ro"`, and publish the UI gateway port with `-p 4001:4001`. The UI cannot add a mount or publish a port, so set both when you start the container. For the full command, see the **Docker** tab in the **Config file** tab.
 2. Open the UI on the admin interface, such as [http://localhost:15000/ui/traffic/gateways](http://localhost:15000/ui/traffic/gateways) (**Traffic** > **Gateways**). If you open the UI through the `ui-gateway` instead, the page stops loading when the gateway switches to HTTPS.
 
-   {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
 
 3. For the `ui-gateway`, click the **Edit gateway** icon.
 4. In the **Edit gateway** drawer, add the certificate.

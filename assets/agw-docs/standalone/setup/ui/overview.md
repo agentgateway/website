@@ -14,11 +14,11 @@ You choose where the UI is served with the `ui` section of your configuration fi
 | --- | --- | --- |
 | A `ui` section that lists `gateways` | The port of each gateway that you list, on the `/ui` path. | Anything that can reach that gateway, subject to the policies in `ui.policies`. |
 | A `ui` section with no `gateways` | The port of the gateway that is named `default`, if one exists. | Anything that can reach that gateway. |
-| No `ui` section | Nowhere on your gateways. The UI is reachable only on the admin interface, which is loopback-only. | Only a client on the same host. |
+| No `ui` section | Nowhere on your gateways. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The UI is reachable only on the admin interface, which is loopback-only.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}You can turn on the UI on the admin interface, which is loopback-only.{{< /version >}} | Only a client on the same host. |
 
-A generated configuration includes a `ui` section, so the UI is served on the gateway port from the first start.
+A generated configuration includes a `ui` section, so the UI is served on the gateway port from the first start.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} When you install the binary, the generated configuration also sets `bindAddress: 127.0.0.1`, so only the same machine can reach the gateway. To allow other machines, see [Run agentgateway]({{< link-hextra path="/documentation/setup/install/binary/#run-agentgateway" >}}).{{< /version >}}
 
-In every case, the admin interface also serves a copy of the UI for local use. That copy is not a location that you configure, and it does not change what a gateway serves. For more information, see [The UI and the admin interface are not the same thing](#admin-interface).
+{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}In every case, the admin interface also serves a copy of the UI for local use. That copy is not a location that you configure, and it does not change what a gateway serves.{{< /version >}}{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}The admin interface can also serve a copy of the UI for local use. {{% reuse "agw-docs/snippets/admin-ui-env.md" %}} That copy does not change what a gateway serves.{{% /version %}} For more information, see [The UI and the admin interface are not the same thing](#admin-interface).
 
 > [!WARNING]
 > A gateway serves the UI without authentication until you add a policy. A gateway listener is as reachable as your other proxy traffic, so attach an authentication policy before you put the UI on a network that you do not control. For more information, see [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}).
@@ -27,7 +27,7 @@ The UI calls an API of its own for the data that it displays and the changes tha
 
 ## The UI and the admin interface are not the same thing {#admin-interface}
 
-Agentgateway also runs an **admin interface**, which is a local debugging endpoint on `localhost:15000` by default. The two are easy to confuse, because the admin interface happens to serve a copy of the UI as a convenience for local use.
+Agentgateway also runs an **admin interface**, which is a local debugging endpoint on `localhost:15000` by default. The two are easy to confuse, because the admin interface {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}happens to{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}can{{< /version >}} serve a copy of the UI as a convenience for local use.
 
 They are not the same surface, and only one of them is meant to leave your machine.
 
@@ -35,7 +35,7 @@ They are not the same surface, and only one of them is meant to leave your machi
 | --- | --- | --- |
 | What it is | The web interface that you use to operate agentgateway | Debugging and profiling endpoints for a single local process |
 | Where it is served | The gateways that you list in the `ui` section | The address in `config.adminAddr`, which is `localhost:15000` by default |
-| What it serves | `/ui` and the UI API on `/api` | `/config_dump`, `/logging`, `/memory`, `/quitquitquit`, and `/debug/*`, plus a copy of `/ui` and `/api` |
+| What it serves | `/ui` and the UI API on `/api` | `/config_dump`, `/logging`, `/memory`, `/quitquitquit`, and `/debug/*`, plus a copy of {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/ui` and `/api`{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/api`. It serves `/ui` only with `ADMIN_UI_ENABLED=true`.{{< /version >}} |
 | Reachable from another host | Yes, when you attach it to a gateway | No. The address is loopback-only unless you change it. |
 | Authentication | Whatever you configure in `ui.policies` | None, ever |
 | How often you change it | Whenever your setup changes | Almost never |
