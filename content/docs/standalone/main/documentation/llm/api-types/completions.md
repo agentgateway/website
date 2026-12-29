@@ -72,15 +72,13 @@ Gemini cannot call custom tools, so a `tool_choice` that forces a custom tool is
 
 When Gemini returns a tool call with a thought signature, agentgateway encodes the signature in the Chat Completions `tool_call.id` value. Keep the full ID in the next request. Agentgateway decodes the ID and sends the signature back to Gemini with the tool call, which Gemini requires to accept the tool result.
 
-For buffered replies, Gemini finish reasons are mapped to Chat Completions finish reasons. `MAX_TOKENS` becomes `length`. Safety, recitation, language, blocklist, prohibited-content, personally identifiable information, unexpected tool call, too many tool calls, and image-safety stops become `content_filter`. `STOP`, malformed function call, image-other, no-image, other, unspecified, missing, and future values become `stop`.
+For buffered replies, check `finish_reason` before using the output. A value of `length` means Gemini reached the token limit. A value of `content_filter` can indicate a safety restriction or a blocked tool call.
 
 ### Streaming replies
 
 When you set `"stream": true`, agentgateway calls the provider’s native `streamGenerateContent` endpoint.
 
-For streaming Chat Completions requests, agentgateway returns only the first candidate. It sends each reasoning part (`reasoning_content`), text part (`content`), and tool call (`tool_calls`) in a separate chunk, in the order received. The chunks keep the initial model and service tier (`service_tier`).
-
-Read the stream through `data: [DONE]`. When the provider stream ends successfully, agentgateway sends one final chunk with the finish reason and the latest `usage`, if available, followed by `data: [DONE]`. If the provider reports an error, sends an oversized or truncated event, or ends the stream without a finish reason, agentgateway sends an error event. A provider error can still fail the request after the provider sends a finish reason.
+{{< reuse "agw-docs/snippets/gemini-chat-completions-streaming.md" >}}
 
 ## File parts on a converted route {#file-parts-on-a-converted-route}
 

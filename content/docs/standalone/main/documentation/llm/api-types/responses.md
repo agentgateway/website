@@ -68,13 +68,13 @@ When a Gemini model returns a tool call, agentgateway puts the Gemini thought si
 
 ## Conversion to Chat Completions {#responses-to-chat-completions}
 
-When the selected provider declares the `completions` format and omits `responses`, agentgateway converts a Responses request to Chat Completions. The conversion keeps system, developer, user, assistant, tool-call, and tool-output items that Chat Completions can represent. It sends `safety_identifier` as the Chat Completions `user` field, and does not use `metadata.user_id` as the end-user value.
+When the selected provider declares the `completions` format and omits `responses`, agentgateway converts a Responses request to Chat Completions. The conversion keeps system, developer, user, assistant, tool-call, and tool-output items that Chat Completions can represent.
 
-If the Responses request has no function tools after conversion, including when `tools` is empty, the converted request omits `tools`, `tool_choice`, and `parallel_tool_calls`. If `tool_choice` names a custom tool, the conversion fails instead of sending that name as a function choice. Built-in, MCP, programmatic, apply-patch, shell, and allowed-tools choices are dropped.
+If the Responses request has no function tools after conversion, including when `tools` is empty, the converted request omits `tools`, `tool_choice`, and `parallel_tool_calls`. Built-in, MCP, programmatic, apply-patch, shell, and allowed-tools choices are dropped.
 
-The conversion sends `reasoning.effort` as `reasoning_effort`, except for `reasoning.effort: "none"`. The `service_tier` field is not sent to Chat Completions.
+{{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
 
-In buffered replies that are converted back from Chat Completions, signed reasoning becomes a Responses `reasoning` item with `encrypted_content`. A reply that stops because of a length limit returns `status: "incomplete"` with `incomplete_details.reason: "max_output_tokens"`. A reply that stops because of content filtering returns `status: "incomplete"` with `incomplete_details.reason: "content_filter"`. When the provider reports `service_tier` or a total token count, the converted Responses reply keeps those values.
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
 
 ## Using the API
 
