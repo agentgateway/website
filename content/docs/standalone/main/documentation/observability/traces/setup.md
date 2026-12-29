@@ -157,9 +157,9 @@ You can combine conditions to export specific traffic. The following examples sh
 | Goal | CEL expression |
 |------|----------------|
 | Export only errors | `response.code >= 400` |
-| Export only LLM requests | `gen_ai.provider != ""` |
+| Export only LLM requests | `has(llm.provider)` |
 | Export by user | `request.headers["x-user-id"] == "user-123"` |
-| Export errors or slow requests | `response.code >= 400 \|\| duration > 5000` |
+| Export errors or slow requests | `response.code >= 400 \|\| request.endTime - request.startTime > duration("5s")` |
 
 For the full list of available CEL variables, see the [CEL variables reference]({{< link-hextra path="/reference/cel/variables/" >}}).
 

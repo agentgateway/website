@@ -116,7 +116,7 @@ spec:
       protocol: HTTP
       randomSampling: "0.1"
       clientSampling: "true"
-      filter: 'has(llm)'
+      filter: 'has(llm.requestModel)'
       resources:
       - name: openinference.project.name
         expression: '"agentgateway"'
@@ -178,7 +178,7 @@ spec:
       protocol: GRPC
       randomSampling: "0.1"
       clientSampling: "true"
-      filter: 'has(llm)'
+      filter: 'has(llm.requestModel)'
       resources:
       - name: openinference.project.name
         expression: '"agentgateway"'

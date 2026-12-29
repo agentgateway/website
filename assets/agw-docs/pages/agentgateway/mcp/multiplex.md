@@ -172,7 +172,7 @@ Set `listCache` on a target to cache list responses from that target. The cache 
 
 A list response with a positive `ttlMs` is cached without `listCache`, and the cached response is shared by all callers, unless the upstream server sets `cacheScope` to `private`. To cache other responses, such as responses with a private cache scope, `ttlMs: 0`, or no `ttlMs`, set `listCache` on the target. If the upstream sends a positive `ttlMs` with a private cache scope, the shorter of the upstream TTL and `listCache.ttl` applies.
 
-The following example caches the selected target's list responses for 5 minutes. The constant key shares cached entries across all requests. Use this pattern only when the target returns the same list to every caller.
+The following example updates the `mcp` backend to cache the list responses of the `mcp-server-everything` target for 5 minutes. Keep both targets in the configuration, because the list of targets replaces the existing one. The constant key shares cached entries across all requests. Use this pattern only when the target returns the same list to every caller.
 
 ```yaml
 kubectl apply -f- <<EOF
@@ -191,6 +191,11 @@ spec:
       listCache:
         ttl: 5m
         key: "'all'"
+    - name: mcp-website-fetcher
+      static:
+        host: mcp-website-fetcher.default.svc.cluster.local
+        port: 80
+        protocol: SSE
 EOF
 ```
 
