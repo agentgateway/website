@@ -64,6 +64,22 @@ For the same behavior in the other direction, where a Messages client reaches a 
 > [!NOTE]
 > Mistral reasoning models can return `message.content` or streaming `delta.content` as an array of `thinking` and `text` parts. The built-in [`mistral` provider]({{< link-hextra path="/integrations/llm/providers/mistral/" >}}) supports only the Chat Completions format for chat requests. On a Chat Completions route, agentgateway passes the parts through unchanged. Messages and Responses requests to this provider are converted to Chat Completions. The converted reply drops the reasoning. The reply has no `thinking` block or reasoning item, and it keeps only the text parts.
 
+## Gemini and Vertex AI converted routes {#gemini-and-vertex-ai-converted-routes}
+
+When a Chat Completions request reaches the Gemini or Vertex AI provider, agentgateway converts the request to the native Gemini `generateContent` format. Buffered Gemini replies are converted back to Chat Completions.
+
+Gemini cannot call custom tools, so a `tool_choice` that forces a custom tool is rejected before the request reaches the provider. A buffered Gemini reply that returns more than one candidate becomes a Chat Completions reply with one choice per candidate. When Gemini reports usage, the converted reply keeps Gemini's reported total token count and includes reasoning tokens in the output count.
+
+When Gemini returns a tool call with a thought signature, agentgateway encodes the signature in the Chat Completions `tool_call.id` value. Keep the full ID in the next request. Agentgateway decodes the ID and sends the signature back to Gemini with the tool call, which Gemini requires to accept the tool result.
+
+For buffered replies, check `finish_reason` before using the output. A value of `length` means Gemini reached the token limit. A value of `content_filter` can indicate a safety restriction or a blocked tool call.
+
+### Streaming replies
+
+When you set `"stream": true`, agentgateway calls the provider’s native `streamGenerateContent` endpoint.
+
+{{< reuse "agw-docs/snippets/gemini-chat-completions-streaming.md" >}}
+
 ## File parts on a converted route {#file-parts-on-a-converted-route}
 
 When a Chat Completions user message reaches a provider that takes the Messages format, an inline `file` content part becomes a Messages `document` block. Set `file.file_data` to a base64 `data:` URI, such as `data:application/pdf;base64,<base64>`. The document title comes from `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an ephemeral `cache_control` breakpoint on the document block.
@@ -87,6 +103,22 @@ Chat Completions replies follow OpenAI usage conventions, even when agentgateway
 When a Gemini OpenAI-compatible response reports reasoning tokens separately from `usage.completion_tokens`, the normalized output count includes visible output and reasoning tokens. The converted Messages and Responses replies use this normalized output count in `usage.output_tokens`.
 
 {{< reuse "agw-docs/snippets/chat-completions-streamed-usage.md" >}}
+
+## Streamed replies from Messages providers {#streamed-replies-from-messages-providers}
+
+When a Chat Completions request reaches a provider that answers in the Anthropic Messages format, agentgateway converts streamed provider events to Chat Completions chunks as the events arrive. Text, reasoning content, reasoning signatures, and tool-call deltas stream as incremental `delta` values. The final chunk includes `finish_reason` and `usage`. A completed reply is followed by `[DONE]`.
+
+| Provider event | Chat Completions stream behavior |
+|----------------|----------------------------------|
+| `stop_reason` of `end_turn`, `tool_use`, or `pause_turn`, after a tool call reached the client | The final chunk has `finish_reason: "tool_calls"`. |
+| `stop_reason` of `end_turn`, `tool_use`, or `pause_turn`, without a client-visible tool call | The final chunk has `finish_reason: "stop"`. |
+| `stop_reason: "stop_sequence"` | The final chunk has `finish_reason: "stop"`. |
+| `stop_reason: "max_tokens"` or `stop_reason: "model_context_window_exceeded"` | The final chunk has `finish_reason: "length"`. |
+| `stop_reason: "refusal"` | The final chunk has `finish_reason: "content_filter"`. |
+| Provider error before client output | The stream sends an error event and then `[DONE]`. |
+| Provider error, invalid SSE, or an upstream failure after client output | The stream sends an error event and omits `[DONE]`. The missing `[DONE]` marker lets the client detect the incomplete reply. |
+
+Anthropic server tool calls are not sent to Chat Completions clients, because the provider runs those tools itself. Client tool calls still stream as Chat Completions `tool_calls` deltas.
 
 ## Using the API
 

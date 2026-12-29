@@ -1,5 +1,5 @@
 import { type Locator, type Page } from '@playwright/test';
-import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo, scrollDrawerTop } from '../fixtures/test';
+import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo, scrollDrawerTop, segment, textField } from '../fixtures/test';
 
 // Park the pointer on the dimmed page, outside every drawer, so no button keeps a hover state.
 const PARK = { x: 5, y: 700 };
@@ -121,13 +121,13 @@ test.describe('UI tabs: policies and security', () => {
     await drawer.getByRole('button', { name: 'content-type', exact: true }).click();
     await drawer.getByRole('button', { name: 'x-request-id', exact: true }).click();
     await drawer.getByRole('checkbox', { name: /allow credentials/i }).click();
-    await drawer.getByRole('textbox', { name: 'Max age' }).fill('10m');
+    await textField(drawer, { name: 'Max age' }).fill('10m');
     await blurAll(page, PARK);
     await scrollDrawerTop(drawer);
     await expect(page).toHaveScreenshot('ui-llm-policy-cors.png');
 
     await scrollDrawerTo(drawer, drawer.getByText(/^credentials$/i));
-    await expect(drawer.getByRole('textbox', { name: 'Max age' })).toHaveValue('10m');
+    await expect(textField(drawer, { name: 'Max age' })).toHaveValue('10m');
     await expect(page).toHaveScreenshot('ui-llm-policy-cors-bottom.png');
   });
 
@@ -136,8 +136,8 @@ test.describe('UI tabs: policies and security', () => {
     const drawer = await openPolicy(page, 'llm', 'jwtAuth', 'JWT auth');
     await drawer.getByRole('button', { name: /^strict\b/i }).click();
     await drawer.getByRole('button', { name: /^local file\b/i }).click();
-    await drawer.getByRole('textbox', { name: 'JWKS file' }).fill('./manifests/jwt/pub-key');
-    await drawer.getByRole('textbox', { name: 'Issuer' }).fill('agentgateway.dev');
+    await textField(drawer, { name: 'JWKS file' }).fill('./manifests/jwt/pub-key');
+    await textField(drawer, { name: 'Issuer' }).fill('agentgateway.dev');
     await addListValue(drawer.getByPlaceholder('api://gateway', { exact: true }), 'test.agentgateway.dev');
     await blurAll(page, PARK);
     await scrollDrawerTo(drawer, drawer.getByRole('heading', { name: 'Signing keys' }));
@@ -158,12 +158,12 @@ test.describe('UI tabs: policies and security', () => {
   test('oidc', async ({ page }) => {
     const drawer = await openPolicy(page, 'llm', 'oidc', 'OIDC');
     await drawer.getByRole('button', { name: 'Keycloak', exact: true }).click();
-    const issuer = drawer.getByRole('textbox', { name: 'Issuer' });
+    const issuer = textField(drawer, { name: 'Issuer' });
     await expect(issuer).toHaveValue(/\{realm\}/);
     await issuer.fill('http://localhost:7080/realms/agentgateway');
-    await drawer.getByRole('textbox', { name: 'Client ID' }).fill('agentgateway-browser');
-    await drawer.getByRole('textbox', { name: 'Client secret' }).fill('agentgateway-secret');
-    await drawer.getByRole('textbox', { name: 'Redirect URI' }).fill('http://localhost:3000/oauth/callback');
+    await textField(drawer, { name: 'Client ID' }).fill('agentgateway-browser');
+    await textField(drawer, { name: 'Client secret' }).fill('agentgateway-secret');
+    await textField(drawer, { name: 'Redirect URI' }).fill('http://localhost:3000/oauth/callback');
     await drawer.getByRole('button', { name: 'profile', exact: true }).click();
     await drawer.getByRole('button', { name: 'email', exact: true }).click();
     await blurAll(page, PARK);
@@ -192,7 +192,7 @@ test.describe('UI tabs: policies and security', () => {
     await page.waitForLoadState('networkidle');
     await dismissWelcome(page);
     const drawer = page.getByRole('dialog', { name: 'Edit model' });
-    await expect(drawer.getByRole('textbox', { name: 'Incoming model match' })).toHaveValue('gpt-4');
+    await expect(textField(drawer, { name: 'Incoming model match' })).toHaveValue('gpt-4');
     await drawer.getByRole('button', { name: /^advanced\b/i }).click();
     await drawer.getByRole('button', { name: /^model policies\b/i }).click();
     await drawer.getByRole('button', { name: /^authorization\b/i }).click();
@@ -210,7 +210,7 @@ test.describe('UI tabs: policies and security', () => {
   // security/authorization/external-authz.md, "gRPC External Authorization" UI tab: host plus one metadata entry.
   test('ext authz grpc', async ({ page }) => {
     const drawer = await openPolicy(page, 'llm', 'extAuthz', 'External authz');
-    await drawer.getByRole('textbox', { name: 'Host' }).fill('localhost:9000');
+    await textField(drawer, { name: 'Host' }).fill('localhost:9000');
     await expect(drawer.getByRole('combobox', { name: 'Protocol' })).toHaveText(/gRPC/);
     await drawer.getByPlaceholder('key', { exact: true }).last().fill('dev.agentgateway.jwt');
     await addListValue(drawer.getByPlaceholder('CEL expression', { exact: true }), '{"claims": jwt}');
@@ -226,7 +226,7 @@ test.describe('UI tabs: policies and security', () => {
   // drawer is taller than the viewport: protocol and request headers, then the HTTP details.
   test('ext authz http', async ({ page }) => {
     const drawer = await openPolicy(page, 'llm', 'extAuthz', 'External authz');
-    await drawer.getByRole('textbox', { name: 'Host' }).fill('localhost:9000');
+    await textField(drawer, { name: 'Host' }).fill('localhost:9000');
     await drawer.getByRole('combobox', { name: 'Protocol' }).click();
     await page.getByRole('option', { name: /^HTTP\b/ }).click();
     await addListValue(drawer.getByPlaceholder('authorization', { exact: true }), 'cookie');
@@ -245,9 +245,9 @@ test.describe('UI tabs: policies and security', () => {
   async function fillMcpAuthn(page: Page, v: { jwks: string; issuer: string; metadata: string }) {
     const drawer = await openPolicy(page, 'mcp', 'mcpAuthentication', 'MCP authentication');
     await expect(drawer.getByRole('combobox', { name: 'Validation mode' })).toHaveText(/Strict/);
-    await drawer.getByRole('button', { name: 'Remote URL', exact: true }).click();
-    await drawer.getByRole('textbox', { name: 'JWKS URL' }).fill(v.jwks);
-    await drawer.getByRole('textbox', { name: 'Issuer' }).fill(v.issuer);
+    await segment(drawer, 'Remote URL').click();
+    await textField(drawer, { name: 'JWKS URL' }).fill(v.jwks);
+    await textField(drawer, { name: 'Issuer' }).fill(v.issuer);
     await addListValue(drawer.getByPlaceholder('mcp://gateway', { exact: true }), 'http://localhost:3000/mcp');
     await fillMonaco(page, monacoAfter(drawer, 'Resource metadata YAML'), v.metadata);
     await blurAll(page, PARK);
@@ -366,7 +366,7 @@ test.describe('UI tabs: policies and security', () => {
   test('local rate limit', async ({ page }) => {
     const drawer = await openPolicy(page, 'llm', 'localRateLimit', 'Local rate limit');
     await expect(drawer.getByRole('combobox', { name: 'Limit type' })).toHaveText(/Requests/);
-    await drawer.getByRole('textbox', { name: 'Fill interval' }).fill('60s');
+    await textField(drawer, { name: 'Fill interval' }).fill('60s');
     await drawer.getByRole('spinbutton', { name: 'Max tokens' }).fill('10');
     await drawer.getByRole('spinbutton', { name: 'Tokens per fill' }).fill('1');
     await blurAll(page, PARK);

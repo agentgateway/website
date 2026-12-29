@@ -25,8 +25,8 @@ The standalone dashboard includes request rates by status, route, and reason; re
 
 1. Add the Grafana Helm repository and install Grafana.
    ```sh
-   helm repo add grafana https://grafana.github.io/helm-charts
-   helm install grafana grafana/grafana -n monitoring --create-namespace
+   helm repo add grafana-community https://grafana-community.github.io/helm-charts
+   helm install grafana grafana-community/grafana -n monitoring --create-namespace
    ```
 
 2. Verify that the Grafana pod is running.

@@ -1,19 +1,40 @@
 baseURL: "/"
 enableRobotsTXT: true
-# Derive each page's .Lastmod from its last git commit — no manually maintained
-# front-matter dates. Feeds the sitemap <lastmod> for SEO. Listing "lastmod"
-# before ":git" keeps an explicit front-matter date ahead of the commit date
-# where a page sets one.
-enableGitInfo: true
+# Page dates come from front matter only, not git. Git dates miss edits to
+# reused snippets, and search engines distrust a site whose <lastmod> dates
+# disagree with its content. A page with no front-matter date gets no
+# <lastmod>, og:modified_time or JSON-LD dateModified.
 frontmatter:
-  lastmod: ["lastmod", ":git", "date", "publishDate"]
+  lastmod: ["lastmod", "date", "publishDate"]
 canonifyURLs: true
 title: "agentgateway | AI Gateway for LLMs, MCPs & Agents"
+
+# Frozen version trees: kept in the repo but NOT built or published. Downstream
+# docs builds read some of them as source (they mount
+# content/docs/<section>/<version>/ directly and never read this file), so the
+# directories stay. Readers who follow an old link are redirected to `latest`
+# by static/_redirects, and each release is archived as a PDF ("Previous
+# releases" in the version dropdown).
+#
+# The live trees are always named `main` and `latest`, so every NUMBERED tree
+# (1.7.x, 2.2.x, ...) is frozen, and one pattern covers them all, including the
+# tree a future release rotation freezes. (Hugo's Go regex has no lookahead, so
+# "everything but main and latest" is written as "anything numbered".) The
+# trailing `/` limits it to directories: the standalone 1.x.x.zip downloads
+# still publish. If a live tree ever gets a numbered name, this hides it.
+#
+# At a release rotation, the frozen tree still needs redirect rules in
+# static/_redirects, one per section: a redirect cannot tell a numbered
+# version from `main` or `latest`.
+ignoreFiles:
+  - '(^|/)content/docs/(kubernetes|standalone)/[0-9]+\.[0-9]+\.x/'
 
 outputs:
   home: [HTML, RSS, llms]
   page: [HTML, markdown]
-  section: [HTML, RSS, markdown, llms]
+  section: [HTML, markdown, llms]
+  taxonomy: [HTML]
+  term: [HTML]
 
 defaultContentLanguage: en
   
@@ -161,8 +182,7 @@ params:
     displayPoweredBy: false
     width: wide
 
-  # Hide the visible "Last updated on <date>" footer; the git date still feeds
-  # the sitemap <lastmod> for SEO.
+  # Hide the visible "Last updated on <date>" footer.
   displayUpdatedDate: false
   dateFormat: "January 2, 2006"
 
