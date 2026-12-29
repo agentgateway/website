@@ -98,6 +98,8 @@ gen_ai.usage.output_tokens=298 duration=2488ms url.scheme=http
 
 Only the built-in HTTP field set is renamed. The `gen_ai.*` and `mcp.*` fields already use semantic convention names, and fields that are not part of the HTTP set, such as `gateway`, `route`, and `duration`, keep their names. Fields that you [add yourself](#add-custom-fields-to-logs) are not renamed, so choose semantic convention names for them if you want the whole line to be consistent.
 
+The `preset: otel` value renames the built-in HTTP fields. To switch renamed agentgateway-specific fields to `agw.*` names, set `config.otelAttributeNames` to `latest`. Set the field to `duplicate` while you update downstream queries. For the full mapping, see [Trace span attributes]({{< link-hextra path="/documentation/observability/traces/attribute-reference/#latest-attribute-names" >}}).
+
 > [!NOTE]
 > The preset changes only the stdout access log, and only for HTTP traffic. A TCP listener has no HTTP field set to rename, so the preset has no effect there. An OTLP export already uses semantic convention attribute names, so it is unaffected. For more information, see [Export logs over OTLP]({{< link-hextra path="/documentation/observability/access-logs/export/" >}}).
 
