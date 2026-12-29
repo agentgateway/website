@@ -251,13 +251,6 @@ and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#respon
 
 {{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
 
-### OpenAI Responses to the Messages format {#openai-responses-to-messages}
-
-When a provider declares `Messages` and omits `Responses` and `Completions`,
-agentgateway converts an OpenAI Responses request to Messages.
-
-{{< reuse "agw-docs/snippets/responses-to-messages-request.md" >}}
-
 ### OpenAI chat completions to the Responses format {#openai-chat-completions-to-responses}
 
 When the selected provider format is `Responses`, the conversion maps an OpenAI
@@ -266,6 +259,13 @@ chat completions request to Responses. A Chat Completions request reaches a
 [preferred format table](#supported-formats) is available.
 
 {{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
+
+### OpenAI Responses to the Messages format {#openai-responses-to-messages}
+
+When a provider declares `Messages` and omits `Responses` and `Completions`,
+agentgateway converts an OpenAI Responses request to Messages.
+
+{{< reuse "agw-docs/snippets/responses-to-messages-request.md" >}}
 
 ### Reasoning carryover between formats
 
