@@ -97,7 +97,16 @@ The values that `action` takes depend on the guard, because a regex guard can ma
 
 ## Customize rejection responses
 
-When a guard rejects content, {{< reuse "agw-docs/snippets/agentgateway.md" >}} returns a `403` response by default. Set `response.message` to return a custom response body, `response.statusCode` to change the status code, and `response.headers` to add response headers. You can set the `response` field on any request or response guard except a `webhook` guard, which ignores it. A webhook sets the status code and body of its own rejections. For more information, see [Custom webhooks]({{< link-hextra path="/documentation/llm/guardrails/webhook/" >}}).
+When a guard rejects content, {{< reuse "agw-docs/snippets/agentgateway.md" >}} returns a `403` response by default. Set the following fields in the `response` of a request or response guard to change that response.
+
+| Field | Description |
+| -- | -- |
+| `response.message` | A fixed response body. |
+| `response.bodyExpression` | A CEL expression that builds the response body. For more information, see [Build the body with CEL](#body-expression). You cannot set both `message` and `bodyExpression`. |
+| `response.statusCode` | The status code to return instead of `403`. |
+| `response.headers` | Headers to add to the response. |
+
+A `webhook` guard sets the status code and body of its own rejections, so it ignores `message` and `statusCode`. To replace the body that a webhook returns, set `bodyExpression`. The status code from the webhook does not change. For more information, see [Custom webhooks]({{< link-hextra path="/documentation/llm/guardrails/webhook/" >}}).
 
 For example, the following request guard returns a JSON `422` response when it detects a credit card number.
 
@@ -124,6 +133,41 @@ spec:
 The `response` settings apply only when the guard rejects content. They do not apply to a guard in `Audit` mode or to a regex guard that masks content.
 
 A rejection response includes no headers unless you set them, including `content-type`. Set `content-type` when the message is JSON. Each `headers` entry is added to the response, so listing the same name twice sends two values. Kubernetes has no option to set or remove a header on a rejection.
+
+### Build the body with CEL {#body-expression}
+
+Use `bodyExpression` to include details about the rejection in the response body. The expression can read the following variables.
+
+* `guardrails[0]`: The guard that rejected the content. The `guard`, `phase`, and `action` fields are always set. The `actionReason` field is set only for `webhook` and `bedrockGuardrails` guards, so check it with `has()` first.
+* `llmRequest` and the request attributes, such as `request.headers`.
+
+A string result is returned as is. A map is returned as JSON. If the expression fails, the client gets the original rejection, and the proxy logs a warning.
+
+The following request guard returns the name of the guard and the phase as JSON.
+
+```yaml
+spec:
+  backend:
+    ai:
+      promptGuard:
+        request:
+        - regex:
+            action: Reject
+            builtins:
+            - CreditCard
+          response:
+            bodyExpression: '{"error": {"message": "Request blocked by guardrail", "guard": guardrails[0].guard, "phase": guardrails[0].phase}}'
+            statusCode: 422
+            headers:
+            - name: content-type
+              value: application/json
+```
+
+A blocked request returns a `422` response with the following body.
+
+```json
+{"error":{"message":"Request blocked by guardrail","guard":"regex","phase":"request"}}
+```
 
 ## Audit mode {#audit}
 
