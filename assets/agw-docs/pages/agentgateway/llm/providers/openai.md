@@ -80,7 +80,7 @@ EOF
 
 ### Step 3: Route to the backend
 
-Create an HTTPRoute resource that routes incoming traffic to the {{< reuse "agw-docs/snippets/backend.md" >}}. The following example sets up a route. Note that {{< reuse "agw-docs/snippets/kgateway.md" >}} automatically rewrites the endpoint to the OpenAI `/v1/chat/completions` endpoint.
+Create an HTTPRoute resource that routes incoming traffic to the {{< reuse "agw-docs/snippets/backend.md" >}}. The following example sets up a route. The endpoint is automatically rewritten to the OpenAI `/v1/chat/completions` endpoint.
 
 {{< tabs >}}
 {{% tab name="OpenAI v1/chat/completions" %}}
@@ -105,6 +105,8 @@ EOF
 ```
 {{% /tab %}}
 {{% tab name="Custom route" %}}
+The following route sends chat completions requests on the `/openai` path to OpenAI. The `URLRewrite` filter replaces `/openai` with `/v1/chat/completions`. Paths that the `*` key passes through, such as `/openai/v1/moderations`, reach OpenAI as `/v1/chat/completions/v1/moderations` and fail. To reach other OpenAI endpoints through the same prefix, see [Paths behind a route prefix]({{< link-hextra path="/integrations/llm/providers/multiple-endpoints/#route-prefix" >}}).
+
 ```yaml
 kubectl apply -f- <<EOF
 apiVersion: gateway.networking.k8s.io/v1

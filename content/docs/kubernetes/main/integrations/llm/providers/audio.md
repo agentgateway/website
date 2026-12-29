@@ -52,6 +52,8 @@ You can also route the audio paths through an HTTPRoute to an {{< reuse "agw-doc
 
 On an {{< reuse "agw-docs/snippets/backend.md" >}}, set the audio paths to `Detect` to record the same operation, usage, and cost. The `Passthrough` route type forwards the request and response without parsing them, so it records no usage or cost and applies no LLM policies. For more information about route types, see [Multiple endpoints]({{< link-hextra path="/integrations/llm/providers/multiple-endpoints/" >}}).
 
+`Detect` and `Passthrough` forward the request path unchanged. If your HTTPRoute matches a path prefix, add a `URLRewrite` filter that replaces the prefix with `/`. Without the rewrite, a request to `/openai/v1/audio/transcriptions` reaches the provider with the `/openai` prefix and typically fails with a 404 response. For an example of the rewrite, see [Paths behind a route prefix]({{< link-hextra path="/integrations/llm/providers/multiple-endpoints/#route-prefix" >}}).
+
 ## Before you begin
 
 1. {{< reuse "agw-docs/snippets/prereq-agentgateway.md" >}}
