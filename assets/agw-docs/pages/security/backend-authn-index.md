@@ -126,7 +126,7 @@ For a token exchange or Cross App Access, do not remove the header with a route 
 Backend authentication fails closed. If the gateway cannot get or build the backend credential for a request, the gateway rejects the request. The gateway does not forward the request to the backend without the credential. Requests that use other backend authentication policies are not affected.
 
 Many of these failures do not appear in the policy status. A policy can report `Valid` while every request that uses the policy fails. When requests fail on a route with backend authentication, check the proxy logs for the cause. For the failures of each method, see the troubleshooting section of the page for that method.
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x,2026.7.1,2.3.x" >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}
 The status code of the response shows where the failure happened.
 
 | Status | Cause | Examples |

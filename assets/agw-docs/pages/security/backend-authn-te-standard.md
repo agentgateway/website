@@ -286,14 +286,14 @@ Unlike the subject and actor token types, `requestedTokenType` is a closed set. 
 | `IdJag` | `requestedTokenType IdJag is only supported by crossAppAccess`. The value appears in the list because the type list is shared with [Cross App Access]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/cross-app-access/" >}}). |
 | Any value, with the `JwtBearer` grant type | `requestedTokenType is only valid with TokenExchange grantType` |
 
-When you set `requestedTokenType`, the gateway sends `requested_token_type` on the token request, then compares the `issued_token_type` of the response against it. A mismatch fails the exchange with {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}`502`{{< /version >}}{{< version include-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}`500`{{< /version >}}. The request never reaches the backend.
+When you set `requestedTokenType`, the gateway sends `requested_token_type` on the token request, then compares the `issued_token_type` of the response against it. A mismatch fails the exchange with {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`502`{{< /version >}}{{< version include-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`500`{{< /version >}}. The request never reaches the backend.
 
-{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}
+{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 ```
 backend authentication failed: token exchange returned issued_token_type urn:ietf:params:oauth:token-type:jwt, expected urn:ietf:params:oauth:token-type:access_token
 ```
 {{< /version >}}
-{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}
+{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 ```
 backend authentication failed
 ```
@@ -304,7 +304,7 @@ The proxy logs record the cause, such as `token exchange returned issued_token_t
 > [!NOTE]
 > When you omit `requestedTokenType`, the gateway sends no `requested_token_type` parameter, and it does not check `issued_token_type` at all. The authorization server chooses the type, and the gateway accepts whatever the response returns. Set the field when the type of the issued token matters to the backend.
 
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2.2.x,2026.7.1,2.3.x" >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.2.x" >}}
 ### Require the subject to authorize the actor {#may-act}
 
 In a delegation exchange, the request carries an actor token next to the subject token. By default, the gateway sends any actor token to the token endpoint. To exchange only for an actor that the subject token authorizes, set `actorToken.mayAct` to `Required`.
@@ -347,7 +347,7 @@ The gateway also accepts a token endpoint response that sends `expires_in` as a 
 
 ## Troubleshooting
 
-{{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2026.7.1" >}}
+{{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 Failures contacting the token endpoint or processing its response return `502`. Gateway-local configuration or credential insertion failures return `500`. Caller-caused OAuth errors retain their existing `4xx` status codes. A `502` does not automatically make the authentication flow retryable.
 
 A token response whose `token_type` is not `Bearer`, such as `N_A`, is one of the failures that return `502`. The gateway does not forward the exchanged token to the backend.
