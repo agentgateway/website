@@ -228,7 +228,7 @@ mcp:
 
 ## Target conditions {#target-conditions}
 
-Set `condition` on an MCP target to include it only when a CEL expression returns `true`. Omit `condition` to always include the target. A condition requires at least two configured targets.
+Set `condition` on an MCP target to include it only when a CEL expression returns `true`. Omit `condition` to always include the target. A backend that uses a condition must have at least two targets. Agentgateway checks this rule and the CEL syntax of each condition when it loads the configuration, and rejects a configuration that fails either check.
 
 The expression can read request attributes, such as headers, and `mcp.target.name`, the target under evaluation. With authentication configured, it can also read the authenticated identity.
 
