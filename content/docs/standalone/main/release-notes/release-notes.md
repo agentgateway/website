@@ -21,6 +21,10 @@ Generated certificate authority (CA) certificate signing requests (CSRs) and dyn
 
 The standalone `/api/config/effective` endpoint was removed. Use the config resource API for resource reads and the runtime inspection guide for loaded runtime state. The standalone UI can now use runtime hints from agentgateway to prefill model setup, such as provider API key environment variables, AWS credentials and region, and Google Cloud project and region.
 
+### `isGlobalUnicast()` returns `true` for private IPv6 addresses {#v19-isglobalunicast-returns-true-for-private-ipv6-addresses}
+
+The `isGlobalUnicast()` CEL function now returns `true` for IPv6 unique local addresses (`fc00::/7`). Previously, the function returned `false`. Authorization rules that use this function to block private IPv6 clients now allow those clients. Before you upgrade, change these rules to check the private ranges instead, such as `cidr("fc00::/7").containsIP(source.address)`. The result for private IPv4 addresses is still `true`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
+
 ### Error status is not a verdict {#v19-error-status-is-not-a-verdict}
 
 Guardrail calls treat non-2xx webhook and OpenAI Moderation responses as provider errors, so `failureMode` controls whether traffic is rejected or allowed through.
@@ -155,7 +159,7 @@ Standalone `ai` backend blocks are now discouraged for new LLM configurations. U
 - `FullDuplexStreamed` external processing now aborts request and response body streams when the processor returns a gRPC error, so clients and upstreams see the truncated transfer. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4900 -->
 - A request whose body cannot be read while `request.body` is used before route selection now returns HTTP `400` with `could not read request body` instead of `404 route not found`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4783 -->
 - Body decompression yields while decoding, so large compressed bodies do not monopolize the scheduler. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4926 -->
-- CEL expressions now match upstream CEL behavior for more functions, list helpers, numeric comparisons, timestamp and duration bounds, IP and CIDR helpers, and string or bytes literals. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
+- CEL expressions now support `cel.bind()` and match upstream CEL behavior for more functions, list helpers, numeric comparisons, timestamp and duration bounds, IP and CIDR helpers, and string or bytes literals. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
 - Compressed HTTP request bodies now reject zstd windows larger than 8 MiB and non-standard large Brotli windows before decompression allocates them. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4855 -->
 - Dynamic tunnel proxy targets from dynamic backends now enforce the loopback destination block, and bracketed IPv6 backend targets resolve as IP addresses. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4832 -->
 - For HTTPS traffic, CEL network authorization policies can now match Server Name Indication by using `destination.hostname`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4660 -->
