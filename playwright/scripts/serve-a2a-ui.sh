@@ -12,7 +12,8 @@ set -euo pipefail
 IMAGE="${AGW_IMAGE:-cr.agentgateway.dev/agentgateway:v1.3.0}"
 UI_PORT="${UI_HOST_PORT:-15100}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-CFG_DIR="$ROOT/.agw-runtime"
+# AGW_RUNTIME_DIR moves the mounted config dir outside the repo, as in serve-fixture-ui.sh.
+CFG_DIR="${AGW_RUNTIME_DIR:-$ROOT}/.agw-runtime"
 
 mkdir -p "$CFG_DIR"
 cp "$ROOT/fixtures/a2a-config.yaml" "$CFG_DIR/config.yaml"
@@ -24,6 +25,7 @@ echo "→ starting agentgateway UI ($IMAGE) on :$UI_PORT with the A2A config"
 docker rm -f agw-ui-a2a >/dev/null 2>&1 || true
 docker run --rm --name agw-ui-a2a --user "$(id -u):$(id -g)" \
   -e ADMIN_ADDR=0.0.0.0:15000 \
+  -e ADMIN_UI_ENABLED=true \
   -v "$CFG_DIR:/config" \
   -p "$UI_PORT:15000" \
   "$IMAGE" -f /config/config.yaml &

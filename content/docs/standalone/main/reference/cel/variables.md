@@ -18,6 +18,8 @@ For the full list of fields and types on every top-level object, see the [CEL re
 
 When a policy can run against both directly addressed and Service backends, check `has(backend.endpoint)` before reading `backend.endpoint`. The field is populated only for directly addressed backends, such as static hostnames. Service backends leave `backend.endpoint` unset because workload endpoints are selected separately.
 
+When agentgateway terminates downstream TLS, CEL expressions can read handshake details from `source.tls`. Use `source.tls.version`, `source.tls.cipherSuite`, and `source.tls.keyExchangeGroup` for the negotiated values. Use `source.tls.offeredCipherSuites` and `source.tls.offeredKeyExchangeGroups` to inspect the client offer, which omits GREASE values and keeps at most the first 64 entries. Check `has(source.tls)` before reading these fields, because `source.tls` is absent for plaintext traffic and TLS passthrough. On a resumed TLS 1.2 session, `source.tls.keyExchangeGroup` might be absent.
+
 > [!NOTE]
 > The `llm` object carries both normalized and provider-reported token counts. `llm.inputTokens` and `llm.totalTokens` include the tokens read from or written to the prompt cache, so they mean the same thing for every provider. `llm.providerInputTokens` and `llm.providerTotalTokens` report what the provider sent. For guidance on which one to read, see [Token usage fields]({{< link-hextra path="/documentation/llm/observability/#token-usage-fields" >}}).
 
@@ -102,7 +104,7 @@ Depending on the policy, different top-level variables are bound when CEL runs. 
 | Policy | Available top-level variables |
 |--------|------------------------------|
 | Transformation (request) | `request`, `env`, `jwt`, `apiKey`, `basicAuth`, `llm`, `llmRequest`, `source`, `mcp`, `backend`, `extauthz`, `extproc`, `metadata` — not `response`. [^1] |
-| Transformation (response) | Same as request-path, plus `response` for response-side rules. [^2] |
+| Transformation (response) | Same as request-path, plus `response` for response-side rules. For MCP traffic, response-side rules can also read `mcpGuardrails` metadata after an MCP guardrail processor returns it. [^2] |
 | Remote rate limit | `request`, `env`, `jwt`, `apiKey`, `basicAuth`, `llm`, `llmRequest`, `source`, `mcp`, `backend`, `extauthz`, `extproc`, `metadata` [^8] |
 | Local rate limit key (`requests` rule) | `request`, `env`, `jwt`, `apiKey`, `basicAuth`, `llm`, `llmRequest`, `source`, `mcp`, `backend`, `extauthz`, `extproc`, `metadata` [^7] [^8] |
 | Local rate limit key (`tokens` rule) | Same as a `requests` rule. [^7] [^8] |
@@ -121,7 +123,7 @@ Depending on the policy, different top-level variables are bound when CEL runs. 
 
 [^1]: Request-time transformation evaluation binds `jwt`, `apiKey`, `basicAuth`, `llm`, `source`, `backend`, `extauthz`, `extproc`, and `metadata` when earlier filters have populated them. For AI requests, `llm.requestModel` is available before provider overrides. `llmRequest` is available for the parsed JSON body. `mcp` is populated only for MCP JSON-RPC requests to an MCP backend.
 
-[^2]: Response-side transformation sees the HTTP response object as well as the request snapshot fields.
+[^2]: Response-side transformation sees the HTTP response object as well as the request snapshot fields. For MCP traffic, `mcpGuardrails` is populated with metadata returned by an MCP guardrail processor.
 
 [^3]: Network (L4) authorization uses `new_source` only: no HTTP `request` object.
 
@@ -163,7 +165,7 @@ The `mcp.target.name` field identifies the MCP target for the current target-sco
 
 In [CEL expression guardrails]({{< link-hextra path="/documentation/mcp/guardrails/processors/#expression" >}}), `mcp.params` holds the request's `params` object, and `mcp.result` holds the response's `result` object. Each processor sees changes from earlier processors.
 
-Response payload fields, such as `mcp.tool.result` and `mcp.tool.error`, are available only in logging, tracing, and metrics.
+Response payload fields, such as `mcp.tool.result` and `mcp.tool.error`, are available only in logging, tracing, and metrics. MCP response transformations can also read `mcpGuardrails` metadata.
 
 ## Functions {#functions-policy-all}
 
