@@ -21,9 +21,34 @@ For more information, see the [Helm reference docs]({{< link-hextra path="/refer
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 ## Pod security defaults {#pod-security-defaults}
 
-By default, the Helm chart renders pod and container security contexts that pass the Kubernetes restricted Pod Security Standard. At the pod level, the chart sets `runAsNonRoot: true` and `seccompProfile.type: RuntimeDefault`. The controller container security context prevents privilege escalation, drops all Linux capabilities, and sets `privileged: false`, `readOnlyRootFilesystem: true`, `runAsNonRoot: true`, and `seccompProfile.type: RuntimeDefault`.
+By default, the controller pod and the gateway proxy pods pass the Kubernetes [restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted). You can install {{< reuse "agw-docs/snippets/kgateway.md" >}} and create Gateways in namespaces that enforce this standard.
 
-To override these defaults, set `podSecurityContext` or `controller.securityContext` in your Helm values. If your namespace enforces the restricted Pod Security Standard, include equivalent settings in the override.
+**Controller pod**: To change the security context, set the top-level `podSecurityContext` and `securityContext` Helm values. The `securityContext` value applies to the controller container.
+
+> [!WARNING]
+> A value that you set replaces all of the chart's defaults for that field. The chart does not merge your settings with the defaults. For example, if you set only `securityContext.runAsUser`, the container loses the other hardening settings. List every setting that you want to keep.
+
+The following example lists all of the defaults, and adds a user ID.
+
+```yaml
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+    - ALL
+  privileged: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 10101
+  seccompProfile:
+    type: RuntimeDefault
+```
+
+**Gateway proxy pods**: The controller creates these pods for each Gateway, so the Helm values do not apply to them. The proxy container has the same defaults as the previous example. At the pod level, the controller sets `seccompProfile.type: RuntimeDefault` and the `net.ipv4.ip_unprivileged_port_start` sysctl, which lets the proxy listen on ports below 1024 without extra privileges. To change these settings, use a Deployment [overlay]({{< link-hextra path="/documentation/setup/customize/options/#overlays" >}}) in an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource. An overlay is merged with the defaults, so list only the settings that you want to change.
 
 {{< /version >}}
 
