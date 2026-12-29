@@ -313,7 +313,7 @@ llm:
 | Value | What the guard reads |
 | -- | -- |
 | `systemPrompt` | The system or developer prompt. |
-| `messages` | Regular user and assistant message text, including plaintext reasoning blocks in responses. |
+| `messages` | Regular user and assistant message text, including plaintext reasoning blocks in responses. In Chat Completions requests, this scope also covers `prediction.content`, which holds the predicted output. |
 | `toolInput` | Tool call arguments, which the model usually produces. |
 | `toolOutput` | Tool call results that are fed back to the model, including results from server-side tools. |
 
@@ -334,7 +334,7 @@ For a worked example, see [Regex filters]({{< link-hextra path="/documentation/l
 
 ### Webhook scope {#webhook-scope}
 
-A webhook always receives the request messages or response choices. You cannot change this content with `scope`. See [Webhooks]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/" >}}).
+A webhook always receives the request messages or response choices. You cannot change this content with `scope`. The webhook does not receive `prediction.content`. See [Webhooks]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/" >}}).
 
 - **Request webhook:** Omit `scope`, or set it to exactly `[systemPrompt, messages]` or `[systemPrompt, messages, toolOutput]`. Either value is accepted, and the webhook receives the same content.
 - **Response webhook:** Omit `scope` or set only `[messages]`.
