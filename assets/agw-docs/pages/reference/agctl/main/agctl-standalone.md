@@ -34,9 +34,9 @@ authenticate with a kubectl credential plugin, using the kubeconfig exec schema:
 ### Options
 
 ```
-      --address string   Standalone agentgateway admin address
-      --gateway string   Gateway name from the config file
-  -h, --help             help for standalone
+      --address string      Standalone agentgateway admin address
+      --gateway string      Gateway name from the config file
+  -h, --help[=true|false]   help for standalone
 ```
 
 ### Options inherited from parent commands

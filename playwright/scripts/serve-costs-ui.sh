@@ -38,6 +38,7 @@ docker rm -f agw-ui-costs >/dev/null 2>&1 || true
 docker run --rm --name agw-ui-costs --user "$(id -u):$(id -g)" \
   --add-host=host.docker.internal:host-gateway \
   -e ADMIN_ADDR=0.0.0.0:15000 \
+  -e ADMIN_UI_ENABLED=true \
   -v "$CFG_DIR:/config" \
   -p "$UI_PORT:15000" \
   "$IMAGE" -f /config/config.yaml &

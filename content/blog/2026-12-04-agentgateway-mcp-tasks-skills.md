@@ -8,6 +8,8 @@ image: "img/blog/mcp-tasks-skills/cover.png"
 description: "MCP 2026-07-28 added two extensions: tasks, so a long tool call returns a handle you poll instead of a connection you hold open, and skills, so servers can publish SKILL.md instructions that agents load when they need them. This post shows the problem each one solves and runs both through agentgateway v1.8.1: task polling and cancel, task IDs across two servers, skill URIs across three, and authorization rules that limit both."
 ---
 
+{{< reuse-image src="img/blog/mcp-tasks-skills/cover.png" alt="MCP tasks and skills through agentgateway v1.8.1: an agent reaches tasks servers and skills servers through one agentgateway endpoint that handles routing and authorization" >}}
+
 MCP protocol version `2026-07-28` added two extensions:
 
 - Tasks (`io.modelcontextprotocol/tasks`, SEP-2663). A slow `tools/call` returns a task handle right away. The client polls it with `tasks/get`, answers it with `tasks/update`, or stops it with `tasks/cancel`.
