@@ -233,7 +233,81 @@ The following sample CEL expressions show how to limit tool access:
    {{% /tab %}}
    {{< /tabs >}}
 
+## Control access to prompts and resources {#prompts-resources}
 
+MCP authorization rules also apply to the prompts and resources of an MCP server. In your CEL expressions, use the following variables.
+
+| Variable | Description |
+| -------- | ----------- |
+| `mcp.prompt.name` | The name of the prompt, as the MCP server names it. The name does not include the target-name prefix. |
+| `mcp.prompt.target` | The name of the target that serves the prompt. |
+| `mcp.resource.name` | The URI of the resource, such as `demo://resource/static/document/architecture.md`. |
+| `mcp.resource.target` | The name of the target that serves the resource. |
+
+The proxy removes the prompts and resources that the rules deny from `prompts/list` and `resources/list` responses. A `prompts/get` or `resources/read` request for a denied item fails with the JSON-RPC error code `-32602`.
+
+The proxy checks each tool, prompt, and resource on its own. A rule that reads `mcp.tool` never matches a prompt or a resource. With `Allow` rules, the proxy denies every item that no rule allows. For example, the `jwt-rbac` policy in [Limit tool access](#limit-tool-access) allows only the `get_me` tool. The policy also hides every prompt and resource of the MCP server.
+
+For a `selector` target, the target name is the generated name of the selected Service port, such as `mcp-server-everything-3001`. The `name` of the target entry is not the target name. For more information, see [Dynamic MCP]({{< link-hextra path="/documentation/mcp/dynamic-mcp/" >}}).
+
+The following steps use the MCP server, backend, and route from the [Dynamic MCP]({{< link-hextra path="/documentation/mcp/dynamic-mcp/" >}}) guide. The `mcp-server-everything` server serves prompts and resources.
+
+1. Follow the [Dynamic MCP]({{< link-hextra path="/documentation/mcp/dynamic-mcp/" >}}) guide to deploy the `mcp-server-everything` MCP server, the `mcp-backend` backend, and the `mcp` HTTPRoute.
+
+2. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that hides the `args-prompt` prompt and the `architecture.md` document. Each expression first checks with `has()` that the request is about a prompt or a resource. A `Deny` rule that fails to evaluate does not deny the request, so write `Deny` expressions that cannot fail.
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: mcp-prompt-resource-rules
+   spec:
+     targetRefs:
+       - group: {{< reuse "agw-docs/snippets/group.md" >}}
+         kind: {{< reuse "agw-docs/snippets/backend.md" >}}
+         name: mcp-backend
+     backend:
+       mcp:
+         authorization:
+           action: Deny
+           policy:
+             matchExpressions:
+               - 'has(mcp.prompt) && mcp.prompt.name == "args-prompt"'
+               - 'has(mcp.resource) && mcp.resource.name == "demo://resource/static/document/architecture.md"'
+   EOF
+   ```
+
+3. List the prompts of the MCP server.
+   ```sh
+   npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \
+   --cli http://localhost:8080/mcp \
+   --transport http \
+   --method prompts/list
+   ```
+
+   Verify that the response lists the `simple-prompt`, `completable-prompt`, and `resource-prompt` prompts, but not the `args-prompt` prompt.
+
+4. Try to get the hidden prompt and to read the hidden document.
+   ```sh
+   npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \
+   --cli http://localhost:8080/mcp \
+   --transport http \
+   --method prompts/get \
+   --prompt-name args-prompt \
+   --prompt-args city=Paris
+   npx @modelcontextprotocol/inspector@{{< reuse "agw-docs/versions/mcp-inspector.md" >}} \
+   --cli http://localhost:8080/mcp \
+   --transport http \
+   --method resources/read \
+   --uri demo://resource/static/document/architecture.md
+   ```
+
+   Verify that both requests fail with the JSON-RPC error code `-32602`. Other documents, such as `demo://resource/static/document/features.md`, are still readable.
+
+5. Delete the {{< reuse "agw-docs/snippets/policy.md" >}}.
+   ```sh
+   kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} mcp-prompt-resource-rules
+   ```
 
 ## Cleanup
 
