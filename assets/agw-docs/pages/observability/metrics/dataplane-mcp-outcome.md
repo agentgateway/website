@@ -7,5 +7,10 @@ The `outcome` label of the `agentgateway_mcp_requests_total` metric has one of t
 5. `unknown`: The request does not match any of the previous conditions. For example, a `tools/call` request that has no tool result is counted as `unknown`, even if the response has a 2xx HTTP status.
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
-The `method` and `resource` labels are bounded when their values come from a client request. The `method` label records standard MCP request and notification methods by name, and records extension methods as `_OTHER`. The `resource` label records tool and prompt values after the server handles them. The label records resource URIs, task IDs, unknown tools, and values that exceed the label limit as `_OTHER`.
+Clients choose the values of the `method` and `resource` labels, so agentgateway limits what it records.
+
+- `method`: The name of a standard MCP request or notification method. Any other method is recorded as `_OTHER`.
+- `resource`: The name of a tool or prompt that the MCP server handled. A name that the server rejects, such as an unknown tool, is recorded as `_OTHER`. The label does not record resource URIs or task IDs. For those requests, and for requests that name no tool or prompt, the value is `unknown`.
+
+The `resource` label records up to 1,000 distinct values for each proxy. After that, new values are recorded as `_OTHER`, and the proxy logs a warning. To change the limit, set the `METRICS_LABEL_VALUE_LIMIT` environment variable on the proxy. The same limit applies separately to the `gen_ai_request_model` and `gen_ai_response_model` labels of the LLM metrics.
 {{< /version >}}
