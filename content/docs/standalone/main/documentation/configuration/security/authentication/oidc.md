@@ -77,7 +77,7 @@ Review the following details about session cookies.
 
 Add the `oidc` policy to a route to protect it with browser-based OIDC authentication.
 
-Agentgateway requires an OIDC cookie key to encrypt session cookies when an `oidc` policy is configured. Set the key in the `OIDC_COOKIE_SECRET` environment variable, in `config.oidc.cookieSecret`, or in the file that `config.oidc.cookieSecret.file` points to. If you omit those settings and `/var/run/secrets/agentgateway/oidc-cookie-key/key` exists, agentgateway reads the key from that file. The key is an AES-256 key, written as exactly 64 hexadecimal characters. The gateway does not start with any other value, such as a shorter key or a base64 string. Generate the key before you start the gateway, such as in the following example.
+Agentgateway requires an OIDC cookie key to encrypt session cookies when an `oidc` policy is configured. Set the key in the `OIDC_COOKIE_SECRET` environment variable, or in the `config.oidc.cookieSecret` field, either inline or as a `file` reference. If you set both, agentgateway uses the environment variable. If you set neither, agentgateway reads the key from the `/var/run/secrets/agentgateway/oidc-cookie-key/key` file, if the file exists. The key is an AES-256 key, written as exactly 64 hexadecimal characters. The gateway does not start with any other value, such as a shorter key or a base64 string. Generate the key before you start the gateway, such as in the following example.
 
 ```bash
 export OIDC_COOKIE_SECRET="$(python3 -c 'import os; print(os.urandom(32).hex())')"

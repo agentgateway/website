@@ -100,7 +100,7 @@ Agentgateway encrypts the MCP session IDs that it issues to clients with an AES-
 * In `database` mode, agentgateway generates a key at startup and stores it in PostgreSQL, so every replica uses the same key.
 * In the default `readonly` mode, agentgateway cannot save a generated key to the read-only ConfigMap, so session IDs are encoded but not encrypted. The proxy logs `failed to write generated session key` and `no session key configured; MCP session IDs are not encrypted` at startup.
 
-Set `session.secretName` to read the key from an existing Kubernetes Secret instead of writing it into `config.session.key`, which the chart stores in a ConfigMap. The chart passes the Secret's `key` entry to the proxy container as the `SESSION_KEY` environment variable. `SESSION_KEY` takes precedence over `config.session.key` and over a key that agentgateway generates. For more information, see [Session key]({{< link-hextra path="/integrations/mcp/servers/http/#session-key" >}}).
+Set `session.secretName` to read the key from an existing Kubernetes Secret instead of writing it into `config.session.key`, which the chart stores in a ConfigMap. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The chart passes the Secret's `key` entry to the proxy container as the `SESSION_KEY` environment variable. `SESSION_KEY` takes precedence over `config.session.key` and over a key that agentgateway generates.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The chart mounts the Secret's `key` entry into the proxy container as the `/var/run/secrets/agentgateway/session-key/key` file. The `SESSION_KEY` environment variable and `config.session.key` both take precedence over the mounted file, so remove them when you use the Secret. The mounted file takes precedence over a key that agentgateway generates.{{< /version >}} For more information, see [Session key]({{< link-hextra path="/integrations/mcp/servers/http/#session-key" >}}).
 
 > [!NOTE]
 > Every proxy replica reads the same Secret, so any replica can decrypt a session ID that another replica issued. When you change the key, including when you set a Secret on a release that used a generated key or no key, agentgateway returns `404 Not Found` for session IDs that were encrypted with the old key and MCP clients must start a new session.
@@ -126,9 +126,9 @@ Set `session.secretName` to read the key from an existing Kubernetes Secret inst
 
    | Value | Description |
    | --- | --- |
-   | `session.secretName` | Name of an existing Secret in the same namespace as the proxy Deployment. The Secret must contain a `key` entry. Omit this value to leave `SESSION_KEY` unset. |
+   | `session.secretName` | Name of an existing Secret in the same namespace as the proxy Deployment. The Secret must contain a `key` entry. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Omit this value to leave `SESSION_KEY` unset.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}If you omit this value, the chart does not mount a session key.{{< /version >}} |
 
-3. Wait for the rollout to finish. If the rollout does not finish, check the proxy logs for `invalid session persistence key SESSION_KEY`, which means the key is not 64 hexadecimal characters.
+3. Wait for the rollout to finish. If the rollout does not finish, check the proxy logs for {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`invalid session persistence key SESSION_KEY`{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`invalid session persistence key /var/run/secrets/agentgateway/session-key/key`{{< /version >}}, which means the key is not 64 hexadecimal characters.
 
    ```sh
    kubectl rollout status deployment/{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} \

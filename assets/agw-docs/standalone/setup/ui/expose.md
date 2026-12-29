@@ -87,7 +87,7 @@ For more certificate options, see [Gateways]({{< link-hextra path="/documentatio
    {{< version include-if="1.6.x,1.7.x,1.8.x" >}}
    Set the chart value `oidc.enabled: true` to inject `OIDC_COOKIE_SECRET` from the named Secret. Setting only `oidc.cookieSecretName` does not inject the key, and agentgateway cannot start with an OIDC policy without it.
    {{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
-   Set the chart value `oidc.enabled: true` to mount `OIDC_COOKIE_SECRET` from the named Secret at `/var/run/secrets/agentgateway/oidc-cookie-key/key`. Setting only `oidc.cookieSecretName` does not mount the key, and agentgateway cannot start with an OIDC policy without a cookie key.
+   Set the chart value `oidc.enabled: true` to mount the `OIDC_COOKIE_SECRET` key of the named Secret as a file at `/var/run/secrets/agentgateway/oidc-cookie-key/key`. Setting only `oidc.cookieSecretName` does not mount the key, and agentgateway cannot start with an OIDC policy without a cookie key.
    {{< /version >}}
    {{< /version >}}
 
