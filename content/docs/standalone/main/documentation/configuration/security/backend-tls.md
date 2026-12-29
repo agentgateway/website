@@ -79,6 +79,7 @@ The `backendTLS` policy supports the following fields.
 | `insecureHost` | If set to `true`, agentgateway skips only the name check. The certificate must still be signed by a trusted CA, either the CA in `root` or, if `root` is unset, a CA in the system trust bundle. Use this setting when the name cannot be listed or changes, not to trust a certificate from an unknown CA. This setting takes precedence over `subjectAltNames`. |
 | `insecure` | If set to `true`, agentgateway disables all TLS verification. |
 | `keyExchangeGroups` | The key exchange groups that agentgateway offers to the backend, in order of preference. The possible values are `X25519`, `P-256`, `P-384`, `X25519_MLKEM768`, and `MLKEM1024`. If omitted, agentgateway uses its default groups. For more information, see [Post-quantum key exchange](#post-quantum). |
+| `spiffe` | Gets the client certificate and trusted CAs from the SPIFFE Workload API instead of from files. For more information, see [Use SPIFFE backend identities](#spiffe-backend-identities). |
 
 By default, agentgateway verifies the backend certificate against the host that it connects to. Set `hostname` when the certificate is issued for a different name.
 
@@ -186,10 +187,15 @@ If the backend certificate fails verification, agentgateway ends the connection 
 
 ## Use SPIFFE backend identities {#spiffe-backend-identities}
 
-Set `backendTLS.spiffe` when the gateway must get its client identity and trust bundles from the SPIFFE Workload API. With SPIFFE backend TLS, `subjectAltNames` can list DNS names or SPIFFE IDs. Only SPIFFE IDs select bundles from `additionalTrustDomains`.
+Instead of certificate files, agentgateway can get its client certificate and the certificate authorities (CAs) that verify the backend from the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api), such as from a SPIRE agent. Agentgateway refreshes them automatically.
+
+Before you begin, run a SPIFFE Workload API provider on the same host, such as a [SPIRE agent](https://spiffe.io/docs/latest/spire-about/), and register an entry for the agentgateway process.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+config:
+  spiffe:
+    endpoint: unix:///tmp/spire-agent/public/api.sock
 gateways:
   default:
     port: 3000
@@ -198,14 +204,20 @@ routes:
   - host: backend.example.com:443
     policies:
       backendTLS:
-        spiffe:
-          additionalTrustDomains:
-          - partner.example
+        spiffe: {}
         subjectAltNames:
-        - spiffe://partner.example/ns/backend/sa/app
+        - spiffe://example.org/ns/backend/sa/app
 ```
 
-If you omit `subjectAltNames`, agentgateway accepts any SVID from the local trust domain. To accept a federated trust domain, list at least one SPIFFE ID from that trust domain in `subjectAltNames`.
+| Field | Description |
+|-------|-------------|
+| `config.spiffe.endpoint` | Address of the Workload API socket. If the gateway has no identity yet, agentgateway waits for one before it becomes ready. |
+| `backendTLS.spiffe` | Turns on SPIFFE for the connection to the backend. The section has no fields. You cannot combine it with `cert`, `key`, `root`, `insecure`, `insecureHost`, or `keyExchangeGroups`. |
+| `backendTLS.subjectAltNames` | The SPIFFE IDs or DNS names that agentgateway accepts in the backend certificate. If you omit this field, agentgateway accepts any identity in its own trust domain. |
+
+To accept a backend in a federated trust domain, list its SPIFFE ID, such as `spiffe://partner.example/ns/backend/sa/app`. Agentgateway then uses the CAs of that trust domain. A DNS name in the list does not add a trust domain.
+
+You can also use a SPIFFE identity for the certificate of a gateway. For more information, see [Use SPIFFE identities]({{< link-hextra path="/documentation/configuration/listeners/#spiffe" >}}).
 
 ## Invalid backend TLS settings {#invalid-backend-tls-settings}
 

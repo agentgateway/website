@@ -134,6 +134,38 @@ https-8444: Accepted=False (NoValidCACertificate) Conflicted=False (NoConflicts)
 The message of the `ResolvedRefs` condition names the reference that did not resolve.
 {{< /version >}}
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+### SPIFFE identities {#spiffe}
+
+Instead of storing certificates in Secrets and ConfigMaps, a listener can get its certificate and the certificate authorities (CAs) for client certificates from the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api), such as from a SPIRE agent. The gateway proxy refreshes the certificate and CAs automatically. A SPIFFE listener always requires a client certificate, which is also called an X.509-SVID.
+
+1. [Connect the gateway proxy to the SPIFFE Workload API]({{< link-hextra path="/documentation/security/backendtls/#spiffe-setup" >}}).
+
+2. In the Gateway, set the `agentgateway.dev/tls-certificate-source` TLS option of the listener to `SPIFFE`.
+
+   ```yaml
+   listeners:
+   - name: https
+     protocol: HTTPS
+     port: 443
+     tls:
+       mode: Terminate
+       options:
+         agentgateway.dev/tls-certificate-source: SPIFFE
+         agentgateway.dev/spiffe-additional-trust-domains: partner.example,staging.example
+   ```
+
+   | TLS option | Description |
+   | -- | -- |
+   | `agentgateway.dev/tls-certificate-source` | Set to `SPIFFE` to use the SPIFFE Workload API. Do not set `certificateRefs` on the same listener, or `caCertificateRefs` in the FrontendTLS configuration that applies to the listener. |
+   | `agentgateway.dev/spiffe-additional-trust-domains` | Optional comma-separated list of federated trust domains to accept client certificates from. The listener always accepts the trust domain of the gateway proxy. This option is valid only when the certificate source is `SPIFFE`. |
+
+If the options conflict with other TLS settings, the listener is not programmed. The `ResolvedRefs` condition of the listener has the status `False` and a message that explains the conflict.
+
+By default, the listener accepts every client identity in the accepted trust domains. To allow only specific clients, check the `source.spiffeId` variable in an [authorization policy]({{< link-hextra path="/documentation/security/authorization/" >}}).
+{{< /version >}}
+
 ## About this guide
 
 In this guide, you learn how to apply default certificate validation configuration for all HTTPS listeners on a Gateway and how to override this configuration for a specific port. You further explore secure and insecure certificate validation modes, and use TLS annotations to limit connections to clients that present certificates with a specific Subject Alt Name and certificate hash. 
@@ -328,7 +360,7 @@ Create the default client certificate validation configuration for all Gateway l
    ```
    {{% /tab %}}
    {{< /tabs >}} 
-
+   
 
    Example output: 
    ```
@@ -841,3 +873,4 @@ kubectl delete secret https-cert -n {{< reuse "agw-docs/snippets/namespace.md" >
 kubectl delete configmap ca-cert -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 rm -rf ../example_certs
 ```
+   

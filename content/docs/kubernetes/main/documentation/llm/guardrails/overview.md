@@ -171,6 +171,46 @@ Set `failureMode` to choose what happens when a provider is unreachable or retur
 
 A provider error is not a verdict, so `action: Audit` does not change how an error is handled. An audit guard with the default `failureMode` still rejects traffic when the provider call fails.
 
+### Retry provider calls {#retry}
+
+A single failed provider call can reject a request that is otherwise fine. To retry failed calls before the `failureMode` applies, set `policies.retry` on a `webhook`, `openAIModeration`, `bedrockGuardrails`, `googleModelArmor`, or `azureContentSafety` guard.
+
+```yaml
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: guardrail-retry
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: openai
+  backend:
+    ai:
+      promptGuard:
+        request:
+        - webhook:
+            backendRef:
+              kind: Service
+              name: ai-guardrail-webhook
+              port: 8000
+          policies:
+            retry:
+              attempts: 2
+              backoff: 100ms
+              codes:
+              - 503
+```
+
+| Field | Description |
+| -- | -- |
+| `attempts` | Maximum number of retries after the first call. Defaults to `1`. |
+| `backoff` | Time to wait between calls. By default, the gateway retries immediately. |
+| `codes` | Response codes to retry. By default, no response code is retried. Connection errors and timeouts are always retried. |
+
+Each call gets its own request timeout. With a timeout of 5 seconds and 2 retries, a request can wait up to 15 seconds for the provider, plus the backoff time. If the route also has a retry policy, each route retry runs the guard again with its own set of retries.
+
 ## Guard scope {#scope}
 
 By default, guards inspect the following content:

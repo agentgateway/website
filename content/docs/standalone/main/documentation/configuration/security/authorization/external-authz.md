@@ -222,7 +222,7 @@ For example, configure `redirect` to redirect users to a sign-in page, and `meta
 
 ## Backend connection policies
 
-You can configure connection policies on the `extAuthz` field to secure or tune how agentgateway connects to the external authorization service. This includes TLS, authentication, and connection timeouts.
+You can configure connection policies on the `extAuthz` field to secure or tune how agentgateway connects to the external authorization service. This includes TLS, authentication, connection timeouts, and retries.
 
 ```yaml
 extAuthz:
@@ -246,6 +246,35 @@ extAuthz:
 | `policies.backendAuth` | Credentials to authenticate to the authorization service. Supports `key` (API key from file or inline), `gcp`, `aws`, and `azure` auth. |
 | `policies.http.requestTimeout` | Request-level timeout as a duration string (for example, `"5s"`). If unset, external authorization calls time out after 2 seconds for both the gRPC and HTTP protocols. |
 | `policies.tcp.connectTimeout` | Connection timeout as a duration string, such as `3s`. |
+| `policies.retry` | Retries for failed calls to the authorization service. Supported only with the HTTP protocol. For more information, see [Retry authorization calls](#retry). |
+
+### Retry authorization calls {#retry}
+
+When the authorization service uses the HTTP protocol, you can retry failed calls before the [failure mode](#failure-mode) applies. The following example retries a call up to 2 times when the authorization service returns a `503` response.
+
+```yaml
+extAuthz:
+  host: authz-server:9000
+  policies:
+    http:
+      requestTimeout: "1s"
+    retry:
+      attempts: 2
+      backoff: 100ms
+      codes: [503]
+  protocol:
+    http: {}
+```
+
+| Field | Description |
+|-------|-------------|
+| `attempts` | Maximum number of retries after the first call. Defaults to `1`. |
+| `backoff` | Time to wait between calls. By default, agentgateway retries immediately. |
+| `codes` | Response codes to retry. By default, no response code is retried. Connection errors and timeouts are always retried. |
+
+Each call gets its own request timeout. In this example, a request can wait up to 3 seconds for the authorization service, plus the backoff time.
+
+Agentgateway rejects a configuration that sets `retry` with the gRPC protocol, with the error `extAuthz retry is only supported with protocol.http`.
 
 ## Failure mode {#failure-mode}
 
