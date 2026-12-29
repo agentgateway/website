@@ -116,7 +116,7 @@ spec:
 For more information, see the LLM provider docs:
 
 - [Gemini](https://ai.google.dev/gemini-api/docs/text-generation#streaming-responses)
-- [Vertex](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest)
+- [Vertex](https://docs.cloud.google.com/gemini/platform/reference/rest)
 
 ## Streaming example {#example}
 
