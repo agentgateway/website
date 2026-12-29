@@ -227,9 +227,6 @@ If the Responses request does not have function tools after conversion, includin
 when it has an empty `tools` list, the converted request omits `tools`,
 `tool_choice`, and `parallel_tool_calls`.
 
-When a streamed Chat Completions reply ends with `finish_reason: "error"`, the
-converted Responses stream emits a `response.failed` event with
-`code: "server_error"`.
 {{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
 
 | Responses input | Chat Completions output |
