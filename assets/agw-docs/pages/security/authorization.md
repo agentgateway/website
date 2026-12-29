@@ -337,7 +337,7 @@ EOF
 
 ### Restrict access by source address
 
-The `source.address` variable is an IP-typed value, not a string, so you cannot compare it to a CIDR string directly. Use the `cidr()` function with `containsIP()` instead, as shown in the following `Require` rule.
+The `source.address` variable is a string that contains a single IP address, so you cannot compare it to a CIDR range directly. Use the `cidr()` function with `containsIP()` instead, as shown in the following `Require` rule. To call an IP function such as `isLoopback()`, convert the string first, such as `ip(source.address).isLoopback()`.
 
 ```yaml
 traffic:

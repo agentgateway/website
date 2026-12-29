@@ -37,6 +37,10 @@ Use the `filter` field in the {{< reuse "agw-docs/snippets/policy.md" >}} to [fi
 
 Access logs are written to `stdout` automatically for every request that passes through the gateway proxy. No policy configuration is required to enable them.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+By default, `stdout` access logs use a text format. The text format quotes and escapes client or upstream values that contain a space, quote, backslash, or control character, such as request paths, token claims, MCP names, and LLM model names. JSON logs and OTLP exports keep the raw values.
+{{< /version >}}
+
 1. Send a request to the httpbin app on the `www.example.com` domain.
 
    {{< tabs >}}
