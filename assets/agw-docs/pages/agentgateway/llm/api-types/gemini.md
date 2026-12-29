@@ -156,6 +156,22 @@ curl -N "localhost:8080/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt
 {{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+## Create embeddings {#embeddings}
+
+{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} handles the native Gemini embedding methods, `:embedContent` and `:batchEmbedContents`, with the `Detect` route type. The request and the response pass through without format conversion. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} reads the model from the path, and reads the token usage from the response. Guardrails do not apply. Route these requests to a Gemini or Vertex AI backend only.
+
+A listener that serves [{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources]({{< link-hextra path="/documentation/llm/models/about/" >}}) recognizes both methods automatically. On an HTTPRoute with an AI backend, add the `":embedContent": "Detect"` and `":batchEmbedContents": "Detect"` entries to the `policies.ai.routes` map of the {{< reuse "agw-docs/snippets/backend.md" >}}.
+
+```sh
+curl "$INGRESS_GW_ADDRESS/v1beta/models/gemini-embedding-001:embedContent" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "content": {"parts": [{"text": "Agentgateway routes LLM traffic"}]}
+  }'
+```
+
+Every item in a `:batchEmbedContents` request must name the same model. Otherwise, the request fails with a `400` response and the message `every batch item must use the same model`.
+
 ## Use the Interactions API {#interactions}
 
 The [Interactions API](https://aistudio.google.com/docs/interactions-overview) is a newer Gemini and Vertex AI endpoint that carries the model in the request body instead of the path. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} forwards Interactions API requests with the `Detect` route type. The request and the response pass through without format conversion. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} reads the model and the token usage from them, so model routing, token-based rate limiting, cost tracking, and telemetry still work. Guardrails, prompt enrichment, and translation to another provider do not apply. Route these requests to a Gemini or Vertex AI backend only.

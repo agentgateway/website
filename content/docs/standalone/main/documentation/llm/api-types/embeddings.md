@@ -77,6 +77,10 @@ curl 'http://localhost:4000/v1/embeddings' \
 {{% /tab %}}
 {{< /tabs >}}
 
+## Native Gemini embeddings {#gemini}
+
+Clients that use the Gemini SDK send embedding requests to `models/{model}:embedContent` instead of `/v1/embeddings`. For these requests, see [Gemini embeddings]({{< link-hextra path="/documentation/llm/api-types/gemini/#embeddings" >}}).
+
 ## Amazon Bedrock Titan models {#titan}
 
 Amazon Bedrock Titan text embedding models take one string for each request. A request with an `input` array fails with a `400` response and the message `Titan requires a single string input`. Set `encoding_format` to `float` in requests to Titan. With `base64`, the response has an empty `embedding`. The OpenAI Python SDK sends `base64` unless you set the format.

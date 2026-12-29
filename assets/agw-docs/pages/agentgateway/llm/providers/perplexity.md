@@ -4,7 +4,7 @@ You can connect to Perplexity with an {{< reuse "agw-docs/snippets/agentgatewaym
 
 | Approach | Requests that clients can send | Requests that fail |
 |----------|--------------------------------|--------------------|
-| {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} with `provider: Perplexity` | `/v1/responses`, sent to Perplexity unchanged. `/v1/messages`, converted to the Responses format. | `/v1/chat/completions`, embeddings, and rerank. Perplexity receives only Responses requests from this model. |
+| {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} with `provider: Perplexity` | `/v1/responses`, sent to Perplexity unchanged. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/v1/messages`, converted to the Responses format.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/v1/chat/completions` and `/v1/messages`, converted to the Responses format.{{< /version >}} | {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/v1/chat/completions`, embeddings,{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Embeddings{{< /version >}} and rerank. Perplexity receives only Responses requests from this model. |
 | {{< reuse "agw-docs/snippets/backend.md" >}} with the `openai` provider | Chat Completions requests on the route path, such as `/perplexity`. | Requests in other formats. Perplexity receives Chat Completions requests at `https://api.perplexity.ai/chat/completions`. |
 
 ## Before you begin
@@ -76,7 +76,7 @@ The model attaches directly to the Gateway listener, so you do not create an {{<
    | `spec.provider` | The `Perplexity` preset. The preset supplies the default URL, `https://api.perplexity.ai/v1`, and the Responses request format. |
    | `spec.policies.auth.secretRef` | The Secret that holds your Perplexity API key. |
 
-2. Send a Responses request to the model. Chat Completions requests to this model fail.
+2. Send a Responses request to the model.{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} Chat Completions requests to this model fail.{{< /version >}}
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}

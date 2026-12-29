@@ -19,6 +19,8 @@ Use `config.modelCatalog` to load one or more model cost catalog files. Catalog 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" %}}
 Use `config.modelCatalog` to load one or more model cost catalog files. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} also ships with a built-in catalog, so requests to common public models are priced without any configuration. The built-in catalog is fixed when your agentgateway version is built. Add catalog sources to price newer models, set contracted pricing, or add internal models and provider-specific aliases.
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}A new release can drop models from the built-in catalog, such as models that a provider retired. Requests to a dropped model have no cost, so USD budgets no longer count or block them. To add the rates back, [override the catalog entries](#override-catalog-entries).{{< /version >}}
+
 The proxy combines the built-in catalog and your catalog sources into one catalog.
 
 - **Base catalog**: A catalog with a `metadata.generatedAt` timestamp is a complete base catalog. The built-in catalog has this timestamp, and so does every catalog that `agctl catalog import` or the UI **Refresh base costs** button generates. The proxy uses only the base catalog with the newest timestamp and ignores the others. A freshly imported catalog therefore replaces the built-in catalog.

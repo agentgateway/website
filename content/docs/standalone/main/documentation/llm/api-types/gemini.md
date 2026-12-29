@@ -1,7 +1,7 @@
 ---
 title: Gemini
 weight: 33
-description: Send requests through agentgateway in the native Gemini wire format, including streaming, token counting, and the Interactions API.
+description: Send requests through agentgateway in the native Gemini wire format, including streaming, token counting, embeddings, and the Interactions API.
 ---
 
 The native Gemini API (`models/{model}:generateContent`) is the wire format that the Gemini and Vertex AI SDKs send.
@@ -133,6 +133,22 @@ curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateCont
 ```
 
 {{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
+
+## Embeddings {#embeddings}
+
+Agentgateway handles the native Gemini embedding methods, `:embedContent` and `:batchEmbedContents`, with the `detect` route type. The request and the response pass through without format conversion. Agentgateway reads the model from the path, and reads the token usage from the response. Prompt guards do not apply. Route these requests to a Gemini or Vertex AI backend only.
+
+In the simplified `llm` configuration, agentgateway recognizes both methods automatically. In the `gateways` and `routes` format, add the `":embedContent": "detect"` and `":batchEmbedContents": "detect"` entries to the `policies.ai.routes` map.
+
+```sh
+curl "http://localhost:4000/v1beta/models/gemini-embedding-001:embedContent" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "content": {"parts": [{"text": "Agentgateway routes LLM traffic"}]}
+  }'
+```
+
+Every item in a `:batchEmbedContents` request must name the same model. Otherwise, the request fails with a `400` response and the message `every batch item must use the same model`.
 
 ## Interactions API {#interactions}
 

@@ -337,7 +337,12 @@ When patterns overlap, agentgateway selects a match in the following order.
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}The UI adds each new model to the end of the list and cannot reorder models. To set the order for ties, add the models in the UI in the order that you want them listed.{{< /version >}}
 
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 Agentgateway skips entries if their `matches` headers do not match or their `authorization` rules deny the request. It returns an error only if no matching entry allows the request.
 
 A broader entry can therefore serve a request denied by a more specific entry. Apply the same authorization rules to broader matches, including the catch-all, or remove those entries.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+Agentgateway skips entries if their `matches` headers do not match. The first entry that matches is final. If its `authorization` rules deny the request, the request fails with a `403` response and the `model_authorization_denied` error code. A broader entry does not serve the request.
+{{% /version %}}
 {{% /conditional-text %}}
