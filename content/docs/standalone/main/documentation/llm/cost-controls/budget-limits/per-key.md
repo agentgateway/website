@@ -146,7 +146,7 @@ The `team-a` key has a dollar budget that blocks requests when the budget is exh
 | `config.modelCatalog` | Catalog sources that price each request. A `USD` budget requires a catalog entry for every model that the key uses. A `Tokens` budget does not. |
 | `key` | The API key value. Give every entry in `apiKey.keys` a different value. When two entries have the same value, agentgateway keeps only the last entry, with its metadata and budgets. The configuration still loads without an error or a log message. |
 | `metadata.name` | Identifies the key in budget counts, logs, and the admin API. A key that has a budget requires this field. |
-| `budgets` | List of budgets that are charged independently. A key can have several budgets, such as an hourly dollar cap and a monthly dollar cap. |
+| `budgets` | List of budgets that are charged independently. A key can have several budgets, such as an hourly dollar cap and a monthly dollar cap. Budgets apply only to LLM requests that reach an AI backend. If the same API key protects non-LLM traffic, agentgateway authenticates that traffic but does not check, charge, or block it with the key's budgets. |
 | `budgets[].name` | Names the budget within its key. The name must be unique among that key's budgets. |
 | `budgets[].limit.unit` | `USD` to cap realized cost, or `Tokens` to cap token usage. |
 | `budgets[].limit.amount` | The maximum usage for the budget. A `Tokens` amount must be a whole number. A `USD` amount takes up to nine decimal places. |
@@ -406,13 +406,13 @@ llm:
   models:
   - name: gpt-5
     # ...
-  - name: gpt-5-mini
+  - name: {{< reuse "agw-docs/snippets/openai-model.md" >}}
     # ...
   - name: claude-sonnet-5
     # ...
 ```
 
-A key with `allowedModels: ["gpt-5*"]` sees `gpt-5` and `gpt-5-mini`. A key with no `allowedModels` sees all three. A key with an empty list sees none.
+A key with `allowedModels: ["gpt-5*"]` sees `gpt-5` and `{{< reuse "agw-docs/snippets/openai-model.md" >}}`. A key with no `allowedModels` sees all three. A key with an empty list sees none.
 
 For wildcard names such as `"*"`, agentgateway lists matching model IDs from the catalog. It checks each ID against `allowedModels`. With `llm.discovery: disabled`, agentgateway lists the pattern itself. For more information, see [Wildcard expansion]({{< link-hextra path="/documentation/llm/api-types/models/#wildcard-expansion" >}}).
 
