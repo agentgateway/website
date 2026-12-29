@@ -136,6 +136,9 @@ For more MCP listener context, see [MCP overview]({{< link-hextra path="/documen
 
 The `gateways` and `routes` configuration provides full control over HTTP routing. Use this approach when you need advanced HTTP routing capabilities or non-LLM backends.
 
+> [!NOTE]
+> The `ai` backend is discouraged for new configurations. Use `llm.models` instead, so that clients can select a model by name on shared LLM endpoints. Existing `ai` backends continue to work.
+
 ### About
 
 When to use the routing-based configuration:
