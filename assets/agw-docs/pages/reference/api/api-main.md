@@ -3365,6 +3365,7 @@ _Appears in:_
 | `resourceMetadata` _object (keys:string, values:[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#json-v1-apiextensions-k8s-io))_ | Metadata to use for MCP resources,<br />served at the MCP OAuth metadata endpoints. |  | Optional: \{\} <br /> |
 | `provider` _[McpIDP](#mcpidp)_ | Identity provider to use for MCP authentication flows. |  | Optional: \{\} <br /> |
 | `clientId` _string_ | Client ID to use for short-circuiting Dynamic Client Registration.<br />If set, the gateway will not proxy registration requests to the IDP and instead return this client ID. |  | Optional: \{\} <br /> |
+| `clientSecretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Reference to a Kubernetes Secret holding the OAuth client secret of the app<br />registration identified by `clientId` (for example Entra ID confidential clients,<br />which require the secret at the token endpoint). The gateway injects it into the<br />token requests it proxies to the provider. Defaults to the `clientSecret` key;<br />override via `clientSecretRef.key`. |  | Optional: \{\} <br /> |
 
 
 #### JWTProvider
@@ -3742,6 +3743,7 @@ _Appears in:_
 - [BasicAuthentication](#basicauthentication)
 - [BedrockGuardrailsAuth](#bedrockguardrailsauth)
 - [GcpAuth](#gcpauth)
+- [JWTMCPConfig](#jwtmcpconfig)
 - [MCPAuthentication](#mcpauthentication)
 - [ModelBackendAuth](#modelbackendauth)
 - [OAuthClientAuth](#oauthclientauth)
@@ -4283,6 +4285,7 @@ _Appears in:_
 | `Typesafe` |  |
 | `Nebius` |  |
 | `CoreWeave` |  |
+| `WorkersAI` |  |
 | `Custom` |  |
 
 
