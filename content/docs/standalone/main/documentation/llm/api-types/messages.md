@@ -109,7 +109,7 @@ The Responses conversion covers a common agent subset:
 
 A tool result that omits `content` is sent as an empty function output.
 
-The reasoning effort is sent as the Responses `reasoning.effort` field. A request that sets `thinking.type` to `disabled` sends no reasoning setting, even when `output_config.effort` is set. An adaptive `thinking` request without an effort uses `high` as the reasoning effort. Older OpenAI chat models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` also receive no reasoning setting, because those models reject reasoning parameters. The tools exception for models such as `gpt-5.3`, which the [Chat Completions conversion](#converting-to-the-chat-completions-format) applies, does not apply here.
+The reasoning effort is sent as the Responses `reasoning.effort` field. A request that sets `thinking.type` to `disabled` sends no reasoning setting, even when `output_config.effort` is set. An adaptive `thinking` request without an effort uses `high` as the reasoning effort. Older OpenAI chat models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` also receive no reasoning setting, because those models reject reasoning parameters. The exception for requests with tools, which the [Chat Completions conversion](#converting-to-the-chat-completions-format) applies, does not apply here.
 
 When `output_config.effort` is omitted, a `thinking` budget maps to these OpenAI effort buckets.
 
@@ -169,7 +169,7 @@ The `stop_sequences` field is sent to the provider as `stop`. The reply reports 
 
 The reasoning effort comes from `output_config.effort`, or from the `thinking` budget when `output_config.effort` is not set, and is sent as `reasoning_effort`. The effort applies even when the request omits `thinking`. A request that sets `thinking.type` to `disabled` sends no `reasoning_effort`, even when `output_config.effort` is set. An adaptive `thinking` request without an effort is sent with `reasoning_effort: "high"`. A `thinking` budget maps to the same OpenAI effort buckets as the Responses conversion.
 
-Certain models, such as `gpt-5.3`, reject a Chat Completions request that sets both a reasoning effort and tools. In the Chat Completions conversion, a request with tools to one of these models is sent with `reasoning_effort: "none"`, and any thinking that the client asked for through `thinking` or `output_config.effort` is dropped.
+The OpenAI Chat Completions API rejects function tools with a reasoning effort other than `none` for some reasoning models. When the model name starts with `gpt-` and its version is `5.3` or later, such as `gpt-5.3` or `gpt-6`, a request with tools is sent with `reasoning_effort: "none"`. Any thinking that the client asked for through `thinking` or `output_config.effort` is dropped. If a model does not support the `none` effort, use a provider that supports the `responses` format.
 
 Older OpenAI chat models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` reject reasoning effort. In the Chat Completions conversion, requests to those models are sent without `reasoning_effort`, and any thinking that the client asked for is dropped. Every other model receives the reasoning effort that the client asked for, if any.
 
