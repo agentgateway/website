@@ -137,9 +137,9 @@ When an Anthropic messages request is converted to the `Responses` or the
   `message.refusal`, and no tool calls returns an empty `content` array, not an
   empty text block.
 - A function call with object arguments becomes a `tool_use` block whose `input`
-  is that object. Empty or `null` arguments become `{}`. A function call whose
-  arguments are malformed, a JSON array or scalar, or truncated by the output
-  token limit is omitted from the client response. A truncated reply still
+  is that object. Empty or `null` arguments become `{}`. In a buffered reply, a
+  function call is omitted when its arguments are malformed, are a JSON array or
+  scalar, or are truncated by the output token limit. A truncated reply still
   reports `stop_reason: "max_tokens"`.
 - When the provider rejects a prompt that is longer than the model's context
   window, the converted error message starts with
