@@ -174,3 +174,5 @@ For Gemini, agentgateway converts an OpenAI Responses request to Chat Completion
 - An `input_file` part must carry the file as a base64 data URL, such as `data:application/pdf;base64,<base64>`, in `file_data` or `file_url`. The `filename` is not sent.
 
 The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message.
+
+{{< reuse "agw-docs/snippets/gemini-responses-media.md" >}}
