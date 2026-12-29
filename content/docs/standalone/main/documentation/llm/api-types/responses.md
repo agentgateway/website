@@ -10,7 +10,13 @@ The OpenAI Responses API (`/v1/responses`) is OpenAI's interface for stateful, m
 
 The [OpenAI Responses API](https://developers.openai.com/api/reference/resources/responses) is a unified interface that supports text and multimodal generation, built-in tools, and multi-turn conversation state. Agentgateway proxies these requests to your configured providers while providing token usage tracking, observability metrics, and policy enforcement.
 
-A provider that advertises the `responses` format also serves clients that send the [Anthropic Messages]({{< link-hextra path="/documentation/llm/api-types/messages/" >}}) format. Agentgateway converts a Messages request into a Responses request, and converts the buffered or streamed reply back. For the conversion order and its limits, see [Provider format conversion]({{< link-hextra path="/documentation/llm/api-types/messages/#provider-format-conversion" >}}).
+A provider that advertises the `responses` format also serves [Anthropic Messages]({{< link-hextra path="/documentation/llm/api-types/messages/" >}}) clients and [OpenAI Chat Completions]({{< link-hextra path="/documentation/llm/api-types/completions/" >}}) clients. The conversion maps the client request to Responses and maps the buffered or streamed reply back. For the Messages conversion order and its limits, see [Provider format conversion]({{< link-hextra path="/documentation/llm/api-types/messages/#provider-format-conversion" >}}).
+
+## Chat Completions clients on Responses providers {#chat-completions-clients-on-responses-providers}
+
+When the selected provider supports Responses but not native Chat Completions, the conversion maps the Chat Completions request to the Responses format.
+
+{{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
 
 ## Namespaced tools {#responses-namespaced-tools}
 

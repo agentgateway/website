@@ -74,7 +74,7 @@ shapes, declare each supported format and optionally set a per-format path.
 
 | Client request format | Preferred custom provider format |
 |-----------------------|----------------------------------|
-| OpenAI chat completions | `Completions`, then `Messages` |
+| OpenAI chat completions | `Completions`, then `Messages`, then `Responses` |
 | Anthropic messages | `Messages`, then `Responses`, then `Completions` |
 | OpenAI responses | `Responses`, then `Completions` |
 | OpenAI decisions | `Decisions`, then `SystemOne` |
@@ -250,6 +250,15 @@ Chat Completions, with different file rules. For details, see
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
 
 {{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
+### OpenAI chat completions to the Responses format {#openai-chat-completions-to-responses}
+
+When the selected provider format is `Responses`, the conversion maps an OpenAI
+chat completions request to Responses. A Chat Completions request reaches a
+`Responses` provider only when no higher-priority format in the
+[preferred format table](#supported-formats) is available.
+
+{{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
 
 ### Reasoning carryover between formats
 
