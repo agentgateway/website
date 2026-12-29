@@ -126,7 +126,8 @@ The route type determines the `gen_ai.operation.name` attribute. For `detect` ro
 
 | Value | Route type | Request path on a `detect` route |
 |-------|------------|----------------------------------|
-| `chat` | OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages | `/v1/chat/completions`, `/v1/responses`, or `/v1/messages` |
+| `chat` | OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages | `/v1/chat/completions`, `/v1/responses`, or `/v1/messages` |{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+| `text_completion` | None | `/v1/completions` |{{< /version >}}
 | `generate_content` | Gemini `generateContent` and `streamGenerateContent` | A Gemini or Vertex AI `:generateContent` or `:streamGenerateContent` path |
 | `embeddings` | OpenAI Embeddings | `/v1/embeddings` |
 | `rerank` | Rerank | `/v1/rerank` or `/v2/rerank` |
@@ -139,6 +140,10 @@ The route type determines the `gen_ai.operation.name` attribute. For `detect` ro
 | `speech` | None | `/v1/audio/speech` |
 | `compaction` | None | `/v1/responses/compact` |
 | `unknown` | None | Any other path |
+
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+Gemini and Vertex AI Interactions API requests also report `chat`. These requests use the `detect` route type on the `/{version}/interactions` and `/{version}/projects/{project}/locations/{location}/interactions` paths.
+{{% /version %}}
 
 Passthrough routes omit `gen_ai.operation.name`.
 {{% /version %}}
@@ -212,6 +217,8 @@ config:
 | `latest` | The latest names only. |
 
 The setting applies to the request span, the policy call child spans, OTLP access logs, and the stdout access log with the `otel` preset. It does not change the other stdout access logs or the Prometheus metrics.
+
+When you remove a renamed attribute from tracing or OTLP log fields, either the legacy name or the latest name matches the same attribute.
 
 With `duplicate` or `latest`, the following values also change:
 

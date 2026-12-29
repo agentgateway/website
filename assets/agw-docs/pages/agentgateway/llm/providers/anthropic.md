@@ -265,7 +265,11 @@ To add prompt-cache markers automatically, set `backend.ai.promptCaching` in an 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 ## Send inline files through Chat Completions {#send-inline-files-through-chat-completions}
 
-When a client sends a `/v1/chat/completions` request to Anthropic through {{< reuse "agw-docs/snippets/agentgateway.md" >}}, an inline `file` content part becomes an Anthropic Messages `document` block. Set `file.file_data` to a base64 `data:` URI, such as `data:application/pdf;base64,<base64>`. The document title comes from `file.filename`. The conversion rejects a `file_id`, raw base64 string, remote URL, or file part with no content. Those forms have no inline content to send to Anthropic.
+When a client sends a `/v1/chat/completions` request to Anthropic through {{< reuse "agw-docs/snippets/agentgateway.md" >}}, an inline `file` content part becomes an Anthropic Messages `document` block. Set `file.file_data` to a base64 `data:` URI, such as `data:application/pdf;base64,<base64>`. The document title comes from `file.filename`. {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The file can be a PDF or a UTF-8 text file. {{< /version >}}The conversion rejects a `file_id`, raw base64 string, remote URL, or file part with no content. Those forms have no inline content to send to Anthropic.
+{{< /version >}}
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+For a streaming `/v1/chat/completions` request to Anthropic, {{< reuse "agw-docs/snippets/agentgateway.md" >}} converts the Anthropic Messages stream back to Chat Completions chunks as provider events arrive. The final chunk includes `finish_reason` and `usage`. A completed reply is followed by `[DONE]`. If Anthropic returns an error after output has started, the client receives an error event and no `[DONE]`. The missing `[DONE]` marker lets the client detect the incomplete reply.
 {{< /version >}}
 
 ## Extended thinking and reasoning
