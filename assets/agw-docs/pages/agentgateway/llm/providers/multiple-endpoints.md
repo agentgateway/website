@@ -10,7 +10,7 @@ Alternatively, you can define the routes in a separate {{< reuse "agw-docs/snipp
 - `Detect`: Forwards the request as-is, but makes a best effort to extract the model and token counts so that a subset of policies still applies, specifically token-based rate limiting and telemetry. Guardrails and other request-shaping policies do not apply. Use this route type for endpoints with a format that cannot be automatically parsed by {{< reuse "agw-docs/snippets/agentgateway.md" >}}, but where you still want metrics and rate limiting.
 - `Passthrough`: Forwards the request to the LLM provider as-is, with no parsing, processing, or policies. Use passthrough for endpoints that do not need any traffic policy or manipulation, such as health checks or custom endpoints. Otherwise, use the other route types.
 
-Paths are matched in order. The first match determines how the request is handled. The wildcard character `*` can be used to match anything. If no route is set, the route defaults to the Completions endpoint. The same default applies to a path that matches no key in a map without a `*` key.
+If more than one key matches a path, the longest key determines how the request is handled, regardless of the order of the keys. The wildcard character `*` matches any path that no other key matches. If no route is set, the route defaults to the Completions endpoint. The same default applies to a path that matches no key in a map without a `*` key.
 
 Other route types parse a specific API format, such as `Embeddings` for the OpenAI `/v1/embeddings` endpoint, `Responses` for the OpenAI `/v1/responses` endpoint, and `Messages` for the Anthropic `/v1/messages` endpoint. Unlike `Passthrough`, the `Embeddings` route type records the token usage of embeddings requests.
 
