@@ -16,7 +16,7 @@ A provider that advertises the `responses` format also serves clients that send 
 
 Responses requests can include namespace tools. When the selected provider takes Chat Completions, Anthropic Messages, or Bedrock Converse requests, the conversion flattens each namespace member into a function name in the `namespace__function` format. The conversion restores buffered and streamed replies to the Responses shape. Function calls keep the original `namespace` and `name` fields.
 
-A function tool choice can use the bare member name only when that name is unique across the namespace tools. When more than one namespace has a function with the same name, set the tool choice function name to `namespace__function`. Chat Completions and Bedrock conversions cannot enforce `allowed_tools` choices or convert custom namespace members. Requests that use those features fail before they reach the provider.
+A function tool choice can use the bare member name only when that name is unique across the namespace tools. When more than one namespace has a function with the same name, set the tool choice function name to `namespace__function`. Chat Completions, Messages, and Bedrock conversions cannot enforce `allowed_tools` choices or convert custom namespace members. Requests that use those features fail before they reach the provider.
 
 During flattening, the conversion copies namespace descriptions onto each function tool. If the copied namespace descriptions exceed 8 MiB for one request, the request fails with `RequestTooLarge` before it reaches the provider.
 
@@ -64,7 +64,7 @@ Responses replies follow OpenAI usage conventions, even when agentgateway conver
 
 When a Gemini OpenAI-compatible response reports reasoning tokens separately from `usage.completion_tokens`, converted Responses replies include both visible output and reasoning tokens in `usage.output_tokens`.
 
-When a Chat Completions or Anthropic Messages provider returns signed or redacted reasoning, agentgateway puts that reasoning in `encrypted_content` on a `reasoning` item. Keep that item in the `input` of the next request. Agentgateway sends the reasoning back to the provider so the model can continue from the prior reasoning. The same replay pattern applies when a Gemini model returns a tool call with a thought signature before the `function_call` item.
+When a Chat Completions or Anthropic Messages provider returns signed or redacted reasoning, agentgateway puts that reasoning in `encrypted_content` on a `reasoning` item. Keep that item in the `input` of the next request. Agentgateway sends the reasoning back to the provider so the model can continue from the prior reasoning. When a Gemini model returns a tool call, the `reasoning` item before the `function_call` item contains the Gemini thought signature. Gemini requires that signature to accept the tool result.
 
 ## Converted streaming replies {#converted-streaming-replies}
 
@@ -76,7 +76,7 @@ If the provider ends a converted stream because the output token limit is reache
 
 When the selected provider declares the `completions` format and omits `responses`, agentgateway converts a Responses request to Chat Completions. The conversion keeps system, developer, user, assistant, tool-call, and tool-output items that Chat Completions can represent.
 
-If the Responses request has no function tools after conversion, including when `tools` is empty, the converted request omits `tools`, `tool_choice`, and `parallel_tool_calls`. Built-in, MCP, programmatic, apply-patch, shell, and allowed-tools choices are dropped.
+If the Responses request has no function tools after conversion, including when `tools` is empty, the converted request omits `tools`, `tool_choice`, and `parallel_tool_calls`. Built-in, MCP, programmatic, apply-patch, and shell choices are dropped. A request with an `allowed_tools` choice fails before it reaches the provider.
 
 {{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
 
