@@ -25,13 +25,13 @@ agctl bug-report --config-dump -o /tmp/report.tar.gz
 ### Options
 
 ```
-      --config-dump         Capture /config_dump from each proxy
-  -h, --help                help for bug-report
-  -n, --namespace strings   Only capture namespaced resources and proxies in these namespaces. The controller namespace is always captured.
-  -o, --output string       Output archive (default "bug-report.tar.gz")
-      --since duration      Only capture logs newer than this duration (default 24h0m0s)
-      --tail int            Maximum log lines per container; 0 for no limit (default 5000)
-      --timeout duration    Deadline for the whole collection; anything collected before it is still written (default 5m0s)
+      --config-dump[=true|false]   Capture /config_dump from each proxy
+  -h, --help[=true|false]          help for bug-report
+  -n, --namespace strings          Only capture namespaced resources and proxies in these namespaces. The controller namespace is always captured.
+  -o, --output string              Output archive (default "bug-report.tar.gz")
+      --since duration             Only capture logs newer than this duration (default 24h0m0s)
+      --tail int                   Maximum log lines per container; 0 for no limit (default 5000)
+      --timeout duration           Deadline for the whole collection; anything collected before it is still written (default 5m0s)
 ```
 
 ### Options inherited from parent commands

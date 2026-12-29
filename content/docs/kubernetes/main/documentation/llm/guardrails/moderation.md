@@ -29,6 +29,8 @@ The two features are independent, and enabling one does not change the other. Yo
 
 In this configuration, agentgateway calls the Moderation API for each request and blocks the request itself when the content is flagged.
 
+If the Moderation API is unreachable or returns a non-2xx response, `failureMode` handles the error. For more information, see [Provider failures](../overview/#provider-failures).
+
 1. Configure the prompt guard to use OpenAI Moderation.
    
    > [!NOTE]
