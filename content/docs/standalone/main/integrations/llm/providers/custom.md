@@ -32,6 +32,8 @@ The `formats` list controls request conversion. When a Messages request is conve
 
 Declare only the formats that the upstream server supports. For example, include `responses` only if the server supports `/v1/responses`. Include `decisions` only if the server supports `/v1/decisions`. For the conversion that each `formats` combination uses, see [Provider format conversion]({{< link-hextra path="/documentation/llm/api-types/messages/#provider-format-conversion" >}}).
 
+Audio, image, and OCR requests are forwarded to the provider without conversion, even if you do not declare their formats. To set a custom `path` for one of these request types, declare its format, such as `transcription`, `speech`, `audioTranslation`, `imageGeneration`, `imageEdit`, `imageVariation`, or `ocr`.
+
 Chat Completions requests can also use a provider that declares `responses`. In the conversion order, this format comes after native Chat Completions and Messages formats. For the fields and features that the conversion supports, see [Chat Completions clients on Responses providers]({{< link-hextra path="/documentation/llm/api-types/responses/#chat-completions-clients-on-responses-providers" >}}).
 
 When a provider declares `messages` and omits `responses` and `completions`, agentgateway converts an OpenAI Responses request to Messages. For the supported fields, see [Requests converted to the Messages format]({{< link-hextra path="/documentation/llm/api-types/responses/#requests-converted-to-messages" >}}).
@@ -106,6 +108,13 @@ llm:
           # - type: rerank
           # - type: decisions
           # - type: systemOne
+          # - type: transcription
+          # - type: speech
+          # - type: audioTranslation
+          # - type: imageGeneration
+          # - type: imageEdit
+          # - type: imageVariation
+          # - type: ocr
     params:
       apiKey: "$CUSTOM_PROVIDER_API_KEY"
       model: example-chat-model
