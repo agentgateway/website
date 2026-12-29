@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome, scrollIntoViewChecked } from '../fixtures/test';
+import { test, expect, dismissWelcome, scrollIntoViewChecked, dropdownValue } from '../fixtures/test';
 
 /**
  * "Do it in the UI" captures for the Add gateway and Add route drawers in the standalone
@@ -32,7 +32,7 @@ test.describe('Traffic add drawers', () => {
     await port.fill('3000');
     // Drop the focus ring so the published image shows a filled form, not a field mid-edit.
     await port.blur();
-    await expect(drawer.getByRole('combobox', { name: 'Protocol' })).toHaveText(/HTTP/);
+    await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Protocol' }))).toHaveText(/HTTP/);
     await expect(page).toHaveScreenshot('ui-add-gateway.png');
   });
 
@@ -47,7 +47,7 @@ test.describe('Traffic add drawers', () => {
     await page.getByRole('button', { name: /add route/i }).click();
     const drawer = page.getByRole('dialog');
     // http-proxy is the only gateway, so the drawer selects it by default.
-    await expect(drawer.getByRole('combobox', { name: 'Gateway' })).toHaveText(/http-proxy/);
+    await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Gateway' }))).toHaveText(/http-proxy/);
     await drawer.getByPlaceholder('api', { exact: true }).fill('http-backend');
     await drawer.getByPlaceholder('example.com, *.example.com', { exact: true }).fill('example.com');
     await expect(drawer.getByPlaceholder('/', { exact: true })).toHaveValue('/');
