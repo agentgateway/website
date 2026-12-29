@@ -242,6 +242,12 @@ Configure [Vertex AI](https://cloud.google.com/gemini/platform) as an LLM provid
    }
    ```
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+## Send embedding batches {#embedding-batches}
+
+{{< reuse "agw-docs/snippets/vertex-embedding-batches.md" >}}
+{{% /version %}}
+
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 ## Send file content by URI {#send-file-content-by-uri}
 

@@ -182,6 +182,9 @@ reasoning setting, because those models reject reasoning parameters.
 
 A tool result that omits `content` is sent as an empty function output.
 
+A `speed` value of `fast` is sent as `service_tier: "priority"`. Other `speed`
+values are dropped.
+
 When `output_config.effort` is omitted, a `thinking` budget maps to these
 OpenAI effort buckets.
 
@@ -298,6 +301,13 @@ The following cases do not round-trip.
 | A `redacted_thinking` block, sent to a `Completions` provider | Dropped, because it holds nothing that an OpenAI-compatible engine can replay. |
 | An Anthropic messages request that takes the Responses conversion instead | The thinking history is dropped from the converted request, with no error and no warning, so the model loses its prior reasoning. See [Anthropic messages to the Responses format](#anthropic-messages-to-the-responses-format). |
 
+### OpenAI chat completions to the Messages format {#openai-chat-completions-to-messages}
+
+When a provider declares `Messages` and omits `Completions`, agentgateway converts
+an OpenAI chat completions request to Messages.
+
+{{< reuse "agw-docs/snippets/completions-to-messages-request.md" >}}
+
 ### Inline file parts {#inline-file-parts}
 
 For an OpenAI chat completions client that reaches a `Messages` provider, an
@@ -330,6 +340,7 @@ preserves reasoning history and handles the following fields.
 | `tools[].strict` | Kept as set. A tool that omits `strict` is sent without it. |
 | `tool_result.content` | A tool result that omits `content` is sent as an empty tool message. |
 | `tool_choice` | Sent only when the value can require a tool. If no tools remain after conversion, `auto` and `none` are dropped, and `disable_parallel_tool_use` is dropped. A required or named tool choice is still sent, so the provider reports the missing tool. If the choice names only a server tool that Chat Completions cannot send, the request fails before it reaches the provider. |
+| `speed` | `fast` is sent as `service_tier: "priority"`. Other values are dropped. |
 | `stop_sequences` | Sent as `stop`. When the reply has `finish_reason: "stop"` and a string in the vLLM `stop_reason` field or the SGLang `matched_stop` field, the Messages reply has `stop_reason: "stop_sequence"` and that string in `stop_sequence`. A numeric stop-token ID is ignored, so a natural end of turn still returns `stop_reason: "end_turn"`. |
 
 Certain models, such as `gpt-5.3`, reject a Chat Completions request that sets both a reasoning effort and tools. When an Anthropic messages client sends a request with tools to one of these models through a `Completions` provider, the request is sent with `reasoning_effort: "none"`, and any thinking that the client asked for through `thinking` or `output_config.effort` is dropped.
