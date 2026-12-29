@@ -345,22 +345,24 @@ In the **LLM** section of the navigation menu, click **Models**, and then click 
 If you leave the field empty, selecting a provider adds a prefix such as `openai/*` and a transformation to strip it. This exposes all models from that provider.
 {{< /version >}}
 {{< version exclude-if="1.6.x,1.7.x,1.8.x" >}}
+To read an API key from an environment variable, open the list at the start of the key field, which shows **Value**, **Env**, or **None**. Then select **Read from an environment variable**. If the variable was set when you started agentgateway, the UI might already select it for you.
+
 {{< tabs >}}
 {{% tab name="OpenAI" %}}
 1. Under **Provider**, click **OpenAI**.
-2. For **API key**, select **Env** and enter `OPENAI_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `OPENAI_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `{{< reuse "agw-docs/snippets/openai-model.md" >}}`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Anthropic" %}}
 1. Under **Provider**, click **Anthropic**.
-2. For **API key**, select **Env** and enter `ANTHROPIC_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `ANTHROPIC_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `claude-haiku-4-5`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Gemini" %}}
 1. Under **Provider**, click **Gemini**.
-2. For **API key**, select **Env** and enter `GEMINI_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `GEMINI_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `gemini-2.5-flash`.
 4. Click **Save model**.
 {{% /tab %}}
@@ -378,79 +380,79 @@ If you leave the field empty, selecting a provider adds a prefix such as `openai
 {{% /tab %}}
 {{% tab name="Azure" %}}
 1. Under **Provider**, click **Azure**.
-2. For **Azure credentials**, select **API key**. Then select **Env** and enter `AZURE_API_KEY`. For **Azure resource name**, enter your Azure OpenAI resource name. Then click **Continue**.
+2. For **Azure credentials**, select **API key**. Then select **Read from an environment variable** and enter `AZURE_API_KEY`. For **Azure resource name**, enter your Azure OpenAI resource name. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `gpt-4.1`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="GitHub Copilot" %}}
 1. Under **Provider**, click **GitHub Copilot**.
-2. For **Credentials**, select **API key**. Then select **Env** and enter `GH_COPILOT_TOKEN`. Then click **Continue**.
+2. For **Credentials**, select **API key**. Then select **Read from an environment variable** and enter `GH_COPILOT_TOKEN`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `gpt-4.1`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Custom" %}}
 1. Under **Provider**, click **Custom**.
-2. For **API key**, select **Env** and enter `CUSTOM_PROVIDER_API_KEY`. For **Base URL**, enter your provider's base URL, such as `https://llm.example.com/v1`. Keep **Chat completions** selected. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `CUSTOM_PROVIDER_API_KEY`. For **Base URL**, enter your provider's base URL, such as `https://llm.example.com/v1`. Keep **Chat completions** selected. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `my-model`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Baseten" %}}
 1. Under **Provider**, click **Baseten**.
-2. For **API key**, select **Env** and enter `BASETEN_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `BASETEN_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `openai/gpt-oss-120b`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Cerebras" %}}
 1. Under **Provider**, click **Cerebras**.
-2. For **API key**, select **Env** and enter `CEREBRAS_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `CEREBRAS_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `gpt-oss-120b`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Cohere" %}}
 1. Under **Provider**, click **Cohere**.
-2. For **API key**, select **Env** and enter `COHERE_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `COHERE_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `command-a-03-2025`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="DeepInfra" %}}
 1. Under **Provider**, click **DeepInfra**.
-2. For **API key**, select **Env** and enter `DEEPINFRA_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `DEEPINFRA_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `Qwen/Qwen3-32B`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="DeepSeek" %}}
 1. Under **Provider**, click **DeepSeek**.
-2. For **API key**, select **Env** and enter `DEEPSEEK_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `DEEPSEEK_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `deepseek-v4-flash`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Fireworks AI" %}}
 1. Under **Provider**, click **Fireworks AI**.
-2. For **API key**, select **Env** and enter `FIREWORKS_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `FIREWORKS_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `accounts/fireworks/models/gpt-oss-120b`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Groq" %}}
 1. Under **Provider**, click **Groq**.
-2. For **API key**, select **Env** and enter `GROQ_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `GROQ_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `llama-3.1-8b-instant`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Hugging Face" %}}
 1. Under **Provider**, click **Hugging Face**.
-2. For **API key**, select **Env** and enter `HUGGINGFACE_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `HUGGINGFACE_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `Qwen/Qwen3-32B`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Meta" %}}
 1. Under **Provider**, click **Meta**.
-2. For **API key**, select **Env** and enter `META_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `META_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `muse-spark-1.3`, or a model that your Meta account can access.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Mistral AI" %}}
 1. Under **Provider**, click **Mistral AI**.
-2. For **API key**, select **Env** and enter `MISTRAL_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `MISTRAL_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `mistral-small-latest`.
 4. Click **Save model**.
 {{% /tab %}}
@@ -462,19 +464,19 @@ If you leave the field empty, selecting a provider adds a prefix such as `openai
 {{% /tab %}}
 {{% tab name="OpenRouter" %}}
 1. Under **Provider**, click **OpenRouter**.
-2. For **API key**, select **Env** and enter `OPENROUTER_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `OPENROUTER_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `anthropic/claude-haiku-4.5`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Together AI" %}}
 1. Under **Provider**, click **Together AI**.
-2. For **API key**, select **Env** and enter `TOGETHER_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `TOGETHER_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `meta-llama/Llama-3.3-70B-Instruct-Turbo`.
 4. Click **Save model**.
 {{% /tab %}}
 {{% tab name="xAI" %}}
 1. Under **Provider**, click **xAI (Grok)**.
-2. For **API key**, select **Env** and enter `XAI_API_KEY`. Then click **Continue**.
+2. For **Credentials**, select **Read from an environment variable** and enter `XAI_API_KEY`. Then click **Continue**.
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `grok-4.3`.
 4. Click **Save model**.
 {{% /tab %}}
