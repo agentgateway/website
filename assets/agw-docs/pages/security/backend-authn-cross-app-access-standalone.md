@@ -36,7 +36,18 @@ The following walkthrough runs a complete Cross App Access flow locally, with a 
 
    ```sh
    git clone https://github.com/agentgateway/agentgateway.git
-   cd agentgateway/examples/traffic-cross-app-access/keycloak
+   cd agentgateway
+   {{< version exclude-if="main" >}}git checkout "v{{< reuse "agw-docs/versions/n-patch.md" >}}"{{< /version >}}
+   cd examples/traffic-cross-app-access/keycloak
+   {{< version include-if="1.8.x" >}}python3 - <<'PY'
+   from pathlib import Path
+   p = Path("gateway.yaml")
+   p.write_text(p.read_text().replace(
+       "host: http://localhost:8480/realms/idjag-demo/protocol/openid-connect/token",
+       "host: localhost:8480\n                path: /realms/idjag-demo/protocol/openid-connect/token",
+   ))
+   PY
+   {{< /version >}}
    ```
 
 ## Local example
@@ -102,7 +113,21 @@ Run agentgateway with the Cross App Access policy.
      - `resourceAuthorizationServer` authenticates as `resource-client`. 
    - `audience` must equal the resource identifier that the resource client is registered with.
 
+   {{< version include-if="main" >}}
    {{% github-yaml url="https://agentgateway.dev/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
+   {{< version include-if="1.5.x" >}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.5.0/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
+   {{< version include-if="1.6.x" >}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.6.0/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
+   {{< version include-if="1.7.x" >}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
+   {{< version include-if="1.8.x" >}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.1/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
 
 2. Export the client secrets that the configuration reads as environment variables, and start the gateway. The gateway fetches the realm's JWKS at startup, so configure Keycloak before you start the gateway.
 
