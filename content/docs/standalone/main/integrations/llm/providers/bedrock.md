@@ -25,7 +25,7 @@ When agentgateway converts a request for Bedrock, it turns the prompt-cache mark
 
 Agentgateway converts every request that goes through the Bedrock Converse API, and every `/v1/chat/completions` request to an `anthropic.claude*` model. When a request already uses a native format that the model accepts, such as a `/v1/messages` request to a Claude model or a `/v1/chat/completions` request to an `openai.*` model, agentgateway forwards the request body unchanged, including any `cache_control` or `prompt_cache_breakpoint` markers. Bedrock then applies the markers that the model accepts. For more information about which endpoint and format a request uses, see [Bedrock Mantle](#bedrock-mantle).
 
-For `/v1/responses` requests to Anthropic models on Bedrock Converse, the conversion sends `safety_identifier` as Anthropic `metadata.user_id`. The conversion does not send the Responses `metadata` object, because Anthropic accepts only `user_id` in that field.
+For `/v1/responses` requests to Anthropic models on Bedrock Converse, the `safety_identifier` value is sent as Anthropic `metadata.user_id`. The Responses `metadata` object is dropped.
 
 When agentgateway converts a request to the Bedrock Converse format, see [Converting to the Bedrock Converse format]({{< link-hextra path="/documentation/llm/api-types/messages/#converting-to-the-bedrock-converse-format" >}}) for where a marker on dropped content goes. In converted `/v1/chat/completions` requests, a text part that contains only whitespace is not sent. With the Converse format, the marker on that text part moves to the end of the content before the text part in the same message. When agentgateway converts the request to the Anthropic Messages format instead, the marker is dropped.
 
@@ -292,7 +292,7 @@ When a chat request goes to Bedrock Runtime, the `tool_choice` value from the cl
 | A named function or tool | `tool`, with that name |
 | `none`, or omitted | Omitted. Bedrock Converse has no `none` option. The tools are still sent, so the model can still call them. |
 
-The Bedrock model decides which values it accepts. If the model rejects forced tool use, such as `any` or a named tool, the client receives the Bedrock error. For example, Anthropic models reject forced tool use when [extended thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-with-tool-use) is enabled. The tool choice is not changed for requests that use extended thinking.
+The Bedrock model decides which values it accepts. If the model rejects forced tool use, such as `any` or a named tool, the client receives the Bedrock error. For example, Anthropic models reject forced tool use when [extended thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/tool-use) is enabled. The tool choice is not changed for requests that use extended thinking.
 
 ## Service tier {#service-tier}
 

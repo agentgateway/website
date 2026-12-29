@@ -429,4 +429,5 @@ frontendPolicies:
 
 - [Keycloak integration]({{< link-hextra path="/integrations/auth/keycloak" >}})
 - [Auth0 integration]({{< link-hextra path="/integrations/auth/auth0" >}})
+- [PingFederate integration]({{< link-hextra path="/integrations/auth/pingfederate/#oidc" >}})
 - [MCP authentication]({{< link-hextra path="/documentation/configuration/security/authentication/mcp-authn" >}}) for MCP-specific OAuth flows

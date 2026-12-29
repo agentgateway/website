@@ -20,11 +20,11 @@ agctl catalog import [flags]
 
 ```
       --exclude-providers strings   source provider ids to omit
-  -h, --help                        help for import
-      --legacy                      include deprecated models (default true)
+  -h, --help[=true|false]           help for import
+      --legacy[=true|false]         include deprecated models (default true)
   -o, --out string                  output catalog path (default: stdout)
       --overlay string              YAML catalog to merge over imported data
-      --pretty                      pretty-print the output JSON
+      --pretty[=true|false]         pretty-print the output JSON
       --providers strings           source provider ids to import (default: every provider the proxy supports)
       --source strings              import sources to merge, in order (aws-bedrock-mantle, github, models.dev, openai-pricing, vertex-pricing) (default [models.dev,aws-bedrock-mantle,vertex-pricing,openai-pricing])
 ```

@@ -74,7 +74,7 @@ shapes, declare each supported format and optionally set a per-format path.
 
 | Client request format | Preferred custom provider format |
 |-----------------------|----------------------------------|
-| OpenAI chat completions | `Completions`, then `Messages` |
+| OpenAI chat completions | `Completions`, then `Messages`, then `Responses` |
 | Anthropic messages | `Messages`, then `Responses`, then `Completions` |
 | OpenAI responses | `Responses`, then `Completions`, then `Messages` |
 | OpenAI decisions | `Decisions`, then `SystemOne` |
@@ -136,11 +136,11 @@ When an Anthropic messages request is converted to the `Responses` or the
 - A buffered Chat Completions reply with empty `message.content`, empty
   `message.refusal`, and no tool calls returns an empty `content` array, not an
   empty text block.
-- A function call with empty arguments becomes a `tool_use` block whose `input`
-  is `{}`. When the reply reaches the output token limit partway through the
-  arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the
-  partial arguments in `input` as a string instead of an object. Check
-  `stop_reason` before you parse `input`.
+- A function call with object arguments becomes a `tool_use` block whose `input`
+  is that object. Empty or `null` arguments become `{}`. In a buffered reply, a
+  function call is omitted when its arguments are malformed, are a JSON array or
+  scalar, or are truncated by the output token limit. A truncated reply still
+  reports `stop_reason: "max_tokens"`.
 - When the provider rejects a prompt that is longer than the model's context
   window, the converted error message starts with
   `capability_rejected: prompt_too_long`, followed by the original message.
@@ -217,7 +217,7 @@ citation as a
 Responses format does not return them. File citations and `logprobs` are
 dropped. A streamed reply has no citations.
 
-### OpenAI Responses to other provider formats {#openai-responses-to-completions}
+### OpenAI Responses to the Completions format {#openai-responses-to-completions}
 
 When a provider declares `Completions` and omits `Responses`, agentgateway
 converts an OpenAI Responses request to Chat Completions. The conversion sends
@@ -226,6 +226,8 @@ user message media as Chat Completions content parts.
 If the Responses request does not have function tools after conversion, including
 when it has an empty `tools` list, the converted request omits `tools`,
 `tool_choice`, and `parallel_tool_calls`.
+
+{{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
 
 | Responses input | Chat Completions output |
 |-----------------|-------------------------|
@@ -247,13 +249,23 @@ Chat Completions, with different file rules. For details, see
 [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
 
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
+### OpenAI Responses to the Messages format {#openai-responses-to-messages}
+
 When a provider declares `Messages` and omits `Responses` and `Completions`,
-only buffered OpenAI Responses requests are converted to Anthropic Messages.
-Requests with `"stream": true` fail before they reach the provider.
-The Messages conversion accepts inline PDF and UTF-8 text files in `input_file`
-parts. The conversion rejects OpenAI-managed state, custom tool-call history,
-built-in tool choices, and `allowed_tools` constraints because Messages cannot
-represent them.
+agentgateway converts an OpenAI Responses request to Messages.
+
+{{< reuse "agw-docs/snippets/responses-to-messages-request.md" >}}
+
+### OpenAI chat completions to the Responses format {#openai-chat-completions-to-responses}
+
+When the selected provider format is `Responses`, the conversion maps an OpenAI
+chat completions request to Responses. A Chat Completions request reaches a
+`Responses` provider only when no higher-priority format in the
+[preferred format table](#supported-formats) is available.
+
+{{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
 
 ### Reasoning carryover between formats
 
@@ -291,7 +303,8 @@ The following cases do not round-trip.
 For an OpenAI chat completions client that reaches a `Messages` provider, an
 inline `file` content part in a user message becomes a Messages `document`
 block. Set `file.file_data` to a base64 `data:` URI, such as
-`data:application/pdf;base64,<base64>`. The document title comes from
+`data:application/pdf;base64,<base64>`. The file can be a PDF or a UTF-8 text file.
+Any other file type returns an error. The document title comes from
 `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an
 ephemeral `cache_control` breakpoint on the document block.
 

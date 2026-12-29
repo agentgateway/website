@@ -151,7 +151,36 @@ Variables are only populated when they are relevant to the current request. For 
 
 Not all variables are available in every policy type. The table below lists which variables are available depending on where the CEL expression is evaluated.
 
+{{< version include-if="main" >}}
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version include-if="1.0.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.0.1/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version include-if="1.1.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.1.0/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version include-if="1.2.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.2.1/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version include-if="1.3.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.3.1/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version include-if="1.4.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.4.1/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version include-if="1.5.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.5.0/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version include-if="1.6.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.6.0/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version include-if="1.7.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.7.0/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version exclude-if="main,1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.0/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
 
 
 ## Built-in functions {#cel-functions}
@@ -160,7 +189,36 @@ Built-in functions extend CEL with capabilities that go beyond simple variable a
 
 The output of one function can be passed as the input of another. For example, `string(json(request.body).model)` parses the body, extracts the `model` field, and converts the result to a string in a single expression.
 
+{{< version include-if="main" >}}
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version include-if="1.0.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.0.1/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version include-if="1.1.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.1.0/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version include-if="1.2.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.2.1/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version include-if="1.3.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.3.1/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version include-if="1.4.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.4.1/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version include-if="1.5.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.5.0/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version include-if="1.6.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.6.0/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version include-if="1.7.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.7.0/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version exclude-if="main,1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.0/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
 
 ### Function examples
 

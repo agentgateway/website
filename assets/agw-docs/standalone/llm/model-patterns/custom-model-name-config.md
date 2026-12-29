@@ -4,7 +4,7 @@ llm:
   - name: fast
     provider: openAI
     params:
-      model: gpt-5-mini
+      model: {{< reuse "agw-docs/snippets/openai-model.md" >}}
       apiKey: "$OPENAI_API_KEY"
   - name: support-bot
     provider: anthropic
