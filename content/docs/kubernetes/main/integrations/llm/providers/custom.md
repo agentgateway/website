@@ -249,6 +249,8 @@ Chat Completions, with different file rules. For details, see
 [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
 
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
 ### OpenAI chat completions to the Responses format {#openai-chat-completions-to-responses}
 
 When the selected provider format is `Responses`, the conversion maps an OpenAI
@@ -256,20 +258,7 @@ chat completions request to Responses. A Chat Completions request reaches a
 `Responses` provider only when no higher-priority format in the
 [preferred format table](#supported-formats) is available.
 
-The conversion keeps shared OpenAI request fields such as `metadata`,
-`prompt_cache_key`, `prompt_cache_retention`, `safety_identifier`, and
-`service_tier`. If the client omits `store`, the converted Responses request
-sets `store: false`, matching the Chat Completions default.
-
-Buffered and streamed Responses replies are converted back to the Chat
-Completions shape. A Responses refusal becomes a Chat Completions refusal. If a
-streamed Responses reply is incomplete and does not include `incomplete_details`,
-the Chat Completions stream finishes with `finish_reason: "length"`, matching
-the buffered fallback.
-
-Custom tools are not supported in this conversion. A request with a custom tool
-fails before the request reaches the provider.
-{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+{{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
 
 ### Reasoning carryover between formats
 

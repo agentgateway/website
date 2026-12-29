@@ -14,9 +14,9 @@ A provider that advertises the `responses` format also serves [Anthropic Message
 
 ## Chat Completions clients on Responses providers {#chat-completions-clients-on-responses-providers}
 
-When the selected provider supports Responses but not native Chat Completions, the conversion maps the Chat Completions request to the Responses format. The conversion keeps shared OpenAI request fields such as `metadata`, `prompt_cache_key`, `prompt_cache_retention`, `safety_identifier`, and `service_tier`. If the client omits `store`, the converted request sets `store: false`, matching the Chat Completions default.
+When the selected provider supports Responses but not native Chat Completions, the conversion maps the Chat Completions request to the Responses format.
 
-The conversion supports buffered and streamed replies. A Responses refusal becomes a Chat Completions refusal. If a streamed Responses reply is incomplete and does not include `incomplete_details`, the Chat Completions stream finishes with `finish_reason: "length"`, matching the buffered fallback. Custom tools are not supported in this conversion, and the request fails before the request reaches the provider.
+{{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
 
 ## Namespaced tools {#responses-namespaced-tools}
 
