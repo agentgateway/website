@@ -24,20 +24,26 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
 
 2. Open the [LLM playground](http://localhost:15000/ui/llm/playground/).
 
-3. Review the **Gateway base URL**. The playground sends chat completion requests to `/v1/chat/completions` under this URL. If the UI is served behind a proxy or the LLM listener uses a different address, update the URL before you send the request.
+3. If you see a **Browser access is not allowed** notice, click **Apply CORS** so the playground can call the LLM listener from the UI.
 
-4. If you see a **Browser access is not allowed** notice, click **Apply CORS** so the playground can call the LLM listener from the UI.
+4. In the **Model** list, select a model. If several models share a match pattern, such as `*`, the list shows the label and details that distinguish each model. If your configuration uses a wildcard model, enter a specific model name in the **Specific model** field, such as `gpt-4o-mini`. If the selected model uses exact header matches, the playground sends those headers with the test request.
 
-5. In the **Model** list, select a model. If several models share a match pattern, such as `*`, the list shows the label and details that distinguish each model. If your configuration uses a wildcard model, enter a specific model name in the **Specific model** field, such as `gpt-4o-mini`. If the selected model uses exact header matches, the playground sends those headers with the test request.
+5. Optional: Expand **System prompt** to review or change the system prompt.
 
-6. Optional: Expand **System prompt** to review or change the system prompt.
+6. In the **User message** box, enter a prompt, such as `Say hello to agentgateway`, and click **Send**.
 
-7. In the **User message** box, enter a prompt, such as `Say hello to agentgateway`, and click **Send**.
-
-8. Verify that the gateway forwards the request to your provider and returns a response in the chat panel. Each response also shows the provider, model, latency, and token usage. If MCP tools are enabled, the playground keeps calling tools and sending their results back to the model until the model returns a final response. The playground stops after 50 consecutive MCP tool rounds.
+7. Verify that the gateway forwards the request to your provider and returns a response in the chat panel. Each response also shows the provider, model, latency, and token usage.
 
    {{< reuse-image-light src="img/ui-llm-playground.png" >}}
    {{< reuse-image-dark srcDark="img/ui-llm-playground-dark.png" >}}
+
+## Let the model call MCP tools {#mcp-tools}
+
+If your configuration has MCP servers, the LLM playground shows the **Include MCP tools** checkbox. Select it to let the model call the tools that your MCP gateway serves.
+
+The playground calls each tool that the model asks for, and sends the result back to the model. It repeats these steps until the model returns a final answer, or until it reaches 50 rounds of tool calls.
+
+To list and call tools yourself without a model, open **MCP** > **MCP Playground** and click **Initialize**. If you select another endpoint or change the **MCP endpoint URL** under **Advanced**, the playground clears the tools and the result. Click **Initialize** again to start a new session.
 
 ## Authentication behavior
 
@@ -46,8 +52,6 @@ The LLM and MCP playgrounds omit browser credentials, including cookies and HTTP
 For a bearer token in the LLM playground, select a saved key from **Virtual API key**. Alternatively, select **Raw value** and enter the token in **Raw API key**. The playground sends it in an `Authorization: Bearer` header.
 
 In the MCP playground, expand **Authorization header** and enter the token in **Bearer token**.
-
-In the MCP playground, review **MCP endpoint URL** before you initialize tools. If you change the endpoint URL or select another endpoint, the playground starts a new MCP session and clears the previous tools and result.
 
 ## Next steps
 
