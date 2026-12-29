@@ -86,6 +86,7 @@ Most routing and policy issues surface in the status of the corresponding Kubern
    * The wrong backend is selected.
    * The wrong parent Gateway is referenced.
    * Multiple HTTPRoutes conflict by having identical matchers or by having no matchers (and so default to `/`).
+   * A rule has a filter that agentgateway cannot apply, such as an `extensionRef` to an unsupported resource. Requests that match the rule get a `500` response, and the other rules in the route keep working. The route reports `ResolvedRefs: False` with the reason `IncompatibleFilters`, but still reports `Accepted: True`. Fix or remove the filter that the condition message names.
 
 4. If the route sends traffic to an InferencePool, check the pool status for endpoint picker configuration errors.
 
@@ -133,6 +134,10 @@ Most routing and policy issues surface in the status of the corresponding Kubern
       | -- | -- | -- |
       | The Secret that holds LLM provider credentials does not exist | The backend keeps the credential field, but empty. Provider calls go out unauthenticated, so the failure comes back from the provider rather than from agentgateway. | Create the Secret in the namespace that `secretRef` names or correct the reference. |
       | A GCP Secret credential JSON uses `credential_source.file` or `credential_source.executable`, including inside `source_credentials` | The backend keeps an empty credential. Requests that use the backend fail, and the gateway does not use ambient GCP credentials. The resource status reports `PartiallyValid` with `GCP credential_source.<field> is not supported in Secret credentials`. | Use a Secret credential JSON without file-based or executable credential sources. To use gateway-owned credential discovery, omit `secretRef` and configure ambient GCP credentials on the gateway. |
+      | The `.htaccess` value in a `basicAuthentication` Secret is not valid UTF-8 | The proxy loads the policy with no users. In `Strict` mode, every request gets a `401` response. In `Optional` mode, requests without credentials still pass, and requests with credentials get a `401` response. | Replace the value with valid UTF-8 text. The condition message names the Secret and the key to update. |
+      | A key in an `apiKeyAuthentication` Secret is not valid UTF-8 | The proxy skips only the invalid key. The other keys keep working. If the Secret has no valid key, every API key gets a `401` response. | Replace the value with valid UTF-8 text. The condition message names the Secret and the key to update. |
+      | The `clientSecret` value of an OIDC client Secret is not valid UTF-8 | Every request that uses the policy gets a `500` response. | Replace the value with valid UTF-8 text. The condition message names the Secret and the key to update. |
+      | The Secret in `jwtAuthentication.mcp.clientSecretRef` does not exist. The condition message reads `secret <namespace>/<name> not found`. | The rest of the MCP authentication policy still applies. The gateway does not add the client secret to token requests, so sign-in fails at the identity provider. | Create the Secret, or correct the reference. |
       | When the `AGW_BACKEND_REF_GRANT_MODE` controller environment variable is `route-and-policy`, a backend policy on an {{< reuse "agw-docs/snippets/backend.md" >}} resource references a backend in another namespace, but no ReferenceGrant permits the reference. The condition message reads `backendRef <namespace>/<name> not accessible to an {{< reuse "agw-docs/snippets/backend.md" >}} in namespace "<namespace>" (missing a ReferenceGrant?)`. The default mode, `route`, does not check these references. To change the mode, set `controller.extraEnv.AGW_BACKEND_REF_GRANT_MODE` in your Helm values. | The backend stays in the loaded configuration. The policy that holds the denied reference loads without its target, for example as an empty `backendTunnel: {}`. | Create a ReferenceGrant in the referenced backend's namespace, or point the `backendRef` at a backend in the same namespace. |
       | The controller cannot translate an `oauthTokenExchange` or `crossAppAccess` backend authentication block | The authentication block is replaced with a marker that rejects every request that uses it. Those requests fail with HTTP `500` and the message `backend authentication failed`, and the gateway does not call the token endpoint. The proxy logs name the cause, such as `oauthTokenExchange configuration is invalid` or `crossAppAccess configuration is invalid`. Requests that do not use the block are not affected. | Fix the field that the condition message names, such as an unsupported `subjectToken.tokenType` value or a missing client authentication Secret. |
       | A prompt guard `webhook.backendRef` names a Service that does not exist | The webhook stays in the policy with no target to call. Guarded requests then take the webhook `failureMode`, which is `FailClosed` unless you set it. With `FailOpen`, prompt guarding is skipped instead. | Create the Service or point `backendRef` at one that exists. |
@@ -141,6 +146,20 @@ Most routing and policy issues surface in the status of the corresponding Kubern
       | A CEL expression does not compile | The rest of the policy is kept and the expression is replaced with one that always fails. An `authorization` rule that depends on that replacement therefore allows nothing. | Fix the expression. The condition message names the field, then the expression that did not compile. |
 
    6. Check the condition again. The controller recomputes the condition on its own when the missing Secret, Service, or remote key set appears, so you do not need to reapply the resource. An inline JWKS is different, because the JWKS is part of the policy. Fix the inline JWKS and reapply the policy.
+
+6. Check for deprecated fields. A {{< reuse "agw-docs/snippets/backend.md" >}} or {{< reuse "agw-docs/snippets/policy.md" >}} that uses a deprecated field gets a `Deprecated` condition with the reason `DeprecatedFields`. The resource keeps working, and the message names the field to use instead.
+
+   ```sh
+   kubectl get {{< reuse "agw-docs/snippets/policy.md" >}} -A -o json | jq -r '.items[] | .metadata as $m | .status.ancestors[]?.conditions[]? | select(.type == "Deprecated" and .status == "True") | "\($m.namespace)/\($m.name): \(.message)"'
+   ```
+
+   Example output:
+
+   ```console
+   default/mcp-auth: spec.backend.mcp.authentication is deprecated. Use spec.traffic.jwtAuthentication.mcp on an AgentgatewayPolicy instead.
+   ```
+
+   For a {{< reuse "agw-docs/snippets/backend.md" >}}, look for the condition in `status.conditions`.
 
 ## Inspect the loaded configuration
 
