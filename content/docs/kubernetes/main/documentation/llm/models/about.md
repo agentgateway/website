@@ -35,7 +35,7 @@ The parent that you choose decides which model router a model joins, and where t
 
 ### Model-centric vs. route-centric configuration
 
-Both approaches are supported. Use this table to choose.
+Both approaches are supported. For new configurations, use the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API where it fits your use case. The `spec.ai` field of the {{< reuse "agw-docs/snippets/backend.md" >}} resource is discouraged for new configurations, but existing resources continue to work. Use this table to choose.
 
 | Question | Answer | Recommendation |
 |----------|--------|----------------|
