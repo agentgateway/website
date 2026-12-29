@@ -14,18 +14,18 @@ agctl proxy profile cpu [resource] [flags]
 ### Options
 
 ```
-  -h, --help          help for cpu
-      --seconds int   CPU profile duration in seconds (default 30)
+  -h, --help[=true|false]   help for cpu
+      --seconds int         CPU profile duration in seconds (default 30)
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --kubeconfig string   kubeconfig
-      --local               Profile a local agentgateway instance on localhost
-  -n, --namespace string    Namespace to use when resolving resources
-  -o, --output string       Output profile path
-  -p, --port int            Agentgateway proxy admin port (default 15000)
+  -k, --kubeconfig string    kubeconfig
+      --local[=true|false]   Profile a local agentgateway instance on localhost
+  -n, --namespace string     Namespace to use when resolving resources
+  -o, --output string        Output profile path
+  -p, --port int             Agentgateway proxy admin port (default 15000)
 ```
 
 ### SEE ALSO

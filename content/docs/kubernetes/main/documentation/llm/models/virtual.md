@@ -165,6 +165,7 @@ Use `virtualModel.weighted` to distribute requests across targets by relative we
 
    > [!NOTE]
    > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through that model, such as `openai/gpt-5-mini`. Otherwise, the target's exact `match.model` value is used. The target is pinned to the referenced model route. A more specific model on the same listener cannot take the request. The `targets[].model` value must match the referenced model's `match.model` pattern.
+   > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through it, such as `openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}`. Otherwise, the target's exact `match.model` value is used.
 
 2. Send several requests and count which target served each one.
 

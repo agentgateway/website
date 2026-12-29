@@ -3,7 +3,7 @@ agctl controls and inspects Agentgateway resources
 ### Options
 
 ```
-  -h, --help                help for agctl
+  -h, --help[=true|false]   help for agctl
   -k, --kubeconfig string   kubeconfig
 ```
 
