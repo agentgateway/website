@@ -33,7 +33,7 @@ You can load a catalog in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open **LLM** > **Costs** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/costs](http://localhost:15000/ui/llm/costs).
+1. Open {{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}} in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [{{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}]({{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}).
 2. Click **Refresh base costs**. The UI downloads the agentgateway model catalog to a `base-costs.json` file in the same directory as your configuration file, and adds the file to `config.modelCatalog`. The **Catalog sources** table lists the file.
 
    {{< reuse-image src="img/ui-cost-catalog.png" srcDark="img/ui-cost-catalog-dark.png" alt="LLM Costs page with the cost catalog sources and custom cost overrides" >}}
@@ -111,7 +111,7 @@ You can also manage the model cost catalog from the built-in [UI]({{< link-hextr
 > The **Refresh base costs** button in the UI changes behavior in version 1.6 and later. Instead of downloading the catalog from `models.dev`, it downloads the catalog from the `main` branch of the agentgateway repository. Existing catalogs continue to work, but make sure not to refresh the model catalog through the UI until you upgrade to version 1.6 or later.
 {{< /version >}}
 
-1. Open the [UI cost page](http://localhost:15000/ui/llm/costs) (**LLM > Costs**). The page lists your configured **Catalog sources** (files and ConfigMaps, merged in order) and any inline **Custom costs** overrides.
+1. Open the [UI cost page]({{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}) ({{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}}). The page lists your configured **Catalog sources** (files and ConfigMaps, merged in order) and any inline **Custom costs** overrides.
 
    {{< reuse-image-light src="img/ui-cost-catalog.png" alt="UI LLM Costs page showing catalog sources and custom cost overrides" >}}
    {{< reuse-image-dark srcDark="img/ui-cost-catalog-dark.png" alt="UI LLM Costs page showing catalog sources and custom cost overrides" >}}
@@ -133,7 +133,7 @@ If your provider pricing differs from the imported public catalog, add another c
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open **LLM** > **Costs**, and click **Edit** in the **Custom costs** section.
+1. Open {{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}} and click **Edit** in the **Custom costs** section.
 2. Click **Add model cost**, and enter the **Provider** and **Model**, such as `openai` and `gpt-4o-mini`.
 3. Enter the rates in USD per 1M tokens for **Input** and **Output**, such as `0.15` and `0.60`, and optionally for **Cache read** and **Cache write**.
 
