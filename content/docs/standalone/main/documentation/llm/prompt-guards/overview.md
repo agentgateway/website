@@ -78,7 +78,7 @@ Request and response guards run only on route types that carry an LLM conversati
 | `geminiCountTokens` | No |
 | `models` | No |
 | `passthrough` | No |
-| `detect` | No |
+| `detect` | No. For example, Gemini and Vertex AI Interactions API requests use this route type. |
 
 On the route types that run guards, a streamed response is checked only when streaming guardrails are enabled. For more information, see [Streaming guardrails](#streaming-guardrails). To configure route types, see [API types]({{< link-hextra path="/documentation/llm/api-types/" >}}).
 
@@ -97,7 +97,16 @@ The values that `action` takes depend on the guard, because a regex guard can ma
 
 ## Customize rejection responses
 
-When a guard rejects content, agentgateway returns a `403` response with the body `The request was rejected due to inappropriate content` by default. Set `rejection.body` to change the response body, `rejection.status` to change the status code, and `rejection.headers` to add, set, or remove response headers. You can set the `rejection` field on any request or response guard except a `webhook` guard, which ignores it. A webhook sets the status code and body of its own rejections. For more information, see [Reject content from a webhook]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/#reject" >}}).
+When a guard rejects content, agentgateway returns a `403` response with the body `The request was rejected due to inappropriate content` by default. Set the following fields in the `rejection` of a request or response guard to change that response.
+
+| Field | Description |
+| -- | -- |
+| `rejection.body` | A fixed response body. |
+| `rejection.bodyExpression` | A CEL expression that builds the response body. For more information, see [Build the body with CEL](#body-expression). You cannot set both `body` and `bodyExpression`. |
+| `rejection.status` | The status code to return instead of `403`. |
+| `rejection.headers` | Response headers to add, set, or remove. |
+
+A `webhook` guard sets the status code and body of its own rejections, so it ignores `body` and `status`. To replace the body that a webhook returns, set `bodyExpression`. The status code from the webhook does not change. For more information, see [Reject content from a webhook]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/#reject" >}}).
 
 For example, the following request guard returns a JSON `422` response when it detects a credit card number.
 
@@ -118,7 +127,41 @@ llm:
           body: '{"error":"Request contains sensitive information."}'
 ```
 
-The `rejection` settings apply only when the guard rejects content. They do not apply to a guard in `audit` mode or to a regex guard that masks content. This syntax applies to the standalone configuration. Kubernetes resources use `response.message`, `response.statusCode`, and `response.headers`, which is a list of `name` and `value` entries that are added to the response. Kubernetes has no `set` or `remove`.
+The `rejection` settings apply only when the guard rejects content. They do not apply to a guard in `audit` mode or to a regex guard that masks content. This syntax applies to the standalone configuration. Kubernetes resources use `response.message`, `response.bodyExpression`, `response.statusCode`, and `response.headers`, which is a list of `name` and `value` entries that are added to the response. Kubernetes has no `set` or `remove`.
+
+### Build the body with CEL {#body-expression}
+
+Use `bodyExpression` to include details about the rejection in the response body. The expression can read the following variables.
+
+* `guardrails[0]`: The guard that rejected the content. The `guard`, `phase`, and `action` fields are always set. The `actionReason` field is set only for `webhook` and `bedrockGuardrails` guards, so check it with `has()` first.
+* `llmRequest` and the request attributes, such as `request.headers`.
+
+A string result is returned as is. A map is returned as JSON. If the expression fails, the client gets the original rejection, and the proxy logs a warning.
+
+The following request guard returns the name of the guard and the phase as JSON.
+
+```yaml
+llm:
+  policies:
+    guardrails:
+      request:
+      - regex:
+          action: reject
+          rules:
+          - builtin: creditCard
+        rejection:
+          status: 422
+          headers:
+            set:
+              content-type: "application/json"
+          bodyExpression: '{"error": {"message": "Request blocked by guardrail", "guard": guardrails[0].guard, "phase": guardrails[0].phase}}'
+```
+
+A blocked request returns a `422` response with the following body.
+
+```json
+{"error":{"message":"Request blocked by guardrail","guard":"regex","phase":"request"}}
+```
 
 ## Audit mode {#audit}
 
@@ -270,7 +313,7 @@ llm:
 | Value | What the guard reads |
 | -- | -- |
 | `systemPrompt` | The system or developer prompt. |
-| `messages` | Regular user and assistant message text, including plaintext reasoning blocks in responses. |
+| `messages` | Regular user and assistant message text, including plaintext reasoning blocks in responses. In Chat Completions requests, this scope also covers `prediction.content`, which holds the predicted output. |
 | `toolInput` | Tool call arguments, which the model usually produces. |
 | `toolOutput` | Tool call results that are fed back to the model, including results from server-side tools. |
 
@@ -284,13 +327,14 @@ These rules govern the field:
 - **Provider calls use only text in scope.** If a request has no text in scope, the guard skips the provider call.
 - **Streaming response guards support only message scope.** If `streaming: Enabled` and a response guard sets `scope`, every value must be `messages`.
 - **Encrypted payloads are excluded.** Signed response payloads are scanned, but a `mask` action that would change signed content rejects the response instead.
+- **toolInput scope changes tool-call telemetry.** When no response guard scans tool input, tool-call telemetry records the provider's original arguments, including calls that cannot be sent to the client after format conversion. When a response guard includes `toolInput`, telemetry records the client-visible tool calls after the guard runs, so masked values and omitted calls match the response.
 - **Masking `toolInput` can produce invalid JSON.** In APIs that carry tool arguments as opaque JSON, such as chat completions, the whole argument string is treated as one piece of text. A rule that matches across the JSON punctuation rewrites the arguments into something the provider cannot parse. Prefer `toolOutput`, or write a `toolInput` pattern that matches only a value.
 
 For a worked example, see [Regex filters]({{< link-hextra path="/documentation/llm/prompt-guards/regex/#scope" >}}).
 
 ### Webhook scope {#webhook-scope}
 
-A webhook always receives the request messages or response choices. You cannot change this content with `scope`. See [Webhooks]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/" >}}).
+A webhook always receives the request messages or response choices. You cannot change this content with `scope`. The webhook does not receive `prediction.content`. See [Webhooks]({{< link-hextra path="/documentation/llm/prompt-guards/webhooks/" >}}).
 
 - **Request webhook:** Omit `scope`, or set it to exactly `[systemPrompt, messages]` or `[systemPrompt, messages, toolOutput]`. Either value is accepted, and the webhook receives the same content.
 - **Response webhook:** Omit `scope` or set only `[messages]`.

@@ -8,6 +8,10 @@ Virtual models let you publish one client-facing model name and route requests a
 
 Use `llm.virtualModels[]` to define the virtual entrypoint and `llm.models[]` as the concrete upstream targets.
 
+After a virtual model selects a target, agentgateway rewrites the request so that the provider receives the selected model. The rewrite applies to JSON request bodies, multipart form data such as `/v1/audio/transcriptions`, and provider URL paths that encode the model, such as Bedrock, Vertex AI, and Gemini requests. For URL-path requests, the rewrite changes the path and does not add `model` to the request body.
+
+A multipart request must have exactly one `model` form field. If the field is missing or appears more than once, the request fails with a `400` error. The other form fields, such as the uploaded file, are forwarded unchanged.
+
 To see which target served a request, check the access log or the trace span. The `agw.ai.original_model` attribute records the virtual model name that the client sent, and `gen_ai.request.model` records the model that the selected target sends to the provider. For more information, see [Generative AI attributes]({{< link-hextra path="/documentation/observability/traces/attribute-reference/#generative-ai-attributes-llm" >}}).
 
 {{< reuse "agw-docs/snippets/model-exposure-patterns-tip.md" >}}
@@ -28,7 +32,7 @@ Weighted, conditional, and callout routing targets can point to concrete `llm.mo
 
 Virtual models can nest up to 4 levels. Agentgateway rejects a cycle between virtual models when it loads the configuration. If a request resolves past the nesting limit, agentgateway returns a `404` response with the `virtual_model_not_resolved` error code.
 
-In `/v1/models`, weighted, conditional, and failover virtual models combine metadata from their targets. For more information, see the [Models API]({{< link-hextra path="/documentation/llm/api-types/models/" >}}). A nested virtual model has no metadata, so it empties the lists that its parent shares across targets, such as `preferred_endpoints`. Callout routing selects the target for each request, so `/v1/models` cannot derive target metadata for callout virtual models.
+In `/v1/models`, weighted, conditional, and failover virtual models combine catalog-derived fields from their targets. For more information, see the [Models API]({{< link-hextra path="/documentation/llm/api-types/models/" >}}). A nested virtual model has no target-derived fields, so any list that its parent shares across targets is empty, such as `preferred_endpoints`. Callout routing selects the target for each request, so `/v1/models` cannot derive target fields for callout virtual models. To include a custom JSON object with the virtual model, set `llm.virtualModels[].metadata`.
 
 With weighted, conditional, and callout routing, the `passthrough` setting of the selected target model applies. If that target sets `passthrough`, the setting takes precedence over endpoint detection, so a `/v1/chat/completions` request is forwarded to the provider unchanged instead of being converted to the format of the provider. With failover routing, the request path decides how the request is handled, and the `passthrough` setting of the target models does not apply. For more information, see [Passthrough and endpoint detection]({{< link-hextra path="/documentation/configuration/traffic-management/llm/#llm-passthrough-precedence" >}}).
 
@@ -398,13 +402,14 @@ Use the following fields to configure callout routing:
 | `backend` | Instead of `host`, a backend from the top-level `backends` list, written as `/<name>`, such as `/router`. A bare name such as `router` fails every callout with a `service not found` error. |
 | `name` and `port` | Instead of `host`, a service from the top-level `services` list and the port to call, set directly on `callout`. |
 | `policies` | Optional backend policies for the connection to the callout service, such as TLS, authentication, and timeouts. The default request timeout is 10 seconds. |
-| `body` | Optional CEL expression that builds the callout request body. A string or bytes value is sent as is, and any other value is sent as JSON. If you omit `body`, the callout service receives the original request body. |
+| `body` | Optional CEL expression that builds the callout request body. To read a JSON request body, use `llmRequest`. Multipart requests set `llm.requestModel`, but not `llmRequest`. A string or bytes value is sent as is. Any other value is sent as JSON. If you omit `body`, the callout service receives the original request body. |
 | `headers` | Optional map of headers to set on the callout request. Each value is a CEL expression, so quote a literal string twice, such as `'"Bearer router-token"'`. To pass a client header to the callout service, read it from the request, such as `x-session-id: request.headers["x-session-id"]`. If an expression fails, such as when the client did not send that header, the header is left out. Keys can also be the `:path`, `:method`, and `:authority` pseudo-headers. A `backend` or service target has no path, so set `":path": '"/v1/route"'` to call a path other than `/`. |
 | `transformation` | Required map of request fields to CEL expressions that read `callout`. The required `model` key can select a concrete or virtual model. For a Bedrock, Vertex AI, or Gemini request that carries the model in the URL path, `model` rewrites the path and is not added to the request body. The other keys override fields in the request body and apply only to requests that carry the model in a JSON body. If a key's expression fails, such as when the response does not contain the field, that field is removed from the request. |
 | `failureMode` | Optional. The default, `failClosed`, rejects the request with a `503` response and the `virtual_model_callout_failed` error code. Set `fallback` to the name of an `llm.models[]` entry to route to that model instead. The configuration is rejected if the fallback model does not exist. |
 | `cache` | Optional cache for callout responses. `key` is a list of CEL expressions that make up the cache key. If a key expression fails, such as when the header is missing, the response is not cached. `ttl` is a duration such as `10m`, or a CEL expression that can read `callout` and returns a duration or a timestamp. `maxEntries` sets the maximum number of cached responses. On a cache hit, `transformation` runs against the cached response. |
 
 For complete examples that include a callout service, see [`llm-callout-jev`](https://github.com/agentgateway/agentgateway/tree/main/examples/llm-callout-jev) and [`llm-callout-switchyard`](https://github.com/agentgateway/agentgateway/tree/main/examples/llm-callout-switchyard) in the agentgateway repository.
+The Switchyard example sets `body` to `{"input_format": "openai_chat", "request": llmRequest}` because its decision endpoint expects that request shape. The request model selects the Switchyard route.
 
 > [!NOTE]
 > For reusable provider defaults in simplified mode, see [Multiple LLM providers]({{< link-hextra path="/integrations/llm/providers/multiple-llms/" >}}).

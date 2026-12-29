@@ -65,11 +65,12 @@ Agentgateway uses the first of these formats that the provider supports.
 | Order | Provider format | What happens |
 |-------|-----------------|--------------|
 | 1 | `messages` | The request is sent natively, with no conversion. |
-| 2 | `responses` | The request is converted to the OpenAI Responses format. |
-| 3 | `completions` | The request is converted to the OpenAI Chat Completions format. |
-| 4 | Bedrock Converse | The request is converted to the Amazon Bedrock Converse format. |
+| 2 | `generateContent` | A buffered request is converted to the native Gemini format. A streamed request uses the next format in the list. |
+| 3 | `responses` | The request is converted to the OpenAI Responses format. |
+| 4 | `completions` | The request is converted to the OpenAI Chat Completions format. |
+| 5 | Bedrock Converse | The request is converted to the Amazon Bedrock Converse format. |
 
-The first three rows are values that a `custom` provider declares in its `formats` list. Built-in providers support a fixed set of formats. The `openAI`, `ollama`, `groq`, `huggingface`, and `xai` providers support both `responses` and `completions`. The `azure` provider also supports both formats for models other than Claude.
+The first four rows are values that a `custom` provider declares in its `formats` list. Built-in providers support a fixed set of formats. The `openAI`, `ollama`, `groq`, `huggingface`, and `xai` providers support both `responses` and `completions`. The `azure` provider also supports both formats for models other than Claude. The `gemini` provider, and the `vertex` provider for Gemini models, support `generateContent` and `completions`.
 
 Bedrock Converse is not a `formats` value. A [`bedrock` provider]({{< link-hextra path="/integrations/llm/providers/bedrock/" >}}) handles Messages requests based on the Bedrock endpoint. On Mantle, Claude models receive the native Anthropic Messages format. On Runtime, Claude models receive the native Anthropic Messages format when native support is available. Requests fall back to Bedrock Converse when native support is not available.
 
@@ -87,9 +88,10 @@ These behaviors apply to converted replies in the Messages format.
 - A buffered Chat Completions reply that includes `message.refusal` returns that refusal text as a Messages text block and reports `stop_reason: "refusal"`.
 - A buffered Chat Completions reply that includes `tool_calls` reports `stop_reason: "tool_use"`, even when the provider sets `finish_reason: "stop"`.
 - A buffered Chat Completions reply with empty `message.content`, empty `message.refusal`, and no tool calls returns an empty `content` array, not an empty text block.
-- A function call with empty arguments becomes a `tool_use` block whose `input` is `{}`. When the reply reaches the output token limit partway through the arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the partial arguments in `input` as a string instead of an object. Check `stop_reason` before you parse `input`.
+- A function call with object arguments becomes a `tool_use` block whose `input` is that object. Empty or `null` arguments become `{}`. In a buffered reply, a function call is omitted when its arguments are malformed, are a JSON array or scalar, or are truncated by the output token limit. A truncated reply still reports `stop_reason: "max_tokens"`.
 - When the provider rejects a prompt that is longer than the model's context window, the converted error message starts with `capability_rejected: prompt_too_long`, followed by the original message. Clients such as Claude Code use this marker to compact the prompt and retry. The marker is added only to an HTTP 400 error that has the `context_length_exceeded` code, or that has no code and a message that says the prompt exceeds the context window. An error that already contains `capability_rejected:` keeps its message. A Gemini or Vertex AI provider returns errors in the Google format, which does not get the marker.
 - Response usage follows Anthropic Messages conventions. The `usage.input_tokens` field excludes prompt-cache tokens. When the provider returns them, `usage.cache_read_input_tokens` and `usage.cache_creation_input_tokens` report cache tokens separately. When a Gemini OpenAI-compatible response reports reasoning tokens separately from `usage.completion_tokens`, the converted `usage.output_tokens` value includes visible output and reasoning tokens.
+- When a streaming Chat Completions reply fails, the converted Messages stream emits the content blocks that arrived before the failure. Then, the stream emits an Anthropic `error` event. Failures include provider error chunks and streams that end with `finish_reason: "error"`.
 
 ### Converting to the Responses format
 
@@ -101,12 +103,13 @@ The Responses conversion covers a common agent subset:
 - Assistant tool-use history, and tool results that are text or images
 - Structured output JSON schemas. The converted Responses request sets `text.format.strict` to `false`, so optional schema properties stay optional.
 - Reasoning effort, from `output_config.effort` or from a `thinking` budget
+- Processing speed. The `speed: "fast"` value is sent as `service_tier: "priority"`. Other `speed` values are dropped.
 - Prompt cache breakpoints on system text, input text, input images, assistant text, tool result text, and tool result images. The model name must start with `gpt-`, and its major and minor version must be `5.6` or later.
 - Streaming and usage reporting
 
 A tool result that omits `content` is sent as an empty function output.
 
-The reasoning effort is sent as the Responses `reasoning.effort` field. A request that sets `thinking.type` to `disabled` sends no reasoning setting, even when `output_config.effort` is set. An adaptive `thinking` request without an effort uses `high` as the reasoning effort. Older OpenAI chat models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` also receive no reasoning setting, because those models reject reasoning parameters. The tools exception for models such as `gpt-5.3`, which the [Chat Completions conversion](#converting-to-the-chat-completions-format) applies, does not apply here.
+The reasoning effort is sent as the Responses `reasoning.effort` field. A request that sets `thinking.type` to `disabled` sends no reasoning setting, even when `output_config.effort` is set. An adaptive `thinking` request without an effort uses `high` as the reasoning effort. Older OpenAI chat models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` also receive no reasoning setting, because those models reject reasoning parameters. The exception for requests with tools, which the [Chat Completions conversion](#converting-to-the-chat-completions-format) applies, does not apply here.
 
 When `output_config.effort` is omitted, a `thinking` budget maps to these OpenAI effort buckets.
 
@@ -156,6 +159,8 @@ Function tools keep their `strict` setting. A tool that omits `strict` is sent w
 
 A tool result that omits `content` is sent as an empty tool message.
 
+The `speed: "fast"` value is sent as `service_tier: "priority"`. Other `speed` values are dropped.
+
 If no tools remain after conversion, `tool_choice` is sent only when the value can require a tool. The `auto` and `none` values are dropped, and `disable_parallel_tool_use` is dropped. A required or named tool choice is still sent, so the provider reports the missing tool. If the choice names only a server tool that Chat Completions cannot send, the request fails before it reaches the provider.
 
 When a Gemini model returns a tool call, agentgateway adds a `thinking` block with empty text before the `tool_use` block. The `signature` field of that block holds the Gemini thought signature. Keep that block in the message history of the next request. Agentgateway sends the signature back to Gemini with the tool call. Gemini requires the signature to accept the tool result.
@@ -164,7 +169,7 @@ The `stop_sequences` field is sent to the provider as `stop`. The reply reports 
 
 The reasoning effort comes from `output_config.effort`, or from the `thinking` budget when `output_config.effort` is not set, and is sent as `reasoning_effort`. The effort applies even when the request omits `thinking`. A request that sets `thinking.type` to `disabled` sends no `reasoning_effort`, even when `output_config.effort` is set. An adaptive `thinking` request without an effort is sent with `reasoning_effort: "high"`. A `thinking` budget maps to the same OpenAI effort buckets as the Responses conversion.
 
-Certain models, such as `gpt-5.3`, reject a Chat Completions request that sets both a reasoning effort and tools. In the Chat Completions conversion, a request with tools to one of these models is sent with `reasoning_effort: "none"`, and any thinking that the client asked for through `thinking` or `output_config.effort` is dropped.
+The OpenAI Chat Completions API rejects function tools with a reasoning effort other than `none` for some reasoning models. When the model name starts with `gpt-` and its version is `5.3` or later, such as `gpt-5.3` or `gpt-6`, a request with tools is sent with `reasoning_effort: "none"`. Any thinking that the client asked for through `thinking` or `output_config.effort` is dropped. If a model does not support the `none` effort, use a provider that supports the `responses` format.
 
 Older OpenAI chat models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` reject reasoning effort. In the Chat Completions conversion, requests to those models are sent without `reasoning_effort`, and any thinking that the client asked for is dropped. Every other model receives the reasoning effort that the client asked for, if any.
 
