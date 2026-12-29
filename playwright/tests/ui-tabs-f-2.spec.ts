@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome, uiTabsOnly } from '../fixtures/test';
+import { test, expect, dismissWelcome, uiTabsOnly, dropdownValue } from '../fixtures/test';
 
 /**
  * "UI" tab capture for "Serve the UI on its own gateway"
@@ -21,10 +21,10 @@ test.describe('Settings > UI public gateway', () => {
     await page.waitForLoadState('networkidle');
     await dismissWelcome(page);
     const dropdown = page.getByRole('combobox').first();
-    await expect(dropdown).toHaveText(/default/);
+    await expect(dropdownValue(dropdown)).toHaveText(/default/);
     await dropdown.click();
     await page.getByRole('option', { name: /^ui-gateway/ }).click();
-    await expect(dropdown).toHaveText(/ui-gateway/);
+    await expect(dropdownValue(dropdown)).toHaveText(/ui-gateway/);
     await expect(page.getByRole('button', { name: /save ui gateway/i })).toBeVisible();
     // No focus ring, and no hover shade: park the mouse on the empty settings column.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
