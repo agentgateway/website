@@ -8,7 +8,7 @@ description: Price LLM requests with a model cost catalog and expose realized US
 
 {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} ships with a built-in catalog, so requests to common public models are priced without any configuration. The built-in catalog is fixed when your {{< reuse "agw-docs/snippets/agentgateway.md" >}} version is built. To price newer models, set contracted rates, or add your own models, add catalog sources as described in the following steps.
 
-A new release can drop models from the built-in catalog, such as models that a provider retired. Requests to a dropped model have no cost. To add the rates back, list the models in an [overlay catalog](#catalog-precedence).
+An upgrade can remove models from the built-in catalog. If no other catalog provides rates for a model, the gateway cannot calculate its cost. To restore pricing, add the rates to an [overlay catalog](#catalog-precedence).
 
 In Kubernetes mode, you deliver your own catalog as a ConfigMap and reference it from a Gateway-level {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource. For document and optical character recognition (OCR) models that report page usage, such as Mistral OCR on `/v1/ocr`, the catalog can price each processed page. A listener that serves {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources detects `/v1/ocr` requests automatically. On an HTTPRoute with an AI backend, map the path to the `Detect` route type in the `spec.backend.ai.routes` field of an {{< reuse "agw-docs/snippets/policy.md" >}}, such as `"/v1/ocr": "Detect"`. Otherwise, the request is parsed as a chat completion and fails.
 
@@ -396,7 +396,7 @@ The `status` label is one of the following values:
 | `Missing` | The provider or model was not found in the catalog. |
 | `NoCatalog` | No catalog was available for the lookup. Because the built-in catalog is always loaded, a running proxy does not report this status. |
 
-CEL expressions can read the same status from `llm.costStatus`, with the lowercase values `exact`, `unpriced`, `missing`, and `noCatalog`. The field is unset when no lookup ran, so check for it first. For example, `has(llm.costStatus) && llm.costStatus != "exact"` matches requests that were not priced.
+In CEL, `llm.costStatus` returns `exact`, `unpriced`, `missing`, or `noCatalog`. If no lookup ran, the field is unset. Use `has(llm.costStatus) && llm.costStatus != "exact"` to match lookups that found no price.
 
 To view the metric, port-forward the proxy and query the metrics endpoint:
 

@@ -4,7 +4,7 @@ Serve clients that send the native Gemini wire format, such as the Gemini and Ve
 
 The [Gemini API](https://aistudio.google.com/api-reference/generate-content) addresses a model through the request path rather than the request body, as `models/{model}:generateContent`. A client that is built on the Gemini or Vertex AI SDK sends this format directly, so pointing that client at {{< reuse "agw-docs/snippets/agentgateway.md" >}} needs no OpenAI-compatible shim.
 
-Two route types carry the format:
+Use these route types for generation and token counting.
 
 | Route type | Endpoints |
 |------------|-----------|
@@ -158,9 +158,16 @@ curl -N "localhost:8080/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
 ## Create embeddings {#embeddings}
 
-{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} handles the native Gemini embedding methods, `:embedContent` and `:batchEmbedContents`, with the `Detect` route type. The request and the response pass through without format conversion. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} reads the model from the path, and reads the token usage from the response. Guardrails do not apply. Route these requests to a Gemini or Vertex AI backend only.
+{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} forwards `:embedContent` and `:batchEmbedContents` to Gemini or Vertex AI without converting the request or response. It reads the model from the path and token usage from the response. Guardrails do not apply.
 
-A listener that serves [{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources]({{< link-hextra path="/documentation/llm/models/about/" >}}) recognizes both methods automatically. On an HTTPRoute with an AI backend, add the `":embedContent": "Detect"` and `":batchEmbedContents": "Detect"` entries to the `policies.ai.routes` map of the {{< reuse "agw-docs/snippets/backend.md" >}}.
+A listener that serves [{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources]({{< link-hextra path="/documentation/llm/models/about/" >}}) detects both methods automatically. If you use the {{< reuse "agw-docs/snippets/backend.md" >}} from step 1, add these entries to `spec.policies.ai.routes` and reapply the configuration.
+
+```yaml
+":embedContent": "Detect"
+":batchEmbedContents": "Detect"
+```
+
+Send a request for a single embedding.
 
 ```sh
 curl "$INGRESS_GW_ADDRESS/v1beta/models/gemini-embedding-001:embedContent" \
@@ -170,7 +177,7 @@ curl "$INGRESS_GW_ADDRESS/v1beta/models/gemini-embedding-001:embedContent" \
   }'
 ```
 
-Every item in a `:batchEmbedContents` request must name the same model. Otherwise, the request fails with a `400` response and the message `every batch item must use the same model`.
+For `:batchEmbedContents`, use the same model for all items. If the model names differ, the request fails with HTTP `400` (`every batch item must use the same model`).
 
 ## Use the Interactions API {#interactions}
 
@@ -205,6 +212,8 @@ A listener that serves [{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} r
            ":generateContent": "GenerateContent"
            ":streamGenerateContent": "GenerateContent"
            ":countTokens": "GeminiCountTokens"
+           ":embedContent": "Detect"
+           ":batchEmbedContents": "Detect"
            "/interactions": "Detect"
    EOF
    ```

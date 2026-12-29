@@ -360,7 +360,7 @@ Concrete models accept an inline `spec.policies` block that supports the followi
 | Policy | Purpose |
 |--------|---------|
 | `auth` | Credentials for authenticating to the provider. |
-| `authorization` | Rules that clients must satisfy to use the model. A denied request fails with a `403` response and the `model_authorization_denied` error code, even if a broader model, such as `*`, also matches. |
+| `authorization` | Rules that clients must satisfy to use the model. If access is denied, the gateway returns HTTP `403` (`model_authorization_denied`) without trying broader matches such as `*`. |
 | `transformations` | CEL transformations on fields in the provider request body. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, a transformation that changes `model` rewrites the model ID in the path instead. |
 | `promptGuard` | Guardrails on requests and responses. Guardrails run only on some route types. For example, they do not run on Gemini and Vertex AI Interactions API requests. For the route types that run guardrails, see [Supported route types]({{< link-hextra path="/documentation/llm/guardrails/overview/#route-types" >}}). |
 | `health` | What counts as an unhealthy response, and when to evict. |

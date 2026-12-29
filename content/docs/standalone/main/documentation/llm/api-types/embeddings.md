@@ -79,7 +79,7 @@ curl 'http://localhost:4000/v1/embeddings' \
 
 ## Native Gemini embeddings {#gemini}
 
-Clients that use the Gemini SDK send embedding requests to `models/{model}:embedContent` instead of `/v1/embeddings`. For these requests, see [Gemini embeddings]({{< link-hextra path="/documentation/llm/api-types/gemini/#embeddings" >}}).
+For `:embedContent` and `:batchEmbedContents` requests, see [Gemini embeddings]({{< link-hextra path="/documentation/llm/api-types/gemini/#embeddings" >}}).
 
 ## Amazon Bedrock Titan models {#titan}
 

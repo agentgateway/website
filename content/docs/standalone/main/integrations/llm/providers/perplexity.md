@@ -8,7 +8,9 @@ description: Route agentgateway LLM traffic to models available through Perplexi
 Configure Perplexity as an LLM provider in agentgateway.
 
 > [!NOTE]
-> Send requests to `/v1/responses`, `/v1/chat/completions`, or `/v1/messages`. Chat Completions and Messages requests are converted to the OpenAI Responses format, which is the only format that the `perplexity` provider sends to Perplexity. To send Chat Completions requests to Perplexity without conversion, use a [custom provider]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with the `completions` format and `baseUrl: https://api.perplexity.ai/v1`.
+> The `perplexity` provider forwards `/v1/responses` requests and converts `/v1/chat/completions` and `/v1/messages` requests to the Responses format.
+>
+> To send Chat Completions requests without conversion, use a [custom provider]({{< link-hextra path="/integrations/llm/providers/custom/" >}}) with the `completions` format and `baseUrl: https://api.perplexity.ai/v1`.
 
 ## Configuration
 

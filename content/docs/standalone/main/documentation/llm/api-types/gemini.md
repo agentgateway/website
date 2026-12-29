@@ -10,12 +10,13 @@ The native Gemini API (`models/{model}:generateContent`) is the wire format that
 
 The [Gemini API](https://aistudio.google.com/api-reference/generate-content) addresses a model through the request path rather than the request body, as `models/{model}:generateContent`. A client that is built on the Gemini or Vertex AI SDK sends this format directly, so pointing that client at agentgateway needs no OpenAI-compatible shim.
 
-Two route types carry the format:
+The following table maps Gemini methods to route types.
 
 | Route type | Endpoints |
 |------------|-----------|
 | `generateContent` | `models/{model}:generateContent` and `models/{model}:streamGenerateContent` |
 | `geminiCountTokens` | `models/{model}:countTokens` |
+| `detect` | `models/{model}:embedContent` and `models/{model}:batchEmbedContents` |
 
 Because the model name comes from the path, any Gemini model works without a per-model entry in your configuration. The `tunedModels/{model}` form is preserved as well.
 
@@ -32,7 +33,7 @@ A native Gemini request that is routed to any other provider is rejected with an
 
 ## Route type configuration
 
-In the simplified `llm` configuration, agentgateway maps the three Gemini path suffixes to their route types, so no explicit route configuration is required.
+With the simplified `llm` configuration, agentgateway detects these methods automatically.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -63,6 +64,8 @@ routes:
         ":generateContent": "generateContent"
         ":streamGenerateContent": "generateContent"
         ":countTokens": "geminiCountTokens"
+        ":embedContent": "detect"
+        ":batchEmbedContents": "detect"
     backendAuth:
       key: "$GEMINI_API_KEY"
 ```
@@ -136,9 +139,9 @@ curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateCont
 
 ## Embeddings {#embeddings}
 
-Agentgateway handles the native Gemini embedding methods, `:embedContent` and `:batchEmbedContents`, with the `detect` route type. The request and the response pass through without format conversion. Agentgateway reads the model from the path, and reads the token usage from the response. Prompt guards do not apply. Route these requests to a Gemini or Vertex AI backend only.
+Agentgateway forwards `:embedContent` and `:batchEmbedContents` to Gemini or Vertex AI without converting the request or response. It reads the model from the path and token usage from the response. Prompt guards do not apply.
 
-In the simplified `llm` configuration, agentgateway recognizes both methods automatically. In the `gateways` and `routes` format, add the `":embedContent": "detect"` and `":batchEmbedContents": "detect"` entries to the `policies.ai.routes` map.
+Send a request for a single embedding.
 
 ```sh
 curl "http://localhost:4000/v1beta/models/gemini-embedding-001:embedContent" \
@@ -148,7 +151,7 @@ curl "http://localhost:4000/v1beta/models/gemini-embedding-001:embedContent" \
   }'
 ```
 
-Every item in a `:batchEmbedContents` request must name the same model. Otherwise, the request fails with a `400` response and the message `every batch item must use the same model`.
+For `:batchEmbedContents`, use the same model for all items. If the model names differ, the request fails with HTTP `400` (`every batch item must use the same model`).
 
 ## Interactions API {#interactions}
 
@@ -181,6 +184,8 @@ The [Interactions API](https://aistudio.google.com/docs/interactions-overview) i
              ":generateContent": "generateContent"
              ":streamGenerateContent": "generateContent"
              ":countTokens": "geminiCountTokens"
+             ":embedContent": "detect"
+             ":batchEmbedContents": "detect"
              "/interactions": "detect"
          backendAuth:
            key: "$GEMINI_API_KEY"
