@@ -100,6 +100,8 @@ Agentgateway uses the winning policy's entire value for the conflicting field. I
 
 Every affected policy can still report `Accepted` and `Attached` status conditions as `True`, with no condition indicating that a field was dropped.
 
+`frontend.networkAuthorization` is the exception. The network authorization rules from every policy that targets the same Gateway are combined, so no policy wins a tie. For more information, see [Network authorization]({{< link-hextra path="/documentation/security/network-authorization/" >}}).
+
 A tie only happens when two policies share both the same specificity and the same field. You can attach multiple policies to the same target as long as each one sets a different field, or attaches at a different specificity level. For example, a `frontend` policy that sets `tls` at the Gateway level and another that sets `accessLog` using a listener `sectionName` don't tie, because they set different fields. A `frontend` policy that sets `tls` at the Gateway level and another that sets `tls` using `port` also don't tie, because `port` is more specific and wins for that field.
 
 A tie is easiest to hit with `frontend`, because a `frontend` policy has at most three specificity levels: the Gateway, an optional `port`, and an optional listener `sectionName` for the fields where `sectionName` is allowed. Two policies that both target only the Gateway have no way to differentiate their specificity.

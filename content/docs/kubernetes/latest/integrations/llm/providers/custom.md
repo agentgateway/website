@@ -184,7 +184,9 @@ OpenAI effort buckets.
 | `16384` or higher | `max` |
 
 The following Messages features are dropped from the converted request, with no
-error and no warning to the client.
+error and no warning to the client. When debug logging is enabled, the debug log
+records omitted request paths under
+`messages request fields not sent to responses`.
 
 - Thinking and redacted-thinking history, so the model loses its prior
   reasoning on each turn
@@ -196,7 +198,10 @@ error and no warning to the client.
 - Server tools, such as web search, in the `tools` list
 
 In the reply, the reasoning output of the model is dropped, so the reply has no
-`thinking` block. A buffered reply keeps each URL citation as a
+`thinking` block. When debug logging is enabled, debug logs record omitted paths
+for buffered Responses replies under
+`responses reply fields not sent to messages`. A buffered reply keeps each URL
+citation as a
 `web_search_result_location` citation with the source `url` and `title`. The
 `cited_text` and `encrypted_index` fields are empty strings, because the
 Responses format does not return them. File citations and `logprobs` are

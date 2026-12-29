@@ -8,7 +8,7 @@ For example guides, review the [MCP auth section]({{< link-hextra path="/documen
 
 ### Add other IdPs
 
-Because most IdPs do not fully comply with the MCP OAuth specification, each provider requires small traffic adaptations in the gateway code. Other IdPs that implement the OAuth 2.0 specs without modifications might also work, but are not tested. Adding support for a new provider requires minimal code changes. To contribute support for your IdP, see the [`McpIDP` enum in the agentgateway source](https://github.com/agentgateway/agentgateway/blob/main/crates/agentgateway/src/types/agent.rs).
+Because most IdPs do not fully comply with the MCP OAuth specification, each provider requires small traffic adaptations in the gateway code. {{< version include-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Other IdPs that implement the OAuth 2.0 specs without modifications might also work, but are not tested.{{< /version >}}{{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}IdPs that implement the OAuth 2.0 specs without modifications work without a provider. If such an IdP does not let MCP clients register themselves, set `clientId` to a client that you pre-register, as in the [PingFederate guide]({{< link-hextra path="/documentation/mcp/auth/pingfederate/" >}}).{{< /version >}} Adding support for a new provider requires minimal code changes. To contribute support for your IdP, see the [`McpIDP` enum in the agentgateway source](https://github.com/agentgateway/agentgateway/blob/main/crates/agentgateway/src/types/agent.rs).
 
 ### MCP OAuth compliance for MCP clients
 
