@@ -32,6 +32,8 @@ Agentgateway has several ways to cap LLM usage. They solve different problems, a
 
 A budget belongs to one entry in `apiKey.keys`. Each budget has a name, a limit, and an action to take when the key goes over the limit. A budget can also have an optional window.
 
+Per-key budgets apply only to LLM requests that reach an AI backend. If the same API key protects non-LLM traffic, agentgateway authenticates that traffic but does not check, charge, or block it with the key's budgets.
+
 Every budget needs a database. Agentgateway keeps the running count for each budget in the database that you set in `config.database`, and refuses to start when a key has a budget but that section is missing. To set up the database, see [Configuration storage]({{< link-hextra path="/documentation/setup/storage/" >}}).
 
 Agentgateway charges usage to a budget **after** the LLM response returns, because the provider reports the token counts and the cost only in the response. This ordering has two consequences:
