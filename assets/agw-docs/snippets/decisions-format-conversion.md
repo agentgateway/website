@@ -11,15 +11,15 @@ Review how {{< reuse "agw-docs/snippets/agentgateway.md" >}} translates the fiel
 | OpenAI Decisions API request field | Translated SystemOne API field |
 |---|---|
 | `input` as a string | Sent as `state`, unchanged. |
-| `input` as a list of messages | Sent as `state`, as a list of objects with the `role` and `content` of each message. If a message has a list of text parts, the parts are joined with newlines. |
+| `input` as a list of messages | Sent as `state`, as a list of objects with the `role` and `content` of each message. If a message has a list of text parts, the parts are joined with newlines. {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}JSON parts are sent as compact JSON text. A refusal is sent as text with the prefix `(refusal)`. Function and custom tool calls become objects with the `type`, `call_id`, `name`, and `arguments` or `input`. Their outputs become objects with the `type`, `call_id`, and `output`.{{< /version >}} |
 | An image in `input` | Not supported. The request is rejected with a `400` error that contains `unsupported content`. |
 | `questions` | Sent as an object keyed by question `name`. A question without a `name` is keyed by its position in the list, starting at `0`. If another question already uses that position number as its `name`, underscores are appended to the key until it is unique, such as `1_`. Two questions with the same `name` are rejected with a `400` error. |
 | `type` of a question | `predicate` is sent as `noul`. `choice` and `score` keep their names. |
 | `choices` in a `choice` question | Each choice value becomes a key in the `criteria` object of the SystemOne question. The value of that key is the choice `description`, or `null` if the choice has no description. Two choices with the same value are rejected with a `400` error. |
 | `levels` in a `score` question | Each level becomes an entry in the `criteria` list of the SystemOne question, either the level label alone or an object with the level label and description. The `probabilities` in the answer include the labels from the request. |
-| Other fields, such as `safety_identifier` | Dropped. |
+| Other fields, such as `safety_identifier`{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} and `prompt_cache_key`{{< /version >}} | Dropped. |
 
-The reply lists the answers in the order that the provider returns them, which might differ from the order of `questions`. The `usage` field reports the input and output tokens from the provider. The `total_tokens` field is the sum of the input and output tokens.
+{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The reply lists the answers in the order that the provider returns them, which might differ from the order of `questions`.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The reply lists the answers in the order of `questions`. If the provider does not answer a question, the reply has a `refusal` answer in its place.{{< /version >}} The `usage` field reports the input and output tokens from the provider. The `total_tokens` field is the sum of the input and output tokens.
 
 A boolean choice value is sent as the string `true` or `false` and comes back as a boolean. A string value of `true` comes back as a string. A boolean and a string with the same text count as duplicate choice values.
 
@@ -51,7 +51,7 @@ The SystemOne provider receives the questions keyed by position, `0` and `1`.
 }
 ```
 
-The following reply shows only the `answers` field. Neither answer has a `name`. If the provider returns the answers in a different order than the questions, the reply does not show which answer belongs to which question.
+The following reply shows only the `answers` field. Neither answer has a `name`. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}If the provider returns the answers in a different order than the questions, the reply does not show which answer belongs to which question.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Because the answers are in the order of the questions, the first answer belongs to the first question.{{< /version >}}
 
 ```json
 {
