@@ -74,7 +74,7 @@ shapes, declare each supported format and optionally set a per-format path.
 
 | Client request format | Preferred custom provider format |
 |-----------------------|----------------------------------|
-| OpenAI chat completions | `Completions`, then `Messages` |
+| OpenAI chat completions | `Completions`, then `Messages`, then `Responses` |
 | Anthropic messages | `Messages`, then `Responses`, then `Completions` |
 | OpenAI responses | `Responses`, then `Completions` |
 | OpenAI decisions | `Decisions`, then `SystemOne` |
@@ -136,11 +136,11 @@ When an Anthropic messages request is converted to the `Responses` or the
 - A buffered Chat Completions reply with empty `message.content`, empty
   `message.refusal`, and no tool calls returns an empty `content` array, not an
   empty text block.
-- A function call with empty arguments becomes a `tool_use` block whose `input`
-  is `{}`. When the reply reaches the output token limit partway through the
-  arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the
-  partial arguments in `input` as a string instead of an object. Check
-  `stop_reason` before you parse `input`.
+- A function call with object arguments becomes a `tool_use` block whose `input`
+  is that object. Empty or `null` arguments become `{}`. In a buffered reply, a
+  function call is omitted when its arguments are malformed, are a JSON array or
+  scalar, or are truncated by the output token limit. A truncated reply still
+  reports `stop_reason: "max_tokens"`.
 - When the provider rejects a prompt that is longer than the model's context
   window, the converted error message starts with
   `capability_rejected: prompt_too_long`, followed by the original message.
@@ -250,6 +250,15 @@ Chat Completions, with different file rules. For details, see
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
 
 {{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
+### OpenAI chat completions to the Responses format {#openai-chat-completions-to-responses}
+
+When the selected provider format is `Responses`, the conversion maps an OpenAI
+chat completions request to Responses. A Chat Completions request reaches a
+`Responses` provider only when no higher-priority format in the
+[preferred format table](#supported-formats) is available.
+
+{{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
 
 ### Reasoning carryover between formats
 
