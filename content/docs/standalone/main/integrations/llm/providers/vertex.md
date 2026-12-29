@@ -71,7 +71,7 @@ llm:
 
 ## Send embedding batches {#embedding-batches}
 
-For Vertex AI embedding models that use the native `embedContent` API, such as `gemini-embedding-2`, an OpenAI-compatible Embeddings request can set `input` to one string or an array of strings. If `input` has more than one string, the Vertex AI request uses `batchEmbedContents`. The response contains one embedding result for each input. An empty `input` array is rejected.
+{{< reuse "agw-docs/snippets/vertex-embedding-batches.md" >}}
 
 ## Send file content by URI {#send-file-content-by-uri}
 
