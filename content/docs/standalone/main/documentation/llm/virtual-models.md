@@ -30,7 +30,7 @@ Weighted, conditional, and callout routing targets can point to concrete `llm.mo
 
 Virtual models can nest up to 4 levels. Agentgateway rejects a cycle between virtual models when it loads the configuration. If a request resolves past the nesting limit, agentgateway returns a `404` response with the `virtual_model_not_resolved` error code.
 
-In `/v1/models`, weighted, conditional, and failover virtual models combine metadata from their targets. For more information, see the [Models API]({{< link-hextra path="/documentation/llm/api-types/models/" >}}). A nested virtual model has no metadata, so it empties the lists that its parent shares across targets, such as `preferred_endpoints`. Callout routing selects the target for each request, so `/v1/models` cannot derive target metadata for callout virtual models.
+In `/v1/models`, weighted, conditional, and failover virtual models combine catalog-derived fields from their targets. For more information, see the [Models API]({{< link-hextra path="/documentation/llm/api-types/models/" >}}). A nested virtual model has no target-derived fields, so any list that its parent shares across targets is empty, such as `preferred_endpoints`. Callout routing selects the target for each request, so `/v1/models` cannot derive target fields for callout virtual models. To include a custom JSON object with the virtual model, set `llm.virtualModels[].metadata`.
 
 With weighted, conditional, and callout routing, the `passthrough` setting of the selected target model applies. If that target sets `passthrough`, the setting takes precedence over endpoint detection, so a `/v1/chat/completions` request is forwarded to the provider unchanged instead of being converted to the format of the provider. With failover routing, the request path decides how the request is handled, and the `passthrough` setting of the target models does not apply. For more information, see [Passthrough and endpoint detection]({{< link-hextra path="/documentation/configuration/traffic-management/llm/#llm-passthrough-precedence" >}}).
 
@@ -407,6 +407,7 @@ Use the following fields to configure callout routing:
 | `cache` | Optional cache for callout responses. `key` is a list of CEL expressions that make up the cache key. If a key expression fails, such as when the header is missing, the response is not cached. `ttl` is a duration such as `10m`, or a CEL expression that can read `callout` and returns a duration or a timestamp. `maxEntries` sets the maximum number of cached responses. On a cache hit, `transformation` runs against the cached response. |
 
 For complete examples that include a callout service, see [`llm-callout-jev`](https://github.com/agentgateway/agentgateway/tree/main/examples/llm-callout-jev) and [`llm-callout-switchyard`](https://github.com/agentgateway/agentgateway/tree/main/examples/llm-callout-switchyard) in the agentgateway repository.
+The Switchyard example sets `body` to `{"input_format": "openai_chat", "request": llmRequest}` because its decision endpoint expects that request shape. The request model selects the Switchyard route.
 
 > [!NOTE]
 > For reusable provider defaults in simplified mode, see [Multiple LLM providers]({{< link-hextra path="/integrations/llm/providers/multiple-llms/" >}}).

@@ -50,6 +50,7 @@ echo "→ starting agentgateway UI ($IMAGE) with fixtures/$FIXTURE on :$UI_PORT"
 # No --rm: if the container exits early, its logs are still there to print. cleanup removes it.
 docker run -d --name "$NAME" --user "$(id -u):$(id -g)" \
   -e ADMIN_ADDR=0.0.0.0:15000 \
+  -e ADMIN_UI_ENABLED=true \
   -v "$CFG_DIR:/config" \
   -p "$UI_PORT:15000" \
   "$IMAGE" -f /config/config.yaml >/dev/null
