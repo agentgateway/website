@@ -166,7 +166,7 @@ For Elastic Cloud:
 ```yaml
 helm upgrade --install elastic-metrics-collector opentelemetry-collector \
   --repo https://open-telemetry.github.io/opentelemetry-helm-charts \
-  --version 0.127.2 \
+  --version 0.185.0 \
   --set mode=deployment \
   --set image.repository="otel/opentelemetry-collector-contrib" \
   --set command.name="otelcol-contrib" \
