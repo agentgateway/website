@@ -1,0 +1,1 @@
+Agentgateway maps `safety_identifier` to `user` and ignores `metadata.user_id`. It maps `reasoning.effort` to `reasoning_effort` unless the value is `"none"`. It omits `service_tier` and rejects requests where `tool_choice` names a custom tool.

@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome, uiTabsOnly, openGateways } from '../fixtures/test';
+import { test, expect, dismissWelcome, uiTabsOnly, openGateways, textField } from '../fixtures/test';
 import type { Locator, Page } from '@playwright/test';
 
 /**
@@ -33,8 +33,8 @@ async function fillTls(drawer: Locator, cert: string, key: string) {
   // With the TLS protocol selected the Protocol combobox also reads "TLS"; the collapsible TLS
   // section toggle is the last match.
   await drawer.getByText('TLS', { exact: true }).last().click();
-  await drawer.getByRole('textbox', { name: 'Certificate', exact: true }).fill(cert);
-  const keyBox = drawer.getByRole('textbox', { name: 'Key', exact: true });
+  await textField(drawer, { name: 'Certificate', exact: true }).fill(cert);
+  const keyBox = textField(drawer, { name: 'Key', exact: true });
   await keyBox.fill(key);
   // Drop the focus ring so the published image shows a filled form, not a field mid-edit.
   await keyBox.blur();
@@ -79,9 +79,9 @@ test.describe('UI tabs: listeners', () => {
     await gatewayCard(page, 'web').getByRole('button', { name: 'Edit listener' }).click();
     const drawer = page.getByRole('dialog');
     await expect(drawer.getByRole('heading', { name: 'Edit listener' })).toBeVisible();
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('discrete');
+    await textField(drawer, { name: 'Name', exact: true }).fill('discrete');
     await pickProtocol(page, drawer, 'HTTPS');
-    await drawer.getByRole('textbox', { name: 'Hostname', exact: true }).fill('a.example.com');
+    await textField(drawer, { name: 'Hostname', exact: true }).fill('a.example.com');
     await fillTls(drawer, 'examples/tls/certs/cert-a.pem', 'examples/tls/certs/key-a.pem');
     await expect(page).toHaveScreenshot('ui-listeners-hostname.png');
   });
@@ -102,10 +102,10 @@ test.describe('UI tabs: listeners', () => {
     await openGateways(page);
     await gatewayCard(page, 'tls').getByRole('button', { name: 'Add listener' }).click();
     const drawer = page.getByRole('dialog');
-    await expect(drawer.getByRole('textbox', { name: 'Name', exact: true })).toBeVisible();
-    await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('termination');
+    await expect(textField(drawer, { name: 'Name', exact: true })).toBeVisible();
+    await textField(drawer, { name: 'Name', exact: true }).fill('termination');
     await pickProtocol(page, drawer, 'TLS');
-    await drawer.getByRole('textbox', { name: 'Hostname', exact: true }).fill('termination.example.com');
+    await textField(drawer, { name: 'Hostname', exact: true }).fill('termination.example.com');
     await fillTls(drawer, 'examples/tls/certs/cert.pem', 'examples/tls/certs/key.pem');
     await expect(page).toHaveScreenshot('ui-listeners-tls.png');
   });
