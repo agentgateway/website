@@ -11,4 +11,5 @@ Use these queries in Prometheus or as the basis for Grafana panels and alerts. T
 | MCP tool call rate by tool | `sum by (server, resource) (rate(agentgateway_mcp_requests_total{method="tools/call"}[5m]))` |{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 | MCP tool call outcomes by tool | `sum by (server, resource, outcome) (rate(agentgateway_mcp_requests_total{method="tools/call"}[5m]))` |
 | Active HTTP requests by backend | `sum by (backend) (agentgateway_requests_active)` |
-| Open upstream connections by backend | `sum by (backend) (agentgateway_upstream_connections_active)` |{{< /version >}}
+| Open upstream connections by backend | `sum by (backend) (agentgateway_upstream_connections_active)` |{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+| Open downstream connections by listener | `sum by (bind, gateway, listener, protocol) (agentgateway_downstream_connections_active)` |{{< /version >}}
