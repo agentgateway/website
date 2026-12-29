@@ -66,13 +66,21 @@ For the same behavior in the other direction, where a Messages client reaches a 
 
 ## Gemini and Vertex AI converted routes {#gemini-and-vertex-ai-converted-routes}
 
-When a Chat Completions request reaches the Gemini or Vertex AI provider, agentgateway converts the request to the native Gemini `generateContent` format. Buffered Gemini replies are converted back to Chat Completions. Streaming replies continue to use the streaming Gemini translator.
+When a Chat Completions request reaches the Gemini or Vertex AI provider, agentgateway converts the request to the native Gemini `generateContent` format. Buffered Gemini replies are converted back to Chat Completions.
 
-Gemini cannot call custom tools, so a `tool_choice` that forces a custom tool is rejected before the request reaches the provider. A Gemini reply that returns more than one candidate becomes a Chat Completions reply with one choice per candidate. When Gemini reports usage, the converted reply keeps Gemini's reported total token count and includes reasoning tokens in the output count.
+Gemini cannot call custom tools, so a `tool_choice` that forces a custom tool is rejected before the request reaches the provider. A buffered Gemini reply that returns more than one candidate becomes a Chat Completions reply with one choice per candidate. When Gemini reports usage, the converted reply keeps Gemini's reported total token count and includes reasoning tokens in the output count.
 
 When Gemini returns a tool call with a thought signature, agentgateway encodes the signature in the Chat Completions `tool_call.id` value. Keep the full ID in the next request. Agentgateway decodes the ID and sends the signature back to Gemini with the tool call, which Gemini requires to accept the tool result.
 
-Gemini finish reasons are mapped to Chat Completions finish reasons. `MAX_TOKENS` becomes `length`. Safety, recitation, language, blocklist, prohibited-content, personally identifiable information, unexpected tool call, too many tool calls, and image-safety stops become `content_filter`. `STOP`, malformed function call, image-other, no-image, other, unspecified, missing, and future values become `stop`.
+For buffered replies, Gemini finish reasons are mapped to Chat Completions finish reasons. `MAX_TOKENS` becomes `length`. Safety, recitation, language, blocklist, prohibited-content, personally identifiable information, unexpected tool call, too many tool calls, and image-safety stops become `content_filter`. `STOP`, malformed function call, image-other, no-image, other, unspecified, missing, and future values become `stop`.
+
+### Streaming replies
+
+When you set `"stream": true`, agentgateway calls the provider’s native `streamGenerateContent` endpoint.
+
+For streaming Chat Completions requests, agentgateway returns only the first candidate. It sends each reasoning part (`reasoning_content`), text part (`content`), and tool call (`tool_calls`) in a separate chunk, in the order received. The chunks keep the initial model and service tier (`service_tier`).
+
+Read the stream through `data: [DONE]`. When the provider stream ends successfully, agentgateway sends one final chunk with the finish reason and the latest `usage`, if available, followed by `data: [DONE]`. If the provider reports an error, sends an oversized or truncated event, or ends the stream without a finish reason, agentgateway sends an error event. A provider error can still fail the request after the provider sends a finish reason.
 
 ## File parts on a converted route {#file-parts-on-a-converted-route}
 
