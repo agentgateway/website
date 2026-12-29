@@ -74,6 +74,10 @@ non-default path for that format.
 | `ImageVariation` | `/v1/images/variations` |
 | `OCR` | `/v1/ocr` |
 
+Audio, image, and OCR requests are forwarded to the provider without conversion,
+even if you do not declare their formats. Declare one of these formats to set a
+custom `path` for it.
+
 Agentgateway chooses from the provider-native formats that you declare. For
 example, if a custom provider supports OpenAI chat completions but not OpenAI
 responses, declare only `Completions`. If the provider exposes multiple API
@@ -90,15 +94,8 @@ shapes, declare each supported format and optionally set a per-format path.
 | Anthropic token count | `AnthropicTokenCount` |
 | OpenAI realtime | `Realtime` |
 | Rerank | `Rerank` |
-| OpenAI audio transcription | `Transcription` |
-| OpenAI audio speech | `Speech` |
-| OpenAI audio translation | `AudioTranslation` |
-| OpenAI image generation | `ImageGeneration` |
-| OpenAI image edit | `ImageEdit` |
-| OpenAI image variation | `ImageVariation` |
-| OCR | `OCR` |
 
-If no declared provider format can serve the client request format,
+If no declared provider format can serve a client request format in this table,
 agentgateway rejects the request.
 
 Use `SystemOne` for a TypeSafe SystemOne upstream. With `SystemOne`, OpenAI
