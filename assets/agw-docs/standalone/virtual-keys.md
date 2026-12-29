@@ -36,6 +36,7 @@ Turn on API key authentication, and create two virtual keys, one for Alice and o
 
 {{< tabs >}}
 {{% tab name="UI" %}}
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 1. Create a configuration with an LLM model, but no API key authentication. You add the authentication and the keys in the UI.
 
    ```yaml
@@ -60,7 +61,7 @@ Turn on API key authentication, and create two virtual keys, one for Alice and o
 4. Click **Enable API key auth**. For the **Validation mode**, select **Strict**, and click **Enable API key auth** again. Strict mode requires a valid API key for all requests.
 5. Click **New key**, and create Alice's key.
    1. Enter `alice` for the **Name**.
-   2. For the **Key value**, select **Use custom key**, and enter `vk-alice-4f9c2a`. To have agentgateway generate the key instead, keep the auto-generate option, and use the generated value in the later steps.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The server generates the key and shows it once after you save.{{< /version >}}
+   2. For the **Key value**, select **Use custom key**, and enter `vk-alice-4f9c2a`. To have agentgateway generate the key instead, keep the auto-generate option, and use the generated value in the later steps.
    3. Expand **Metadata**, enter `user` and `alice`, and click **Add**.
    4. Click **Save key**.
 
@@ -76,6 +77,75 @@ Turn on API key authentication, and create two virtual keys, one for Alice and o
    {{< reuse-image-dark srcDark="img/ui-virtual-keys-list-dark.png" alt="UI Virtual API Keys page listing configured keys and metadata" >}}
 
 The UI writes the same `apiKey` policy as the **Config file** tab{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}, with one difference. It saves a hash of each key (`keyHash`), not the raw value. To save the raw value, select **Store raw key**. If you open the UI over plain HTTP from a host other than `localhost`, the UI cannot hash keys and always saves the raw value{{< /version >}}. Give the keys to your users to send in an `Authorization: Bearer $VIRTUAL_KEY` header.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+1. Create a configuration with a gateway and an LLM model, but no API key authentication. You add the authentication and the keys in the UI. The UI sets up authentication on a gateway, so the `gateways` section is required.
+
+   ```yaml
+   cat <<'EOF' > config.yaml
+   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   llm:
+     models:
+     - name: "*"
+       provider: openAI
+       params:
+         apiKey: "$OPENAI_API_KEY"
+   EOF
+   ```
+
+2. Start agentgateway.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open **Access** > **API Keys**, such as [http://localhost:15000/ui/access/api-keys](http://localhost:15000/ui/access/api-keys).
+4. Click **New key**, and create Alice's key.
+   1. Enter `alice` for the **Name**.
+   2. For the **Key value**, select **Use custom key**, and enter `vk-alice-4f9c2a`. To have agentgateway generate the key instead, keep the auto-generate option, and use the generated value in the later steps.
+   3. Expand **Metadata**, enter `user` and `alice`, and click **Add**.
+   4. Click **Save key**.
+
+   {{< reuse-image-light src="img/ui-virtual-keys-new.png" alt="Create API key drawer with name, key value, and metadata" >}}
+   {{< reuse-image-dark srcDark="img/ui-virtual-keys-new-dark.png" alt="Create API key drawer with name, key value, and metadata" >}}
+
+5. In the **Copy your new API key** dialog, click **Copy**, and click **Done**. The UI does not show the key again.
+6. Click **New key**, and create Bob's key in the same way as Alice's key. Enter `bob` for the **Name**, the custom key `vk-bob-8d1e7b`, and the metadata `user` and `bob`. Then, copy the key.
+
+   {{< reuse-image-light src="img/ui-virtual-keys-list.png" alt="UI API Keys page listing configured keys and metadata" >}}
+   {{< reuse-image-dark srcDark="img/ui-virtual-keys-list-dark.png" alt="UI API Keys page listing configured keys and metadata" >}}
+
+7. Require a key for LLM requests. Until you finish this step, agentgateway still accepts requests that have no key.
+   1. Open **Access** > **Authentication**.
+   2. For **API keys**, click **Set up**. In the drawer, click **Save policy**.
+   3. For **API keys**, find **Accepted by**, and select **LLM**.
+   4. Click **Save**. The **Access summary** shows **Needs API keys** for LLM.
+
+8. Verify that agentgateway rejects a request that has no key.
+
+   ```sh
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4000/v1/chat/completions \
+     -H "Content-Type: application/json" \
+     -d '{"model": "{{< reuse "agw-docs/snippets/openai-model.md" >}}", "messages": [{"role": "user", "content": "Hello!"}]}'
+   ```
+
+   Example output:
+
+   ```txt
+   401
+   ```
+
+The UI and the **Config file** tab store keys in different places. The UI creates shared keys in the top-level `apiKeys` section, which LLM, MCP, and the UI can all accept. The **Config file** tab creates keys in `llm.policies.apiKey` that work only for LLM requests.
+
+The UI saves a hash of each key (`keyHash`), not the raw value. To save the raw value, select **Store raw key**. If you open the UI over plain HTTP from a host other than `localhost`, the UI cannot hash keys and always saves the raw value.
+
+Give the keys to your users to send in an `Authorization: Bearer $VIRTUAL_KEY` header.
+{{% /version %}}
 {{% /tab %}}
 {{% tab name="Config file" %}}
 Create a configuration with API key authentication. This example creates two virtual keys for Alice and Bob.
@@ -126,12 +196,12 @@ You can test the keys in the UI playground or with curl. Both work the same way,
 {{< tabs >}}
 {{% tab name="Playground" %}}
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
-1. Open **LLM** > **Chat Playground** in the UI, such as [http://localhost:15000/ui/llm/playground](http://localhost:15000/ui/llm/playground).
+1. Open **LLM** > {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Chat Playground**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM Playground**{{< /version >}} in the UI, such as [http://localhost:15000/ui/llm/playground](http://localhost:15000/ui/llm/playground).
 2. If you see a **Browser access is not allowed** notice, click **Apply CORS**. The UI adds a CORS policy for the UI's address to `llm.policies`, so that the playground can call the gateway from the browser.
 3. In the **Specific model** field, enter `{{< reuse "agw-docs/snippets/openai-model.md" >}}`. The `*` model accepts any model name, so the playground needs a specific name to send.
-4. From the **Virtual API key** dropdown, select Alice's key. The dropdown lists only the keys that are stored as raw values. If the UI saved the key as a hash, select **Raw value**, and paste Alice's key into the **Raw API key** field.
+4. From the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Virtual API key**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Authentication**{{< /version >}} dropdown, select Alice's key. The dropdown lists only the keys that are stored as raw values. If the UI saved the key as a hash, select **Raw value**, and paste Alice's key into the **Raw API key** field.
 5. In the **User message** field, enter `Hello!`, and click **Send**. Verify that the reply from the model appears.
-6. From the **Virtual API key** dropdown, select **Raw value**, and enter `invalid-key` in the **Raw API key** field. Send the message again. Verify that the playground shows **Playground request failed** with the error `authentication failed`.
+6. From the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Virtual API key**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Authentication**{{< /version >}} dropdown, select **Raw value**, and enter `invalid-key` in the **Raw API key** field. Send the message again. Verify that the playground shows **Playground request failed** with the error `authentication failed`.
 {{% /version %}}
 {{% version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 The playground steps need agentgateway 1.7 or later. Use the **curl** tab.
@@ -198,11 +268,11 @@ The `*` model serves every model the provider offers. To restrict access for all
 {{< tabs >}}
 {{% tab name="UI" %}}
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
-1. Open **LLM** > **Virtual API Keys**, and click the **Edit key** icon for Bob's key.
+1. Open {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM** > **Virtual API Keys**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Access** > **API Keys**{{< /version >}}, and click the **Edit key** icon for Bob's key.
 2. Expand **Model access**, and select **Selected models**.
 3. In the **Allowed model patterns** field, enter `{{< reuse "agw-docs/snippets/openai-model.md" >}}`, and click **Add**.
 4. Click **Save key**.
-5. In the **Chat Playground**, select Bob's key, enter `gpt-4o` in the **Specific model** field, and send a message. Verify that the playground shows **Playground request failed** with the message `Model is not allowed for this API key`.
+5. In the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Chat Playground**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM Playground**{{< /version >}}, select Bob's key, enter `gpt-4o` in the **Specific model** field, and send a message. Verify that the playground shows **Playground request failed** with the message `Model is not allowed for this API key`.
 {{% /version %}}
 {{% version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 The UI steps for this section need agentgateway 1.7 or later. Use the **Config file** tab.
@@ -250,8 +320,8 @@ Revoke one client's access without restarting agentgateway or changing other key
 {{< tabs >}}
 {{% tab name="UI" %}}
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
-1. Open **LLM** > **Virtual API Keys**, and click the **Delete key** icon for Bob's key. In the **Delete virtual API key?** dialog, click **Delete key**.
-2. In the **Chat Playground**, select **Raw value** from the **Virtual API key** dropdown, and enter Bob's key, `vk-bob-8d1e7b`. Send a message. Verify that the playground shows **Playground request failed** with the error `authentication failed`.
+1. Open {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM** > **Virtual API Keys**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Access** > **API Keys**{{< /version >}}, and click the **Delete key** icon for Bob's key. In the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Delete virtual API key?**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Delete API key?**{{< /version >}} dialog, click **Delete key**.
+2. In the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Chat Playground**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM Playground**{{< /version >}}, select **Raw value** from the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Virtual API key**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Authentication**{{< /version >}} dropdown, and enter Bob's key, `vk-bob-8d1e7b`. Send a message. Verify that the playground shows **Playground request failed** with the error `authentication failed`.
 3. Restore Bob's key before continuing with the budget examples. Click **New key**, and create Bob's key again in the same way as in [Step 1](#step-1-configure-api-key-authentication).
 {{% /version %}}
 {{% version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
@@ -290,14 +360,14 @@ The UI steps for this section need agentgateway 1.7 or later. Use the **Config f
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 ### Rotate a virtual key {#rotate-a-virtual-key}
 
-Replace one client's key, such as after a suspected leak. The key keeps its name, metadata, model access, and budget settings. Agentgateway tracks budget usage by the key value, so the budgets of a rotated key start again from zero.
+Replace one client's key, such as after a suspected leak. The key keeps its name, metadata, model access, and budget settings. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Agentgateway tracks budget usage by the key value, so the budgets of a rotated key start again from zero.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Budget usage carries over to the new key if the key has an `agentgateway.dev/id` metadata field. Agentgateway adds this field to each key that you create in the UI, with `agctl`, or with the API. A key that you add to the configuration file yourself has no ID, so its budgets start again from zero.{{< /version >}}
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open **LLM** > **Virtual API Keys**, and click the **Edit key** icon for Alice's key.
-2. Replace the key value.
+1. Open {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM** > **Virtual API Keys**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Access** > **API Keys**{{< /version >}}, and click the **Edit key** icon for Alice's key.
+2. Replace the key value.{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
    * If the key starts with `agw_sk_`, such as a key that the UI generated, click **Regenerate**. The UI generates a new `agw_sk_` value.
-   * For a custom key, such as `vk-alice-4f9c2a`, click **Edit**. Replace the value in the **Key value** field with the new value, such as `vk-alice-7c2e5b`.
+   * For a custom key, such as `vk-alice-4f9c2a`, click **Edit**. Replace the value in the **Key value** field with the new value, such as `vk-alice-7c2e5b`.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} For the **Key value**, click **Edit**, and enter the new value, such as `vk-alice-7c2e5b`. To cancel the change, click **Keep existing**.{{< /version >}}
 
    {{< reuse-image-light src="img/ui-llm-key-rotate.png" alt="Edit virtual key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
    {{< reuse-image-dark srcDark="img/ui-llm-key-rotate-dark.png" alt="Edit virtual key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
@@ -305,7 +375,7 @@ Replace one client's key, such as after a suspected leak. The key keeps its name
 3. Optional: Select **Store raw key** to save the key value instead of a hash. If you keep the default, the UI saves only a hash of the key (`keyHash`). The UI can hash the key only when you open it over HTTPS or from `localhost`. If you open the UI over plain HTTP from another host, such as `http://192.168.1.10:15000/ui`, the UI selects **Store raw key** and you cannot clear it.
 4. Click **Save key**. If the UI saved a hash, the **Copy your new API key** dialog shows the new key. Click **Copy**, and click **Done**. The UI does not show the key again.
 5. Give the new key to Alice. Requests with the old key now fail with `401`.
-6. Optional: The budget examples on this page use Alice's original key, `vk-alice-4f9c2a`. To continue with these examples after you set a custom key in step 2, edit Alice's key again, click **Edit**, and replace the value with `vk-alice-4f9c2a`. If you clicked **Regenerate** instead, use the new `agw_sk_` key in place of `vk-alice-4f9c2a`. In production, do not reuse a key that might have leaked.
+6. Optional: The budget examples on this page use Alice's original key, `vk-alice-4f9c2a`. To continue with these examples after you set a custom key in step 2, edit Alice's key again, click **Edit**, and replace the value with `vk-alice-4f9c2a`.{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} If you clicked **Regenerate** instead, use the new `agw_sk_` key in place of `vk-alice-4f9c2a`.{{< /version >}} In production, do not reuse a key that might have leaked.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 1. Replace the `key` value of Alice's entry in `llm.policies.apiKey.keys`, and save the configuration. Agentgateway reloads the file without a restart.
@@ -358,7 +428,7 @@ Agentgateway records an owner for each virtual key that a logged-in user creates
 {{< version include-if="1.6.x,1.7.x" >}}The following example shows the metadata of a key that a user created in the UI. The owner is the `sub` claim of the user's OIDC session, which Keycloak sets to a UUID.{{< /version >}}{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}The following example shows the metadata of a key that a user created in the UI. The owner is the signed-in user value from the key creation request.{{< /version >}}
 
 ```yaml
-llm:
+{{< version include-if="1.6.x,1.7.x" >}}llm:
   policies:
     apiKey:
       keys:
@@ -367,7 +437,22 @@ llm:
           name: alice
           agentgateway.dev/id: 584c5773-fec2-4f63-b016-0382e47c8270
           agentgateway.dev/createdAt: 1792785908
-          agentgateway.dev/owner: {{< version include-if="1.6.x,1.7.x" >}}1ed4bac1-9a81-4867-a81f-04cfc58bf0b2{{< /version >}}{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}}alice@example.com{{< /version >}}
+          agentgateway.dev/owner: 1ed4bac1-9a81-4867-a81f-04cfc58bf0b2{{< /version >}}{{< version include-if="1.8.x" >}}llm:
+  policies:
+    apiKey:
+      keys:
+      - keyHash: sha256:84d589f2439e4d9ff4438aa840e63ffcbf231a87e7fef929f975d2bde03dc78c
+        metadata:
+          name: alice
+          agentgateway.dev/id: 584c5773-fec2-4f63-b016-0382e47c8270
+          agentgateway.dev/createdAt: 1792785908
+          agentgateway.dev/owner: alice@example.com{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}apiKeys:
+- keyHash: sha256:84d589f2439e4d9ff4438aa840e63ffcbf231a87e7fef929f975d2bde03dc78c
+  metadata:
+    name: alice
+    agentgateway.dev/id: 584c5773-fec2-4f63-b016-0382e47c8270
+    agentgateway.dev/createdAt: 1792785908
+    agentgateway.dev/owner: alice@example.com{{< /version >}}
 ```
 
 Owners work in the following ways:
@@ -381,6 +466,10 @@ Owners work in the following ways:
 ## Set up virtual keys (agctl) {#agctl}
 
 Generate, restrict, update, and revoke virtual keys from the command line with `agctl standalone`. The CLI can also give each key a dollar or token budget, and report the budget usage and spending of each key. Before you begin, [install agctl]({{< link-hextra path="/documentation/operations/agctl/" >}}).
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+The `agctl standalone keys` commands manage keys that work only for LLM requests. To list the shared keys that you create in the UI, use `agctl standalone get identity.apiKey` instead.
+{{< /version >}}
 
 ### Step 1: Configure the gateway {#agctl-configure}
 
@@ -420,24 +509,14 @@ Generate, restrict, update, and revoke virtual keys from the command line with `
 
 The CLI prints the generated key once, and stores only a SHA-256 hash of the key. You cannot retrieve the key later.
 
-1. Create a key named `team-a` that can use `gpt-4o` models and has a daily token budget. The command saves the key in the `VIRTUAL_KEY` environment variable.
+1. Create a key named `team-a` that can use `gpt-4o` models{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} and has a daily token budget{{< /version >}}. The command saves the key in the `VIRTUAL_KEY` environment variable.
 
    ```sh
    VIRTUAL_KEY="$(agctl standalone keys create team-a \
      --model 'gpt-4o*' \
-     --budget 1000tokens/24h \
-     --budget-action block)"
+     {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}--budget 1000tokens/24h \
+     --budget-action block)"{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}--metadata '{"user":"team-a"}')"{{< /version >}}
    ```
-
-   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
-   For server-side key generation, use this command. To add budgets, use the update workflow in [Step 5](#agctl-update).
-
-   ```sh
-   VIRTUAL_KEY="$(agctl standalone keys create team-a \
-     --model 'gpt-4o*' \
-     --metadata '{"user":"team-a"}')"
-   ```
-   {{< /version >}}
 
    Example output:
 
@@ -449,9 +528,10 @@ The CLI prints the generated key once, and stores only a SHA-256 hash of the key
 
    | Flag | Description |
    | -- | -- |
-   | `--model` | A model name or wildcard pattern that the key can use, such as `gpt-4o*`. Repeat the flag for several patterns. If you omit the flag, the key can use every model. |
+   | `--model` | A model name or wildcard pattern that the key can use, such as `gpt-4o*`. Repeat the flag for several patterns. If you omit the flag, the key can use every model. |{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
    | `--budget` | The amount and window of a budget, such as `1000tokens/24h` or `10usd/24h`. If you omit the window, it defaults to `30d`. Repeat the flag to add independent budgets. The CLI names each budget after its unit and window, such as `tokens-24h`. A `usd` budget charges a request only if the [model cost catalog]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}) prices its model. |
-   | `--budget-action` | `block` rejects requests after the key uses up a budget. The default, `audit`, records the overage but allows the requests. |
+   | `--budget-action` | `block` rejects requests after the key uses up a budget. The default, `audit`, records the overage but allows the requests. |{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+   | `--metadata` | Metadata for the key, as a JSON object. |{{< /version >}}
 
 2. List the keys. The `KEY` column shows a hint of the key, not the full value.
 
@@ -462,9 +542,45 @@ The CLI prints the generated key once, and stores only a SHA-256 hash of the key
    Example output:
 
    ```text
-   NAME    KEY             MODELS   BUDGETS          CREATED           ID
-   team-a  agw_sk_...8mk2  gpt-4o*  1000 tokens/24h  2026-10-20 15:50  2672111b-2804-471c-8575-763e41c2d91c
+{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}   NAME    KEY             MODELS   BUDGETS          CREATED           ID
+   team-a  agw_sk_...8mk2  gpt-4o*  1000 tokens/24h  2026-10-20 15:50  2672111b-2804-471c-8575-763e41c2d91c{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}   NAME    KEY             MODELS   BUDGETS  CREATED           ID
+   team-a  agw_sk_...8mk2  gpt-4o*  -        2026-10-20 15:50  2672111b-2804-471c-8575-763e41c2d91c{{< /version >}}
    ```
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+3. Add a daily token budget to the key. The budget needs the `config.database` setting from [Step 1](#agctl-configure).
+   1. Export the key to a file.
+
+      ```sh
+      agctl standalone get llm.apiKey team-a -o yaml --no-metadata > team-a.yaml
+      ```
+
+   2. In `team-a.yaml`, add the `budgets` list under `value`. Keep the other fields as they are.
+
+      ```yaml
+      value:
+        budgets:
+        - name: tokens-24h
+          limit:
+            unit: Tokens
+            amount: 1000
+          window:
+            rolling: 24h
+          onBudgetExceeded: Block
+      ```
+
+   3. Apply the change.
+
+      ```sh
+      agctl standalone apply -f team-a.yaml
+      ```
+
+      Example output:
+
+      ```text
+      llm.apiKey/2672111b-2804-471c-8575-763e41c2d91c applied
+      ```
+{{< /version >}}
 
 Budget windows are aligned to the Unix epoch, not to the time that you create the key. For more information about how budgets charge requests, see [Per-key budgets]({{< link-hextra path="/documentation/llm/cost-controls/budget-limits/per-key/" >}}).
 
@@ -539,8 +655,9 @@ Budget windows are aligned to the Unix epoch, not to the time that you create th
    Example output:
 
    ```text
-   AGENTGATEWAY.USER  REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT
-   team-a             2         1       19      $0.000007  -         -      0.0%
+{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}   AGENTGATEWAY.USER  REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT
+   team-a             2         1       19      $0.000007  -         -      0.0%{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}   AGENTGATEWAY.USER  REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT  TTFT (ms)  SPEED (tok/s)
+   team-a             2         1       19      $0.000007  -         -      0.0%       -          -{{< /version >}}
    ```
 
    Agentgateway attributes each request to the [owner](#key-owners) of the key. If the key has no owner, agentgateway uses the `user`{{< version include-if="1.6.x,1.7.x" >}} or `name`{{< /version >}} metadata of the key. For more groupings, see [CLI analytics]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/#cli" >}}).
@@ -584,11 +701,7 @@ To change the metadata, model restrictions, or budgets of a key without changing
    llm.apiKey/2672111b-2804-471c-8575-763e41c2d91c applied
    ```
 
-The key in `VIRTUAL_KEY` still works, because its hash did not change. The `keys create` command has no flags for other metadata, such as `user` or `group`. To add this metadata to a key, use this update workflow.
-
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
-For server-side key generation, you can also set simple metadata during creation with `--metadata`.
-{{< /version >}}
+The key in `VIRTUAL_KEY` still works, because its hash did not change.{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} The `keys create` command has no flags for other metadata, such as `user` or `group`. To add this metadata to a key, use this update workflow.{{< /version >}}
 
 ### Step 6: Revoke a key {#agctl-revoke}
 

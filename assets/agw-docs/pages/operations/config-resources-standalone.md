@@ -427,7 +427,7 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
    ```
 
    {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
-   Omit both `key` and `keyHash` to generate the key on the server. The response returns the generated `key` once, and the stored resource keeps only `keyHash`.
+   To have agentgateway generate the key, omit both `key` and `keyHash`. The response shows the generated `key` once, and agentgateway stores only its hash.
 
    ```sh
    curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey \
@@ -438,23 +438,13 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
    ```
    {{< /version >}}
 
-3. Update a key with a single-resource PUT to `/api/config/resources/llm.apiKey/{id}`. Send the record's existing `key` value with every update, so that the user keeps their key when other fields change. The following example changes the group.
+3. Update a key with a single-resource PUT to `/api/config/resources/llm.apiKey/{id}`. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Send the record's existing `key` value with every update, so that the user keeps their key when other fields change.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}If you omit both `key` and `keyHash`, the user keeps their key. To replace the key, send a new `key` or `keyHash`.{{< /version >}} The following example changes the group.
 
    ```sh
    curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
      -H 'Content-Type: application/json' \
-     -d '{"value":{"key":"<existing key>","metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
+     -d '{"value":{{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}"key":"<existing key>",{{< /version >}}"metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
    ```
-
-   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
-   To keep the existing secret while changing metadata, you can omit both `key` and `keyHash`. To replace the secret, send either a new `key` or a new `keyHash`.
-
-   ```sh
-   curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
-     -H 'Content-Type: application/json' \
-     -d '{"value":{"metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
-   ```
-   {{< /version >}}
 
 4. Delete a key. A successful delete returns `200`. Deleting the same `id` again returns `404`.
 
@@ -514,8 +504,9 @@ The update endpoint replaces the record rather than patching it, which leads to 
 
 | Behavior | Result |
 | -- | -- |
-| `key` or `keyHash` is required | Returns `422` in `hybrid` mode, and `500` in `file` mode, with the message `data did not match any variant of untagged enum LocalAPIKey`{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}. On versions with server-side API key secret generation, a create request can omit both fields, and an update request without either field keeps the existing secret{{< /version >}} |
-| The record keeps its own format | Sending `keyHash` to a record that uses `key` replaces the value, and the original key no longer authenticates |{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
+| The record keeps its own format | Sending `keyHash` to a record that uses `key` replaces the value, and the original key no longer authenticates |{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| `key` or `keyHash` is required | Returns `422` in `hybrid` mode, and `500` in `file` mode, with the message `data did not match any variant of untagged enum LocalAPIKey` |{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| `key` and `keyHash` are optional | When you create a key without them, agentgateway generates the key. When you update a key without them, the existing key stays the same |{{< /version >}}{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 | `value.metadata.id` must be omitted | Returns `400` with the message `llm.apiKey resources must not include value.metadata.id`. Strip this field from a list response before you send it back |{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 | Server-managed metadata is kept | Agentgateway keeps the metadata fields that start with `agentgateway.dev/` when you omit them. Changing `agentgateway.dev/id` returns `400` with the message `llm.apiKey metadata field agentgateway.dev/id cannot be changed` |{{< /version >}}
 | `metadata` is replaced, not merged | Send every field that you want to keep. A field that you leave out is dropped |
