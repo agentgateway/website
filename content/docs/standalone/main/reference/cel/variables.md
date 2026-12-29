@@ -18,6 +18,8 @@ For the full list of fields and types on every top-level object, see the [CEL re
 
 When a policy can run against both directly addressed and Service backends, check `has(backend.endpoint)` before reading `backend.endpoint`. The field is populated only for directly addressed backends, such as static hostnames. Service backends leave `backend.endpoint` unset because workload endpoints are selected separately.
 
+When agentgateway terminates downstream TLS, CEL expressions can read handshake details from `source.tls`. Use `source.tls.version`, `source.tls.cipherSuite`, and `source.tls.keyExchangeGroup` for the negotiated values. Use `source.tls.offeredCipherSuites` and `source.tls.offeredKeyExchangeGroups` to inspect the client offer, which omits GREASE values and keeps at most the first 64 entries. Check `has(source.tls)` before reading these fields, because `source.tls` is absent for plaintext traffic and TLS passthrough. On a resumed TLS 1.2 session, `source.tls.keyExchangeGroup` might be absent.
+
 > [!NOTE]
 > The `llm` object carries both normalized and provider-reported token counts. `llm.inputTokens` and `llm.totalTokens` include the tokens read from or written to the prompt cache, so they mean the same thing for every provider. `llm.providerInputTokens` and `llm.providerTotalTokens` report what the provider sent. For guidance on which one to read, see [Token usage fields]({{< link-hextra path="/documentation/llm/observability/#token-usage-fields" >}}).
 
