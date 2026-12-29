@@ -324,6 +324,10 @@ Screenshots are pixel-compared, so captures must be byte-stable across runs:
   notice. Traffic > Listeners lists legacy `binds` and shows an empty state when the config uses
   `gateways`, which is what the standalone docs teach. To show route policies, capture the
   route's edit drawer instead, as `tests/tour.spec.ts` does.
+- **`/ui/` returns 404 on the nightly image.** Since agentgateway #4771, a standalone gateway
+  serves the UI on the admin port only when `ADMIN_UI_ENABLED=true` is set. Every launcher and
+  the default `webServer` command set it. A new launcher must set it too, or each capture waits
+  out the 240-second `webServer` timeout.
 - **Docker Desktop on macOS may refuse to mount the clone.** A clone under `~/Documents` fails
   with `mkdir /host_mnt/Users/<you>/Documents: operation not permitted` unless Docker has the
   macOS Files and Folders permission for that folder. Grant it, or point `AGW_RUNTIME_DIR` at a
@@ -356,6 +360,18 @@ that being a problem:
 
 - Steps: `npm ci` → install Chromium → `npm run update:all` (regenerate every baseline on
   Linux) → `npm run sync-docs` (refresh `assets/img/`) → `peter-evans/create-pull-request`.
+- **Edited specs and fixtures are recaptured in full.** `update:all` passes a bare
+  `--update-snapshots`, which keeps any baseline within `maxDiffPixelRatio`, so a small edit to
+  what a spec types never reached the images. `scripts/run-all.mjs` now runs a mode with
+  `--update-snapshots=all` when its spec or `FIXTURE=` file changed since that spec's
+  baselines. It tracks this with an `inputs-<version>.sha256` record in each
+  `<spec>.spec.ts-snapshots/` folder. CI writes the record after a passing mode, and the refresh
+  PR commits it, so expect those files in the PR. A spec with no record yet is recaptured in
+  full once, which is how the records start. Launcher configs for the non-fixture modes and
+  `fixtures/test.ts` are not tracked.
+- **Failed modes add no images.** A mode can rewrite some baselines before a later test fails.
+  In CI, `run-all.mjs` resets a failed mode's baselines for that version to their committed
+  state, so `sync-docs` and the refresh PR see only images from modes that passed.
 - If the regenerated images differ from `main`, it opens (or updates) a PR titled
   **"[Automated] Refresh product-UI screenshots"** on branch `playwright/screenshot-refresh`.
   If nothing changed, no PR is created. **Review the image diffs in the PR before merging** —
