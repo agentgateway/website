@@ -17,8 +17,10 @@ You can configure request buffering, response buffering, or both.
 | -- | -- | -- |
 | `traffic.buffer.request.maxBytes` | Maximum number of request body bytes to buffer. | Uses the global proxy buffer setting, which defaults to `2Mi`. |
 | `traffic.buffer.response.maxBytes` | Maximum number of response body bytes to buffer. | Uses the global proxy buffer setting, which defaults to `2Mi`. |
+| `traffic.buffer.request.failureMode` | What happens when a request body exceeds the limit. `FailClosed` rejects the request with a `413` response. `FailOpen` buffers up to the limit, and then streams the rest of the body. | `FailClosed` |
+| `traffic.buffer.response.failureMode` | What happens when a response body exceeds the limit. `FailClosed` returns a `502` response to the client. `FailOpen` buffers up to the limit, and then streams the rest of the body. | `FailClosed` |
 
-The `maxBytes` value accepts byte-size strings such as `32Ki`, `2Mi`, or `10M`. Large buffered bodies can increase proxy memory usage, so set strict limits for routes that receive untrusted or large payloads. When a body exceeds the applicable buffer limit, agentgateway rejects the body if possible. If response headers were already sent before the limit is exceeded, the proxy closes the connection.
+The `maxBytes` value accepts byte-size strings such as `32Ki`, `2Mi`, or `10M`. Large buffered bodies can increase proxy memory usage, so set strict limits for routes that receive untrusted or large payloads.
 
 {{< reuse "agw-docs/snippets/agentgateway/prereq.md" >}}
 
@@ -46,8 +48,11 @@ Use a {{< reuse "agw-docs/snippets/policy.md" >}} to configure body buffering fo
            maxBytes: 64Ki
          response:
            maxBytes: 256Ki
+           failureMode: FailOpen
    EOF
    ```
+
+   In this example, a request body larger than `64Ki` gets a `413` response, because `failureMode` defaults to `FailClosed`. A response body larger than `256Ki` still reaches the client.
 
 2. Review the policy.
 

@@ -36,6 +36,24 @@ When Istio integration is enabled, you can omit `spec.istio.caAddress` to let th
 
 For example, if `istio.revision` is `1-30` and the Istio namespace is omitted, the gateway uses `https://istiod-1-30.istio-system.svc:15012`. Set `spec.istio.caAddress` only when the gateway must use a different CA service name, namespace, scheme, or port.
 
+## Istio certificate lifetime {#istio-secret-ttl}
+
+When Istio integration is enabled, the proxy requests workload certificates from the Istio CA with a lifetime of 24 hours. To request a different lifetime, set the `SECRET_TTL` environment variable on the proxy. The Istio CA can still issue a certificate with a shorter lifetime, based on its own maximum.
+
+```yaml
+kubectl apply --server-side -f- <<'EOF'
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/gatewayparameters.md" >}}
+metadata:
+  name: agentgateway-config
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  env:
+    - name: SECRET_TTL
+      value: "12h"
+EOF
+```
+
 ## Cap the DNS cache time {#dns-max-ttl}
 
 {{< reuse "agw-docs/pages/setup/dns-max-ttl.md" >}}

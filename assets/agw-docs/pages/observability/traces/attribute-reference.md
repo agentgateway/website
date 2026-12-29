@@ -188,7 +188,7 @@ These attributes are set on requests that agentgateway routes to Agent Substrate
 | `ate.router.route.duration` | Time in seconds from receiving the request to resolving the worker endpoint of the actor |{{< /version >}}
 {{% /version %}}
 
-{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" %}}
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
 ## Latest attribute names {#latest-attribute-names}
 
 The tables on this page list the default attribute names. To use the [OpenTelemetry semantic convention](https://opentelemetry.io/docs/specs/semconv/) names instead, and the `agw.` prefix for the attributes that have no semantic convention name, set `otelAttributeNames`.
@@ -222,15 +222,18 @@ When you remove a renamed attribute from tracing or OTLP log fields, either the 
 With `duplicate` or `latest`, the following values also change:
 
 - `rpc.status_code` is the name of the gRPC status, such as `UNAVAILABLE`, not a number. The request span also gets `rpc.system.name`, set to `grpc`.
-- `server.address` takes the place of `tls.sni`.
-- With `latest`, the request span does not have `trace.id`, `span.id`, or `duration`, because the span itself has these values.
+- `agw.duration` is a number of seconds, not a string with a unit such as `10ms`.
+- `a2a.method.name` always uses the method names of A2A version 1.0. For example, a request with the older `message/send` method is recorded as `SendMessage`.
+- With `latest`, the request span does not have `agw.trace.id`, `agw.span.id`, `agw.duration`, or `agw.error`, because the span itself has these values. Access logs still have them.
 
 The following table maps each legacy name to its latest name.
 
 | Legacy name | Latest name |
 |-------------|-------------|
 | `connection.id` | `agw.connection.id` |
+| `duration` | `agw.duration` |
 | `endpoint` | `agw.endpoint` |
+| `error` | `agw.error` |
 | `gateway` | `agw.gateway` |
 | `inferencepool.selected_endpoint` | `agw.inferencepool.selected_endpoint` |
 | `jwt.sub` | `agw.jwt.sub` |
@@ -241,7 +244,10 @@ The following table maps each legacy name to its latest name.
 | `retry.attempt` | `agw.retry.attempt` |
 | `route` | `agw.route` |
 | `route_rule` | `agw.route_rule` |
+| `span.id` | `agw.span.id` |
 | `src.identity` | `agw.src.identity` |
+| `tls.sni` | `server.address` |
+| `trace.id` | `agw.trace.id` |
 | `grpc.status` | `rpc.status_code` |
 | `gen_ai.usage.audio_seconds` | `agw.ai.usage.audio_seconds` |
 | `gen_ai.usage.input_audio_tokens` | `gen_ai.usage.audio.input_tokens` |

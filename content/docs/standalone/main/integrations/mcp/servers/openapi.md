@@ -183,6 +183,8 @@ Each operation in the OpenAPI spec becomes one MCP tool. An operation that sets 
 
 When an operation omits `operationId`, the tool name comes from the HTTP method and path. The derived name starts with the lowercase method. Each path segment follows with its first letter capitalized, without path parameter braces. For example, `GET /v1/products/{productId}` becomes `getV1ProductsProductId`, and `GET /files/{name}.json` becomes `getFilesName_json`. Characters outside letters, numbers, `_`, and `-` become `_`. The maximum tool-name length is 128 characters.
 
+Two paths can produce the same tool name. For example, `GET /pet/petId` and `GET /pet/{petId}` both become `getPetPetId`. The configuration still loads, and the tool list shows the name twice. Tool calls with that name always go to the same one of the two operations, so clients cannot reach the other one. To avoid this problem, set a unique `operationId` for each operation.
+
 Tool generation happens when the configuration loads or reloads. If an operation cannot become a tool, the configuration fails to load. For example, an operation-level cookie parameter prevents the operation from becoming a tool. The OpenAPI target ignores cookie parameters defined for a whole path. To keep tool names stable for clients, define explicit, unique `operationId` values in the OpenAPI document.
 
 ## Tool response content {#tool-response-content}
@@ -289,16 +291,16 @@ Agentgateway rejects the tool call before it sends any request to the upstream s
 - A path parameter value is neither a string nor a number.
 - A string value contains an empty, `.`, or `..` path segment when split on `/` or `\`.
 
-The client receives HTTP `500` with JSON-RPC error code `-32603` (internal error) and message `failed to send message`:
+The client receives HTTP `400` with JSON-RPC error code `-32602` (invalid params) and a message that names the parameter:
 
 ```json
-{"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"failed to send message"}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"invalid request parameters: path parameter 'petId' is missing"}}
 ```
 
-The agentgateway log identifies the parameter and cause. For example:
+The agentgateway log has the same message. For example:
 
 ```console
-error="mcp: failed to send message: invalid request: path parameter 'petId' is missing"
+error="mcp: invalid request parameters: path parameter 'petId' is missing"
 ```
 
 ## Query parameters {#query-parameters}

@@ -188,7 +188,7 @@ When you multiplex multiple targets, agentgateway namespaces tool and prompt nam
 | `always` | Always prefix names, even when the backend has a single target. |
 | `never` | Never prefix names. Calls are routed by looking up which target serves the name, so names must be unique across all targets. |
 
-Use `never` when clients need to call tools by their plain names, such as for [MCP Apps]({{< link-hextra path="/documentation/mcp/apps" >}}) that issue tool calls from a rendered UI. Because unprefixed names must be unique, agentgateway fails to start if two targets expose the same tool name in this mode.
+Use `never` when clients need to call tools by their plain names, such as for [MCP Apps]({{< link-hextra path="/documentation/mcp/apps" >}}) that issue tool calls from a rendered UI. Unprefixed names must be unique. If two targets expose the same tool name in this mode, agentgateway leaves the tool out of the tool list, and calls to it fail with HTTP `500`.
 
 You can set the prefix mode in the UI or in your configuration file.
 
