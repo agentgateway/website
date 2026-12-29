@@ -76,7 +76,7 @@ shapes, declare each supported format and optionally set a per-format path.
 |-----------------------|----------------------------------|
 | OpenAI chat completions | `Completions`, then `Messages`, then `Responses` |
 | Anthropic messages | `Messages`, then `Responses`, then `Completions` |
-| OpenAI responses | `Responses`, then `Completions` |
+| OpenAI responses | `Responses`, then `Completions`, then `Messages` |
 | OpenAI decisions | `Decisions`, then `SystemOne` |
 | TypeSafe SystemOne | `SystemOne`, then `Decisions` |
 | OpenAI embeddings | `Embeddings` |
@@ -270,6 +270,13 @@ chat completions request to Responses. A Chat Completions request reaches a
 
 {{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
 
+### OpenAI Responses to the Messages format {#openai-responses-to-messages}
+
+When a provider declares `Messages` and omits `Responses` and `Completions`,
+agentgateway converts an OpenAI Responses request to Messages.
+
+{{< reuse "agw-docs/snippets/responses-to-messages-request.md" >}}
+
 ### Reasoning carryover between formats
 
 Extended-thinking history is carried between the `Messages` and `Completions`
@@ -313,7 +320,8 @@ an OpenAI chat completions request to Messages.
 For an OpenAI chat completions client that reaches a `Messages` provider, an
 inline `file` content part in a user message becomes a Messages `document`
 block. Set `file.file_data` to a base64 `data:` URI, such as
-`data:application/pdf;base64,<base64>`. The document title comes from
+`data:application/pdf;base64,<base64>`. The file can be a PDF or a UTF-8 text file.
+Any other file type returns an error. The document title comes from
 `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an
 ephemeral `cache_control` breakpoint on the document block.
 

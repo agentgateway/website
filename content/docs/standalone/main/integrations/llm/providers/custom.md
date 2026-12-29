@@ -28,11 +28,13 @@ You also need the following prerequisites.
 With a custom provider, you provide the API endpoint and a list of formats it supports.
 Agentgateway will automatically handle mapping between the incoming format and the supported formats.
 
-The `formats` list controls request conversion. The Responses conversion drops extended-thinking history without an error. To preserve it across turns, declare `completions` and omit `responses`.
+The `formats` list controls request conversion. When a Messages request is converted to Responses, extended-thinking history is dropped without an error. To preserve it across turns, declare `completions` and omit `responses`.
 
 Declare only the formats that the upstream server supports. For example, include `responses` only if the server supports `/v1/responses`. Include `decisions` only if the server supports `/v1/decisions`. For the conversion that each `formats` combination uses, see [Provider format conversion]({{< link-hextra path="/documentation/llm/api-types/messages/#provider-format-conversion" >}}).
 
 Chat Completions requests can also use a provider that declares `responses`. In the conversion order, this format comes after native Chat Completions and Messages formats. For the fields and features that the conversion supports, see [Chat Completions clients on Responses providers]({{< link-hextra path="/documentation/llm/api-types/responses/#chat-completions-clients-on-responses-providers" >}}).
+
+When a provider declares `messages` and omits `responses` and `completions`, agentgateway converts an OpenAI Responses request to Messages. For the supported fields, see [Requests converted to the Messages format]({{< link-hextra path="/documentation/llm/api-types/responses/#requests-converted-to-messages" >}}).
 
 When a provider declares `completions` and omits `responses`, agentgateway converts an OpenAI Responses request to Chat Completions. The conversion sends user message media as Chat Completions content parts. An `input_image` part becomes an `image_url` part and keeps `detail` and `prompt_cache_breakpoint`. An `input_file` part becomes a `file` part when the request sets `file_data`, `file_id`, or a data URL in `file_url`. The `file` part keeps `filename` and `prompt_cache_breakpoint`. If the Responses request does not have function tools after conversion, including when it has an empty `tools` list, the converted request omits `tools`, `tool_choice`, and `parallel_tool_calls`.
 

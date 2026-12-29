@@ -26,6 +26,12 @@ A function tool choice can use the bare member name only when that name is uniqu
 
 During flattening, the conversion copies namespace descriptions onto each function tool. If the copied namespace descriptions exceed 8 MiB for one request, the request fails with `RequestTooLarge` before it reaches the provider.
 
+## Requests converted to the Messages format {#requests-converted-to-messages}
+
+When a provider takes the Messages format and does not take Responses, Chat Completions, or Bedrock Converse, agentgateway converts the request to Messages.
+
+{{< reuse "agw-docs/snippets/responses-to-messages-request.md" >}}
+
 ## Route type configuration
 
 In the simplified `llm` configuration, agentgateway automatically maps `/v1/responses` requests to the `responses` route type, so no explicit route configuration is required.
