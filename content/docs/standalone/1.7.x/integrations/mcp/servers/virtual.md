@@ -228,7 +228,7 @@ mcp:
 
 ## Target conditions {#target-conditions}
 
-Set `condition` on an MCP target to include it only when a CEL expression returns `true`. Omit `condition` to always include the target. A condition requires at least two configured targets.
+Set `condition` on an MCP target to include it only when a CEL expression returns `true`. Omit `condition` to always include the target. A condition requires at least two configured targets. Conditions are checked when the configuration loads. A configuration is rejected if a condition is not valid CEL or if a condition is set on the only target of a backend.
 
 The expression can read request attributes, such as headers, and `mcp.target.name`, the target under evaluation. With authentication configured, it can also read the authenticated identity.
 
@@ -267,7 +267,7 @@ Conditions run on every request. Keep these behaviors in mind:
 
 | Field | Description |
 | ----- | ----------- |
-| `mcp.targets[].condition` | Optional CEL expression that controls whether the target participates in the virtual MCP request. The expression must return a boolean value. |
+| `mcp.targets[].condition` | Optional CEL expression that controls whether the target participates in the virtual MCP request. The expression must return a boolean value. A configuration with an expression that is not valid CEL is rejected. |
 | `mcp.target.name` | Name of the MCP target for the current target-scoped operation, including condition evaluation. |
 
 ## Server information overrides {#server-information-overrides}
