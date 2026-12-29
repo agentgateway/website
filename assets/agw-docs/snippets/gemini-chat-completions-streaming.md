@@ -1,0 +1,3 @@
+For streaming Chat Completions requests, agentgateway returns only the first candidate. It sends each reasoning part (`reasoning_content`), text part (`content`), and tool call (`tool_calls`) in a separate chunk, in the order received. The chunks keep the initial model and service tier (`service_tier`).
+
+Read the stream through `data: [DONE]`. When the provider stream ends successfully, agentgateway sends one final chunk with the finish reason and the latest `usage`, if available, followed by `data: [DONE]`. If the provider reports an error, sends an oversized or truncated event, or ends the stream without a finish reason, agentgateway sends an error event. A provider error can still fail the request after the provider sends a finish reason.

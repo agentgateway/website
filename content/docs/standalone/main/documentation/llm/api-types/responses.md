@@ -72,6 +72,16 @@ Streaming Responses requests can use providers that serve Chat Completions, Anth
 
 If the provider ends a converted stream because the output token limit is reached, the final response has `status: "incomplete"`, `incomplete_details.reason: "max_output_tokens"`, and the last unfinished output item has `status: "incomplete"`. If the provider fails after streaming partial output, the client receives the output that arrived before the failure, followed by a `response.failed` event.
 
+## Conversion to Chat Completions {#responses-to-chat-completions}
+
+When the selected provider declares the `completions` format and omits `responses`, agentgateway converts a Responses request to Chat Completions. The conversion keeps system, developer, user, assistant, tool-call, and tool-output items that Chat Completions can represent.
+
+If the Responses request has no function tools after conversion, including when `tools` is empty, the converted request omits `tools`, `tool_choice`, and `parallel_tool_calls`. Built-in, MCP, programmatic, apply-patch, shell, and allowed-tools choices are dropped.
+
+{{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
+
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
 ## Using the API
 
 Using the Responses API works exactly the same as consuming OpenAI directly, with only a change to the base URL. This allows you to continue using existing code and SDKs.
