@@ -269,7 +269,7 @@ The `guardrail` field sets an inline Bedrock guardrail, which only the Runtime e
 
 Standalone mode takes the same four values in lowercase, such as `runtimePreferred`, under `params.bedrockEndpointPreference`. A value that you copy from one mode to the other fails to load.
 
-The preference applies to chat completions, messages, responses, and Anthropic token counting. The other route types ignore it: embeddings, reranking, realtime, Gemini token counting, detection, passthrough, and content generation always take Runtime, and model listing always takes Mantle.
+The preference applies to chat completions, messages, responses, and Anthropic token counting. {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}When the preference selects Runtime for Anthropic token counting, the proxy answers `/v1/messages/count_tokens` locally by estimating the request tokens.{{< /version >}} The other route types ignore it: embeddings, reranking, realtime, Gemini token counting, detection, passthrough, and content generation always take Runtime, and model listing always takes Mantle.
 
 {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 Whether the preference changes the request format that a model accepts depends on the endpoint that it selects. A model that resolves to Runtime accepts the Bedrock Converse format only, and its chat format tags do not apply. A model that resolves to Mantle accepts the formats in its tags, except for `anthropic.claude*` models, which always take the Anthropic Messages format. For more information, see [Chat format tags]({{< link-hextra path="/documentation/llm/cost-controls/costs/#chat-format-tags" >}}).
@@ -282,6 +282,10 @@ Whether the preference changes the request format that a model accepts depends o
 When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Mantle in the Anthropic Messages format, the request keeps the client `anthropic-version` header. If the client sends no version header, the request uses the default `2023-06-01` version.
 {{< /version >}}
 
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+For `/v1/responses` requests to Anthropic models on Bedrock Converse, the `safety_identifier` value is sent as Anthropic `metadata.user_id`. The Responses `metadata` object is dropped.
+{{% /version %}}
+
 > [!NOTE]
 > Requests to the Mantle endpoint are signed for the `bedrock-mantle` service rather than `bedrock`. If you scope an IAM policy by service name, grant both before you switch a route to Mantle.
 {{% /version %}}
@@ -292,17 +296,17 @@ When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Man
 Bedrock rejects a Claude request if the `anthropic-beta` header contains a value that Bedrock does not support. Clients such as Claude Code send several of these values. How {{< reuse "agw-docs/snippets/agentgateway.md" >}} handles the header depends on the format of the request that reaches Bedrock.
 
 * **Bedrock Converse**: {{< reuse "agw-docs/snippets/agentgateway.md" >}} always removes the `anthropic-beta` values that are not on a built-in allowlist. The allowlist has the beta values that Bedrock accepts, such as `context-1m-2025-08-07` and `interleaved-thinking-2025-05-14`. Converse also rejects some values that the Anthropic Messages APIs accept, such as `compact-2026-01-12` and `tool-search-tool-2025-10-19`. These values are removed from Converse requests even when they are on the allowlist.
-* **Anthropic Messages**: By default, the `anthropic-beta` values pass through to Bedrock. To remove the values that are not on the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable.
+* **Anthropic Messages**: {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}By default, the `anthropic-beta` values pass through to Bedrock. To remove the values that are not on the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} removes the `anthropic-beta` values that are not on the same allowlist.{{< /version >}}
 
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
-Before it filters the header, {{< reuse "agw-docs/snippets/agentgateway.md" >}} maps `advanced-tool-use-2025-11-20` to the two Bedrock beta values `tool-search-tool-2025-10-19` and `tool-examples-2025-10-29`, and removes duplicate values. For Anthropic Messages requests, {{< reuse "agw-docs/snippets/agentgateway.md" >}} also removes `oauth-*` values, whether or not you set the environment variable.
-{{< /version >}}
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
+Before it filters the header, {{< reuse "agw-docs/snippets/agentgateway.md" >}} maps `advanced-tool-use-2025-11-20` to the two Bedrock beta values `tool-search-tool-2025-10-19` and `tool-examples-2025-10-29`, and removes duplicate values.{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} For Anthropic Messages requests, {{< reuse "agw-docs/snippets/agentgateway.md" >}} also removes `oauth-*` values, whether or not you set the environment variable.{{< /version >}}
+{{% /version %}}
 
-To change the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable on the proxy to a comma-separated list of beta values. The list replaces the built-in allowlist for both request formats. Include the `default` value to keep the built-in allowlist and add to it. Setting the variable to `default` turns on filtering for Anthropic Messages requests with the built-in allowlist.
+To change the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable on the proxy to a comma-separated list of beta values. The list replaces the built-in allowlist for both request formats. Include the `default` value to keep the built-in allowlist and add to it. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Setting the variable to `default` turns on filtering for Anthropic Messages requests with the built-in allowlist.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}If you leave out `default`, only the values that you list are allowed.{{< /version >}}
 
 The following steps create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource and attach it to the gateway. If the gateway already refers to an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource, add the `env` entry from step 1 to that resource instead, and skip to step 3.
 
-1. Create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource that sets the environment variable. The following example turns on filtering with the built-in allowlist.
+1. Create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource that sets the environment variable. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The following example turns on filtering with the built-in allowlist.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The following example keeps the built-in allowlist. To allow more values, add them after `default`, such as `default,<beta-value>`.{{< /version >}}
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -346,10 +350,13 @@ The following steps create an {{< reuse "agw-docs/snippets/gatewayparameters.md"
    ```
    default
    ```
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 
+{{% version include-if="1.8.x" %}}
 For example, a client sends `anthropic-beta: advanced-tool-use-2025-11-20,thinking-display-updates-2026-08-18,extended-cache-ttl-2025-04-11`, and the variable is set to `default` or to a list that includes the mapped values. An Anthropic Messages request reaches Bedrock with `anthropic-beta: tool-search-tool-2025-10-19,tool-examples-2025-10-29,thinking-display-updates-2026-08-18`. A Converse request also drops `tool-search-tool-2025-10-19`, because Converse rejects it.
-{{< /version >}}
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+For example, a client sends `anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,advanced-tool-use-2025-11-20,extended-cache-ttl-2025-04-11,prompt-caching-scope-2026-01-05`, and you use the built-in allowlist. An Anthropic Messages request reaches Bedrock with `anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,tool-search-tool-2025-10-19,tool-examples-2025-10-29`. A Converse request also drops `tool-search-tool-2025-10-19`, because Converse rejects it.
+{{% /version %}}
 {{% /version %}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
@@ -364,7 +371,7 @@ When a chat request goes to Bedrock Runtime, the `tool_choice` value from the cl
 | A named function or tool | `tool`, with that name |
 | `none`, or omitted | Omitted. Bedrock Converse has no `none` option. The tools are still sent, so the model can still call them. |
 
-The Bedrock model decides which values it accepts. If the model rejects forced tool use, such as `any` or a named tool, the client receives the Bedrock error. For example, Anthropic models reject forced tool use when [extended thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-with-tool-use) is enabled. The tool choice is not changed for requests that use extended thinking.
+The Bedrock model decides which values it accepts. If the model rejects forced tool use, such as `any` or a named tool, the client receives the Bedrock error. For example, Anthropic models reject forced tool use when [extended thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/tool-use) is enabled. The tool choice is not changed for requests that use extended thinking.
 {{% /version %}}
 
 {{% version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" %}}
@@ -659,4 +666,6 @@ curl "localhost:8080/v1/chat/completions" -H content-type:application/json -d '{
 }' | jq
 ```
 
+{{% upstream %}}
 {{< reuse "agw-docs/snippets/agentgateway/llm-next.md" >}}
+{{% /upstream %}}

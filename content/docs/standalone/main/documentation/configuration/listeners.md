@@ -9,6 +9,59 @@ Agentgateway supports both {{< gloss "HTTP (Hypertext Transfer Protocol)" >}}HTT
 
 You configure a listener as part of a gateway. A gateway with a single listener sets the protocol and TLS settings directly, and a gateway that serves multiple hostnames on one port uses the `listeners` field to define each one. For more information about gateways and how routes attach to them, see [Gateways]({{< link-hextra path="/documentation/configuration/gateways/" >}}).
 
+## Listener names {#listener-names}
+
+Give each listener an explicit `name`, so that policies, routes, and logs refer to it by a name that you control. A gateway without a `listeners` field has one implicit listener that you refer to by the gateway name.
+
+If you still use the deprecated `binds` field, an unnamed listener gets a default name in the format `listener-<port>-<index>`, such as `listener-8080-0` for the first listener on port 8080. For a UDP listener, the format is `listener-<port>-udp-<index>`, such as `listener-53-udp-0`.
+
+> [!WARNING]
+> A policy that targets a listener name that does not exist has no effect. Agentgateway does not log an error, and `agentgateway --validate-only` does not report the problem. If you target a default name such as `listener0`, an authentication or authorization policy can stop protecting the listener without a warning. Set the listener's `name`, and use the same value in the policy's `listenerName`.
+
+The following example names the listener `web`, and targets it with a policy that denies all requests.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+binds:
+- port: 8080
+  listeners:
+  - name: web
+    routes:
+    - backends:
+      - host: localhost:8000
+policies:
+- name:
+    name: deny-all
+    namespace: default
+  target:
+    gateway:
+      gatewayName: default
+      gatewayNamespace: default
+      listenerName: web
+  policy:
+    authorization:
+      rules:
+      - deny: "true"
+```
+
+To verify that the policy applies, send a request to the listener.
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080
+```
+
+Example output:
+
+```console
+403
+```
+
+All listeners under `binds` belong to one shared gateway, so each listener name must be unique across all ports. A listener name also cannot match the name of a gateway in the `gateways` map. Otherwise, the configuration fails to load with an error such as the following.
+
+```console
+listener name web is also the name of a gateway or of another listener
+```
+
 ## HTTP Listeners
 
 An HTTP listener can be configured by setting `protocol: HTTP` on the gateway.
@@ -189,13 +242,15 @@ routes: []
 | `minTLSVersion` | The lowest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. Agentgateway supports only TLS 1.2 and TLS 1.3. The configuration schema also lists `TLS_V1_0` and `TLS_V1_1`, so an editor accepts them. However, agentgateway rejects a listener that sets either value with the `unsupported TLS version` error when it loads the file. |
 | `maxTLSVersion` | The highest TLS version that the listener accepts, `TLS_V1_2` or `TLS_V1_3`. If `minTLSVersion` is higher than `maxTLSVersion`, agentgateway rejects the listener with the `invalid TLS version range` error. |
 | `cipherSuites` | The only cipher suites that the listener accepts. For TLS 1.3, the possible values are `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256`, and `TLS_CHACHA20_POLY1305_SHA256`. For TLS 1.2, the possible values are `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`, `TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256`, `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`, and `TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256`. A list with only TLS 1.3 suites blocks every TLS 1.2 client. |
-| `keyExchangeGroups` | The only key exchange groups that the listener accepts during the TLS handshake. The possible values are `X25519`, `P-256`, `P-384`, and `X25519_MLKEM768`. If you omit the field, agentgateway uses its default groups. |
+| `keyExchangeGroups` | The only key exchange groups that the listener accepts during the TLS handshake. The possible values are `X25519`, `P-256`, `P-384`, `X25519_MLKEM768`, and `MLKEM1024`. If you omit the field, agentgateway uses its default groups. |
 
 A client that cannot meet these restrictions fails the TLS handshake. For example, a TLS 1.2 client gets a `protocol version` alert, and a TLS 1.3 client that offers only `TLS_AES_128_GCM_SHA256` gets a `handshake failure` alert.
 
 ### Post-quantum key exchange {#post-quantum}
 
 Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). An attacker who records the traffic must break both algorithms to decrypt it, so the traffic stays protected even after quantum computers can break X25519. `X25519MLKEM768` is the TLS group name that clients such as OpenSSL use. In the `keyExchangeGroups` field, set the group as `X25519_MLKEM768`.
+
+To opt in to ML-KEM-1024, include `MLKEM1024` in the `keyExchangeGroups` list.
 
 The hybrid is in the default key exchange groups for HTTPS listeners, so you do not need to change your configuration or certificates. Clients that offer the hybrid, such as current browsers, Go 1.24 or later, and OpenSSL 3.5 or later, including curl when it is built with OpenSSL 3.5 or later, negotiate it in TLS 1.3. Older clients fall back to a classical group. The hybrid requires the `aws-lc-rs` crypto provider that the official agentgateway builds use. To check the crypto provider of your binary, look for `"crypto_backend": "aws-lc-rs"` in the output of `agentgateway --version`.
 
@@ -215,7 +270,7 @@ gateways:
 routes: []
 ```
 
-Builds that use the SymCrypt crypto provider (`"crypto_backend": "symcrypt"`) do not support ML-KEM. In these builds, agentgateway silently replaces `X25519_MLKEM768` with X25519 and does not report an error, so this configuration does not enforce post-quantum key exchange.
+Builds that use the SymCrypt crypto provider (`"crypto_backend": "symcrypt"`) do not support ML-KEM. In these builds, the proxy rejects `X25519_MLKEM768` and `MLKEM1024` as unsupported key exchange groups.
 
 To check the negotiated group, connect with OpenSSL 3.5 or later.
 
@@ -286,6 +341,10 @@ tcpRoutes: []
 {{< /tabs >}}
 
 Additionally, note the use of `tcpRoutes` instead of `routes` (which are HTTP routes) in the example.
+
+## UDP Listeners
+
+A UDP listener forwards UDP traffic, such as DNS requests, to a backend. UDP listeners are available only in the `binds` section, with `protocol: UDP` and `udpRoutes`. For an example, see [UDP routes]({{< link-hextra path="/documentation/configuration/udp-routes/" >}}).
 
 ## TLS Listeners
 
