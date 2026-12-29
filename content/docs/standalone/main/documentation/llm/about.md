@@ -24,7 +24,8 @@ Many providers now have dedicated integrations with preconfigured base URLs and 
 - [Baseten]({{< link-hextra path="/integrations/llm/providers/baseten/" >}})
 - [Cerebras]({{< link-hextra path="/integrations/llm/providers/cerebras/" >}})
 - [GitHub Copilot]({{< link-hextra path="/integrations/llm/providers/copilot/" >}})
-- Databricks
+- [Cloudflare Workers AI]({{< link-hextra path="/integrations/llm/providers/workersai/" >}})
+- [Databricks]({{< link-hextra path="/integrations/llm/providers/databricks/" >}})
 - [DeepInfra]({{< link-hextra path="/integrations/llm/providers/deepinfra/" >}})
 - [xAI (Grok)]({{< link-hextra path="/integrations/llm/providers/xai/" >}})
 - [Cohere]({{< link-hextra path="/integrations/llm/providers/cohere/" >}})
@@ -40,8 +41,6 @@ Many providers now have dedicated integrations with preconfigured base URLs and 
 - [Nebius Token Factory]({{< link-hextra path="/integrations/llm/providers/nebius/" >}})
 - [CoreWeave Serverless Inference]({{< link-hextra path="/integrations/llm/providers/coreweave/" >}})
 - [TypeSafe]({{< link-hextra path="/integrations/llm/providers/typesafe/" >}})
-
-For Databricks, set `provider: databricks` and `params.databricksWorkspace` on the model. Databricks models use Unity Catalog names, such as `system.ai.claude-sonnet-4-5`. When every matching request should use one Databricks model, set `params.model`.
 
 ### Self-hosted solutions
 

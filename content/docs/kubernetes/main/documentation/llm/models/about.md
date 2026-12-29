@@ -386,8 +386,9 @@ Some providers require a matching settings field.
 - `Custom` requires `spec.custom`.
 - `Databricks` requires `spec.databricks.workspace`.
 - `Ollama` requires `spec.baseURL`.
+- `WorkersAI` requires `spec.baseURL`.
 
-For Databricks, `spec.databricks.workspace` is the Databricks workspace host, such as `my-workspace.cloud.databricks.com`. The value can be a bare host or a workspace URL. Databricks model names use Unity Catalog names, such as `system.ai.claude-sonnet-4-5`. When every request to the resource should use one Databricks model, set `spec.databricks.model`.
+For examples, see [Databricks]({{< link-hextra path="/integrations/llm/providers/databricks/" >}}) and [Cloudflare Workers AI]({{< link-hextra path="/integrations/llm/providers/workersai/" >}}).
 
 Use `spec.custom.backendRef` to serve a model from a Kubernetes backend, such as an `InferencePool`.
 
@@ -402,7 +403,7 @@ The path in the URL is the base path for the upstream request, and the endpoint 
 
 The OpenAI provider serves its API under `/v1`, so a `spec.baseURL` of `https://api.openai.com` results in requests to a path that the provider does not serve. You can omit `spec.baseURL` to use the default address and base path of `https://api.openai.com/v1`, or set it to `https://api.openai.com/v1`.
 
-Ollama also serves its OpenAI-compatible API under `/v1`, and `Ollama` is the one provider that requires `spec.baseURL`. Add `/v1` to the in-cluster address, such as `http://ollama.default.svc.cluster.local:11434/v1`.
+Ollama also serves its OpenAI-compatible API under `/v1`. Add `/v1` to the in-cluster address, such as `http://ollama.default.svc.cluster.local:11434/v1`.
 
 A `Custom` provider behaves differently. When you set `spec.custom.formats[].path`, that path is sent as written. Any base path from `spec.baseURL` is not added to the path.
 
