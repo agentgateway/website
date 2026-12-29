@@ -227,6 +227,8 @@ If the Responses request does not have function tools after conversion, includin
 when it has an empty `tools` list, the converted request omits `tools`,
 `tool_choice`, and `parallel_tool_calls`.
 
+{{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
+
 | Responses input | Chat Completions output |
 |-----------------|-------------------------|
 | `input_image` with `image_url` | `image_url` part. The conversion keeps `detail` and `prompt_cache_breakpoint`. |
@@ -267,6 +269,7 @@ the buffered fallback.
 
 Custom tools are not supported in this conversion. A request with a custom tool
 fails before the request reaches the provider.
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
 
 ### Reasoning carryover between formats
 

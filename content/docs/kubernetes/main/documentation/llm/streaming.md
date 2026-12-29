@@ -89,10 +89,12 @@ For more information, see the LLM provider docs:
 
 Google uses an HTTP stream protocol that requires special handling. {{< reuse "agw-docs/snippets/agentgateway.md" >}} handles this automatically: when a request to a Gemini or Vertex AI provider sets `"stream": true`, agentgateway sends the request to the provider's native `streamGenerateContent` endpoint and translates the response back into the OpenAI-compatible stream format that your client expects. No extra policy configuration is required.
 
+{{< reuse "agw-docs/snippets/gemini-chat-completions-streaming.md" >}}
+
 For more information, see the LLM provider docs:
 
 - [Gemini](https://aistudio.google.com/docs/text-generation#streaming-responses)
-- [Vertex](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest)
+- [Vertex](https://docs.cloud.google.com/gemini/platform/reference/rest)
 
 ## Streaming example {#example}
 

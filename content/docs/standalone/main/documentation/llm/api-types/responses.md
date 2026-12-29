@@ -72,6 +72,16 @@ When a Gemini OpenAI-compatible response reports reasoning tokens separately fro
 
 When a Gemini model returns a tool call, agentgateway puts the Gemini thought signature in the `encrypted_content` of a `reasoning` item before the `function_call` item. Keep that item in the `input` of the next request. Agentgateway sends the signature back to Gemini with the tool call. Gemini requires the signature to accept the tool result.
 
+## Conversion to Chat Completions {#responses-to-chat-completions}
+
+When the selected provider declares the `completions` format and omits `responses`, agentgateway converts a Responses request to Chat Completions. The conversion keeps system, developer, user, assistant, tool-call, and tool-output items that Chat Completions can represent.
+
+If the Responses request has no function tools after conversion, including when `tools` is empty, the converted request omits `tools`, `tool_choice`, and `parallel_tool_calls`. Built-in, MCP, programmatic, apply-patch, shell, and allowed-tools choices are dropped.
+
+{{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
+
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
 ## Using the API
 
 Using the Responses API works exactly the same as consuming OpenAI directly, with only a change to the base URL. This allows you to continue using existing code and SDKs.
