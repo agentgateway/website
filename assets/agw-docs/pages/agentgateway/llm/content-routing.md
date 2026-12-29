@@ -203,11 +203,9 @@ This example shows how to route requests to different backends based on the `mod
 
 ## Route by custom field {#custom-field}
 
-You can extract any field from the request body for routing decisions, not just the `model` field.
+Use the `priority` field in the request body to route high-priority requests to a dedicated backend.
 
-This example shows routing based on a custom `priority` field in the request body to route high-priority requests to dedicated infrastructure.
-
-1. If you completed the [previous section](#model-routing), delete its HTTPRoute and {{< reuse "agw-docs/snippets/policy.md" >}}. Both sections match the same path, and the Gateway applies only one PreRouting transformation. If you leave these resources in place, requests do not route by priority.
+1. If you completed [Route by model name](#model-routing), delete its HTTPRoute and {{< reuse "agw-docs/snippets/policy.md" >}}. Both examples match `/v1/chat/completions`, and the Gateway applies only one `PreRouting` transformation.
 
    ```sh
    kubectl delete httproute content-routing -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
@@ -250,7 +248,7 @@ This example shows routing based on a custom `priority` field in the request bod
    EOF
    ```
 
-3. Create an HTTPRoute with rules that extract a custom field (like `priority` or `user_tier`) from the request body.
+3. Create an HTTPRoute that sends requests with the `x-priority: high` header to `high-priority-backend`. All other requests to the same path go to `standard-priority-backend`.
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -289,7 +287,7 @@ This example shows routing based on a custom `priority` field in the request bod
    EOF
    ```
 
-4. Create a {{< reuse "agw-docs/snippets/policy.md" >}} to extract the custom field. Use the `coalesce()` function to provide a default value if the field is not present. This policy must target the Gateway with `phase: PreRouting` to run before route selection.
+4. Create a {{< reuse "agw-docs/snippets/policy.md" >}} on the Gateway. In the `PreRouting` phase, the policy copies `priority` from the request body to the `x-priority` header. If the field is missing, `coalesce()` sets the header to `standard`.
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -313,7 +311,7 @@ This example shows routing based on a custom `priority` field in the request bod
    EOF
    ```
 
-5. Test the routing by sending requests with different priority values.
+5. Send requests with and without `priority`. Check the model name in each response.
 
    {{< tabs >}}
    {{% tab name="High priority" %}}
@@ -356,7 +354,7 @@ When implementing content-based routing, be aware of these limitations:
 ```shell
 kubectl delete httproute content-routing priority-routing -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
 kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} extract-model extract-priority -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
-kubectl delete {{< reuse "agw-docs/snippets/backend.md" >}} openai-backend anthropic-backend high-priority-backend standard-priority-backend -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl delete {{< reuse "agw-docs/snippets/backend.md" >}} openai-backend anthropic-backend high-priority-backend standard-priority-backend -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
 ```
 
 ## Next steps
