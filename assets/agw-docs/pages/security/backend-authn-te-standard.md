@@ -422,7 +422,7 @@ This guide uses a demo Keycloak and the httpbin sample app. To use token exchang
 ## Cleanup
 
 ```sh
-kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} backend-token-exchange{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} backend-client-credentials{{< /version >}} jwt-edge -n httpbin
+kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} backend-token-exchange{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} backend-client-credentials{{< /version >}} jwt-edge -n httpbin --ignore-not-found
 kubectl delete {{< reuse "agw-docs/snippets/backend.md" >}} keycloak-token-endpoint -n httpbin
 kubectl delete secret oauth-client -n httpbin
 kubectl delete deployment keycloak -n httpbin
