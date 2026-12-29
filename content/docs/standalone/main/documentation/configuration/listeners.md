@@ -289,6 +289,10 @@ tcpRoutes: []
 
 Additionally, note the use of `tcpRoutes` instead of `routes` (which are HTTP routes) in the example.
 
+## UDP Listeners
+
+A UDP listener forwards UDP traffic, such as DNS requests, to a backend. UDP listeners are available only in the `binds` section, with `protocol: UDP` and `udpRoutes`. For an example, see [UDP routes]({{< link-hextra path="/documentation/configuration/udp-routes/" >}}).
+
 ## TLS Listeners
 
 For serving TLS traffic, the `protocol: TLS` can be used.
