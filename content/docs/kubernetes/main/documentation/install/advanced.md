@@ -119,6 +119,26 @@ controller:
     minAvailable: 50%
 ```
 
+## Tune xDS connections {#xds-connections}
+
+Proxies get their configuration from the control plane over long-lived xDS connections. The control plane sends keepalive pings on each connection, and closes a connection when the proxy does not answer. The defaults work for most environments.
+
+To change the defaults, set environment variables on the control plane with `controller.extraEnv`. You might lower `AGW_XDS_KEEPALIVE_TIME` when a load balancer or firewall drops idle connections. You might set `AGW_XDS_MAX_CONNECTION_AGE` when you run several control plane replicas, so that proxies reconnect regularly and can move to new replicas.
+
+```yaml
+controller:
+  extraEnv:
+    AGW_XDS_KEEPALIVE_TIME: 20s
+    AGW_XDS_MAX_CONNECTION_AGE: 30m
+```
+
+| Environment variable | Description | Default |
+| -- | -- | -- |
+| `AGW_XDS_KEEPALIVE_TIME` | The time between keepalive pings. | `30s` |
+| `AGW_XDS_KEEPALIVE_TIMEOUT` | How long the control plane waits for an answer to a ping before it closes the connection. | `10s` |
+| `AGW_XDS_MAX_CONNECTION_AGE` | How long a connection can stay open before the control plane asks the proxy to reconnect. With `0`, connections have no age limit. | `0` |
+| `AGW_XDS_MAX_CONNECTION_AGE_GRACE` | The extra time for responses in progress to finish after a connection reaches the maximum age. | `10s` |
+
 ## Init containers {#extra-init-containers}
 
 Use `controller.extraInitContainers` to run containers before the controller starts. This setting affects only the control plane pod.
