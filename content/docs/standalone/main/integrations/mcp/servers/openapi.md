@@ -163,7 +163,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 4. Click **Initialize**. The agentgateway UI opens an MCP session and lists the Petstore operations from the OpenAPI spec as tools.
 
-5. Verify that the **Result** panel reports the discovered tools, such as `getPetById`, `findPetsByStatus`, and `addPet`. Agentgateway generates one tool per operation in the spec, named after the operation's `operationId`.
+5. Verify that the **Result** panel reports the discovered tools, such as `getPetById`, `findPetsByStatus`, and `addPet`. Each operation in the spec becomes one tool. An operation that sets `operationId` uses that value as the tool name. When `operationId` is omitted, the tool name comes from the HTTP method and path.
 
    {{< reuse-image-light src="img/agentgateway-ui-tools-openapi.png" >}}
    {{< reuse-image-dark srcDark="img/agentgateway-ui-tools-openapi-dark.png" >}}
@@ -179,9 +179,11 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 ## Tool names {#tool-names}
 
-Agentgateway generates one MCP tool for each operation in your OpenAPI spec. Each tool is named after the operation's `operationId` field. For example, an operation with `operationId: addPet` becomes an MCP tool named `addPet`. Make sure each operation in your spec defines a unique `operationId` so that the generated tool names are predictable and do not collide.
+Each operation in the OpenAPI spec becomes one MCP tool. An operation that sets `operationId` uses that value as the tool name. For example, an operation with `operationId: addPet` becomes an MCP tool named `addPet`.
 
-Agentgateway generates the tools when it loads or reloads the configuration. If an operation cannot become a tool, the configuration fails to load. For example, an operation has no `operationId`, or the operation defines a cookie parameter, which agentgateway does not support. Agentgateway ignores cookie parameters that you define for a whole path. The error names the OpenAPI target, such as `openapi MCP target '<target-name>': information required: operation_id is required for /pets`.
+When an operation omits `operationId`, the tool name comes from the HTTP method and path. The derived name starts with the lowercase method. Each path segment follows with its first letter capitalized, without path parameter braces. For example, `GET /v1/products/{productId}` becomes `getV1ProductsProductId`, and `GET /files/{name}.json` becomes `getFilesName_json`. Characters outside letters, numbers, `_`, and `-` become `_`. The maximum tool-name length is 128 characters.
+
+Tool generation happens when the configuration loads or reloads. If an operation cannot become a tool, the configuration fails to load. For example, an operation-level cookie parameter prevents the operation from becoming a tool. The OpenAPI target ignores cookie parameters defined for a whole path. To keep tool names stable for clients, define explicit, unique `operationId` values in the OpenAPI document.
 
 ## Tool response content {#tool-response-content}
 
@@ -211,9 +213,10 @@ For example, `image/svg+xml` is text because of its `xml` suffix. Agentgateway f
 The status code changes the result as follows:
 
 * **`5xx` responses**: The client receives HTTP `500` with JSON-RPC error code `-32603` (internal error) and message `failed to send message`. Agentgateway logs the upstream status and body.
-* **All other responses, including `4xx`**: The client receives a tool result with the content types described above. The result sets `isError` to `false` and omits the HTTP status code.
+* **`4xx` responses**: The client receives a tool result with the same response content mapping. The result sets `isError` to `true` and omits the HTTP status code.
+* **All other responses**: The client receives a tool result with the same response content mapping. The result sets `isError` to `false` and omits the HTTP status code.
 
-To help a model recognize a failed call, return an error body that describes the failure.
+To help a model handle a failed call, return an error body that describes the failure.
 
 ### Example tool results {#tool-response-examples}
 
@@ -264,7 +267,7 @@ These examples show how upstream responses map to MCP tool results.
 * A `404` response with `Content-Type: text/plain` and the body `Pet not found`:
 
   ```json
-  {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"Pet not found"}],"isError":false}}
+  {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"Pet not found"}],"isError":true}}
   ```
 
 * A `500` response:
@@ -297,6 +300,65 @@ The agentgateway log identifies the parameter and cause. For example:
 ```console
 error="mcp: failed to send message: invalid request: path parameter 'petId' is missing"
 ```
+
+## Query parameters {#query-parameters}
+
+Agentgateway adds each operation's OpenAPI query parameters to the tool's input schema in a `query` object. Each parameter keeps its `schema` and `description` from the OpenAPI document, so MCP clients see constraints such as `enum`, `default`, and array item types. If the OpenAPI document marks a query parameter as required, the tool schema lists the parameter in `query.required` and also requires the `query` object.
+
+For example, the Petstore `findPetsByStatus` tool has the following input schema.
+
+```json
+{
+  "type": "object",
+  "required": ["query"],
+  "properties": {
+    "query": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Status values that need to be considered for filter",
+          "default": "available",
+          "enum": ["available", "pending", "sold"]
+        }
+      }
+    }
+  }
+}
+```
+
+To set query parameters, pass them in the `query` object of the tool call arguments. For example, the following tool call sends `GET /api/v3/pet/findByStatus?status=available` to the Petstore server.
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"findPetsByStatus","arguments":{"query":{"status":"available"}}}}
+```
+
+### Query parameter values {#query-parameter-values}
+
+Agentgateway builds the upstream query string from the JSON type of each value in the `query` object.
+
+| Value in `query` | Upstream query string |
+| ---------------- | --------------------- |
+| String | The percent-encoded value, such as `q=blue%20dog` for `"blue dog"`. An empty string sends the parameter with no value, such as `q=`. |
+| Number | The number, such as `limit=0`. |
+| Boolean | `true` or `false`, such as `active=false`. |
+| `null` | Nothing. Agentgateway omits the parameter. |
+| Array of strings, numbers, or booleans | One pair per element, such as `tags=tag1&tags=tag2` for `["tag1","tag2"]`. Agentgateway omits `null` elements. |
+| Object, or an array element that is an object or array | Nothing. Agentgateway skips the value, logs a warning, and still sends the request. |
+
+Agentgateway percent-encodes parameter names and string values. Every character except ASCII letters and numbers is encoded, including `-`, `.`, `_`, and `~`. For example, `"1.0"` becomes `1%2E0`.
+
+A skipped value produces a warning in the agentgateway log, such as the following example.
+
+```console
+warn	mcp::upstream::openapi	Query parameter 'filter' for tool 'search' unsupported (value: Object {"color": String("red")}), skipping
+```
+
+### Limitations {#query-parameter-limitations}
+
+* **Serialization style**: Agentgateway ignores the OpenAPI `style`, `explode`, and `allowReserved` fields, and always uses the `form` style with `explode: true`. For example, an array parameter that sets `explode: false` still becomes `ids=1&ids=2`, not `ids=1,2`, and a `deepObject` parameter is skipped. If your API expects another format, define the parameter as a string in the OpenAPI document that agentgateway loads, and describe the expected format in the parameter's `description`.
+* **Validation**: Agentgateway does not validate query parameters against the tool schema. It does not reject a call that omits a required query parameter or sets a value outside an `enum`. It also forwards every key in the `query` object, including keys that the OpenAPI document does not define. Make sure that your upstream server validates its query parameters.
 
 ## Other configurations
 

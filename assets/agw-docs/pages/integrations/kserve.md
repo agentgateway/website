@@ -30,7 +30,7 @@ This guide is tested with the following versions.
 
 | Component | Version |
 | --- | --- |
-| Kubernetes Gateway API | v1.7.0 |
+| Kubernetes Gateway API | v1.7.1 |
 | Gateway API Inference Extension | v1.6.2 |
 | agentgateway | v1.8.1 |
 | KServe | v0.21.0 |
@@ -43,14 +43,14 @@ You need a Kubernetes cluster, Helm, and `kubectl`.
 
    ```shell
    kubectl apply --server-side -f \
-     https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+     https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/standard-install.yaml
    ```
 
 2. Install cert-manager, which KServe uses for webhook certificates.
 
    ```shell
    kubectl apply -f \
-     https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
+     https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
 
    kubectl wait --for=condition=available deployment --all \
      --namespace cert-manager \

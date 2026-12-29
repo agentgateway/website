@@ -50,6 +50,8 @@ By default, agentgateway calls `POST /request` and `POST /response` on the webho
 
 The webhook returns an `action` object whose fields determine how agentgateway handles the content.
 
+The webhook response must have a 2xx HTTP status. A non-2xx response is a webhook error, even when the body contains an `action` object.
+
 | Action | Fields in the `action` object | Result |
 | -- | -- | -- |
 | Pass | Empty object or `reason` only. | The content continues unchanged. |

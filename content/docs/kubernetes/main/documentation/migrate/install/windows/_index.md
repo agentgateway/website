@@ -110,7 +110,13 @@ Choose the shell to run the commands in. If you use Windows Subsystem for Linux 
     ingress2gateway_Windows_x86_64.zip: OK
     ```
 
-4. Extract the archive into an `ingress2gateway` folder.
+4. Extract the archive into an `ingress2gateway` folder. The following command uses the PowerShell `Expand-Archive` command, which Windows 10 and later include.
+
+    ```bash
+    powershell.exe -NoProfile -Command "Expand-Archive -Force -Path 'ingress2gateway_${OS}_${ARCH}.zip' -DestinationPath ingress2gateway"
+    ```
+
+    If you installed `unzip`, you can run the following command instead.
 
     ```bash
     unzip -o "ingress2gateway_${OS}_${ARCH}.zip" -d ingress2gateway

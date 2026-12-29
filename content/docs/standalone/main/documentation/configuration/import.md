@@ -171,6 +171,7 @@ The importer currently handles the following common file-based LiteLLM settings.
 | `rpm` | Relative weights for generated weighted routes when the routing strategy permits it |
 | Ordinary `fallbacks` | Priority-based failover targets |
 | `default_fallbacks` in `router_settings` or `litellm_settings` | Priority-based failover targets for each model that has no `fallbacks` entry of its own. For more information, see [Import fallbacks](#fallbacks). |
+| `router_settings.model_group_alias` | Generated virtual model aliases for imported model groups. For more information, see [Import model group aliases](#model-group-aliases). |
 | `router_settings.allowed_fails` and `router_settings.cooldown_time` | `health.eviction.consecutiveFailures` and `health.eviction.duration` on each imported model. Both mappings are `approximate`. For more information, see [Import cooldowns](#cooldowns). |
 | `router_settings.disable_cooldowns: true` | No `health` policy |
 | `router_settings.max_fallbacks` | The depth limit for the failover chains that `default_fallbacks` produces. `0` turns off all fallbacks. Without `default_fallbacks`, the importer reports any other value as `manual`. |
@@ -283,6 +284,99 @@ Review the following fallback findings.
 | `manual` on `max_fallbacks` with "No automatic mapping is available" | You set `max_fallbacks` to a value other than `0`, but not `default_fallbacks`. Without `default_fallbacks`, each failover chain has only the model's own `fallbacks` entry, so the importer has no chain depth to limit. Review the generated failover chains. |
 | `manual` on `max_fallbacks` with "must be a non-negative integer" | The value is not a non-negative whole number, so the importer uses the default of `5`. |
 
+## Import model group aliases {#model-group-aliases}
+
+The importer converts LiteLLM `router_settings.model_group_alias` entries into agentgateway virtual models. Use the short string form or the object form with `model` to point an alias at an imported model group. The importer copies the target group's generated routing. An alias can point to a single model, a weighted model group, or a failover model group.
+
+1. Save the LiteLLM configuration to a file, such as `litellm-aliases.yaml`. The following example imports one single-deployment model, one weighted group, one failover group, and three aliases.
+
+   ```yaml
+   model_list:
+   - model_name: single
+     litellm_params:
+       model: openai/gpt-4o-mini
+   - model_name: weighted
+     litellm_params:
+       model: openai/gpt-4o
+   - model_name: weighted
+     litellm_params:
+       model: anthropic/claude-sonnet-4
+   - model_name: primary
+     litellm_params:
+       model: openai/gpt-4o
+   - model_name: backup
+     litellm_params:
+       model: anthropic/claude-haiku-4
+   router_settings:
+     fallbacks:
+     - primary: [backup]
+     model_group_alias:
+       single-alias: single
+       weighted-alias:
+         model: weighted
+       failover-alias: primary
+   ```
+
+2. Run the importer.
+
+   ```sh
+   agentgateway import \
+     --from litellm \
+     --file litellm-aliases.yaml \
+     --output aliases-config.yaml
+   ```
+
+   Excerpted example output:
+
+   ```text
+   exact: router_settings.model_group_alias.single-alias: Mapped LiteLLM model group alias to imported model group "single"
+   exact: router_settings.model_group_alias.weighted-alias: Mapped LiteLLM model group alias to imported model group "weighted"
+   exact: router_settings.model_group_alias.failover-alias: Mapped LiteLLM model group alias to imported model group "primary"
+   Imported litellm config: aliases-config.yaml
+   ```
+
+3. Review the generated configuration. The `llm.virtualModels` list includes one virtual model for each mapped alias. The following excerpt shows the alias entries only.
+
+   ```yaml
+   llm:
+     virtualModels:
+     - name: single-alias
+       routing:
+         weighted:
+           targets:
+           - model: single
+             weight: 1
+     - name: weighted-alias
+       routing:
+         weighted:
+           targets:
+           - model: imported/litellm/weighted/1
+             weight: 1
+           - model: imported/litellm/weighted/2
+             weight: 1
+     - name: failover-alias
+       routing:
+         failover:
+           targets:
+           - model: imported/litellm/primary/1
+             priority: 0
+           - model: backup
+             priority: 1
+   ```
+
+### Review model group alias findings {#model-group-alias-findings}
+
+Use the following findings to decide whether to adjust the generated aliases.
+
+| Finding | Action |
+| -- | -- |
+| `exact` on an alias | The importer emitted the alias as a virtual model that uses the target model group's routing. |
+| `manual` on `hidden: true` | The importer does not emit hidden aliases until virtual models can be omitted from model discovery. Configure the alias manually if clients must not discover it. |
+| `manual` about a missing target | The importer did not import the alias target. Add the target model group to the LiteLLM configuration, or configure the alias manually. |
+| `manual` about an unrecognized field | The importer did not emit the extra alias field. Review whether the generated alias keeps the behavior that you need. |
+| `unsupported` about an alias chain | The importer does not emit alias chains or cycles. Point the alias directly at an imported model group. |
+| `unsupported` about a conflict | The alias name conflicts with a different imported model group. Rename the alias or the target model group before importing. |
+| `unsupported` about the alias value or `model` field | The alias must be a string target or an object with a non-empty string `model` field. |
 
 ## Import cooldowns {#cooldowns}
 
@@ -385,7 +479,7 @@ The importer focuses on file-based model and routing configuration. It does not 
 - Budgets, per-user or per-team rate limits, caches, callbacks, logging, alerting, and other operational settings.
 - Secret-manager references and advanced authentication variants for individual providers.
 - Configurations split across LiteLLM `include` files unless you combine them into one input file first.
-- Model group aliases, condition-specific fallbacks, default fallbacks for wildcard models, guardrails, MCP servers, custom prompt templates, and tokenizers.
+- Condition-specific fallbacks, default fallbacks for wildcard models, guardrails, MCP servers, custom prompt templates, and tokenizers.
 - Routing strategies other than the mappings described in this guide.
 - Cooldown thresholds for each exception type in `allowed_fails_policy`, and cooldown settings on individual deployments. The importer maps only the router-level `allowed_fails` and `cooldown_time` settings.
 
