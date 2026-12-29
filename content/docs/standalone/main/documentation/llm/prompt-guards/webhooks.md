@@ -95,7 +95,7 @@ To pass content unchanged, return an empty `action` object (`{"action": {}}`) or
 
 ### Reject content from a webhook {#reject}
 
-To reject a request or a response, the webhook replies with an `action` object that sets `status_code` and `body`. Agentgateway returns that status code and body to the client instead of the request or response. The guard's `rejection` setting does not apply to a webhook guard.
+To reject a request or a response, the webhook replies with an `action` object that sets `status_code` and `body`. Agentgateway returns that status code and body to the client instead of the request or response. The guard's `rejection.body` and `rejection.status` settings do not apply to a webhook guard. To replace the body, set `rejection.bodyExpression`. For more information, see [Build the body with CEL]({{< link-hextra path="/documentation/llm/prompt-guards/overview/#body-expression" >}}).
 
 For example, the following webhook reply rejects the content with a `451` status code.
 

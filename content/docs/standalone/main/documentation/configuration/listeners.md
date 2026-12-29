@@ -9,6 +9,59 @@ Agentgateway supports both {{< gloss "HTTP (Hypertext Transfer Protocol)" >}}HTT
 
 You configure a listener as part of a gateway. A gateway with a single listener sets the protocol and TLS settings directly, and a gateway that serves multiple hostnames on one port uses the `listeners` field to define each one. For more information about gateways and how routes attach to them, see [Gateways]({{< link-hextra path="/documentation/configuration/gateways/" >}}).
 
+## Listener names {#listener-names}
+
+Give each listener an explicit `name`, so that policies, routes, and logs refer to it by a name that you control. A gateway without a `listeners` field has one implicit listener that you refer to by the gateway name.
+
+If you still use the deprecated `binds` field, an unnamed listener gets a default name in the format `listener-<port>-<index>`, such as `listener-8080-0` for the first listener on port 8080. For a UDP listener, the format is `listener-<port>-udp-<index>`, such as `listener-53-udp-0`.
+
+> [!WARNING]
+> A policy that targets a listener name that does not exist has no effect. Agentgateway does not log an error, and `agentgateway --validate-only` does not report the problem. If you target a default name such as `listener0`, an authentication or authorization policy can stop protecting the listener without a warning. Set the listener's `name`, and use the same value in the policy's `listenerName`.
+
+The following example names the listener `web`, and targets it with a policy that denies all requests.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+binds:
+- port: 8080
+  listeners:
+  - name: web
+    routes:
+    - backends:
+      - host: localhost:8000
+policies:
+- name:
+    name: deny-all
+    namespace: default
+  target:
+    gateway:
+      gatewayName: default
+      gatewayNamespace: default
+      listenerName: web
+  policy:
+    authorization:
+      rules:
+      - deny: "true"
+```
+
+To verify that the policy applies, send a request to the listener.
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080
+```
+
+Example output:
+
+```console
+403
+```
+
+All listeners under `binds` belong to one shared gateway, so each listener name must be unique across all ports. A listener name also cannot match the name of a gateway in the `gateways` map. Otherwise, the configuration fails to load with an error such as the following.
+
+```console
+listener name web is also the name of a gateway or of another listener
+```
+
 ## HTTP Listeners
 
 An HTTP listener can be configured by setting `protocol: HTTP` on the gateway.
@@ -310,6 +363,10 @@ tcpRoutes: []
 {{< /tabs >}}
 
 Additionally, note the use of `tcpRoutes` instead of `routes` (which are HTTP routes) in the example.
+
+## UDP Listeners
+
+A UDP listener forwards UDP traffic, such as DNS requests, to a backend. UDP listeners are available only in the `binds` section, with `protocol: UDP` and `udpRoutes`. For an example, see [UDP routes]({{< link-hextra path="/documentation/configuration/udp-routes/" >}}).
 
 ## TLS Listeners
 
