@@ -247,12 +247,19 @@ The conversion rejects the following inputs.
 If the upstream is the OpenAI Chat Completions API, a user message that has both
 a file part and an image with a `prompt_cache_breakpoint` is rejected by OpenAI.
 
-The built-in Gemini and Vertex AI providers also convert Responses requests to
-Chat Completions, with different file rules. For details, see
+The built-in Gemini and Vertex AI providers also convert Responses requests, with
+different file rules. For details, see
 [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
 
 {{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
+### OpenAI stored state {#openai-stored-state}
+
+{{< reuse "agw-docs/snippets/responses-stored-state.md" >}}
+
+A `function_call_output` item without a `call_id` is sent as a user message, not
+as a tool result.
 
 ### OpenAI chat completions to the Responses format {#openai-chat-completions-to-responses}
 
@@ -313,6 +320,13 @@ ephemeral `cache_control` breakpoint on the document block.
 The conversion rejects a `file_id`, raw base64 string, remote URL, or file part
 with no content. Those forms have no inline content to send to the Messages
 provider.
+
+### Tool calls sent to a Messages provider {#tool-calls-to-messages}
+
+When an OpenAI chat completions request is converted to the Messages format, the
+conversion changes tools as follows.
+
+{{< reuse "agw-docs/snippets/completions-to-messages-tools.md" >}}
 
 ### Anthropic messages to the Completions format
 

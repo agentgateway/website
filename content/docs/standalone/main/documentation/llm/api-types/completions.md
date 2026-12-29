@@ -80,6 +80,12 @@ When you set `"stream": true`, agentgateway calls the provider’s native `strea
 
 {{< reuse "agw-docs/snippets/gemini-chat-completions-streaming.md" >}}
 
+## Tool calls on a converted route {#tool-calls-on-a-converted-route}
+
+When a Chat Completions request is converted to the Anthropic Messages format, the conversion changes tools as follows.
+
+{{< reuse "agw-docs/snippets/completions-to-messages-tools.md" >}}
+
 ## File parts on a converted route {#file-parts-on-a-converted-route}
 
 When a Chat Completions user message reaches a provider that takes the Messages format, an inline `file` content part becomes a Messages `document` block. Set `file.file_data` to a base64 `data:` URI, such as `data:application/pdf;base64,<base64>`. The document title comes from `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an ephemeral `cache_control` breakpoint on the document block.

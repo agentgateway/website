@@ -65,11 +65,12 @@ Agentgateway uses the first of these formats that the provider supports.
 | Order | Provider format | What happens |
 |-------|-----------------|--------------|
 | 1 | `messages` | The request is sent natively, with no conversion. |
-| 2 | `responses` | The request is converted to the OpenAI Responses format. |
-| 3 | `completions` | The request is converted to the OpenAI Chat Completions format. |
-| 4 | Bedrock Converse | The request is converted to the Amazon Bedrock Converse format. |
+| 2 | `generateContent` | A buffered request is converted to the native Gemini format. A streamed request uses the next format in the list. |
+| 3 | `responses` | The request is converted to the OpenAI Responses format. |
+| 4 | `completions` | The request is converted to the OpenAI Chat Completions format. |
+| 5 | Bedrock Converse | The request is converted to the Amazon Bedrock Converse format. |
 
-The first three rows are values that a `custom` provider declares in its `formats` list. Built-in providers support a fixed set of formats. The `openAI`, `ollama`, `groq`, `huggingface`, and `xai` providers support both `responses` and `completions`. The `azure` provider also supports both formats for models other than Claude.
+The first four rows are values that a `custom` provider declares in its `formats` list. Built-in providers support a fixed set of formats. The `openAI`, `ollama`, `groq`, `huggingface`, and `xai` providers support both `responses` and `completions`. The `azure` provider also supports both formats for models other than Claude. The `gemini` provider, and the `vertex` provider for Gemini models, support `generateContent` and `completions`.
 
 Bedrock Converse is not a `formats` value. A [`bedrock` provider]({{< link-hextra path="/integrations/llm/providers/bedrock/" >}}) handles Messages requests based on the Bedrock endpoint. On Mantle, Claude models receive the native Anthropic Messages format. On Runtime, Claude models receive the native Anthropic Messages format when native support is available. Requests fall back to Bedrock Converse when native support is not available.
 
