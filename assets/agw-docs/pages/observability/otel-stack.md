@@ -10,14 +10,14 @@
 Steps to install:
 
 1. Deploy Grafana Loki to your cluster. Choose where Loki stores log data.
-   * **Local storage**: Loki stores chunks and indexes on a persistent volume in the cluster. Use this option to try out the OTel stack in a test cluster, such as a kind cluster.
-   * **Object storage**: Loki stores chunks and indexes in an Amazon S3 bucket. Use this option to persist log data independently of the cluster. Before you install Loki, create a chunks bucket and a ruler bucket, and an IAM role for service accounts (IRSA) in your Amazon EKS cluster that grants Loki access to the buckets. If you use Grafana Enterprise Logs, also create an admin bucket. The following example runs Loki as a single replica, which is not suitable for production. For highly available options, see the [Loki deployment mode docs](https://grafana.com/docs/loki/latest/get-started/deployment-modes/). For other object storage providers, such as Google Cloud Storage or Azure Blob Storage, see the [Loki storage docs](https://grafana.com/docs/loki/latest/setup/install/helm/configure-storage/).
+   * **Local storage**: Loki stores chunks and indexes on a persistent volume in the cluster. Use this option to try out the OTel stack in a test cluster, such as a kind cluster. The example turns off the two Loki memcached caches, because the chart requests about 10 GB of memory for them by default, which a test cluster cannot schedule.
+   * **Object storage**: Loki stores chunks and indexes in an Amazon S3 bucket. Use this option to persist log data independently of the cluster. Before you install Loki, create a chunks bucket and a ruler bucket, and an IAM role for service accounts (IRSA) in your Amazon EKS cluster that grants Loki access to the buckets. The following example runs Loki as a single replica, which is not suitable for production. For highly available options, see the [Loki deployment mode docs](https://grafana.com/docs/loki/latest/get-started/deployment-modes/). For other object storage providers, such as Google Cloud Storage or Azure Blob Storage, see the [Loki storage docs](https://grafana.com/docs/loki/latest/setup/install/helm/configure-storage/).
 
    {{< tabs >}}
    {{% tab name="Local storage" %}}
    ```yaml
    helm upgrade --install loki loki \
-   --repo https://grafana.github.io/helm-charts \
+   --repo https://grafana-community.github.io/helm-charts \
    --version {{< reuse "agw-docs/versions/otel-stack-loki.md" >}} \
    --namespace telemetry \
    --create-namespace \
@@ -37,10 +37,10 @@ Steps to install:
      storage:
        type: filesystem
      auth_enabled: false
+     limits_config:
+       allow_structured_metadata: true
    singleBinary:
      replicas: 1
-   minio:
-     enabled: false
    gateway:
      enabled: false
    test:
@@ -52,8 +52,10 @@ Steps to install:
          installOperator: false
    lokiCanary:
      enabled: false
-   limits_config:
-     allow_structured_metadata: true
+   chunksCache:
+     enabled: false
+   resultsCache:
+     enabled: false
    memberlist:
      service:
        publishNotReadyAddresses: true
@@ -78,8 +80,6 @@ Steps to install:
      replicas: 0
    indexGateway:
      replicas: 0
-   bloomCompactor:
-     replicas: 0
    bloomGateway:
      replicas: 0
    EOF
@@ -88,7 +88,7 @@ Steps to install:
    {{% tab name="Object storage (Amazon S3)" %}}
    ```yaml
    helm upgrade --install loki loki \
-   --repo https://grafana.github.io/helm-charts \
+   --repo https://grafana-community.github.io/helm-charts \
    --version {{< reuse "agw-docs/versions/otel-stack-loki.md" >}} \
    --namespace telemetry \
    --create-namespace \
@@ -110,18 +110,16 @@ Steps to install:
        bucketNames:
          chunks: <chunks-bucket>
          ruler: <ruler-bucket>
-         # For Grafana Enterprise Logs
-         # admin: <admin-bucket>
        s3:
          region: <region>
      auth_enabled: false
+     limits_config:
+       allow_structured_metadata: true
    serviceAccount:
      annotations:
        eks.amazonaws.com/role-arn: <loki-iam-role-arn>
    singleBinary:
      replicas: 1
-   minio:
-     enabled: false
    gateway:
      enabled: false
    test:
@@ -133,8 +131,6 @@ Steps to install:
          installOperator: false
    lokiCanary:
      enabled: false
-   limits_config:
-     allow_structured_metadata: true
    memberlist:
      service:
        publishNotReadyAddresses: true
@@ -159,8 +155,6 @@ Steps to install:
      replicas: 0
    indexGateway:
      replicas: 0
-   bloomCompactor:
-     replicas: 0
    bloomGateway:
      replicas: 0
    EOF
@@ -172,7 +166,7 @@ Steps to install:
 
    ```yaml
    helm upgrade --install tempo tempo \
-   --repo https://grafana.github.io/helm-charts \
+   --repo https://grafana-community.github.io/helm-charts \
    --version {{< reuse "agw-docs/versions/otel-stack-tempo.md" >}} \
    --namespace telemetry \
    --create-namespace \
@@ -198,8 +192,6 @@ Steps to install:
    ```console
    NAME                   READY   STATUS    RESTARTS   AGE
    loki-0                 2/2     Running   0          3m45s
-   loki-chunks-cache-0    2/2     Running   0          3m45s
-   loki-results-cache-0   2/2     Running   0          3m45s
    tempo-0                1/1     Running   0          2m10s
    ```
 
@@ -402,7 +394,7 @@ Deploy separate collectors for logs and traces so you can scale and tune each on
            basicAuth: false
            orgId: 1
            uid: tempo
-           url: http://tempo.telemetry.svc.cluster.local:3100
+           url: http://tempo.telemetry.svc.cluster.local:3200
            isDefault: false
            editable: true
          - orgId: 1

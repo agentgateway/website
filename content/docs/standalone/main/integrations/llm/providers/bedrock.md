@@ -248,7 +248,7 @@ The Kubernetes API takes the same four values capitalized, such as `RuntimePrefe
 
 In the agentgateway UI, the **LLM Models** and **LLM Providers** editors do not set `bedrockEndpointPreference` when you change an entry's provider to **Amazon Bedrock**. A Bedrock entry that does not set `bedrockEndpointPreference` shows **Prefer Runtime** in the **Bedrock endpoint** selector and keeps the `runtimePreferred` default. The UI writes the field only after you choose a value and save the entry.
 
-The preference applies to four route types: chat completions, messages, responses, and Anthropic token counting. Every other route type ignores the preference and uses a fixed endpoint.
+The preference applies to chat completions, messages, and responses. Anthropic token counting follows the preference only when the preference selects Mantle. When the preference selects Runtime, the proxy returns a local estimate for `/v1/messages/count_tokens`. Every other route type ignores the preference and uses a fixed endpoint.
 
 - Model listing always uses Mantle.
 - Embeddings, realtime, Gemini token counting, detection, passthrough, and content generation always use Runtime.
@@ -290,7 +290,7 @@ When a chat request goes to Bedrock Runtime, the `tool_choice` value from the cl
 | A named function or tool | `tool`, with that name |
 | `none`, or omitted | Omitted. Bedrock Converse has no `none` option. The tools are still sent, so the model can still call them. |
 
-The Bedrock model decides which values it accepts. If the model rejects forced tool use, such as `any` or a named tool, the client receives the Bedrock error. For example, Anthropic models reject forced tool use when [extended thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-with-tool-use) is enabled. The tool choice is not changed for requests that use extended thinking.
+The Bedrock model decides which values it accepts. If the model rejects forced tool use, such as `any` or a named tool, the client receives the Bedrock error. For example, Anthropic models reject forced tool use when [extended thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/tool-use) is enabled. The tool choice is not changed for requests that use extended thinking.
 
 ## Service tier {#service-tier}
 
@@ -315,8 +315,7 @@ Bedrock reports the served tier in the `x-amzn-bedrock-service-tier` response he
 
 ## Token counting
 
-Bedrock supports token counting for Anthropic models via the `count_tokens` endpoint.
-Agentgateway automatically handles the required formatting for Bedrock's count-tokens endpoint.
+Bedrock Mantle supports token counting for Anthropic models via the `count_tokens` endpoint. When the Bedrock endpoint preference selects Mantle, the proxy forwards the request to Bedrock's native Anthropic endpoint. When the preference selects Runtime, the proxy returns a local estimate. Bedrock Runtime's CountTokens API does not cover current Claude models.
 
 ```bash
 curl -X POST http://localhost:4000/v1/messages/count_tokens \

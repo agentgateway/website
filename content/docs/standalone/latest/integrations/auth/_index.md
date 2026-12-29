@@ -21,4 +21,6 @@ Agentgateway supports several authentication approaches.
 
 ## Identity providers
 
-Agentgateway includes native MCP authentication providers for the following identity providers. Each provider adapts agentgateway to the OAuth behaviors of that authorization server, such as where it publishes signing keys and whether it supports Dynamic Client Registration.
+Agentgateway has MCP authentication guides for the following identity providers. Most of these guides use a native provider, which adapts agentgateway to the OAuth behaviors of that authorization server, such as where it publishes signing keys and whether it supports Dynamic Client Registration.
+
+Identity providers that serve standard OAuth metadata need no native provider, such as PingFederate. If the identity provider does not let MCP clients register themselves, set `clientId` to a client that you pre-register.

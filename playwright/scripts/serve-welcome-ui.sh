@@ -27,7 +27,8 @@ IMAGE="${AGW_IMAGE:-$(node -e 'import("./scripts/resolve-image.mjs").then(m=>con
 UI_PORT="${UI_HOST_PORT:-15100}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 # Deliberately NOT .agw-runtime — see note 2 above.
-CFG_DIR="$HERE/.agw-welcome-runtime"
+# AGW_RUNTIME_DIR moves the mounted config dir outside the repo, as in serve-fixture-ui.sh.
+CFG_DIR="${AGW_RUNTIME_DIR:-$HERE}/.agw-welcome-runtime"
 
 cleanup() {
   echo "→ stopping…"
@@ -43,6 +44,7 @@ echo "→ starting agentgateway UI ($IMAGE) on :$UI_PORT — no -f, config boots
 docker rm -f agw-ui-welcome >/dev/null 2>&1 || true
 docker run --rm --name agw-ui-welcome --user "$(id -u):$(id -g)" \
   -e ADMIN_ADDR=0.0.0.0:15000 \
+  -e ADMIN_UI_ENABLED=true \
   -v "$CFG_DIR:/config" \
   -p "$UI_PORT:15000" -p 4100:4000 \
   "$IMAGE" &
