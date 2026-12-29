@@ -230,6 +230,7 @@ when it has an empty `tools` list, the converted request omits `tools`,
 When a streamed Chat Completions reply ends with `finish_reason: "error"`, the
 converted Responses stream emits a `response.failed` event with
 `code: "server_error"`.
+{{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
 
 | Responses input | Chat Completions output |
 |-----------------|-------------------------|
@@ -250,6 +251,8 @@ The built-in Gemini and Vertex AI providers also convert Responses requests to
 Chat Completions, with different file rules. For details, see
 [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
+
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
 
 ### Reasoning carryover between formats
 

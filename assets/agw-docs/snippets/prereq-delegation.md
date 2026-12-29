@@ -58,15 +58,53 @@
 
 6. Deploy the httpbin app into both namespaces. The httpbin app exposes endpoints such as `/anything/...`, `/headers`, and `/delay/N` that are useful for verifying routing and policy behavior.
    ```sh
-   curl -sL https://raw.githubusercontent.com/kgateway-dev/kgateway/main/examples/httpbin.yaml \
-     | awk 'BEGIN{skip=0} /^kind: Namespace$/{skip=1} skip==0{print} /^---$/{skip=0}' \
-     | sed 's/namespace: httpbin/namespace: team1/g' \
-     | kubectl apply -f -
-
-   curl -sL https://raw.githubusercontent.com/kgateway-dev/kgateway/main/examples/httpbin.yaml \
-     | awk 'BEGIN{skip=0} /^kind: Namespace$/{skip=1} skip==0{print} /^---$/{skip=0}' \
-     | sed 's/namespace: httpbin/namespace: team2/g' \
-     | kubectl apply -f -
+   for ns in team1 team2; do
+     kubectl apply -n "$ns" -f- <<EOF
+   apiVersion: v1
+   kind: ServiceAccount
+   metadata:
+     name: httpbin
+   ---
+   apiVersion: v1
+   kind: Service
+   metadata:
+     name: httpbin
+     labels:
+       app: httpbin
+       service: httpbin
+   spec:
+     ports:
+     - name: http
+       port: 8000
+       targetPort: 8080
+     selector:
+       app: httpbin
+   ---
+   apiVersion: apps/v1
+   kind: Deployment
+   metadata:
+     name: httpbin
+   spec:
+     replicas: 1
+     selector:
+       matchLabels:
+         app: httpbin
+         version: v1
+     template:
+       metadata:
+         labels:
+           app: httpbin
+           version: v1
+       spec:
+         serviceAccountName: httpbin
+         containers:
+         - image: docker.io/mccutchen/go-httpbin:v2.17.0
+           imagePullPolicy: IfNotPresent
+           name: httpbin
+           ports:
+           - containerPort: 8080
+   EOF
+   done
    ```
 
 7. Verify that the httpbin apps are up and running.

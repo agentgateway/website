@@ -7,7 +7,7 @@ Inspect and manage the agentgateway proxy admin API.
 ### Options
 
 ```
-  -h, --help   help for proxy
+  -h, --help[=true|false]   help for proxy
 ```
 
 ### Options inherited from parent commands
