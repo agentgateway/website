@@ -26,11 +26,11 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
 
 3. If you see a **Browser access is not allowed** notice, click **Apply CORS** so the playground can call the LLM listener from the UI.
 
-4. Optional: Expand **Advanced** to review or change the gateway base URL. The playground sends requests to the `/v1/chat/completions` path under the gateway base URL.
+4. In the **Model** list, select a model. If several models share a match pattern, such as `*`, the list shows the label and details that distinguish each model. If your configuration uses a wildcard model, enter a specific model name in the **Specific model** field, such as `gpt-4o-mini`. If the selected model uses exact header matches, the playground sends those headers with the test request.
 
-5. In the **Model** list, select a model. If several models share a match pattern, such as `*`, the list shows the label and details that distinguish each model. If your configuration uses a wildcard model, enter a specific model name in the **Specific model** field, such as `gpt-4o-mini`. If the selected model uses exact header matches, the playground sends those headers with the test request.
+5. Optional: Expand **System prompt** to review or change the system prompt.
 
-6. Optional: Expand **System prompt** to review or change the system prompt.
+6. Optional: To send the request to a different address, expand **Advanced** and change the **Gateway base URL**. The default is the address where the gateway serves LLM traffic. The playground sends requests to the `/v1/chat/completions` path under this URL.
 
 7. In the **User message** box, enter a prompt, such as `Say hello to agentgateway`, and click **Send**.
 
@@ -41,11 +41,14 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
 
 ## Authentication behavior
 
-The LLM and MCP playgrounds omit browser credentials, including cookies and HTTP basic authentication, when sending requests to the gateway.
+To test a gateway that requires authentication, select an option from the **Authentication** dropdown.
 
-For a bearer token in the LLM playground, select a saved key from **Virtual API key**. Alternatively, select **Raw value** and enter the token in **Raw API key**. The playground sends it in an `Authorization: Bearer` header.
+* **LLM playground**: Select a saved API key. Alternatively, select **Raw value**, and enter the token in the **Raw API key** field.
+* **MCP playground**: Select a saved API key. Alternatively, select **Bearer token**, and enter the token in the **Bearer token** field that opens.
 
-In the MCP playground, enter the token in the **Bearer token** field in the **Configuration** panel.
+Both playgrounds send the key or token in an `Authorization: Bearer` header. The dropdown lists a saved key only if agentgateway stores the original value. If agentgateway stores only a hash of the key, enter the key yourself.
+
+If you sign in to the UI, the dropdown can also show **Signed-in session**. This option sends your UI session cookie instead of a token, and is selected by default. It is available only when the UI and the LLM or MCP traffic share an address, and the gateway accepts the session.
 
 ## Next steps
 
