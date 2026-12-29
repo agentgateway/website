@@ -84,9 +84,9 @@ When a Chat Completions request reaches a provider that answers in the Anthropic
 
 | Provider event | Chat Completions stream behavior |
 |----------------|----------------------------------|
-| `stop_reason: "end_turn"` | The final chunk has `finish_reason: "stop"`. |
-| `stop_reason: "tool_use"` after a tool call reached the client | The final chunk has `finish_reason: "tool_calls"`. |
-| `stop_reason: "tool_use"` without a client-visible tool call | The final chunk has `finish_reason: "stop"`. |
+| `stop_reason` of `end_turn`, `tool_use`, or `pause_turn`, after a tool call reached the client | The final chunk has `finish_reason: "tool_calls"`. |
+| `stop_reason` of `end_turn`, `tool_use`, or `pause_turn`, without a client-visible tool call | The final chunk has `finish_reason: "stop"`. |
+| `stop_reason: "stop_sequence"` | The final chunk has `finish_reason: "stop"`. |
 | `stop_reason: "max_tokens"` or `stop_reason: "model_context_window_exceeded"` | The final chunk has `finish_reason: "length"`. |
 | `stop_reason: "refusal"` | The final chunk has `finish_reason: "content_filter"`. |
 | Provider error before client output | The stream sends an error event and then `[DONE]`. |

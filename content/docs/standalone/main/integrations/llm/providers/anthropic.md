@@ -116,7 +116,7 @@ Example response:
 
 In a `/v1/chat/completions` request to Anthropic, agentgateway converts an inline `file` content part to an Anthropic `document` block. For the required `file.file_data` format and the file parts that the conversion rejects, see [File parts on a converted route]({{< link-hextra path="/documentation/llm/api-types/completions/#file-parts-on-a-converted-route" >}}).
 
-For a streaming request, agentgateway converts the Anthropic Messages stream back to Chat Completions chunks as provider events arrive. The final chunk includes `finish_reason` and `usage`. A completed reply is followed by `[DONE]`. If Anthropic returns an error after output has started, the client receives an error event and no `[DONE]`. The missing `[DONE]` marker lets the client detect the incomplete reply.
+For a streaming request, agentgateway converts the Anthropic Messages stream back to Chat Completions chunks. For the finish reasons and error behavior, see [Streamed replies from Messages providers]({{< link-hextra path="/documentation/llm/api-types/completions/#streamed-replies-from-messages-providers" >}}).
 
 ## Token counting
 
