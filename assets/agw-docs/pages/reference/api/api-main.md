@@ -1871,6 +1871,7 @@ _Appears in:_
 - [CalloutModelRouting](#calloutmodelrouting)
 - [ConcurrencyLimit](#concurrencylimit)
 - [ConditionalModelTarget](#conditionalmodeltarget)
+- [CustomResponse](#customresponse)
 - [Delay](#delay)
 - [DirectResponse](#directresponse)
 - [DirectResponseConditional](#directresponseconditional)
@@ -2301,6 +2302,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `message` _string_ | Custom response message to return to the client. If not specified, defaults to<br />`The request was rejected due to inappropriate content`. |  | Optional: \{\} <br /> |
+| `bodyExpression` _[CELExpression](#celexpression)_ | CEL expression that produces the response body. `guardrails[0]` describes<br />the guard that rejected. |  | MaxLength: 16384 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `statusCode` _integer_ | Status code to return to the client. Defaults to 403. |  | Maximum: 599 <br />Minimum: 200 <br />Optional: \{\} <br /> |
 | `headers` _HTTPHeader array_ | Headers to include in the rejection response. |  | Optional: \{\} <br /> |
 
@@ -3363,6 +3365,7 @@ _Appears in:_
 | `resourceMetadata` _object (keys:string, values:[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#json-v1-apiextensions-k8s-io))_ | Metadata to use for MCP resources,<br />served at the MCP OAuth metadata endpoints. |  | Optional: \{\} <br /> |
 | `provider` _[McpIDP](#mcpidp)_ | Identity provider to use for MCP authentication flows. |  | Optional: \{\} <br /> |
 | `clientId` _string_ | Client ID to use for short-circuiting Dynamic Client Registration.<br />If set, the gateway will not proxy registration requests to the IDP and instead return this client ID. |  | Optional: \{\} <br /> |
+| `clientSecretRef` _[LocalSecretKeyRef](#localsecretkeyref)_ | Reference to a Kubernetes Secret holding the OAuth client secret of the app<br />registration identified by `clientId` (for example Entra ID confidential clients,<br />which require the secret at the token endpoint). The gateway injects it into the<br />token requests it proxies to the provider. Defaults to the `clientSecret` key;<br />override via `clientSecretRef.key`. |  | Optional: \{\} <br /> |
 
 
 #### JWTProvider
@@ -3740,6 +3743,7 @@ _Appears in:_
 - [BasicAuthentication](#basicauthentication)
 - [BedrockGuardrailsAuth](#bedrockguardrailsauth)
 - [GcpAuth](#gcpauth)
+- [JWTMCPConfig](#jwtmcpconfig)
 - [MCPAuthentication](#mcpauthentication)
 - [ModelBackendAuth](#modelbackendauth)
 - [OAuthClientAuth](#oauthclientauth)
@@ -4281,6 +4285,7 @@ _Appears in:_
 | `Typesafe` |  |
 | `Nebius` |  |
 | `CoreWeave` |  |
+| `WorkersAI` |  |
 | `Custom` |  |
 
 
