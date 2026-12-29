@@ -111,6 +111,8 @@ For models other than Claude, agentgateway converts an OpenAI Responses request 
 
 The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message. To send a file by `gs://` or HTTPS URI, use a Chat Completions request instead, as described in [Send file content by URI](#send-file-content-by-uri).
 
+{{< reuse "agw-docs/snippets/gemini-responses-media.md" >}}
+
 ## Use structured outputs {#structured-outputs}
 
 {{< reuse "agw-docs/snippets/gemini-structured-outputs.md" >}}

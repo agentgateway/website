@@ -67,7 +67,7 @@ Deploy your own external authorization service as a backend service that is acce
            app.kubernetes.io/name: ext-authz
        spec:
          containers:
-         - image: gcr.io/istio-testing/ext-authz:1.25-dev
+         - image: registry.istio.io/testing/ext-authz:{{< reuse "agw-docs/versions/istio-ext-authz.md" >}}-dev
            name: ext-authz
            ports:
            - containerPort: 9000
@@ -408,7 +408,7 @@ Instead of a policy, you can add an external authorization filter to a Gateway l
    |-------|-------------|
    | `filters.requests[].type` | The type of the filter. Agentgateway supports only `ExternalAuth`. |
    | `externalAuth.protocol` | The protocol that the authorization service speaks, either `GRPC` or `HTTP`. For `GRPC`, set `grpc`. For `HTTP`, set `http`. |
-   | `externalAuth.backendRef` | The Service of the authorization service. If the Service is in another namespace, create a [ReferenceGrant](https://gateway-api.sigs.k8s.io/api-types/referencegrant/) from the Gateway to the Service. |
+   | `externalAuth.backendRef` | The Service of the authorization service. If the Service is in another namespace, create a [ReferenceGrant](https://gateway-api.sigs.k8s.io/reference/api-types/referencegrant/) from the Gateway to the Service. |
 
 2. Verify that the controller accepted the listener and resolved the filter.
 

@@ -60,8 +60,6 @@ non-default path for that format.
 | `Completions` | `/v1/chat/completions` |
 | `Messages` | `/v1/messages` |
 | `Responses` | `/v1/responses` |
-| `GenerateContent` | `models/{model}:generateContent` and `models/{model}:streamGenerateContent` |
-| `GeminiCountTokens` | `models/{model}:countTokens` |
 | `Decisions` | `/v1/decisions` |
 | `SystemOne` | `/v1/systemone` |
 | `Embeddings` | `/v1/embeddings` |
@@ -76,15 +74,13 @@ shapes, declare each supported format and optionally set a per-format path.
 
 | Client request format | Preferred custom provider format |
 |-----------------------|----------------------------------|
-| OpenAI chat completions | `Completions`, then `Messages` |
-| Anthropic messages | `Messages`, then `GenerateContent` for buffered requests, then `Responses`, then `Completions` |
-| OpenAI responses | `Responses`, then `GenerateContent` for buffered requests, then `Completions` |
+| OpenAI chat completions | `Completions`, then `Messages`, then `Responses` |
+| Anthropic messages | `Messages`, then `Responses`, then `Completions` |
+| OpenAI responses | `Responses`, then `Completions` |
 | OpenAI decisions | `Decisions`, then `SystemOne` |
 | TypeSafe SystemOne | `SystemOne`, then `Decisions` |
 | OpenAI embeddings | `Embeddings` |
 | Anthropic token count | `AnthropicTokenCount` |
-| Native Gemini generation | `GenerateContent` |
-| Native Gemini token count | `GeminiCountTokens` |
 | OpenAI realtime | `Realtime` |
 | Rerank | `Rerank` |
 
@@ -117,16 +113,6 @@ it also applies to `Ollama`, `Groq`, `Huggingface`, and `XAI`.
 The Responses conversion drops extended-thinking history. Chat Completions
 preserves it.
 
-For buffered Messages and Responses requests, `GenerateContent` can be a
-conversion target before OpenAI-compatible formats. Streaming Messages and
-Responses requests do not use this conversion target. When a Responses request
-is converted to `GenerateContent`, the conversion rejects custom tool call
-history because Gemini function calls require object arguments. Image URLs that
-start with `http://`, `https://`, or `gs://` are sent as Gemini `fileData`. The
-MIME type comes from the URL extension or the request's MIME hint. If an HTTP
-URL has neither a URL extension nor a MIME hint, the image is sent as
-`image/jpeg`.
-
 Use the `openai` provider only for the OpenAI API. For other OpenAI-compatible
 servers, use a custom provider with the formats that the server supports.
 To preserve thinking history or connect to a server without `/v1/responses`,
@@ -150,11 +136,11 @@ When an Anthropic messages request is converted to the `Responses` or the
 - A buffered Chat Completions reply with empty `message.content`, empty
   `message.refusal`, and no tool calls returns an empty `content` array, not an
   empty text block.
-- A function call with empty arguments becomes a `tool_use` block whose `input`
-  is `{}`. When the reply reaches the output token limit partway through the
-  arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the
-  partial arguments in `input` as a string instead of an object. Check
-  `stop_reason` before you parse `input`.
+- A function call with object arguments becomes a `tool_use` block whose `input`
+  is that object. Empty or `null` arguments become `{}`. In a buffered reply, a
+  function call is omitted when its arguments are malformed, are a JSON array or
+  scalar, or are truncated by the output token limit. A truncated reply still
+  reports `stop_reason: "max_tokens"`.
 - When the provider rejects a prompt that is longer than the model's context
   window, the converted error message starts with
   `capability_rejected: prompt_too_long`, followed by the original message.
@@ -241,6 +227,8 @@ If the Responses request does not have function tools after conversion, includin
 when it has an empty `tools` list, the converted request omits `tools`,
 `tool_choice`, and `parallel_tool_calls`.
 
+{{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
+
 | Responses input | Chat Completions output |
 |-----------------|-------------------------|
 | `input_image` with `image_url` | `image_url` part. The conversion keeps `detail` and `prompt_cache_breakpoint`. |
@@ -256,10 +244,28 @@ The conversion rejects the following inputs.
 If the upstream is the OpenAI Chat Completions API, a user message that has both
 a file part and an image with a `prompt_cache_breakpoint` is rejected by OpenAI.
 
-The built-in Gemini and Vertex AI providers also convert Responses requests to
-Chat Completions, with different file rules. For details, see
+The built-in Gemini and Vertex AI providers also convert Responses requests, with
+different file rules. For details, see
 [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
+
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
+### OpenAI stored state {#openai-stored-state}
+
+{{< reuse "agw-docs/snippets/responses-stored-state.md" >}}
+
+A `function_call_output` item without a `call_id` is sent as a user message, not
+as a tool result.
+
+### OpenAI chat completions to the Responses format {#openai-chat-completions-to-responses}
+
+When the selected provider format is `Responses`, the conversion maps an OpenAI
+chat completions request to Responses. A Chat Completions request reaches a
+`Responses` provider only when no higher-priority format in the
+[preferred format table](#supported-formats) is available.
+
+{{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
 
 ### Reasoning carryover between formats
 
@@ -304,6 +310,13 @@ ephemeral `cache_control` breakpoint on the document block.
 The conversion rejects a `file_id`, raw base64 string, remote URL, or file part
 with no content. Those forms have no inline content to send to the Messages
 provider.
+
+### Tool calls sent to a Messages provider {#tool-calls-to-messages}
+
+When an OpenAI chat completions request is converted to the Messages format, the
+conversion changes tools as follows.
+
+{{< reuse "agw-docs/snippets/completions-to-messages-tools.md" >}}
 
 ### Anthropic messages to the Completions format
 

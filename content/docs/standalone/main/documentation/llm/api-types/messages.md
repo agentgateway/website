@@ -65,18 +65,16 @@ Agentgateway uses the first of these formats that the provider supports.
 | Order | Provider format | What happens |
 |-------|-----------------|--------------|
 | 1 | `messages` | The request is sent natively, with no conversion. |
-| 2 | Gemini `generateContent` | A buffered request is converted to the native Gemini format. |
+| 2 | `generateContent` | A buffered request is converted to the native Gemini format. A streamed request uses the next format in the list. |
 | 3 | `responses` | The request is converted to the OpenAI Responses format. |
 | 4 | `completions` | The request is converted to the OpenAI Chat Completions format. |
 | 5 | Bedrock Converse | The request is converted to the Amazon Bedrock Converse format. |
 
-The first four rows are values that a `custom` provider declares in its `formats` list. Built-in providers support a fixed set of formats. The `openAI`, `ollama`, `groq`, `huggingface`, and `xai` providers support both `responses` and `completions`. The `azure` provider also supports both formats for models other than Claude. The `gemini` and `vertex` providers support `generateContent`.
+The first four rows are values that a `custom` provider declares in its `formats` list. Built-in providers support a fixed set of formats. The `openAI`, `ollama`, `groq`, `huggingface`, and `xai` providers support both `responses` and `completions`. The `azure` provider also supports both formats for models other than Claude. The `gemini` provider, and the `vertex` provider for Gemini models, support `generateContent` and `completions`.
 
 Bedrock Converse is not a `formats` value. A [`bedrock` provider]({{< link-hextra path="/integrations/llm/providers/bedrock/" >}}) handles Messages requests based on the Bedrock endpoint. On Mantle, Claude models receive the native Anthropic Messages format. On Runtime, Claude models receive the native Anthropic Messages format when native support is available. Requests fall back to Bedrock Converse when native support is not available.
 
 When a provider supports both `responses` and `completions`, agentgateway always converts Messages requests to Responses. This rule is fixed, regardless of the `formats` list order.
-
-For a buffered Messages request to a Gemini or Vertex AI provider, the native `generateContent` format is used before the OpenAI-compatible formats. A streamed Messages request still uses the OpenAI-compatible format.
 
 The Responses conversion drops extended-thinking history. The Chat Completions conversion preserves it.
 
@@ -90,9 +88,10 @@ These behaviors apply to converted replies in the Messages format.
 - A buffered Chat Completions reply that includes `message.refusal` returns that refusal text as a Messages text block and reports `stop_reason: "refusal"`.
 - A buffered Chat Completions reply that includes `tool_calls` reports `stop_reason: "tool_use"`, even when the provider sets `finish_reason: "stop"`.
 - A buffered Chat Completions reply with empty `message.content`, empty `message.refusal`, and no tool calls returns an empty `content` array, not an empty text block.
-- A function call with empty arguments becomes a `tool_use` block whose `input` is `{}`. When the reply reaches the output token limit partway through the arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the partial arguments in `input` as a string instead of an object. Check `stop_reason` before you parse `input`.
+- A function call with object arguments becomes a `tool_use` block whose `input` is that object. Empty or `null` arguments become `{}`. In a buffered reply, a function call is omitted when its arguments are malformed, are a JSON array or scalar, or are truncated by the output token limit. A truncated reply still reports `stop_reason: "max_tokens"`.
 - When the provider rejects a prompt that is longer than the model's context window, the converted error message starts with `capability_rejected: prompt_too_long`, followed by the original message. Clients such as Claude Code use this marker to compact the prompt and retry. The marker is added only to an HTTP 400 error that has the `context_length_exceeded` code, or that has no code and a message that says the prompt exceeds the context window. An error that already contains `capability_rejected:` keeps its message. A Gemini or Vertex AI provider returns errors in the Google format, which does not get the marker.
 - Response usage follows Anthropic Messages conventions. The `usage.input_tokens` field excludes prompt-cache tokens. When the provider returns them, `usage.cache_read_input_tokens` and `usage.cache_creation_input_tokens` report cache tokens separately. When a Gemini OpenAI-compatible response reports reasoning tokens separately from `usage.completion_tokens`, the converted `usage.output_tokens` value includes visible output and reasoning tokens.
+- When a streaming Chat Completions reply fails, the converted Messages stream emits the content blocks that arrived before the failure. Then, the stream emits an Anthropic `error` event. Failures include provider error chunks and streams that end with `finish_reason: "error"`.
 
 ### Converting to the Responses format
 
