@@ -92,7 +92,7 @@ EOF
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
 ## Tune OTLP export throughput {#tune-otlp-export-throughput}
 
-Use the `otlp.export` block to change how access log records are batched, queued, and sent to the collector. These settings help when the collector receives traffic bursts. They also help bound gateway memory during a collector outage.
+Use the `otlp.export` block to change how access log records are batched, queued, and sent to the collector. For example, larger batches help during traffic bursts, and a smaller queue limits how much memory the gateway proxy uses during a collector outage. Use the `otlp.retry` block to change which failed export requests are retried.
 
 1. Update the {{< reuse "agw-docs/snippets/policy.md" >}} to add `otlp.export` settings.
 
@@ -143,18 +143,29 @@ Use the `otlp.export` block to change how access log records are batched, queued
    | `otlp.export.queue.maxBytes` | Maximum encoded size of records waiting or being exported. Defaults to `64Mi`. Records over the queue limit are dropped. |
    | `otlp.export.concurrency` | Maximum number of export requests in flight. Defaults to `1`. The API server accepts values from `1` through `64`. |
 
-   The `otlp.retry` block controls which failed export requests are retried. Retryable failures include connection errors, timeouts, and retryable OTLP responses. The `codes` list replaces the default retryable HTTP status codes `408`, `429`, `502`, `503`, and `504`. Do not set `retry.precondition` or `retry.condition` on OTLP export retries. The API server rejects those fields for OTLP export.
+   | `otlp.retry.attempts` | Maximum number of retries for a failed export request. If you omit the `retry` block, the proxy retries up to 3 times. |
+   | `otlp.retry.backoff` | Time to wait between attempts. If you omit the `retry` block, the proxy waits `1s`. |
+   | `otlp.retry.codes` | HTTP status codes to retry. Replaces the default codes `408`, `429`, `502`, `503`, and `504`. Connection errors and timeouts are always retried. |
+
+   The `retry.precondition` and `retry.condition` fields are not supported for OTLP export. The API server rejects a policy that sets them.
 
 2. Check the export metrics to see whether records are exported or dropped.
 
    ```sh
    kubectl -n {{< reuse "agw-docs/snippets/namespace.md" >}} port-forward deployment/agentgateway-proxy 15020:15020 &
    PF_PID=$!
+   sleep 2
    curl -s localhost:15020/metrics | grep 'agentgateway_telemetry_export_records_total'
    kill $PF_PID
    ```
 
-   The metric includes one series for each export outcome, including records that were exported and records that were dropped because the queue was full.
+   Example output: The `outcome` label shows what happened to the records, such as `exported`. An outcome like `retries_exhausted` or `queue_full` means that records were lost.
+
+   ```console
+   agentgateway_telemetry_export_records_total{signal="logs",outcome="exported"} 5
+   ```
+
+To tune the export of traces, see [Tune trace export]({{< link-hextra path="/documentation/observability/traces/setup/#tune-trace-export" >}}).
 {{% /version %}}
 
 ## Verify log export

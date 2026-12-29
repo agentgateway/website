@@ -46,7 +46,7 @@ Error: failed to parse jwtSign signingKey: failed to load RSA signing key
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
 ### Add per-request claims {#add-per-request-claims}
 
-Use CEL expressions in `claimExpressions` to compute JWT claims from each request. The expression result becomes the claim's JSON value. The value can be a string, number, boolean, list, or map.
+Use Common Expression Language (CEL) expressions in `claimExpressions` to compute JWT claims from each request. The result can be a string, number, boolean, list, or map.
 
 ```yaml
 backendAuth:
@@ -63,7 +63,6 @@ backendAuth:
       groups: 'request.headers["user-groups"].split(",")'
     requiredClaims:
     - sub
-    - iss
     ttl: 60s
 ```
 
@@ -72,7 +71,7 @@ backendAuth:
 | Field | Description |
 | -- | -- |
 | `claimExpressions` | Optional map of claim names to CEL expressions. Claim names must not be empty, must not overlap with names in `claims`, and must not be `iat`, `exp`, or `nbf`. |
-| `requiredClaims` | Optional list of claims that must be present. Each entry must name a claim in `claims` or `claimExpressions`, and must not be `iat`, `exp`, or `nbf`. A required expression claim that fails or evaluates to null rejects the request. |
+| `requiredClaims` | Optional list of claims that must be present. Each entry must name a claim in `claims` or `claimExpressions`. If the expression of a required claim fails or evaluates to null, agentgateway rejects the request with a `500` response and the body `backend authentication failed`. If the claim is not required, agentgateway leaves the claim out of the token. |
 
-Static claims are always present, even when their value is null. Use `requiredClaims` for an expression claim when the backend must receive that claim on every request. For example, `jwt.sub` is available only after a frontend JWT or OIDC policy authenticates the request. Header-derived claims are safe only when a trusted intermediary sets or overwrites the source header before the request reaches agentgateway.
+The `jwt.sub` variable is available only after a frontend JWT or OIDC policy authenticates the request. Clients can set any value in a request header. Use a header in a claim only when a trusted proxy sets or overwrites the header before the request reaches agentgateway.
 {{% /version %}}

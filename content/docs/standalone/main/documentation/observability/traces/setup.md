@@ -237,3 +237,27 @@ frontendPolicies:
 ```
 {{% /tab %}}
 {{< /tabs >}}
+
+## Tune trace export {#tune-trace-export}
+
+Use the `tracing.export` section to change how spans are batched, queued, and sent to the collector, and the `tracing.policies.retry` section to change which failed export requests are retried.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+frontendPolicies:
+  tracing:
+    host: localhost:4317
+    randomSampling: true
+    policies:
+      retry:
+        attempts: 5
+        backoff: 1s
+    export:
+      batch:
+        maxRecords: 256
+        interval: 2s
+      queue:
+        maxRecords: 10000
+```
+
+The fields work the same as for access logs. For a description of each field, and for the metrics that show dropped records, see [Tune export and retries]({{< link-hextra path="/documentation/observability/access-logs/export/#tune-export" >}}).

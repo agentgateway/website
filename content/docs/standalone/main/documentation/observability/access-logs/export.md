@@ -229,3 +229,53 @@ frontendPolicies:
           - server.address
 ```
 
+### Tune export and retries {#tune-export}
+
+Use the `otlp.export` section to change how access log records are batched, queued, and sent to the collector. For example, larger batches help during traffic bursts, and a smaller queue limits how much memory agentgateway uses during a collector outage. Use the `otlp.policies.retry` section to change which failed export requests are retried.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+frontendPolicies:
+  accessLog:
+    otlp:
+      host: localhost:4317
+      policies:
+        retry:
+          attempts: 5
+          backoff: 1s
+          codes: [429, 503]
+      export:
+        batch:
+          maxRecords: 256
+          maxBytes: 2097152
+          interval: 2s
+        queue:
+          maxRecords: 10000
+          maxBytes: 33554432
+        concurrency: 2
+```
+
+| Field | Description |
+|-------|-------------|
+| `export.batch.maxRecords` | Maximum number of records in one export request. Defaults to `512`. |
+| `export.batch.maxBytes` | Maximum encoded size of one export request, in bytes. Defaults to `4194304` (4 MiB). A single larger record is sent alone. |
+| `export.batch.interval` | Maximum time that a record waits before a partial batch is sent. Defaults to `1s` for access logs and `5s` for traces. |
+| `export.queue.maxRecords` | Maximum number of records that are waiting or being exported. Defaults to `65536`. Agentgateway drops records over the limit. |
+| `export.queue.maxBytes` | Maximum encoded size of the records that are waiting or being exported, in bytes. Defaults to `67108864` (64 MiB). Agentgateway drops records over the limit. |
+| `export.concurrency` | Maximum number of export requests in flight. Defaults to `1`. |
+| `policies.retry.attempts` | Maximum number of retries for a failed export request. If you omit the `retry` section, agentgateway retries up to 3 times. |
+| `policies.retry.backoff` | Time to wait between attempts. If you omit the `retry` section, agentgateway waits `1s`. |
+| `policies.retry.codes` | HTTP status codes to retry. Replaces the default codes `408`, `429`, `502`, `503`, and `504`. Connection errors and timeouts are always retried. |
+
+To see whether records are exported or dropped, check the export metrics.
+
+```sh
+curl -s localhost:15020/metrics | grep agentgateway_telemetry_export_records_total
+```
+
+Example output: The `outcome` label shows what happened to the records, such as `exported`. An outcome like `retries_exhausted` or `queue_full` means that records were lost.
+
+```console
+agentgateway_telemetry_export_records_total{signal="logs",outcome="exported"} 12
+agentgateway_telemetry_export_records_total{signal="logs",outcome="retries_exhausted"} 1
+```
