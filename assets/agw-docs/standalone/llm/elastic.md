@@ -239,7 +239,7 @@ Agentgateway exposes Prometheus metrics on port `15020`. Run an OpenTelemetry Co
      --network elastic \
      --add-host=host.docker.internal:host-gateway \
      -v "$PWD/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro" \
-     otel/opentelemetry-collector-contrib:0.128.0
+     otel/opentelemetry-collector-contrib:0.167.0
    ```
 
    For Elastic Cloud, pass the connection details as environment variables:
@@ -251,7 +251,7 @@ Agentgateway exposes Prometheus metrics on port `15020`. Run an OpenTelemetry Co
      -e ELASTIC_APM_HOST \
      -e ELASTIC_APM_PORT \
      -e ELASTIC_APM_SECRET_TOKEN \
-     otel/opentelemetry-collector-contrib:0.128.0
+     otel/opentelemetry-collector-contrib:0.167.0
    ```
 
 For production deployments, review the collector's resource limits, batching, and deployment model for your expected telemetry volume.
@@ -321,7 +321,7 @@ Agentgateway and the collector batch their exports, so allow several seconds for
 - Check the agentgateway output for OTLP trace or access-log exporter errors.
 - Check the collector output for metrics scrape or export errors.
 
-For more information, see the [Elastic APM OpenTelemetry documentation](https://www.elastic.co/guide/en/apm/guide/current/open-telemetry.html).
+For more information, see the [Elastic APM OpenTelemetry documentation](https://www.elastic.co/docs/solutions/observability/apm/opentelemetry).
 
 ## Cleanup
 

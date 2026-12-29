@@ -56,7 +56,7 @@ Review the dashboard in the **LLM > Analytics** page. Open [http://localhost:150
 {{< reuse-image-dark srcDark="img/ui-cost-dashboard-tokens-dark.png" alt="agentgateway Analytics dashboard showing token traffic over time, with group-by and measure controls" >}}
 
 > [!NOTE]
-> The separate **LLM > Costs** page ([http://localhost:15000/ui/llm/costs](http://localhost:15000/ui/llm/costs)) is where you *manage the cost catalog* (import or override pricing), not where you view spend. See [Model costs]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}) for catalog setup.
+> The separate {{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}} page ([{{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}]({{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}})) is where you *manage the cost catalog* (import or override pricing), not where you view spend. See [Model costs]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}) for catalog setup.
 
 ### Group by and measure
 
