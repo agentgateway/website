@@ -29,12 +29,12 @@ The following example sets up a proxy that Devin Desktop must log in to before i
    frontendPolicies:
      connect:
        mode: route
-   binds:
-   - port: 3000
-     listeners:
-     - name: connect
-       protocol: HTTP
-       policies:
+   gateways:
+     default:
+       port: 3000
+       listeners:
+       - name: connect
+         protocol: HTTP
          basicAuth:
            htpasswd:
              file: htpasswd.txt
@@ -44,10 +44,11 @@ The following example sets up a proxy that Devin Desktop must log in to before i
              header:
                name: proxy-authorization
                prefix: "Basic "
-       routes:
-       - name: devin-egress
-         backends:
-         - dynamic: {}
+   routes:
+   - name: devin-egress
+     gateways: default/connect
+     backends:
+     - dynamic: {}
    EOF
    ```
 
@@ -111,7 +112,7 @@ For more information, see the [Devin Desktop proxy documentation](https://docs.d
 2. In the terminal where agentgateway is running, verify that the log shows `CONNECT` requests from Devin Desktop with `http.status=200`. The `http.host` field is the destination.
 
    ```console
-   info	request gateway=default/default listener=connect route=default/devin-egress ... http.method=CONNECT http.host=<destination> http.path=/ http.version=HTTP/1.1 http.status=200 protocol=http
+   info	request gateway=default/default listener=default/connect route=default/devin-egress ... http.method=CONNECT http.host=<destination> http.path=/ http.version=HTTP/1.1 http.status=200 protocol=http
    ```
 
 ## Restrict destinations {#restrict-destinations}
@@ -119,13 +120,14 @@ For more information, see the [Devin Desktop proxy documentation](https://docs.d
 To allow only the destinations that Devin Desktop needs, list them in the route's `hostnames` field. Use the `http.host` values from the agentgateway log in the previous section. A `CONNECT` request to any other destination is refused with a `404` response.
 
 ```yaml
-      routes:
-      - name: devin-egress
-        hostnames:
-        - <destination-1>
-        - <destination-2>
-        backends:
-        - dynamic: {}
+routes:
+- name: devin-egress
+  gateways: default/connect
+  hostnames:
+  - <destination-1>
+  - <destination-2>
+  backends:
+  - dynamic: {}
 ```
 
 Devin Desktop can connect to new destinations after an update. If Devin Desktop stops working, check the agentgateway log for refused `CONNECT` requests and add their hosts to the list.
