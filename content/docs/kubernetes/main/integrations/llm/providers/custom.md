@@ -74,7 +74,7 @@ shapes, declare each supported format and optionally set a per-format path.
 
 | Client request format | Preferred custom provider format |
 |-----------------------|----------------------------------|
-| OpenAI chat completions | `Completions`, then `Messages` |
+| OpenAI chat completions | `Completions`, then `Messages`, then `Responses` |
 | Anthropic messages | `Messages`, then `Responses`, then `Completions` |
 | OpenAI responses | `Responses`, then `Completions` |
 | OpenAI decisions | `Decisions`, then `SystemOne` |
@@ -113,12 +113,6 @@ it also applies to `Ollama`, `Groq`, `Huggingface`, and `XAI`.
 The Responses conversion drops extended-thinking history. Chat Completions
 preserves it.
 
-If the upstream is the OpenAI Chat Completions API, some reasoning models reject
-requests that set both function tools and a reasoning effort other than `none`.
-For GPT model names with version `5.3` or later, including GPT-6 series names,
-requests converted with function tools use `reasoning_effort: "none"`. Use the
-Responses format for models that do not support the `none` reasoning effort.
-
 Use the `openai` provider only for the OpenAI API. For other OpenAI-compatible
 servers, use a custom provider with the formats that the server supports.
 To preserve thinking history or connect to a server without `/v1/responses`,
@@ -142,11 +136,11 @@ When an Anthropic messages request is converted to the `Responses` or the
 - A buffered Chat Completions reply with empty `message.content`, empty
   `message.refusal`, and no tool calls returns an empty `content` array, not an
   empty text block.
-- A function call with empty arguments becomes a `tool_use` block whose `input`
-  is `{}`. When the reply reaches the output token limit partway through the
-  arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the
-  partial arguments in `input` as a string instead of an object. Check
-  `stop_reason` before you parse `input`.
+- A function call with object arguments becomes a `tool_use` block whose `input`
+  is that object. Empty or `null` arguments become `{}`. In a buffered reply, a
+  function call is omitted when its arguments are malformed, are a JSON array or
+  scalar, or are truncated by the output token limit. A truncated reply still
+  reports `stop_reason: "max_tokens"`.
 - When the provider rejects a prompt that is longer than the model's context
   window, the converted error message starts with
   `capability_rejected: prompt_too_long`, followed by the original message.
@@ -233,6 +227,8 @@ If the Responses request does not have function tools after conversion, includin
 when it has an empty `tools` list, the converted request omits `tools`,
 `tool_choice`, and `parallel_tool_calls`.
 
+{{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
+
 | Responses input | Chat Completions output |
 |-----------------|-------------------------|
 | `input_image` with `image_url` | `image_url` part. The conversion keeps `detail` and `prompt_cache_breakpoint`. |
@@ -252,6 +248,17 @@ The built-in Gemini and Vertex AI providers also convert Responses requests to
 Chat Completions, with different file rules. For details, see
 [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
+
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
+### OpenAI chat completions to the Responses format {#openai-chat-completions-to-responses}
+
+When the selected provider format is `Responses`, the conversion maps an OpenAI
+chat completions request to Responses. A Chat Completions request reaches a
+`Responses` provider only when no higher-priority format in the
+[preferred format table](#supported-formats) is available.
+
+{{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
 
 ### Reasoning carryover between formats
 
@@ -311,7 +318,7 @@ preserves reasoning history and handles the following fields.
 | `tool_choice` | Sent only when the value can require a tool. If no tools remain after conversion, `auto` and `none` are dropped, and `disable_parallel_tool_use` is dropped. A required or named tool choice is still sent, so the provider reports the missing tool. If the choice names only a server tool that Chat Completions cannot send, the request fails before it reaches the provider. |
 | `stop_sequences` | Sent as `stop`. When the reply has `finish_reason: "stop"` and a string in the vLLM `stop_reason` field or the SGLang `matched_stop` field, the Messages reply has `stop_reason: "stop_sequence"` and that string in `stop_sequence`. A numeric stop-token ID is ignored, so a natural end of turn still returns `stop_reason: "end_turn"`. |
 
-Certain models, such as `gpt-5.3`, reject a Chat Completions request that sets both a reasoning effort and tools. When an Anthropic messages client sends a request with tools to one of these models through a `Completions` provider, the request is sent with `reasoning_effort: "none"`, and any thinking that the client asked for through `thinking` or `output_config.effort` is dropped.
+The OpenAI Chat Completions API rejects function tools with a reasoning effort other than `none` for some reasoning models. When the model name starts with `gpt-` and its version is `5.3` or later, such as `gpt-5.3` or `gpt-6`, a request with tools is sent with `reasoning_effort: "none"`. Any thinking that the client asked for through `thinking` or `output_config.effort` is dropped. If a model does not support the `none` effort, declare the `Responses` format instead.
 
 Older OpenAI chat models whose IDs start with `gpt-3.5`, `gpt-4`, or
 `chatgpt-4o` reject reasoning effort. When an Anthropic messages client sends a
