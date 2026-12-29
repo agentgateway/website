@@ -158,6 +158,6 @@ Agentgateway recognizes the standard LLM serving paths, such as `/v1/chat/comple
 
 To serve the standard LLM paths under a base path, set `llm.pathPrefix`. For example, `pathPrefix: /tenant-a` lets clients call `/tenant-a/v1/chat/completions`. The gateway removes `/tenant-a` before model routing and before forwarding the request to the provider, and returns a `404` error for requests outside the prefix. The prefix must start with `/`, and cannot include a query or a fragment. You can set only one prefix, and a trailing slash is ignored.
 
-When the selected model changes the upstream model name, the gateway rewrites the model before forwarding the request. The rewrite applies to JSON request bodies and multipart form data, such as `/v1/audio/transcriptions`. For multipart requests, file fields and non-model fields are preserved while each `model` form field is rewritten.
+When the selected model changes the upstream model name, the gateway rewrites the model before forwarding the request. The rewrite applies to JSON request bodies and multipart form data, such as `/v1/audio/transcriptions`. For the multipart requirements, see [Virtual models]({{< link-hextra path="/documentation/llm/virtual-models/" >}}).
 
 {{< reuse "agw-docs/pages/agentgateway/llm/model-exposure-patterns.md" >}}

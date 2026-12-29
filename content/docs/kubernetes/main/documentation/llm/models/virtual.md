@@ -21,7 +21,9 @@ Four routing strategies are available, and each virtual model uses exactly one o
 | `conditional` | The first CEL expression that evaluates to `true`. | Tiering by header, body, or other request context. |
 | `callout` | The model name returned by an HTTP service. | Centralized routing logic, tenant-aware model selection, and sticky routing decisions. |
 
-After a virtual model selects a target, the gateway rewrites the request so that the provider receives the selected model. This rewrite applies to JSON request bodies, multipart form data such as `/v1/audio/transcriptions`, and provider URL paths that encode the model, such as Bedrock, Vertex AI, and Gemini requests. For multipart requests, file fields and non-model fields are preserved while each `model` form field is rewritten. For URL-path requests, the gateway rewrites the path and does not add `model` to the request body.
+After a virtual model selects a target, the gateway rewrites the request so that the provider receives the selected model. This rewrite applies to JSON request bodies, multipart form data such as `/v1/audio/transcriptions`, and provider URL paths that encode the model, such as Bedrock, Vertex AI, and Gemini requests. For URL-path requests, the gateway rewrites the path and does not add `model` to the request body.
+
+A multipart request must have exactly one `model` form field. If the field is missing or appears more than once, the request fails with a `400` error. The other form fields, such as the uploaded file, are forwarded unchanged.
 
 To see which target served a request, check the access log or the trace span. The `agw.ai.original_model` attribute records the virtual model name that the client sent, and `gen_ai.request.model` records the model that the selected target sends to the provider. For more information, see [Generative AI attributes]({{< link-hextra path="/documentation/observability/traces/attribute-reference/#generative-ai-attributes-llm" >}}).
 

@@ -70,6 +70,12 @@ routes:
 > [!NOTE]
 > For detailed information about model routing and configuration modes, see [Model routing and aliases]({{< link-hextra path="/documentation/llm/about/" >}}).
 
+## OpenAI stored state {#openai-stored-state}
+
+{{< reuse "agw-docs/snippets/responses-stored-state.md" >}}
+
+A `function_call_output` item without a `call_id` is sent as a user message, not as a tool result.
+
 ## Usage in converted replies
 
 Responses replies follow OpenAI usage conventions, even when agentgateway converts the upstream provider response from another format. When a provider reports prompt-cache tokens, `usage.input_tokens` includes those tokens. When they are available, cache counts are also reported separately in `usage.input_tokens_details.cached_tokens` and `usage.input_tokens_details.cache_write_tokens`.
