@@ -265,19 +265,19 @@ When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Man
 
 Bedrock rejects a Claude request if the `anthropic-beta` header contains a value that Bedrock does not support. Clients such as Claude Code send several of these values. How agentgateway handles the header depends on the format of the request that reaches Bedrock.
 
-* **Bedrock Converse**: The proxy removes the `anthropic-beta` values that are not on a built-in allowlist. The allowlist includes the beta values that Bedrock accepts, such as `context-1m-2025-08-07` and `interleaved-thinking-2025-05-14`. Converse also rejects some values that the Anthropic Messages APIs accept, such as `compact-2026-01-12` and `tool-search-tool-2025-10-19`. Converse requests drop these values even when they are on the allowlist.
-* **Anthropic Messages**: The proxy removes the `anthropic-beta` values that are not on the same built-in allowlist by default.
+* **Bedrock Converse**: Agentgateway always removes the `anthropic-beta` values that are not on a built-in allowlist. The allowlist has the beta values that Bedrock accepts, such as `context-1m-2025-08-07` and `interleaved-thinking-2025-05-14`. Converse also rejects some values that the Anthropic Messages APIs accept, such as `compact-2026-01-12` and `tool-search-tool-2025-10-19`. These values are removed from Converse requests even when they are on the allowlist.
+* **Anthropic Messages**: Agentgateway removes the `anthropic-beta` values that are not on the same allowlist.
 
-Before filtering the header, the proxy maps `advanced-tool-use-2025-11-20` to the two Bedrock beta values `tool-search-tool-2025-10-19` and `tool-examples-2025-10-29`, and removes duplicate values.
+Before it filters the header, agentgateway maps `advanced-tool-use-2025-11-20` to the two Bedrock beta values `tool-search-tool-2025-10-19` and `tool-examples-2025-10-29`, and removes duplicate values.
 
-To change the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable to a comma-separated list of beta values before you start agentgateway. The list replaces the built-in allowlist for both request formats. Include the `default` value to keep the built-in allowlist and add to it. If you omit `default`, only the values that you list are allowed.
+To change the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable to a comma-separated list of beta values before you start agentgateway. The list replaces the built-in allowlist for both request formats. Include the `default` value to keep the built-in allowlist and add to it. If you leave out `default`, only the values that you list are allowed.
 
 ```sh
-export AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS="default"
+export AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS="default,<beta-value>"
 agentgateway -f config.yaml
 ```
 
-For example, a client sends `anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,advanced-tool-use-2025-11-20,extended-cache-ttl-2025-04-11,prompt-caching-scope-2026-01-05`. An Anthropic Messages request reaches Bedrock with `anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,tool-search-tool-2025-10-19,tool-examples-2025-10-29`. A Converse request also drops `tool-search-tool-2025-10-19`, because Converse rejects it.
+For example, a client sends `anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,advanced-tool-use-2025-11-20,extended-cache-ttl-2025-04-11,prompt-caching-scope-2026-01-05`, and you use the built-in allowlist. An Anthropic Messages request reaches Bedrock with `anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,tool-search-tool-2025-10-19,tool-examples-2025-10-29`. A Converse request also drops `tool-search-tool-2025-10-19`, because Converse rejects it.
 
 ## Tool choice
 
