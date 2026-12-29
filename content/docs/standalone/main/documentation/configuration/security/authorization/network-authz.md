@@ -69,10 +69,10 @@ The following CEL variables are available in network authorization rules. For ev
 | `source.subject`, `source.subjectCn`, `source.issuer` | `string` | Subject, subject common name (CN), and issuer of the client certificate. |
 | `destination.address` | `string` | IP address on agentgateway that the downstream connection was made to. This is the local address of the listener, not the address of the backend that the connection is routed to. |
 | `destination.port` | `uint` | Port on agentgateway that the downstream connection was made to. |
-| `destination.hostname` | `string` | Server Name Indication (SNI) hostname that agentgateway read from the TLS handshake. Set only on listeners with the `TLS` protocol. Unset on HTTP and HTTPS listeners, even when the client sends SNI, and when the client sends no SNI. See the warning that follows. |
+| `destination.hostname` | `string` | Server Name Indication (SNI) hostname that agentgateway read from the TLS handshake. Set on listeners with the `TLS` or `HTTPS` protocol when the client sends SNI. Otherwise unset. See the warning that follows. |
 
 > [!WARNING]
-> `destination.hostname` is set only on listeners with the `TLS` protocol. It is unset on HTTP and HTTPS listeners, even when the client sends SNI, and for clients that send no SNI. A `require` rule that references an unset variable never matches, so the rule denies every such connection. Verify it against the traffic you expect before you rely on it.
+> `destination.hostname` is unset on HTTP listeners, and for clients that send no SNI, such as clients that connect to an IP address. A `require` rule that references an unset variable never matches, so the rule denies every such connection. Verify it against the traffic you expect before you rely on it.
 
 > [!WARNING]
 > `source.port` and `destination.port` are unsigned integers. Comparisons with a plain integer, such as `source.port > 1024`, work. Arithmetic with a plain integer, such as `source.port % 2 == 0`, fails to evaluate, so the rule never matches. Convert the port with `int(source.port)`, or write the number as an unsigned integer, such as `2u`.
@@ -119,13 +119,25 @@ Do not compare `source.identity` with a SPIFFE ID string. `source.identity` is a
 
 ### Require TLS SNI
 
-For TLS connections, use `destination.hostname` to require a specific SNI hostname before the connection proceeds. Because this is a `require` rule, a connection that carries no SNI does not match it and is rejected. Apply the policy only to listeners with the `TLS` protocol.
+For TLS connections, use `destination.hostname` to require a specific SNI hostname before the connection proceeds. Because this is a `require` rule, a connection that carries no SNI does not match it and is rejected.
+
+The following example sets the policy on one gateway. In the top-level `frontendPolicies` section, the rule applies to every gateway, so it also rejects all connections to your HTTP listeners.
 
 ```yaml
-frontendPolicies:
-  networkAuthorization:
-    rules:
-    - require: 'destination.hostname == "db.internal.example.com"'
+gateways:
+  default:
+    port: 3443
+    protocol: HTTPS
+    tls:
+      cert: certs/cert.pem
+      key: certs/key.pem
+    frontendPolicies:
+      networkAuthorization:
+        rules:
+        - require: 'destination.hostname == "db.internal.example.com"'
+routes:
+- backends:
+  - host: localhost:8080
 ```
 
 ### Layered L4+L7 controls

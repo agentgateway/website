@@ -102,6 +102,8 @@ You can attach an external authorization policy to a Gateway, HTTPRoute, or back
 
 Gateway and HTTPRoute targets use the `traffic.extAuth` section so that authorization runs before the proxy selects a backend. Backend targets use the `backend.extAuth` section so that authorization runs after backend selection, which is useful when the authorization service shapes the outgoing request, for example by inserting a token, or when a route load-balances or fails over across multiple backends.
 
+If a request repeats a header, the authorization service gets one header with all of the values, joined by `, `. `Cookie` values are joined by `; `.
+
 {{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 To check every request on a listener before route selection, you can also use a [listener ExternalAuth filter](#listener-filter).
 {{< /version >}}
