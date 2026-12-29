@@ -41,3 +41,5 @@ The following functions can be used in all policy types.
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Functions" %}}
 
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Standard Functions" %}}
+
+{{< reuse "agw-docs/pages/reference/cel/function-behavior.md" >}}

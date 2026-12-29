@@ -177,3 +177,5 @@ To define reusable functions from CEL expressions, see
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Functions" %}}
 
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Standard Functions" %}}
+
+{{< reuse "agw-docs/pages/reference/cel/function-behavior.md" >}}
