@@ -21,13 +21,15 @@ Four routing strategies are available, and each virtual model uses exactly one o
 | `conditional` | The first CEL expression that evaluates to `true`. | Tiering by header, body, or other request context. |
 | `callout` | The model name returned by an HTTP service. | Centralized routing logic, tenant-aware model selection, and sticky routing decisions. |
 
-After a virtual model selects a target, the gateway rewrites the request so that the provider receives the selected model. This rewrite applies to JSON request bodies, multipart form data such as `/v1/audio/transcriptions`, and provider URL paths that encode the model, such as Bedrock, Vertex AI, and Gemini requests. For multipart requests, file fields and non-model fields are preserved while each `model` form field is rewritten. For URL-path requests, the gateway rewrites the path and does not add `model` to the request body.
+After a virtual model selects a target, the gateway rewrites the request so that the provider receives the selected model. This rewrite applies to JSON request bodies, multipart form data such as `/v1/audio/transcriptions`, and provider URL paths that encode the model, such as Bedrock, Vertex AI, and Gemini requests. For URL-path requests, the gateway rewrites the path and does not add `model` to the request body.
+
+A multipart request must have exactly one `model` form field. If the field is missing or appears more than once, the request fails with a `400` error. The other form fields, such as the uploaded file, are forwarded unchanged.
 
 To see which target served a request, check the access log or the trace span. The `agw.ai.original_model` attribute records the virtual model name that the client sent, and `gen_ai.request.model` records the model that the selected target sends to the provider. For more information, see [Generative AI attributes]({{< link-hextra path="/documentation/observability/traces/attribute-reference/#generative-ai-attributes-llm" >}}).
 
 Targets are usually `Internal` concrete models. Clients cannot request them directly, and they stay out of `/v1/models`. Weighted, conditional, and callout routing can also select another virtual model. A nested virtual model must be `Public`, and nesting is limited to 4 levels. Failover targets must be concrete models. For more on visibility and nesting, see [About models]({{< link-hextra path="/documentation/llm/models/about/" >}}).
 
-In `/v1/models`, a weighted or conditional virtual model gets its metadata from its targets. The model reports the smallest limits and only the values that every target has, such as `preferred_endpoints`. One target without metadata empties a list. A nested virtual model has no metadata, so a nested target empties the lists of its parent. Failover and callout virtual models list no target metadata, because callout selects the target for each request.
+In `/v1/models`, a weighted, conditional, or failover virtual model gets target-derived fields from its targets. The model reports the smallest limits and only the values that every target has, such as `preferred_endpoints`. If one target has no catalog metadata, the shared list is empty. A nested virtual model has no target-derived fields, so any list that its parent shares across targets is empty. Callout virtual models list no target-derived fields, because callout selects the target for each request.
 
 {{< reuse "agw-docs/snippets/model-exposure-patterns-tip.md" >}}
 
@@ -164,7 +166,7 @@ Use `virtualModel.weighted` to distribute requests across targets by relative we
    Every `modelRef` in this guide also accepts the optional `group` and `kind` fields, such as `{{< reuse "agw-docs/snippets/group.md" >}}` and `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}`. Set both or omit both. If you omit them, the reference selects a model of the same kind as the virtual model.
 
    > [!NOTE]
-   > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through it, such as `openai/gpt-5-mini`. Otherwise, the target's exact `match.model` value is used.
+   > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through that model, such as `openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}`. Otherwise, the target's exact `match.model` value is used. The `targets[].model` value must match the referenced model's `match.model` pattern. The target is pinned to the referenced model, so a more specific model on the same listener cannot take the request.
 
 2. Send several requests and count which target served each one.
 

@@ -20,8 +20,8 @@ agctl standalone apply -f FILENAME [flags]
 ### Options
 
 ```
-  -f, --filename string   YAML or JSON file (use - for stdin)
-  -h, --help              help for apply
+  -f, --filename string     YAML or JSON file (use - for stdin)
+  -h, --help[=true|false]   help for apply
 ```
 
 ### Options inherited from parent commands

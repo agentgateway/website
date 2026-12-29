@@ -1,4 +1,4 @@
-Configure [Vertex AI](https://cloud.google.com/products/gemini-enterprise-agent-platform) as an LLM provider in {{< reuse "agw-docs/snippets/agentgateway.md" >}}.
+Configure [Vertex AI](https://cloud.google.com/gemini/platform) as an LLM provider in {{< reuse "agw-docs/snippets/agentgateway.md" >}}.
 
 ## Before you begin
 
@@ -6,7 +6,7 @@ Configure [Vertex AI](https://cloud.google.com/products/gemini-enterprise-agent-
 
 ## Set up access to Vertex AI
 
-1. [Set up authentication for Vertex AI](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/authentication). Make sure to have your:
+1. [Set up authentication for Vertex AI](https://docs.cloud.google.com/gemini/platform/machine-learning/authentication). Make sure to have your:
    
    - Google Cloud Project ID
    - Project location, such as `us-central1` (defaults to `global` if not specified)
@@ -242,6 +242,12 @@ Configure [Vertex AI](https://cloud.google.com/products/gemini-enterprise-agent-
    }
    ```
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+## Send embedding batches {#embedding-batches}
+
+{{< reuse "agw-docs/snippets/vertex-embedding-batches.md" >}}
+{{% /version %}}
+
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 ## Send file content by URI {#send-file-content-by-uri}
 
@@ -288,6 +294,10 @@ For models other than Claude, {{< reuse "agw-docs/snippets/agentgateway.md" >}} 
 - An `input_file` part must carry the file as a base64 data URL, such as `data:application/pdf;base64,<base64>`, in `file_data` or `file_url`. The `filename` is not sent.
 
 The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message. To send a file by `gs://` or HTTPS URI, use a Chat Completions request instead, as described in [Send file content by URI](#send-file-content-by-uri).
+
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+{{< reuse "agw-docs/snippets/gemini-responses-media.md" >}}
+{{% /version %}}
 {{% /version %}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}

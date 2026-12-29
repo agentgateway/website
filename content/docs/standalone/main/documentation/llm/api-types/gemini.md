@@ -1,7 +1,7 @@
 ---
 title: Gemini
 weight: 33
-description: Send requests through agentgateway in the native Gemini wire format, including streaming and token counting.
+description: Send requests through agentgateway in the native Gemini wire format, including streaming, token counting, and the Interactions API.
 ---
 
 The native Gemini API (`models/{model}:generateContent`) is the wire format that the Gemini and Vertex AI SDKs send.
@@ -133,5 +133,60 @@ curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateCont
 ```
 
 {{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
+
+## Interactions API {#interactions}
+
+The [Interactions API](https://aistudio.google.com/docs/interactions-overview) is a newer Gemini and Vertex AI endpoint that carries the model in the request body instead of the path. Agentgateway forwards Interactions API requests with the `detect` route type. The request and the response pass through without format conversion. Agentgateway reads the model and the token usage from them, so model routing, token-based rate limiting, cost tracking, and telemetry still work. Prompt guards, prompt enrichment, and translation to another provider do not apply. Route these requests to a Gemini or Vertex AI backend only.
+
+| Provider | Interactions API path |
+|----------|-----------------------|
+| Gemini API | `/{version}/interactions`, such as `/v1beta/interactions` |
+| Vertex AI | `/{version}/projects/{project}/locations/{location}/interactions` |
+
+1. Map the Interactions API path to the `detect` route type.
+
+   - In the simplified `llm` configuration, agentgateway recognizes both paths automatically. No route configuration is required.
+   - In the `gateways` and `routes` format, add the `/interactions` key to the `policies.ai.routes` map. The key is matched as a path suffix, so it covers both paths. Without the key, the request is parsed as chat completions and fails with a `400` error such as `missing field messages`.
+
+     ```yaml
+     # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+     gateways:
+       default:
+         port: 4000
+     routes:
+     - backends:
+       - ai:
+           name: gemini
+           provider:
+             gemini: {}
+       policies:
+         ai:
+           routes:
+             ":generateContent": "generateContent"
+             ":streamGenerateContent": "generateContent"
+             ":countTokens": "geminiCountTokens"
+             "/interactions": "detect"
+         backendAuth:
+           key: "$GEMINI_API_KEY"
+     ```
+
+2. Send an Interactions API request. Put the model in the request body.
+
+   ```shell
+   curl -X POST 'http://localhost:4000/v1beta/interactions' \
+     -H 'Content-Type: application/json' \
+     -d '{
+       "model": "gemini-2.5-flash",
+       "input": "Say hello"
+     }'
+   ```
+
+3. Check the agentgateway logs. The request is recorded with the `chat` operation and the token usage from the response. A streamed response records the usage from its final `interaction.completed` event.
+
+   Example output, truncated:
+
+   ```console
+   info	request ... http.path=/v1beta/interactions http.status=200 protocol=llm gen_ai.operation.name=chat gen_ai.provider.name=gcp.gemini gen_ai.request.model=gemini-2.5-flash gen_ai.usage.input_tokens=7 gen_ai.usage.output_tokens=6 ...
+   ```
 
 For Gemini-specific provider settings, see the [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/" >}}) and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/" >}}) provider guides.

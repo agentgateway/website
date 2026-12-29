@@ -50,6 +50,8 @@ By default, agentgateway calls `POST /request` and `POST /response` on the webho
 
 The webhook returns an `action` object whose fields determine how agentgateway handles the content.
 
+The webhook response must have a 2xx HTTP status. A non-2xx response is a webhook error, even when the body contains an `action` object.
+
 | Action | Fields in the `action` object | Result |
 | -- | -- | -- |
 | Pass | Empty object or `reason` only. | The content continues unchanged. |
@@ -93,7 +95,7 @@ To pass content unchanged, return an empty `action` object (`{"action": {}}`) or
 
 ### Reject content from a webhook {#reject}
 
-To reject a request or a response, the webhook replies with an `action` object that sets `status_code` and `body`. Agentgateway returns that status code and body to the client instead of the request or response. The guard's `rejection` setting does not apply to a webhook guard.
+To reject a request or a response, the webhook replies with an `action` object that sets `status_code` and `body`. Agentgateway returns that status code and body to the client instead of the request or response. The guard's `rejection.body` and `rejection.status` settings do not apply to a webhook guard. To replace the body, set `rejection.bodyExpression`. For more information, see [Build the body with CEL]({{< link-hextra path="/documentation/llm/prompt-guards/overview/#body-expression" >}}).
 
 For example, the following webhook reply rejects the content with a `451` status code.
 
@@ -287,7 +289,7 @@ Use the `headers` field to set headers on the outgoing webhook request from [CEL
 
 Keys are either regular header names or the `:path`, `:method`, and `:authority` pseudo-headers. Setting `:path` overrides the default `/request` or `/response` path.
 
-Expressions are evaluated against the original client request, not against the webhook request, so `request.*`, `jwt.*`, and `llmRequest.*` all refer to the request that the client sent to the gateway.
+Expressions are evaluated against the original client request, not against the webhook request, so `request.*`, `jwt.*`, and `llmRequest.*` all refer to the request that the client sent to the gateway. Response webhook header expressions can also read request-side LLM fields. Use `llm.requestModel` to send the current model name. Use `llm.originalModel` to send the model that the client requested before rewrites. The `llmRequest.*` variables are available only on request-phase webhooks.
 
 ```yaml
 cat <<EOF > config.yaml
@@ -318,4 +320,4 @@ EOF
 | `:path` | Replaces the default `/request` or `/response` path that agentgateway sends to the webhook target. Your webhook service must serve the path that you set. The value is a CEL expression, so a literal path is a quoted string within single quotes, such as `'"/api/guardrails/request"'`. |
 
 > [!NOTE]
-> An expression that cannot be evaluated, such as `jwt.sub` on a request with no JWT, omits that header instead of failing the request. A `:path` expression that cannot be evaluated leaves the default `/request` or `/response` path in place. The `llmRequest.*` variables are available on request-phase webhooks only.
+> An expression that cannot be evaluated, such as `jwt.sub` on a request with no JWT, omits that header instead of failing the request. A `:path` expression that cannot be evaluated leaves the default `/request` or `/response` path in place.
