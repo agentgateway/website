@@ -16,7 +16,8 @@ Because the model name comes from the path, any Gemini model works without a per
 Native Gemini requests reach Gemini-family backends only:
 
 - The Gemini API
-- Vertex AI with a Gemini model
+- Vertex AI with a Gemini model{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+- [Databricks]({{< link-hextra path="/integrations/llm/providers/databricks/" >}}) with a Gemini model{{< /version >}}
 
 A native Gemini request that is routed to any other provider is rejected with an unsupported-conversion error rather than translated.
 
