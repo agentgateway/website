@@ -15,12 +15,12 @@ Each listed model includes the OpenAI model object fields `id`, `object`, `creat
 - `name`: The display name.
 - `context_window`, `context_length`, `max_input_tokens`, `max_tokens`, and `max_output_tokens`: The token limits.
 - `reasoning.supported_efforts`: The supported reasoning effort values.
-- `pricing`: The per-token prices from the model catalog. Prices are in USD per token and can include `prompt`, `completion`, `input_cache_read`, `input_cache_write`, `input_cache_write_1h`, `internal_reasoning`, `audio`, and `audio_output`.
+- `pricing`: The per-token prices from the model catalog. Prices are decimal strings in USD per token, and can include `prompt`, `completion`, `input_cache_read`, `input_cache_write`, `input_cache_write_1h`, `internal_reasoning`, `audio`, and `audio_output`.
 - `architecture.input_modalities` and `architecture.output_modalities`: The accepted input and output types, such as `text`, `image`, and `file`.
 - `capabilities`: Whether the model supports `reasoning`, `structured_outputs`, `tools`, and `temperature`.
 - `supported_parameters`: The request parameters that the model accepts, derived from its limits and capabilities.
 
-To include custom data with a model, set `metadata` on an `llm.models[]` or `llm.virtualModels[]` entry. The value must be a JSON object. Agentgateway returns non-empty metadata unchanged in that model's `/v1/models` entry.
+To include custom data with a model, set `metadata` on an `llm.models[]` or `llm.virtualModels[]` entry. The value must be a JSON object. Agentgateway returns a non-empty object unchanged in the `metadata` field of that model's `/v1/models` entry.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
