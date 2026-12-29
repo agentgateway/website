@@ -1,0 +1,3 @@
+The conversion keeps shared OpenAI request fields such as `metadata`, `prompt_cache_key`, `prompt_cache_retention`, `safety_identifier`, and `service_tier`. If the client omits `store`, the converted request sets `store: false`, matching the Chat Completions default. A request that declares a custom tool fails before it reaches the provider.
+
+Buffered and streamed Responses replies are converted back to Chat Completions. A Responses refusal becomes a Chat Completions refusal. If a streamed Responses reply is incomplete and does not include `incomplete_details`, the Chat Completions stream finishes with `finish_reason: "length"`, matching the buffered fallback.
