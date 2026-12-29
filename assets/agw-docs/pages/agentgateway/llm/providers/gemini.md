@@ -207,6 +207,10 @@ For Gemini, {{< reuse "agw-docs/snippets/agentgateway.md" >}} converts an OpenAI
 - An `input_file` part must carry the file as a base64 data URL, such as `data:application/pdf;base64,<base64>`, in `file_data` or `file_url`. The `filename` is not sent.
 
 The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message.
+
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+{{< reuse "agw-docs/snippets/gemini-responses-media.md" >}}
+{{% /version %}}
 {{% /version %}}
 
 {{< reuse "agw-docs/snippets/agentgateway/llm-next.md" >}}

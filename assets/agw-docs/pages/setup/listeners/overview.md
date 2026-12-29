@@ -11,6 +11,12 @@ A common, simple approach is to write the listener inline on the Gateway resourc
 
 Most examples in both the {{< reuse "agw-docs/snippets/kgateway.md" >}} and Kubernetes Gateway API docs use the inline approach.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+## UDP listeners {#udp-listeners}
+
+To route UDP traffic such as DNS, create a listener with `protocol: UDP` and attach a UDPRoute to it. For the steps, see [UDP]({{< link-hextra path="/documentation/setup/listeners/udp/" >}}).
+{{< /version >}}
+
 ## ListenerSets {#listenersets}
 
 With ListenerSets, you can group together listeners that have their own unique configuration, such as different protocols, ports, hostnames, or TLS settings. Then, the ListenerSet refers to a Gateway, which can be in a different namespace than the ListenerSet. The same Gateway can also have multiple ListenerSets.
