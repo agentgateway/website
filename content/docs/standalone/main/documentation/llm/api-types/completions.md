@@ -86,6 +86,12 @@ When a Chat Completions user message reaches a provider that takes the Messages 
 
 The conversion rejects file parts that it cannot send inline to the Messages provider. A `file_id`, raw base64 string, remote URL, or file part with no content returns an unsupported conversion error.
 
+## Requests converted to the Messages format {#requests-converted-to-messages}
+
+When a provider takes the Messages format and does not take Chat Completions, agentgateway converts the request to Messages.
+
+{{< reuse "agw-docs/snippets/completions-to-messages-request.md" >}}
+
 ## Usage in converted replies
 
 Chat Completions replies follow OpenAI usage conventions, even when agentgateway converts the upstream provider response from another format. When a provider reports prompt-cache tokens, `usage.prompt_tokens` includes those tokens. When they are available, cache counts are also reported separately in fields such as `usage.prompt_tokens_details.cached_tokens`, `usage.prompt_tokens_details.cache_write_tokens`, `usage.cache_read_input_tokens`, and `usage.cache_creation_input_tokens`.
