@@ -1,2 +1,2 @@
 > [!TIP]
-> After you configure the gateway, use [Client Setup]({{< link-hextra path="/documentation/setup/ui/launch-ui/#client-setup" >}}) to generate settings for this client. To configure the client manually, follow the steps in this guide.
+> **Choose how to set up your client.** Once the gateway is ready, follow the instructions in [Client Setup]({{< link-hextra path="/documentation/setup/ui/launch-ui/#client-setup" >}}) to generate and apply your settings. For manual setup, follow the client configuration steps in this guide.

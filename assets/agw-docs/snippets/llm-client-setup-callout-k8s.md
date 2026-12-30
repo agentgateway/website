@@ -1,4 +1,4 @@
-{{< version include-if="main" >}}
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 > [!TIP]
-> After you configure the gateway, use [**LLM** > **Client Setup**]({{< link-hextra path="/documentation/observability/ui/#client-setup" >}}) to generate client settings.
+> **Choose how to set up your client.** Once the gateway is ready, follow the instructions in [Client Setup]({{< link-hextra path="/documentation/observability/ui/#client-setup" >}}) to generate and apply your settings. For manual setup, follow the client configuration steps in this guide.
 {{< /version >}}

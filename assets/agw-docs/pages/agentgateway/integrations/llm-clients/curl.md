@@ -5,8 +5,6 @@ Test and interact with agentgateway using curl.
 1. {{< reuse "agw-docs/snippets/prereq-agentgateway.md" >}}
 2. Install curl (pre-installed on macOS and Linux).
 
-{{< reuse "agw-docs/snippets/llm-client-setup-callout.md" >}}
-
 ## Example agentgateway configuration
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
@@ -26,6 +24,9 @@ You can configure agentgateway in the UI or in your configuration file.
 {{% /version %}}
 
 ## Send a request
+
+> [!TIP]
+> **Generate a curl command in the UI.** Use [Client Setup]({{< link-hextra path="/documentation/setup/ui/launch-ui/#client-setup" >}}) to generate a request for your gateway, or adapt the example below manually.
 
 ```sh
 curl http://localhost:3000/v1/chat/completions \

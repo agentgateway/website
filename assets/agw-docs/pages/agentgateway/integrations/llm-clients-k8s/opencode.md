@@ -1,7 +1,5 @@
 Route LLM requests from [OpenCode](https://opencode.ai/) through {{< reuse "agw-docs/snippets/agentgateway.md" >}} in Kubernetes. In this guide, OpenCode uses a virtual key, and the provider API key stays in a Kubernetes Secret.
 
-{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
-
 ## Before you begin
 
 1. Set up an [agentgateway proxy]({{< link-hextra path="/documentation/setup/gateway/" >}}).
@@ -30,6 +28,8 @@ Route LLM requests from [OpenCode](https://opencode.ai/) through {{< reuse "agw-
 > For a TLS-enabled Gateway, set `AGENTGATEWAY_BASE_URL` to its HTTPS URL ending in `/v1`.
 
 ## Connect OpenCode to agentgateway
+
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
 
 1. Create `opencode.json` in your project directory. For settings that apply to all projects, use `~/.config/opencode/opencode.json`.
 

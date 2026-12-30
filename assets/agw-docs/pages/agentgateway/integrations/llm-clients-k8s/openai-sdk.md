@@ -2,8 +2,6 @@ Call configured LLM providers from your application code through agentgateway in
 
 Agentgateway exposes an OpenAI-compatible API. Point the SDK's base URL at the gateway and send OpenAI Chat Completions requests. Agentgateway forwards each request to the configured provider and translates it when the provider uses a different API, such as Anthropic, Amazon Bedrock, or Vertex AI. For per-provider API support, see [About LLMs]({{< link-hextra path="/documentation/llm/about/" >}}).
 
-{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
-
 ## Before you begin
 
 {{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}
@@ -19,6 +17,11 @@ export INGRESS_GW_ADDRESS=localhost:8080
 ```
 
 ## Set the base URL
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+> [!TIP]
+> **Using Python or Node.js?** Use [Client Setup]({{< link-hextra path="/documentation/observability/ui/#client-setup" >}}) to generate example code for your gateway, or follow the manual steps below. For Go, use the manual steps.
+{{< /version >}}
 
 End the SDK base URL with `/v1`, such as `http://$INGRESS_GW_ADDRESS/v1`. The SDK appends the API path, such as `/chat/completions`, to the base URL.
 

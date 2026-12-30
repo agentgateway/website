@@ -159,7 +159,7 @@ path="/integrations/llm/clients/microsoft-intune/#claude-subscription" >}}).
 
 {{< reuse "agw-docs/snippets/claude-desktop-sso-overview.md" >}}
 
-{{< version include-if="main" >}}
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 If you [generate the settings in Client Setup]({{< link-hextra path="/documentation/setup/ui/launch-ui/#browser-sign-in" >}}), use the suggested redirect port `53181`. The manual setup below lets Claude Desktop choose a port.
 {{< /version >}}
 

@@ -1,7 +1,5 @@
 Configure [Cursor](https://cursor.com/), the AI code editor, to route requests to your LLM through your agentgateway proxy.
 
-{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
-
 ## Before you begin
 
 {{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}
@@ -11,6 +9,8 @@ Configure [Cursor](https://cursor.com/), the AI code editor, to route requests t
 {{< reuse "agw-docs/snippets/agw-get-gateway-url-k8s.md" >}}
 
 ## Configure Cursor
+
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
 
 1. Open the Cursor Settings.
    - **macOS**: `Cmd + ,` or **Cursor** → **Settings**

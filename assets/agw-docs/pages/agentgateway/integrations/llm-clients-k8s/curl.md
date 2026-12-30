@@ -1,7 +1,5 @@
 Test your agentgateway Kubernetes deployment using curl.
 
-{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
-
 ## Before you begin
 
 {{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}
@@ -11,6 +9,11 @@ Test your agentgateway Kubernetes deployment using curl.
 {{< reuse "agw-docs/snippets/agw-get-gateway-url-k8s.md" >}}
 
 ## Send a request
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+> [!TIP]
+> **Generate a curl command in the UI.** Use [Client Setup]({{< link-hextra path="/documentation/observability/ui/#client-setup" >}}) to generate a request for your gateway, or adapt the example below manually.
+{{< /version >}}
 
 Replace `<route-path>` with the path configured in your HTTPRoute (for example, `/openai`).
 

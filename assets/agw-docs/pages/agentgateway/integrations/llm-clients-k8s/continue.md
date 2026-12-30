@@ -1,7 +1,5 @@
 Configure [Continue](https://continue.dev/), the open-source AI code assistant for VS Code, to use agentgateway deployed in Kubernetes.
 
-{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
-
 ## Before you begin
 
 {{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}
@@ -12,6 +10,8 @@ Configure [Continue](https://continue.dev/), the open-source AI code assistant f
 {{< reuse "agw-docs/snippets/agw-get-gateway-url-k8s.md" >}}
 
 ## Configure Continue
+
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
 
 1. Edit the `~/.continue/config.yaml` file to add your agentgateway endpoint. If the file already has a `models` list, add the model to that list.
 2. Replace `<INGRESS_GW_ADDRESS>` with your gateway address. Keep the `/v1` path. This base URL needs the route from the **OpenAI v1/chat/completions** tab of the [OpenAI provider guide]({{< link-hextra path="/integrations/llm/providers/openai/" >}}), which forwards every path to the backend. The **Custom route** tab rewrites every request to `/v1/chat/completions`, so it does not work with clients that add their own path, such as `/chat/completions`.

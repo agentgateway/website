@@ -14,8 +14,6 @@ upstream.
 export AGENTGATEWAY_API_KEY='<gateway-client-key>'
 ```
 
-{{< reuse "agw-docs/snippets/llm-client-setup-callout.md" >}}
-
 ## Configure agentgateway
 
 Start agentgateway with an OpenAI backend configuration. Use `name: "*"` to forward the model name from each Codex request.
@@ -72,6 +70,8 @@ Whether the UI can save depends on your storage mode. For more information, see 
 ## Connect Codex to agentgateway
 
 ### Codex CLI
+
+{{< reuse "agw-docs/snippets/llm-client-setup-callout.md" >}}
 
 Point Codex at agentgateway through one of the following methods.
 
