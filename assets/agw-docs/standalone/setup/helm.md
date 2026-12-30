@@ -81,7 +81,11 @@ extraEnv:
 config:
   gateways:
     default:
-      port: 4000
+      port: 4000{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+    ui-gateway:
+      port: 4001
+  ui:
+    gateways: [ui-gateway]{{< /version >}}
   llm:
     providers: []
     models: []
@@ -99,7 +103,8 @@ EOF
 | `database.postgres.url` | PostgreSQL connection URL. Use `postgres://` or `postgresql://` and the `postgres` Service in the release namespace. The `${POSTGRES_PASSWORD}` reference keeps the password out of the ConfigMap.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} You can also set `database.postgres.url` to an environment variable reference, such as `${DATABASE_URL}`, and define that variable under `secrets`.{{< /version >}} Startup logs contain the resolved URL, including the password. Limit access to pod logs. |
 | `extraEnv` | Sets the proxy container's `POSTGRES_PASSWORD` environment variable from the PostgreSQL Secret. |
 | `config.gateways.default.port` | The port of the default gateway. The Service that the chart creates sends traffic to port `4000`. |
-| `config.llm`, `config.mcp` | Define these sections to add LLM providers, models, and MCP servers in the UI. In `database` mode, the UI can add resources to existing sections, but cannot create sections. See [Sections must exist in the file]({{< link-hextra path="/documentation/setup/storage/#sections-must-exist" >}}). |
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}| `config.gateways.ui-gateway`, `config.ui` | Serves the UI on port `4001`. The Service does not send traffic to this port, so you reach the UI by [port-forwarding](#open-the-ui) until you secure and expose it. |
+{{< /version >}}| `config.llm`, `config.mcp` | Define these sections to add LLM providers, models, and MCP servers in the UI. In `database` mode, the UI can add resources to existing sections, but cannot create sections. See [Sections must exist in the file]({{< link-hextra path="/documentation/setup/storage/#sections-must-exist" >}}). |
 
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 
@@ -115,7 +120,11 @@ secrets:
 config:
   gateways:
     default:
-      port: 4000
+      port: 4000{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+    ui-gateway:
+      port: 4001
+  ui:
+    gateways: [ui-gateway]{{< /version >}}
   llm:
     providers: []
     models: []
@@ -134,7 +143,11 @@ cat <<'EOF' > values.yaml
 config:
   gateways:
     default:
-      port: 4000
+      port: 4000{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+    ui-gateway:
+      port: 4001
+  ui:
+    gateways: [ui-gateway]{{< /version >}}
 EOF
 ```
 {{% /tab %}}
@@ -220,13 +233,18 @@ helm upgrade -i agw \
        mode: hybrid
    gateways:
      default:
-       port: 4000
+       port: 4000{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+     ui-gateway:
+       port: 4001{{< /version >}}
    llm:
      models: []
      providers: []
      virtualModels: []
    mcp:
-     targets: []
+     targets: []{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+   ui:
+     gateways:
+     - ui-gateway{{< /version >}}
    ```
 
 3. If you use PostgreSQL, verify that the database tables exist. The proxy creates the tables on first startup without a separate migration.
@@ -254,23 +272,23 @@ helm upgrade -i agw \
 
 For quick access to the UI, port-forward the `{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}}` Deployment and open the `/ui` path.
 
-{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-helm.md" %}}{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/ui-gateway-helm.md" %}}{{% /version %}}
 
-1. Port-forward the admin interface.
+1. Port-forward the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}admin interface{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}UI gateway{{< /version >}}.
 
    ```sh
    kubectl port-forward -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
-     deploy/{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} 15000:15000
+     deploy/{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}15000:15000{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}4001:4001{{< /version >}}
    ```
 
-2. In your browser, open the `/ui` path: [http://localhost:15000/ui](http://localhost:15000/ui)
+2. In your browser, open the `/ui` path: [http://localhost:{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}15000{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}4001{{< /version >}}/ui](http://localhost:{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}15000{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}4001{{< /version >}}/ui)
 
    {{< reuse-image src="img/agentgateway-ui-landing.png" srcDark="img/agentgateway-ui-landing-dark.png" >}}
 
 3. Check whether the UI can save changes.
 
    ```sh
-   curl -s http://localhost:15000/api/runtime | jq '.ui.configStoreMode'
+   curl -s http://localhost:{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}15000{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}4001{{< /version >}}/api/runtime | jq '.ui.configStoreMode'
    ```
 
    Expect `hybrid` for PostgreSQL storage. In the chart's `readonly` mode, the result is `file`, and UI saves fail.
@@ -281,7 +299,7 @@ For quick access to the UI, port-forward the `{{< reuse "agw-docs/standalone/hel
    "hybrid"
    ```
 
-A port-forward is a quick way to look at the UI on a cluster. To give the UI its own gateway so that you can reach it without one, secure it with OIDC, and expose it on your own hostname, see [UI]({{< link-hextra path="/documentation/setup/ui/" >}}).
+A port-forward is a quick way to look at the UI on a cluster. To {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}give the UI its own gateway so that you can reach it without one, secure it with OIDC,{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}secure the UI with OIDC{{< /version >}} and expose it on your own hostname, see [UI]({{< link-hextra path="/documentation/setup/ui/" >}}).
 
 ## Common Helm values {#common-helm-values}
 
@@ -308,7 +326,7 @@ A port-forward is a quick way to look at the UI on a cluster. To give the UI its
 
 ## Next steps
 
-* [Set up the UI]({{< link-hextra path="/documentation/setup/ui/" >}}) to give the UI its own gateway and secure it with OIDC.
+* [Set up the UI]({{< link-hextra path="/documentation/setup/ui/" >}}) to {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}give the UI its own gateway and secure it with OIDC{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}secure the UI with OIDC and expose it{{< /version >}}.
 * [Add configuration in the UI]({{< link-hextra path="/documentation/setup/storage/#add-configuration-in-the-ui" >}}) and verify that it persists across restarts.
 * [Verify request logging]({{< link-hextra path="/documentation/setup/database/#verify" >}}) by sending an LLM request.
 * [Update your configuration]({{< link-hextra path="/documentation/setup/update/" >}}) by upgrading your Helm values.

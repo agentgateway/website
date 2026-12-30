@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome } from '../fixtures/test';
+import { test, expect, dismissWelcome, savedMessageGone } from '../fixtures/test';
 
 /**
  * LLM Playground capture (new UI route /ui/llm/playground), using a local MOCK OpenAI
@@ -10,7 +10,7 @@ import { test, expect, dismissWelcome } from '../fixtures/test';
  * type a user message → Send → assistant reply renders in the chat panel.
  *
  * Produces ui-llm-playground.png (light + dark). The mock returns a fixed reply and fixed
- * token usage; only the latency badge (e.g. "28ms") varies, so it is masked.
+ * token usage; only the latency badge (e.g. "28 ms") varies, so the test sets it to a fixed value.
  */
 test('LLM playground returns a chat completion', async ({ page }) => {
   await page.goto('/ui/llm/playground');
@@ -45,11 +45,12 @@ test('LLM playground returns a chat completion', async ({ page }) => {
 
   // Wait for the completion to fully settle (the latency badge appears when done) so the
   // screenshot is stable.
-  await expect(page.getByText(/^\d+\s*ms$/).first()).toBeVisible();
+  const latency = page.getByText(/^\d+\s*ms$/);
+  await expect(latency.first()).toBeVisible();
+  // The latency is the only text that changes between runs. Set a fixed value rather than mask it,
+  // because a mask paints a magenta box into the published image.
+  await latency.evaluateAll((els) => els.forEach((el) => (el.textContent = '28 ms')));
+  await savedMessageGone(page);
 
-  await expect(page).toHaveScreenshot('ui-llm-playground.png', {
-    fullPage: true,
-    // The latency badge (e.g. "28ms") is the only non-deterministic element.
-    mask: [page.getByText(/^\d+\s*ms$/)],
-  });
+  await expect(page).toHaveScreenshot('ui-llm-playground.png', { fullPage: true });
 });

@@ -1,5 +1,7 @@
 import { lineAtLeast } from '../scripts/resolve-image.mjs';
-import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo, dropdownValue, textField } from '../fixtures/test';
+import {
+  test, expect, dismissWelcome, uiTabsOnly, hasStepForms, blurAll, scrollDrawerTo, dropdownValue, textField, group, addPairIn,
+} from '../fixtures/test';
 
 // Park the pointer on the drawer's backdrop so the last clicked button keeps no hover shade.
 const PARK = { x: 400, y: 650 };
@@ -55,8 +57,13 @@ function field(drawer: Locator, label: string): Locator {
     .first();
 }
 
-/** Fill a name/value row (found by its placeholders) and click that row's Add button. */
-async function addPair(drawer: Locator, namePh: string, valuePh: string, name: string, value: string) {
+/**
+ * Fill a name/value row and click that row's Add button. Since 1.9 the field is a labelled group,
+ * and its inputs show their example placeholders only while the list is empty. Before 1.9, find the
+ * row by its placeholders.
+ */
+async function addPair(drawer: Locator, label: string, namePh: string, valuePh: string, name: string, value: string) {
+  if (hasStepForms()) return addPairIn(group(drawer, label), name, value);
   const nameInput = drawer.getByPlaceholder(namePh, { exact: true });
   await nameInput.fill(name);
   await drawer.getByPlaceholder(valuePh, { exact: true }).fill(value);
@@ -67,8 +74,15 @@ async function addPair(drawer: Locator, namePh: string, valuePh: string, name: s
   await expect(drawer.getByText(name, { exact: true }).first()).toBeVisible();
 }
 
-/** Fill a single-value list row (found by its placeholder) and click that row's Add button. */
-async function addItem(drawer: Locator, ph: string, value: string) {
+/** Fill a single-value list row and click that row's Add button. See addPair for the two UIs. */
+async function addItem(drawer: Locator, label: string, ph: string, value: string) {
+  if (hasStepForms()) {
+    const field = group(drawer, label);
+    await field.getByRole('textbox').fill(value);
+    await field.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(field.getByText(value, { exact: true })).toBeVisible();
+    return;
+  }
   const input = drawer.getByPlaceholder(ph, { exact: true });
   await input.fill(value);
   await input
@@ -99,6 +113,25 @@ async function editor(drawer: Locator, index: number, text: string) {
   await expect(drawer.getByText('No suggestions.')).toBeHidden();
 }
 
+/**
+ * Set Backend TLS with its defaults and one request header in the drawer's nested Backend policies
+ * drawer (1.9 and later), then go back to the policy drawer.
+ */
+async function backendPolicies(page: Page, [name, value]: string[]) {
+  await page.getByRole('button', { name: /^Backend policies/ }).click();
+  await page.getByRole('button', { name: /^Backend TLS/ }).click();
+  await page.getByRole('dialog', { name: /Backend TLS$/ }).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Backend TLS Configured/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Request headers/ }).click();
+  const headers = page.getByRole('dialog', { name: /Request headers$/ });
+  await headers.getByRole('textbox', { name: 'Header name' }).fill(name);
+  await headers.getByRole('textbox', { name: 'Header value' }).fill(value);
+  await headers.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Request headers Configured/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Backend policies.*Backend TLS/ })).toBeVisible();
+}
+
 async function select(page: Page, drawer: Locator, combobox: string, option: RegExp) {
   await drawer.getByRole('combobox', { name: combobox }).click();
   await page.getByRole('option', { name: option }).first().click();
@@ -123,7 +156,8 @@ test.describe('Tracing drawer', () => {
   test('filter spans', async ({ page }) => {
     const drawer = await openTracing(page);
     await field(drawer, 'Random sampling').fill('true');
-    await editor(drawer, 1, 'response.code >= 400');
+    // Before 1.9, the drawer's first editor is Backend policies.
+    await editor(drawer, hasStepForms() ? 0 : 1, 'response.code >= 400');
     await blurAll(page, PARK);
     await scrollTo(drawer, 'Sampling');
     await expect(page).toHaveScreenshot('ui-tracing-filter.png');
@@ -134,11 +168,11 @@ test.describe('Tracing drawer', () => {
     const drawer = await openTracing(page);
     await field(drawer, 'Random sampling').fill('true');
     await drawer.getByRole('button', { name: 'service.name', exact: true }).click();
-    await addPair(drawer, 'service.name', '"agentgateway"', 'service.name', '"my-agentgateway"');
+    await addPair(drawer, 'Resource attributes', 'service.name', '"agentgateway"', 'service.name', '"my-agentgateway"');
     await drawer.getByRole('button', { name: 'deployment.environment', exact: true }).click();
-    await addPair(drawer, 'service.name', '"agentgateway"', 'deployment.environment', '"production"');
-    await addPair(drawer, 'http.route', 'request.path', 'user.id', 'request.headers["x-user-id"]');
-    await addPair(drawer, 'http.route', 'request.path', 'request.path', 'request.path');
+    await addPair(drawer, 'Resource attributes', 'service.name', '"agentgateway"', 'deployment.environment', '"production"');
+    await addPair(drawer, 'Span attributes', 'http.route', 'request.path', 'user.id', 'request.headers["x-user-id"]');
+    await addPair(drawer, 'Span attributes', 'http.route', 'request.path', 'request.path', 'request.path');
     await blurAll(page, PARK);
     await scrollTo(drawer, 'Attributes');
     await expect(page).toHaveScreenshot('ui-tracing-attributes.png');
@@ -148,8 +182,8 @@ test.describe('Tracing drawer', () => {
   test('remove attributes', async ({ page }) => {
     const drawer = await openTracing(page);
     await field(drawer, 'Random sampling').fill('true');
-    await addItem(drawer, 'http.user_agent', 'client.address');
-    await addItem(drawer, 'http.user_agent', 'network.protocol.version');
+    await addItem(drawer, 'Remove attributes', 'http.user_agent', 'client.address');
+    await addItem(drawer, 'Remove attributes', 'http.user_agent', 'network.protocol.version');
     await blurAll(page, PARK);
     await scrollTo(drawer, 'Attributes');
     await expect(page).toHaveScreenshot('ui-tracing-remove.png');
@@ -161,20 +195,21 @@ test.describe('Tracing drawer', () => {
       name: 'langfuse',
       host: 'cloud.langfuse.com:443',
       path: '/api/public/otel/v1/traces',
-      header: 'Authorization: "Basic ${LANGFUSE_AUTH_HEADER}"',
+      header: ['Authorization', 'Basic ${LANGFUSE_AUTH_HEADER}'],
     },
     {
       name: 'langsmith',
       host: 'api.smith.langchain.com:443',
       path: '/otel/v1/traces',
-      header: 'x-api-key: "${LANGSMITH_API_KEY}"',
+      header: ['x-api-key', '${LANGSMITH_API_KEY}'],
     },
   ]) {
     // integrations/llm/observability/<name>.md, "Configuration" > UI tab.
     test(`${c.name} tracing`, async ({ page }) => {
       const drawer = await openTracing(page);
       // The editor goes first so that the next fill moves focus, and its cursor, out of it.
-      await editor(drawer, 0, `backendTLS: {}\nrequestHeaderModifier:\n  set:\n    ${c.header}`);
+      if (hasStepForms()) await backendPolicies(page, c.header);
+      else await editor(drawer, 0, `backendTLS: {}\nrequestHeaderModifier:\n  set:\n    ${c.header[0]}: "${c.header[1]}"`);
       await field(drawer, 'Host').fill(c.host);
       await select(page, drawer, 'Protocol', /^HTTP\b/);
       await field(drawer, 'Path').fill(c.path);
@@ -207,9 +242,9 @@ test.describe('Access logs drawer', () => {
   // access-logs/view.md, "Add custom fields to logs": user_id, env, and cost.
   test('add fields', async ({ page }) => {
     const drawer = await openAccessLogs(page);
-    await addPair(drawer, 'user', 'jwt.sub', 'user_id', 'request.headers["x-user-id"]');
-    await addPair(drawer, 'user', 'jwt.sub', 'env', '"production"');
-    await addPair(drawer, 'user', 'jwt.sub', 'cost', 'string(llm.cost)');
+    await addPair(drawer, 'Add fields', 'user', 'jwt.sub', 'user_id', 'request.headers["x-user-id"]');
+    await addPair(drawer, 'Add fields', 'user', 'jwt.sub', 'env', '"production"');
+    await addPair(drawer, 'Add fields', 'user', 'jwt.sub', 'cost', 'string(llm.cost)');
     await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-access-logs-add-fields.png');
   });
@@ -218,8 +253,8 @@ test.describe('Access logs drawer', () => {
   test('guardrails', async ({ page }) => {
     const drawer = await openAccessLogs(page);
     await editor(drawer, 0, 'guardrails.size() > 0');
-    await addPair(drawer, 'user', 'jwt.sub', 'guardrails', 'guardrails');
-    await addPair(drawer, 'user', 'jwt.sub', 'guardrail_action', 'guardrails[0].action');
+    await addPair(drawer, 'Add fields', 'user', 'jwt.sub', 'guardrails', 'guardrails');
+    await addPair(drawer, 'Add fields', 'user', 'jwt.sub', 'guardrail_action', 'guardrails[0].action');
     await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-access-logs-guardrails.png');
   });
@@ -258,7 +293,7 @@ test.describe('Access logs drawer', () => {
   // access-logs/database.md, "Add custom fields to database logs": user_id.
   test('database fields', async ({ page }) => {
     const drawer = await openAccessLogs(page);
-    await addPair(drawer, 'team', 'request.headers["x-team"]', 'user_id', 'request.headers["x-user-id"]');
+    await addPair(drawer, 'Database fields', 'team', 'request.headers["x-team"]', 'user_id', 'request.headers["x-user-id"]');
     await blurAll(page, PARK);
     await scrollTo(drawer, 'Database');
     await expect(page).toHaveScreenshot('ui-access-logs-database-fields.png');

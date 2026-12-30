@@ -39,6 +39,10 @@ The following steps add the same `localRateLimit` policy as the **Simplified (LL
 1. Create a configuration with an LLM model, but no rate limit policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -48,13 +52,13 @@ The following steps add the same `localRateLimit` policy as the **Simplified (LL
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Local rate limit**.
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **Local rate limit**.
 4. Fill out the form.
    1. **Count**: Keep **Requests**.
    2. **Max requests (burst)**: `10`
@@ -461,6 +465,10 @@ The following steps add the same `remoteRateLimit` policy as the **Simplified (L
 1. Create a configuration with an LLM model, but no rate limit policy.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -471,13 +479,13 @@ The following steps add the same `remoteRateLimit` policy as the **Simplified (L
 
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Remote rate limit**.
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **Remote rate limit**.
 4. In the **Target** section, fill out the following fields, and click **Continue**.
    1. **Host**: Replace the default host with `localhost:8081`, the address of the rate limit server.
    2. **Domain**: `example.com`. The domain must match the domain on the rate limit server.

@@ -9,6 +9,14 @@ Every method requires a restart of the agentgateway process, because a new binar
 > If you upgrade from an earlier version, agentgateway generates an MCP session key at the first start, unless you set `SESSION_KEY` or `config.session.key`. MCP sessions that clients established before the upgrade are rejected, so clients must start new sessions. Where agentgateway saves the key depends on the storage mode. In `file` mode, agentgateway writes the key into your configuration file, which is a change to the file that you might keep in version control. In `hybrid` mode, agentgateway stores the key in the database. To prevent the write, set your own key in `SESSION_KEY` before you upgrade, or set `SESSION_KEY` or `config.session.key` to `disabled` to keep session IDs unencrypted. For more information, see [Session key]({{< link-hextra path="/integrations/mcp/servers/http/#session-key" >}}).
 {{% /version %}}
 
+{{% version include-if="1.9.x" %}}
+## Before you upgrade to 1.9 {#upgrade-19}
+
+The table in the [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}) lists who is affected by each change and what to do. Complete the actions that apply to you before you upgrade.
+
+Check listener names, htpasswd files, and per-user MCP lists first, because these changes can weaken access control without warning.
+{{% /version %}}
+
 ## Before you begin
 
 1. {{< reuse "agw-docs/standalone/operations/upgrade-release-notes.md" >}}

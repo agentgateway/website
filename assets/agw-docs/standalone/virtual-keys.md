@@ -57,7 +57,7 @@ Turn on API key authentication, and create two virtual keys, one for Alice and o
    agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/keys](http://localhost:15000/ui/llm/keys) (**LLM > Virtual API Keys**).
+3. Open [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/keys](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/keys) (**LLM > Virtual API Keys**).
 4. Click **Enable API key auth**. For the **Validation mode**, select **Strict**, and click **Enable API key auth** again. Strict mode requires a valid API key for all requests.
 5. Click **New key**, and create Alice's key.
    1. Enter `alice` for the **Name**.
@@ -87,6 +87,7 @@ The UI writes the same `apiKey` policy as the **Config file** tab{{< version exc
    gateways:
      default:
        port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -98,13 +99,13 @@ The UI writes the same `apiKey` policy as the **Config file** tab{{< version exc
 
 2. Start agentgateway.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open **Access** > **API Keys**, such as [http://localhost:15000/ui/access/api-keys](http://localhost:15000/ui/access/api-keys).
+3. Open **Access** > **API Keys**, such as [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/access/api-keys](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/access/api-keys).
 4. Click **New key**, and create Alice's key.
    1. Enter `alice` for the **Name**.
    2. For the **Key value**, select **Use custom key**, and enter `vk-alice-4f9c2a`. To have agentgateway generate the key instead, keep the auto-generate option, and use the generated value in the later steps.
@@ -153,7 +154,11 @@ Create a configuration with API key authentication. This example creates two vir
 ```yaml
 cat <<'EOF' > config.yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
-llm:
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}gateways:
+  default:
+    port: 4000
+ui: {}
+{{< /version >}}llm:
   policies:
     apiKey:
       mode: strict
@@ -183,10 +188,10 @@ EOF
 
 Start agentgateway.
 
-{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}{{% /version %}}
 
 ```sh
-{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}ADMIN_UI_ENABLED=true {{< /version >}}agentgateway -f config.yaml
+agentgateway -f config.yaml
 ```
 {{% /tab %}}
 {{< /tabs >}}
@@ -198,7 +203,7 @@ You can test the keys in the UI playground or with curl. Both work the same way,
 {{< tabs >}}
 {{% tab name="Playground" %}}
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
-1. Open **LLM** > {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Chat Playground**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM Playground**{{< /version >}} in the UI, such as [http://localhost:15000/ui/llm/playground](http://localhost:15000/ui/llm/playground).
+1. Open **LLM** > {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Chat Playground**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM Playground**{{< /version >}} in the UI, such as [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/playground](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/playground).
 2. If you see a **Browser access is not allowed** notice, click **Apply CORS**. The UI adds a CORS policy for the UI's address to `llm.policies`, so that the playground can call the gateway from the browser.
 3. In the **Specific model** field, enter `{{< reuse "agw-docs/snippets/openai-model.md" >}}`. The `*` model accepts any model name, so the playground needs a specific name to send.
 4. From the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Virtual API key**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Authentication**{{< /version >}} dropdown, select Alice's key. The dropdown lists only the keys that are stored as raw values. If the UI saved the key as a hash, select **Raw value**, and paste Alice's key into the **Raw API key** field.
@@ -371,10 +376,10 @@ Replace one client's key, such as after a suspected leak. The key keeps its name
    * If the key starts with `agw_sk_`, such as a key that the UI generated, click **Regenerate**. The UI generates a new `agw_sk_` value.
    * For a custom key, such as `vk-alice-4f9c2a`, click **Edit**. Replace the value in the **Key value** field with the new value, such as `vk-alice-7c2e5b`.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} For the **Key value**, click **Edit**, and enter the new value, such as `vk-alice-7c2e5b`. To cancel the change, click **Keep existing**.{{< /version >}}
 
-   {{< reuse-image-light src="img/ui-llm-key-rotate.png" alt="Edit virtual key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
-   {{< reuse-image-dark srcDark="img/ui-llm-key-rotate-dark.png" alt="Edit virtual key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
+   {{< reuse-image-light src="img/ui-llm-key-rotate.png" alt="Edit key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
+   {{< reuse-image-dark srcDark="img/ui-llm-key-rotate-dark.png" alt="Edit key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
 
-3. Optional: Select **Store raw key** to save the key value instead of a hash. If you keep the default, the UI saves only a hash of the key (`keyHash`). The UI can hash the key only when you open it over HTTPS or from `localhost`. If you open the UI over plain HTTP from another host, such as `http://192.168.1.10:15000/ui`, the UI selects **Store raw key** and you cannot clear it.
+3. Optional: Select **Store raw key** to save the key value instead of a hash. If you keep the default, the UI saves only a hash of the key (`keyHash`). The UI can hash the key only when you open it over HTTPS or from `localhost`. If you open the UI over plain HTTP from another host, such as `http://192.168.1.10:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui`, the UI selects **Store raw key** and you cannot clear it.
 4. Click **Save key**. If the UI saved a hash, the **Copy your new API key** dialog shows the new key. Click **Copy**, and click **Done**. The UI does not show the key again.
 5. Give the new key to Alice. Requests with the old key now fail with `401`.
 6. Optional: The budget examples on this page use Alice's original key, `vk-alice-4f9c2a`. To continue with these examples after you set a custom key in step 2, edit Alice's key again, click **Edit**, and replace the value with `vk-alice-4f9c2a`.{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} If you clicked **Regenerate** instead, use the new `agw_sk_` key in place of `vk-alice-4f9c2a`.{{< /version >}} In production, do not reuse a key that might have leaked.
@@ -757,7 +762,7 @@ Agentgateway checks token-based rate limits in two phases:
 {{% tab name="UI" %}}
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 {{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
-1. Open **LLM** > **Policies**, such as [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies), and click the **Local rate limit** tile.
+1. Open **LLM** > **Policies**, such as [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/policies](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/policies), and click the **Local rate limit** tile.
 2. Select **Tokens** for the **Limit type**.
 3. Fill out the other fields.
    1. **Fill interval**: `60s`
@@ -765,7 +770,7 @@ Agentgateway checks token-based rate limits in two phases:
    3. **Tokens per fill**: `1`
 {{% /version %}}
 {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
-1. Open **LLM** > **Policies**, such as [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies), and click **Local rate limit**.
+1. Open **LLM** > **Policies**, such as [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/policies](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/policies), and click **Local rate limit**.
 2. Select **Tokens** for the **Count**.
 3. Fill out the other fields.
    1. **Max tokens (burst)**: `10`

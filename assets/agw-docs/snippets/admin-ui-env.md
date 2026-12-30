@@ -1,1 +1,0 @@
-The admin interface serves the UI only when agentgateway runs with the `ADMIN_UI_ENABLED=true` environment variable.

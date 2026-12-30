@@ -36,6 +36,10 @@ The following steps add the same `transformations` policy as the **Simplified (L
 1. Create a configuration with an LLM model, but no transformation policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -45,13 +49,13 @@ The following steps add the same `transformations` policy as the **Simplified (L
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Transformations**.
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **Transformations**.
 4. Expand **Request transformations**. In **Headers**, configure one row for each of the following headers. For each row, open the operation list, which shows **Set** by default, and select **Add another value**. Then, enter the header name and the CEL expression. For another row, click **Add header**.
    1. `x-request-path` with `request.path`
    2. `x-client-ip` with `source.address`
@@ -172,6 +176,10 @@ The following steps add the same `transformations` policy as the **Simplified (L
 1. Create a configuration with an LLM model, but no transformation policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -181,13 +189,13 @@ The following steps add the same `transformations` policy as the **Simplified (L
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Transformations**.
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **Transformations**.
 4. Expand **Request transformations**. In **Headers**, open the operation list, which shows **Set** by default, and select **Add another value**. Enter `x-gateway` for the header name and `"agentgateway"` for the CEL expression. The double quotes make the value a string. The UI saves the value as `'"agentgateway"'`.
 
    {{< reuse-image src="img/ui-llm-policy-transformations-listener.png" srcDark="img/ui-llm-policy-transformations-listener-dark.png" alt="Transformations drawer with the request section setting the x-gateway header" >}}
@@ -278,6 +286,10 @@ The following steps add the same `transformations` policy as the **Simplified (L
 1. Create a configuration with an LLM model, but no transformation policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -287,13 +299,13 @@ The following steps add the same `transformations` policy as the **Simplified (L
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Transformations**.
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **Transformations**.
 4. Expand **Request transformations**, and enter `"Hello " + default(request.headers["x-user-name"], "guest")` for the **Body expression**.
 5. Expand **Response transformations**, and enter `"Response code: " + string(response.code)` for the **Body expression**.
 6. Click **Save policy**.

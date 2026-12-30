@@ -1,5 +1,8 @@
 import { type Locator, type Page } from '@playwright/test';
-import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo, scrollDrawerTop, segment, textField } from '../fixtures/test';
+import {
+  test, expect, dismissWelcome, uiTabsOnly, hasStepForms, stepFormsOnly, blurAll, scrollDrawerTo, scrollDrawerTop,
+  segment, textField, openStep, continueStep, group, fillRows,
+} from '../fixtures/test';
 
 // Park the pointer on the dimmed page, outside every drawer, so no button keeps a hover state.
 const PARK = { x: 5, y: 700 };
@@ -38,7 +41,7 @@ const PARK = { x: 5, y: 700 };
  * Not captured: http-authz.md "Require rules" (its one rule is rule 3 of the authorization
  * capture), mcp-authz.md "Role-based access with JWT claims" (repeats the Resource Server Only
  * form and the MCP authorization rules), and rate-limits.md "Token-based rate limits" (only
- * switches Limit type to Tokens).
+ * switches Count to Tokens).
  */
 
 /** Open a policy drawer from its deep link and wait for the drawer heading. */
@@ -113,7 +116,11 @@ test.describe('UI tabs: policies and security', () => {
   // credentials, and max age.
   test('cors', async ({ page }) => {
     const drawer = await openPolicy(page, 'llm', 'cors', 'CORS');
-    await addListValue(drawer.getByPlaceholder('http://localhost:19000', { exact: true }), 'https://chat.example.com');
+    if (hasStepForms()) {
+      await fillRows(group(drawer, 'Allowed origins'), ['https://chat.example.com'], 'Add origin');
+    } else {
+      await addListValue(drawer.getByPlaceholder('http://localhost:19000', { exact: true }), 'https://chat.example.com');
+    }
     await drawer.getByRole('button', { name: 'OPTIONS', exact: true }).click();
     await drawer.getByRole('button', { name: 'GET', exact: true }).click();
     await drawer.getByRole('checkbox', { name: /allow all request headers/i }).click();
@@ -126,21 +133,25 @@ test.describe('UI tabs: policies and security', () => {
     await scrollDrawerTop(drawer);
     await expect(page).toHaveScreenshot('ui-llm-policy-cors.png');
 
-    await scrollDrawerTo(drawer, drawer.getByText(/^credentials$/i));
+    await scrollDrawerTo(drawer, hasStepForms() ? group(drawer, 'Credentials') : drawer.getByText(/^credentials$/i));
     await expect(textField(drawer, { name: 'Max age' })).toHaveValue('10m');
     await expect(page).toHaveScreenshot('ui-llm-policy-cors-bottom.png');
   });
 
   // security/authentication/jwt-authn.md, first "UI" tab: the Simplified (LLM) jwtAuth policy.
   test('jwt auth', async ({ page }) => {
+    stepFormsOnly();
     const drawer = await openPolicy(page, 'llm', 'jwtAuth', 'JWT auth');
-    await drawer.getByRole('button', { name: /^strict\b/i }).click();
-    await drawer.getByRole('button', { name: /^local file\b/i }).click();
-    await textField(drawer, { name: 'JWKS file' }).fill('./manifests/jwt/pub-key');
-    await textField(drawer, { name: 'Issuer' }).fill('agentgateway.dev');
-    await addListValue(drawer.getByPlaceholder('api://gateway', { exact: true }), 'test.agentgateway.dev');
+    await segment(drawer, 'Strict').click();
+    await textField(drawer, { name: 'Issuer', exact: true }).fill('agentgateway.dev');
+    await fillRows(group(drawer, 'Audiences'), ['test.agentgateway.dev'], 'Add audience');
+    await continueStep(drawer);
+    await segment(drawer, 'Local file').click();
+    const file = textField(drawer, { name: 'JWKS file', exact: true });
+    await file.fill('./manifests/jwt/pub-key');
     await blurAll(page, PARK);
-    await scrollDrawerTo(drawer, drawer.getByRole('heading', { name: 'Signing keys' }));
+    await expect(segment(drawer, 'Strict')).toBeChecked();
+    await expect(file).toHaveValue('./manifests/jwt/pub-key');
     await expect(page).toHaveScreenshot('ui-llm-policy-jwt-auth.png');
   });
 
@@ -161,11 +172,21 @@ test.describe('UI tabs: policies and security', () => {
     const issuer = textField(drawer, { name: 'Issuer' });
     await expect(issuer).toHaveValue(/\{realm\}/);
     await issuer.fill('http://localhost:7080/realms/agentgateway');
+    if (hasStepForms()) await continueStep(drawer);
     await textField(drawer, { name: 'Client ID' }).fill('agentgateway-browser');
     await textField(drawer, { name: 'Client secret' }).fill('agentgateway-secret');
     await textField(drawer, { name: 'Redirect URI' }).fill('http://localhost:3000/oauth/callback');
+    if (hasStepForms()) await continueStep(drawer);
     await drawer.getByRole('button', { name: 'profile', exact: true }).click();
     await drawer.getByRole('button', { name: 'email', exact: true }).click();
+    if (hasStepForms()) {
+      // One step is open at a time, so go back to Client, the step with the guide's own values.
+      await openStep(drawer, 'Client');
+      await blurAll(page, PARK);
+      await expect(textField(drawer, { name: 'Client ID', exact: true })).toHaveValue('agentgateway-browser');
+      await expect(page).toHaveScreenshot('ui-llm-policy-oidc.png');
+      return;
+    }
     await blurAll(page, PARK);
     await scrollDrawerTo(drawer, drawer.getByRole('heading', { name: 'Client', exact: true }));
     await expect(page).toHaveScreenshot('ui-llm-policy-oidc.png');
@@ -194,7 +215,7 @@ test.describe('UI tabs: policies and security', () => {
     const drawer = page.getByRole('dialog', { name: 'Edit model' });
     await expect(textField(drawer, { name: 'Incoming model match' })).toHaveValue('gpt-4');
     await drawer.getByRole('button', { name: /^advanced\b/i }).click();
-    await drawer.getByRole('button', { name: /^model policies\b/i }).click();
+    if (!hasStepForms()) await drawer.getByRole('button', { name: /^model policies\b/i }).click();
     await drawer.getByRole('button', { name: /^authorization\b/i }).click();
     await addRules(page, drawer, [
       { effect: 'Require', expression: 'jwt.aud == "llm-api"' },
@@ -203,22 +224,23 @@ test.describe('UI tabs: policies and security', () => {
     ]);
     await blurAll(page, PARK);
     await scrollDrawerTo(drawer, drawer.getByRole('button', { name: /^authorization\b/i }));
-    await expect(drawer.getByRole('button', { name: 'Apply authorization' })).toBeVisible();
+    if (!hasStepForms()) await expect(drawer.getByRole('button', { name: 'Apply authorization' })).toBeVisible();
     await expect(page).toHaveScreenshot('ui-llm-model-authorization.png');
   });
 
   // security/authorization/external-authz.md, "gRPC External Authorization" UI tab: host plus one metadata entry.
   test('ext authz grpc', async ({ page }) => {
+    stepFormsOnly();
     const drawer = await openPolicy(page, 'llm', 'extAuthz', 'External authz');
-    await textField(drawer, { name: 'Host' }).fill('localhost:9000');
-    await expect(drawer.getByRole('combobox', { name: 'Protocol' })).toHaveText(/gRPC/);
-    await drawer.getByPlaceholder('key', { exact: true }).last().fill('dev.agentgateway.jwt');
-    await addListValue(drawer.getByPlaceholder('CEL expression', { exact: true }), '{"claims": jwt}');
+    await textField(drawer, { name: 'Host', exact: true }).fill('localhost:9000');
+    await expect(segment(drawer, 'gRPC')).toBeChecked();
+    const settings = await openStep(drawer, 'gRPC settings');
+    const metadata = group(settings, 'Metadata');
+    await metadata.getByRole('textbox', { name: 'Metadata key' }).fill('dev.agentgateway.jwt');
+    await metadata.getByRole('textbox', { name: 'CEL expression' }).fill('{"claims": jwt}');
     await blurAll(page, PARK);
-    await expect(drawer.getByText('dev.agentgateway.jwt', { exact: true })).toBeVisible();
-    // The target and the default gRPC/Deny behavior need no input, so the capture opens on the
-    // gRPC details section that holds the one value the guide adds.
-    await scrollDrawerTo(drawer, drawer.getByRole('heading', { name: 'gRPC details' }));
+    // The folded Target step shows the host in its header.
+    await expect(drawer.getByRole('button', { name: /^Target.*localhost:9000/ })).toBeVisible();
     await expect(page).toHaveScreenshot('ui-llm-policy-ext-authz-grpc.png');
   });
 
@@ -227,6 +249,20 @@ test.describe('UI tabs: policies and security', () => {
   test('ext authz http', async ({ page }) => {
     const drawer = await openPolicy(page, 'llm', 'extAuthz', 'External authz');
     await textField(drawer, { name: 'Host' }).fill('localhost:9000');
+    if (hasStepForms()) {
+      await segment(drawer, 'HTTP').click();
+      await continueStep(drawer);
+      await fillRows(group(drawer, 'Include request headers'), ['cookie'], 'Add header');
+      await blurAll(page, PARK);
+      await expect(page).toHaveScreenshot('ui-llm-policy-ext-authz-http.png');
+
+      await continueStep(drawer);
+      await textField(drawer, { name: 'Path expression', exact: true }).fill('"/auth" + request.path');
+      await fillRows(group(drawer, 'Include response headers'), ['x-auth-request-user'], 'Add header');
+      await blurAll(page, PARK);
+      await expect(page).toHaveScreenshot('ui-llm-policy-ext-authz-http-details.png');
+      return;
+    }
     await drawer.getByRole('combobox', { name: 'Protocol' }).click();
     await page.getByRole('option', { name: /^HTTP\b/ }).click();
     await addListValue(drawer.getByPlaceholder('authorization', { exact: true }), 'cookie');
@@ -241,35 +277,35 @@ test.describe('UI tabs: policies and security', () => {
     await expect(page).toHaveScreenshot('ui-llm-policy-ext-authz-http-details.png');
   });
 
-  /** Fill the MCP authentication drawer with a remote JWKS, issuer, audience, and metadata. */
-  async function fillMcpAuthn(page: Page, v: { jwks: string; issuer: string; metadata: string }) {
-    const drawer = await openPolicy(page, 'mcp', 'mcpAuthentication', 'MCP authentication');
-    await expect(drawer.getByRole('combobox', { name: 'Validation mode' })).toHaveText(/Strict/);
-    await segment(drawer, 'Remote URL').click();
-    await textField(drawer, { name: 'JWKS URL' }).fill(v.jwks);
-    await textField(drawer, { name: 'Issuer' }).fill(v.issuer);
-    await addListValue(drawer.getByPlaceholder('mcp://gateway', { exact: true }), 'http://localhost:3000/mcp');
-    await fillMonaco(page, monacoAfter(drawer, 'Resource metadata YAML'), v.metadata);
-    await blurAll(page, PARK);
-    return drawer;
-  }
-
   /**
-   * Two captures per MCP authentication tab, because the drawer is taller than the viewport:
-   * signing keys and token validation, then the protected resource metadata.
+   * Fill the MCP authentication drawer with an issuer, audience, remote JWKS, and metadata, and take
+   * two captures: the Signing keys step, then the Protected resource metadata step. The form opens
+   * one step at a time.
    */
-  async function captureMcpAuthn(page: Page, drawer: Locator, name: string) {
-    await scrollDrawerTo(drawer, drawer.getByRole('heading', { name: 'Signing keys' }));
+  async function captureMcpAuthn(page: Page, name: string, v: { jwks: string; issuer: string; metadata: string }) {
+    const drawer = await openPolicy(page, 'mcp', 'mcpAuthentication', 'MCP authentication');
+    await expect(segment(drawer, 'Strict')).toBeChecked();
+    await textField(drawer, { name: 'Issuer', exact: true }).fill(v.issuer);
+    await fillRows(group(drawer, 'Audiences'), ['http://localhost:3000/mcp'], 'Add audience');
+    await continueStep(drawer);
+    await expect(segment(drawer, 'Remote URL')).toBeChecked();
+    const jwks = textField(drawer, { name: 'JWKS URL', exact: true });
+    await jwks.fill(v.jwks);
+    await blurAll(page, PARK);
+    await expect(jwks).toHaveValue(v.jwks);
     await expect(page).toHaveScreenshot(`${name}.png`);
-    await scrollDrawerTo(drawer, drawer.getByRole('heading', { name: 'Protected resource metadata' }));
-    await expect(drawer.getByText('Resource metadata YAML', { exact: true })).toBeVisible();
+
+    await continueStep(drawer);
+    await fillMonaco(page, group(drawer, 'Resource metadata YAML').locator('.monaco-editor').first(), v.metadata);
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot(`${name}-metadata.png`);
   }
 
   // security/authentication/mcp-authn.md, "Authorization Server Proxy" UI tab: the keycloak example, before
   // the Raw toggle step that adds `provider`.
   test('mcp authn keycloak', async ({ page }) => {
-    const drawer = await fillMcpAuthn(page, {
+    stepFormsOnly();
+    await captureMcpAuthn(page, 'ui-mcp-policy-authn-keycloak', {
       jwks: 'http://localhost:7080/realms/mcp/protocol/openid-connect/certs',
       issuer: 'http://localhost:7080/realms/mcp',
       metadata: [
@@ -284,12 +320,12 @@ test.describe('UI tabs: policies and security', () => {
         'resourcePolicyUri: http://localhost:3000/stdio/policies',
       ].join('\n'),
     });
-    await captureMcpAuthn(page, drawer, 'ui-mcp-policy-authn-keycloak');
   });
 
   // security/authentication/mcp-authn.md, "Resource Server Only" UI tab.
   test('mcp authn resource server', async ({ page }) => {
-    const drawer = await fillMcpAuthn(page, {
+    stepFormsOnly();
+    await captureMcpAuthn(page, 'ui-mcp-policy-authn-resource-server', {
       jwks: 'http://localhost:9000/.well-known/jwks.json',
       issuer: 'http://localhost:9000',
       metadata: [
@@ -302,7 +338,6 @@ test.describe('UI tabs: policies and security', () => {
         '- query',
       ].join('\n'),
     });
-    await captureMcpAuthn(page, drawer, 'ui-mcp-policy-authn-resource-server');
   });
 
   // security/authorization/mcp-authz.md, first "UI" tab: three allow rules. The "Role-based access with JWT
@@ -330,10 +365,57 @@ test.describe('UI tabs: policies and security', () => {
     await addListValue(drawer.getByPlaceholder('CEL expression', { exact: true }).nth(index * 3), cel);
   }
 
+  /** Expand the request or response section of the Transformations form, and return its Headers rows. */
+  async function openTransformation(drawer: Locator, side: 'Request' | 'Response'): Promise<Locator> {
+    const toggle = drawer.getByRole('button', { name: new RegExp(`^${side} transformations`) });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // Both sections have a Headers group once they are expanded: the request's, then the response's.
+    return group(drawer, 'Headers')[side === 'Request' ? 'first' : 'last']();
+  }
+
+  /** Fill header rows: each picks an operation (Set is the default), a name, and a CEL value. */
+  async function headerRows(
+    headers: Locator,
+    rows: Array<{ op: 'Add another value' | 'Remove'; name: string; cel?: string }>,
+  ) {
+    const page = headers.page();
+    for (const [i, row] of rows.entries()) {
+      if (i > 0) await headers.getByRole('button', { name: 'Add header', exact: true }).click();
+      await headers.getByRole('button', { name: /^Header operation/ }).nth(i).click();
+      await page.getByRole('menuitem', { name: new RegExp(`${row.op}$`) }).click();
+      await headers.getByRole('textbox', { name: 'Header name' }).nth(i).fill(row.name);
+      // A Remove row has no value field, so count only the rows before this one that have one.
+      const values = rows.slice(0, i).filter((r) => r.cel).length;
+      if (row.cel) await headers.getByRole('textbox', { name: 'CEL expression' }).nth(values).fill(row.cel);
+    }
+  }
+
   // traffic-management/transformations.md, "Route-level header transformation" UI tab. Two
   // captures, because the drawer is taller than the viewport: request, then response.
   test('transformations', async ({ page }) => {
     const drawer = await openPolicy(page, 'llm', 'transformations', 'Transformations');
+    if (hasStepForms()) {
+      const request = await openTransformation(drawer, 'Request');
+      await headerRows(request, [
+        { op: 'Add another value', name: 'x-request-path', cel: 'request.path' },
+        { op: 'Add another value', name: 'x-client-ip', cel: 'source.address' },
+      ]);
+      await blurAll(page, PARK);
+      await scrollDrawerTop(drawer);
+      await expect(page).toHaveScreenshot('ui-llm-policy-transformations.png');
+
+      const response = await openTransformation(drawer, 'Response');
+      await headerRows(response, [
+        { op: 'Add another value', name: 'x-response-code', cel: 'string(response.code)' },
+        { op: 'Remove', name: 'server' },
+        { op: 'Remove', name: 'x-content-type-options' },
+      ]);
+      await blurAll(page, PARK);
+      await scrollDrawerTo(drawer, drawer.getByRole('button', { name: /^Response transformations/ }));
+      await expect(page).toHaveScreenshot('ui-llm-policy-transformations-response.png');
+      return;
+    }
     await drawer.getByRole('button', { name: /^request transformations\b/i }).click();
     await drawer.getByRole('button', { name: /^response transformations\b/i }).click();
     await expect(drawer.getByPlaceholder('header name', { exact: true })).toHaveCount(6);
@@ -354,21 +436,27 @@ test.describe('UI tabs: policies and security', () => {
   // traffic-management/transformations.md, "Listener-level header transformation" UI tab.
   test('transformations listener', async ({ page }) => {
     const drawer = await openPolicy(page, 'llm', 'transformations', 'Transformations');
-    await drawer.getByRole('button', { name: /^request transformations\b/i }).click();
-    await expect(drawer.getByPlaceholder('header name', { exact: true })).toHaveCount(3);
-    await addHeader(drawer, 0, 'x-gateway', '"agentgateway"');
+    if (hasStepForms()) {
+      const request = await openTransformation(drawer, 'Request');
+      await headerRows(request, [{ op: 'Add another value', name: 'x-gateway', cel: '"agentgateway"' }]);
+    } else {
+      await drawer.getByRole('button', { name: /^request transformations\b/i }).click();
+      await expect(drawer.getByPlaceholder('header name', { exact: true })).toHaveCount(3);
+      await addHeader(drawer, 0, 'x-gateway', '"agentgateway"');
+    }
     await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-policy-transformations-listener.png');
   });
 
   // resiliency/rate-limits.md, "Request-based rate limits" UI tab. The "Token-based rate limits"
-  // tab only switches Limit type to Tokens, so it is not captured.
+  // tab only switches Count to Tokens, so it is not captured.
   test('local rate limit', async ({ page }) => {
+    stepFormsOnly();
     const drawer = await openPolicy(page, 'llm', 'localRateLimit', 'Local rate limit');
-    await expect(drawer.getByRole('combobox', { name: 'Limit type' })).toHaveText(/Requests/);
-    await textField(drawer, { name: 'Fill interval' }).fill('60s');
-    await drawer.getByRole('spinbutton', { name: 'Max tokens' }).fill('10');
-    await drawer.getByRole('spinbutton', { name: 'Tokens per fill' }).fill('1');
+    await expect(segment(drawer, 'Requests')).toBeChecked();
+    await drawer.getByRole('spinbutton', { name: 'Max requests (burst)' }).fill('10');
+    await drawer.getByRole('spinbutton', { name: 'Requests per fill' }).fill('1');
+    await expect(textField(drawer, { name: 'Fill interval' })).toHaveValue('60s');
     await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-policy-local-rate-limit.png');
   });

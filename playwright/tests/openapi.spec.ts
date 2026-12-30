@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome, maskSession, selectTool } from '../fixtures/test';
+import { test, expect, dismissWelcome, maskSession, selectTool, expectToolsListed, hasStepForms, savedMessageGone } from '../fixtures/test';
 
 /**
  * Capture for the OPENAPI -> MCP guide — content/docs/standalone/main/integrations/mcp/servers/openapi.md.
@@ -35,9 +35,16 @@ test.describe('OpenAPI playground', () => {
   });
 
   test('petstore APIs discovered as tools', async ({ page }) => {
-    await expect(page.getByText(/tools discovered/i)).toBeVisible();
+    await expectToolsListed(page);
     // exact match → the tool-list chip, not the (collapsed) Raw JSON block.
-    await expect(page.getByText('getPetById', { exact: true })).toBeVisible();
+    if (hasStepForms()) {
+      // Since 1.9 the tools are listed only in the Tool dropdown, so capture it open.
+      await page.getByRole('combobox', { name: 'Tool', exact: true }).click();
+      await expect(page.getByRole('option', { name: 'getPetById', exact: true })).toBeVisible();
+    } else {
+      await expect(page.getByText('getPetById', { exact: true })).toBeVisible();
+    }
+    await savedMessageGone(page);
     await expect(page).toHaveScreenshot('agentgateway-ui-tools-openapi.png', {
       fullPage: true,
       ...maskSession(page),
@@ -52,7 +59,8 @@ test.describe('OpenAPI playground', () => {
     await page.getByRole('button', { name: /call tool/i }).click();
 
     await expect(page.getByText(/HTTP 200/)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/tool output/i)).toBeVisible();
+    await expect(page.locator('.mcp-result-card').first()).toBeVisible();
+    await savedMessageGone(page);
     await expect(page).toHaveScreenshot('agentgateway-ui-tools-openapi-success.png', {
       fullPage: true,
       ...maskSession(page),

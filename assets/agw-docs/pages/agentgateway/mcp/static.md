@@ -156,7 +156,7 @@ Use the [MCP Inspector tool](https://modelcontextprotocol.io/docs/tools/inspecto
 
 4. From the menu bar, click **Tools**. From the list of tools, select the `fetch` tool. 
 5. In the **url** field, enter a website URL, such as `https://lipsum.com/`, and click **Execute Tool**.
-6. Verify that the **Results** pane shows the fetched URL content.
+6. Verify that the **Tool Response** pane shows the fetched URL content.
 
    {{< reuse-image-light src="img/mcp-inspector-fetch.png" >}}
    {{< reuse-image-dark srcDark="img/mcp-inspector-fetch-dark.png" >}}

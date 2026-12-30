@@ -6,11 +6,11 @@
 # endpoint, and MCP endpoint. The result goes to static/live-ui/ and is embedded by
 # layouts/partials/live-ui.html. Nothing in the page talks to a real gateway.
 #
-# Usage: scripts/build-live-ui.sh [tag]   (default: v1.8.0)
+# Usage: scripts/build-live-ui.sh [tag]   (default: v1.9.0)
 # Needs git, Node 22+, and pnpm.
 set -euo pipefail
 
-TAG="${1:-v1.8.0}"
+TAG="${1:-v1.9.0}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/scripts/live-ui"
 OUT="$ROOT/static/live-ui"
@@ -36,13 +36,14 @@ find "$OUT" -mindepth 1 -delete
 cp -R "$WORK/dist/." "$OUT/"
 cp "$SRC/mock-api.js" "$OUT/mock-api.js"
 printf 'window.__AGW_MOCK_MCP_TOOLS = %s;\n' "$(cat "$SRC/mcp-tools.json")" > "$OUT/mcp-tools.js"
+printf 'window.__AGW_MOCK_CATALOG = %s;\n' "$(cat "$SRC/catalog.json")" > "$OUT/catalog.js"
 
 # Load the mock before the UI bundle (module scripts run after classic ones).
 python3 - "$OUT/index.html" <<'PY'
 import sys
 path = sys.argv[1]
 html = open(path).read()
-tag = '<script src="/live-ui/mcp-tools.js"></script><script src="/live-ui/mock-api.js"></script>'
+tag = '<script src="/live-ui/mcp-tools.js"></script><script src="/live-ui/catalog.js"></script><script src="/live-ui/mock-api.js"></script>'
 if 'mock-api.js' not in html:
     html = html.replace('<head>', '<head>\n    ' + tag, 1)
 open(path, 'w').write(html)

@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome, maskSession, selectTool } from '../fixtures/test';
+import { test, expect, dismissWelcome, maskSession, selectTool, expectToolsListed, hasStepForms, savedMessageGone } from '../fixtures/test';
 
 /**
  * Capture for the MULTIPLEX (virtual MCP) guide — content/docs/standalone/main/integrations/mcp/servers/virtual.md.
@@ -40,12 +40,24 @@ test.describe('Virtual MCP (multiplex) playground', () => {
   });
 
   test('multiplexed tools discovered from both targets', async ({ page }) => {
-    await expect(page.getByText(/tools discovered/i)).toBeVisible();
+    await expectToolsListed(page);
     // Prefixed tool names prove the federation: one from each target. Use exact match so
     // it resolves to the tool-list chip, not the (collapsed) Raw JSON block that also
     // contains the names as a substring.
-    await expect(page.getByText('everything_echo', { exact: true })).toBeVisible();
-    await expect(page.getByText('time_get_current_time', { exact: true })).toBeVisible();
+    if (hasStepForms()) {
+      // Since 1.9 the tools are listed only in the Tool dropdown, so capture it open.
+      const tool = page.getByRole('combobox', { name: 'Tool', exact: true });
+      await tool.click();
+      await expect(page.getByRole('option', { name: 'everything_echo', exact: true })).toBeVisible();
+      await tool.fill('time');
+      await expect(page.getByRole('option', { name: 'time_get_current_time', exact: true })).toBeVisible();
+      await tool.fill('');
+      await expect(page.getByRole('option', { name: 'everything_echo', exact: true })).toBeVisible();
+    } else {
+      await expect(page.getByText('everything_echo', { exact: true })).toBeVisible();
+      await expect(page.getByText('time_get_current_time', { exact: true })).toBeVisible();
+    }
+    await savedMessageGone(page);
     await expect(page).toHaveScreenshot('ui-playground-multi-tools.png', {
       fullPage: true,
       ...maskSession(page),
@@ -59,6 +71,7 @@ test.describe('Virtual MCP (multiplex) playground', () => {
 
     await expect(page.getByText(/HTTP 200/)).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.mcp-text-output')).toContainText('hello world');
+    await savedMessageGone(page);
     await expect(page).toHaveScreenshot('agentgateway-ui-tool-echo-hello.png', {
       fullPage: true,
       ...maskSession(page),
@@ -71,7 +84,8 @@ test.describe('Virtual MCP (multiplex) playground', () => {
     await page.getByRole('button', { name: /call tool/i }).click();
 
     await expect(page.getByText(/HTTP 200/)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/tool output/i)).toBeVisible();
+    await expect(page.locator('.mcp-result-card').first()).toBeVisible();
+    await savedMessageGone(page);
     await expect(page).toHaveScreenshot('ui-tool-time-current.png', {
       fullPage: true,
       ...maskSession(page),
