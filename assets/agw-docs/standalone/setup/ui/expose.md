@@ -44,10 +44,10 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
    If you set `ui.policies.oidc` in your configuration file instead, change the `redirectURI` field in the file.
 
-3. Open **Traffic** > **Gateways**.
+   Finish the remaining steps in the same browser session. New sign-ins fail until the gateway serves HTTPS. If you lose access, see the [recovery steps]({{< link-hextra path="/documentation/setup/ui/secure-ui/#recover-access" >}}).
 {{% /version %}}
 
-3. For the `ui-gateway`, click the **Edit gateway** icon.
+3. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}For{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Open **Traffic** > **Gateways**, and for{{< /version >}} the `ui-gateway`, click the **Edit gateway** icon.
 4. In the **Edit gateway** drawer, add the certificate.
    1. From the **Protocol** dropdown, select **HTTPS**.
    2. Expand **TLS**.
@@ -312,14 +312,18 @@ After the proxy is in place, open the public UI URL, such as `https://agentgatew
 3. Remove the DNS record that you created for the UI hostname, and remove the UI client from your IdP.
 {{% /tab %}}
 {{% tab name="Helm" %}}
-1. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Return the UI to the admin interface only, and remove the extra Service.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Remove the UI gateway and the extra Service. After this change, agentgateway does not serve the UI.{{< /version >}}
+1. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Return the UI to the admin interface only, and remove the extra Service.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Remove the TLS settings, the OIDC policy, and the extra Service. The UI stays on the `ui-gateway`, which you reach by port-forwarding.{{< /version >}}
 
    ```yaml
    cat <<'EOF' > values.yaml
    config:
      gateways:
        default:
-         port: 4000
+         port: 4000{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+       ui-gateway:
+         port: 4001
+     ui:
+       gateways: [ui-gateway]{{< /version >}}
      routes:
      - matches:
        - path:
@@ -329,9 +333,16 @@ After the proxy is in place, open the public UI URL, such as `https://agentgatew
    EOF
    ```
 
-2. Upgrade the release with your values file.
+2. Upgrade the release with your values file. The `--reset-values` flag removes every setting that is not in the file, such as the extra Service. If you still need other settings, such as a database, add them to the file first.
 
-   {{< reuse "agw-docs/standalone/helm-upgrade-command.md" >}}
+   ```sh
+   helm upgrade -i {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} \
+     {{< reuse "agw-docs/standalone/helm-standalone-chart-ref.md" >}} \
+     --namespace {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     --version {{< reuse "agw-docs/versions/helm-version-flag.md" >}} \
+     --reset-values \
+     -f values.yaml
+   ```
 
 3. Delete the Secrets that you created.
 

@@ -102,11 +102,7 @@ To serve the UI on its own gateway and hostname instead of a port-forward, see [
      deploy/{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} 4001:4001
    ```
 
-2. In your browser, open the `/ui` path.
-
-   ```sh
-   open http://localhost:4001/ui
-   ```
+2. In your browser, open the `/ui` path: [http://localhost:4001/ui](http://localhost:4001/ui)
 {{% /version %}}
 {{% /tab %}}
 {{< /tabs >}}

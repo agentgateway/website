@@ -15,7 +15,7 @@ The admin interface is not how you operate agentgateway day to day, and most ins
 > [!CAUTION]
 > The admin interface binds to the loopback interface, so only a client on the same host can reach it. Keep it that way. Endpoints such as `/quitquitquit` and `/config_dump` shut down the proxy and dump its full configuration to any caller that can open a connection.
 
-Do not confuse the admin interface with the [agentgateway UI]({{< link-hextra path="/documentation/setup/ui/" >}}), which is the web interface that you use to manage the proxy. The two are different surfaces. A gateway serves the UI, so that you can require users to sign in. The debugging endpoints in the following table are served only on the admin address. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
+Do not confuse the admin interface with the [agentgateway UI]({{< link-hextra path="/documentation/setup/ui/" >}}), which is the web interface that you use to manage the proxy. The two are different surfaces. The UI is served on a gateway, where you can require users to sign in. The debugging endpoints in the following table are served only on the admin address. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
 
 | Endpoint | Description |
 | -- | -- |
@@ -223,12 +223,12 @@ Agentgateway includes pprof endpoints to help you investigate CPU and memory iss
 
 Most installations leave the admin address alone. Change it only when the default port conflicts with something else on the host, or when you want to turn the admin interface off entirely.
 
-The admin address is `localhost:15000` in every installation method, whether or not the UI is also attached to a gateway. A gateway that serves the UI does not change the admin address, and changing the admin address does not change the gateway port. Set `adminAddr` in the `config` section of your configuration file to move the admin address, or to turn it off.
+The admin address is `localhost:15000` in every installation method. A gateway that serves the UI does not change the admin address, and changing the admin address does not change the gateway port. Set `adminAddr` in the `config` section of your configuration file to move the admin address, or to turn it off.
 
 The value must use `ip:port` format, and also accepts `unix:/path/to/socket` or `off`. Setting `off` disables the admin interface altogether, but does not affect a gateway that serves the UI.
 
 > [!TIP]
-> To reach the UI from another host, attach the UI to a gateway instead of moving the admin address. A gateway is the only location that you can put an authentication policy on. For more information, see [Serve the UI on a gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}).
+> To reach the UI from another host, serve it on a gateway. The admin interface does not serve the UI, and you cannot require users to sign in to it. For more information, see [Serve the UI on a gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}).
 
 1. Add or update the `adminAddr` field in your configuration file.
 

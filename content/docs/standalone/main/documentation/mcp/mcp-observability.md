@@ -33,7 +33,7 @@ You can access the agentgateway metrics endpoint to view MCP-specific metrics, s
 
 1. {{< reuse "agw-docs/snippets/jaeger.md" >}}
 
-2. Configure your agentgateway proxy to emit traces and send them to the built-in OpenTelemetry collector agent. This example uses a frontend tracing policy. For sampling and exporter options, see [Configure tracing]({{< link-hextra path="/documentation/observability/traces/setup/" >}}). The example also sets a `cors` policy on the MCP listener. The playground runs in your browser on port 4000 and calls the MCP listener on port 3000, so the listener must allow that origin. The origin must match the address in your browser exactly. If you open `http://127.0.0.1:15000` instead of `localhost`, change `allowOrigins` to match.
+2. Configure your agentgateway proxy to emit traces and send them to the built-in OpenTelemetry collector agent. This example uses a frontend tracing policy. For sampling and exporter options, see [Configure tracing]({{< link-hextra path="/documentation/observability/traces/setup/" >}}). The example also sets a `cors` policy on the MCP listener. The playground runs in your browser on port 4000 and calls the MCP listener on port 3000, so the listener must allow that origin. The origin must match the address in your browser exactly. If you open `http://127.0.0.1:4000` instead of `localhost`, change `allowOrigins` to match.
    ```yaml
    cat <<EOF > config.yaml
    # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}

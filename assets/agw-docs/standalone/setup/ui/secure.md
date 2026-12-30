@@ -116,6 +116,8 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 The UI saves these settings in two places. The SSO settings are in the `oidc` policy of the `ui-gateway`, and `ui.policies.requireAuthentication` lists `oidc`. The **Config file** tab sets `ui.policies.oidc` instead, which also requires sign-in. To use the same SSO client for LLM, MCP, or your routes, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}).
 
+<span id="recover-access"></span>
+
 If you cannot sign in, first restrict network access to the UI gateway. The following steps disable the sign-in requirement.
 
 * In `file` mode, remove `ui.policies.requireAuthentication` from your configuration file.
@@ -125,7 +127,11 @@ If you cannot sign in, first restrict network access to the UI gateway. The foll
   curl -X DELETE http://localhost:15000/api/config/resources/ui.policy/requireAuthentication
   ```
 
-If an authorization rule blocks you after you sign in, remove `ui.policies.authorization` from your configuration file. In `hybrid` mode, run the same command with `ui.policy/authorization` instead.
+If an authorization rule blocks you after you sign in, remove `ui.policies.authorization` from your configuration file. In `hybrid` mode, run the following command.
+
+```sh
+curl -X DELETE http://localhost:15000/api/config/resources/ui.policy/authorization
+```
 {{% /version %}}
 {{% /tab %}}
 {{% tab name="Config file" %}}

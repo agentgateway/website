@@ -473,6 +473,8 @@ routes:
   - host: localhost:8000
 ```
 
+The UI needs a gateway. If your configuration has only `binds`, convert it before you add a `ui` section.
+
 To convert a configuration:
 
 1. Replace the `binds` list with a `gateways` map. Give each port a name, and name your primary gateway `default` so that routes and endpoints attach to it without an explicit `gateways` field.
@@ -485,7 +487,6 @@ To convert a configuration:
    ```shell
    agentgateway -f config.yaml --validate-only
    ```
-
 
 > [!NOTE]
 > You can keep `binds` and `gateways` in the same file while you migrate, as long as they do not claim the same port.
