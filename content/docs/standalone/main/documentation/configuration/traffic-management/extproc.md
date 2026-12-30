@@ -232,7 +232,7 @@ Review the following limits.
 - **The expression must return a string.** A value of any other type fails the request. Agentgateway logs `dynamic backend target expression must evaluate to a host:port string`.
 - **An expression that fails to evaluate rejects the request.** If the expression fails to evaluate, agentgateway does not fall back to the destination that the request names. Agentgateway logs `dynamic backend target expression eval` along with the evaluation error.
 - **Targets must use `host:port`.** A Unix socket path such as `unix:/run/admin.sock` fails the request. Agentgateway logs `dynamic backend target "unix:/run/admin.sock" must be a host:port`.
-- **Loopback and link-local destinations are blocked.** Targets resolving to addresses such as `127.0.0.1` or `169.254.169.254` fail with `503`. For blocked addresses and the `config.backend.allowDynamicLoopback` override, see [Loopback and link-local destinations]({{< link-hextra path="/documentation/configuration/egress-proxy/#loopback-destinations" >}}).
+- **Loopback and link-local destinations are blocked.** Targets resolving to addresses such as `127.0.0.1` or `169.254.169.254` fail with `403`. For blocked addresses and the `config.backend.allowDynamicLoopback` override, see [Loopback and link-local destinations]({{< link-hextra path="/documentation/configuration/egress-proxy/#loopback-destinations" >}}).
 - **`inferenceRouting` cannot be combined with a dynamic backend.** A request that hits both fails. Agentgateway logs `inferenceRouting is not supported with dynamic backends`.
 
 For the failures that agentgateway logs, the client does not see the log text. By default, the client receives a `503` response with the body `internal error`.

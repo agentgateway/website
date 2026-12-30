@@ -277,6 +277,45 @@ The following steps show both failure modes with a webhook guard whose webhook i
 
    The access log line for the request records the `failOpen` action.
 
+### Retry provider calls {#retry}
+
+For webhooks, set `target.policies.retry`. For `openAIModeration`, `bedrockGuardrails`, `googleModelArmor`, and `azureContentSafety`, set `policies.retry` on the provider.
+
+If the call still fails after all retries, the gateway applies `failureMode`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+llm:
+  models:
+  - name: "*"
+    provider: openAI
+    params:
+      apiKey: "$OPENAI_API_KEY"
+    guardrails:
+      request:
+      - webhook:
+          target:
+            host: localhost:9999
+            policies:
+              retry:
+                attempts: 2
+                backoff: 100ms
+                codes: [503]
+      - openAIModeration:
+          policies:
+            retry:
+              attempts: 2
+              codes: [429, 503]
+```
+
+| Field | Description |
+| -- | -- |
+| `attempts` | Maximum number of retries after the first call. Defaults to `1`. |
+| `backoff` | Time to wait between calls. By default, the gateway retries immediately. |
+| `codes` | HTTP status codes to retry. Defaults to none. Retries also cover connection failures, DNS errors, and upstream timeouts. |
+
+Each attempt has its own timeout. With a 5-second timeout and 2 retries, the provider calls can take up to 15 seconds plus the delays between attempts. Each route retry starts the guard retries again.
+
 ## Guard scope {#scope}
 
 By default, guards inspect the following content:
