@@ -15,6 +15,8 @@ Configure [GitHub Copilot](https://github.com/features/copilot) in VS Code to us
 
 ## Configure GitHub Copilot
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 1. Open VS Code Settings (`Cmd + ,` on macOS, `Ctrl + ,` on Windows/Linux).
 
 2. Search for `github.copilot` in the settings search bar.

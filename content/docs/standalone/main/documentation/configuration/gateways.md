@@ -13,7 +13,7 @@ Every gateway has one or more listeners. A gateway that serves a single hostname
 Because everything attaches to a gateway by name, you can serve several endpoints on one port, or expose the same routes on more than one port.
 
 > [!NOTE]
-> Gateways replace the `binds` field. The `binds` field still works, but it is deprecated. For help converting an existing configuration, see [Migrate from binds](#migrate-from-binds).
+> Gateways replace the `binds` field. The `binds` field still works, but it is deprecated, except for UDP listeners. Gateways do not support UDP, so configure [UDP routes]({{< link-hextra path="/documentation/configuration/udp-routes/" >}}) in `binds`. For help converting an existing configuration, see [Migrate from binds](#migrate-from-binds).
 
 ## How gateways, listeners, and routes fit together {#concepts}
 
@@ -325,7 +325,7 @@ mcp:
 ui: {}
 ```
 
-With no `ui` section, the UI is served only on the admin interface on `localhost:15000`, which is loopback-only. Setting the `ui` section serves it on a gateway, which is how you reach it from anywhere else. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
+With no `ui` section, no gateway serves the UI. Setting the `ui` section serves it on a gateway, which is how you reach it from other machines. The admin interface on `localhost:15000` can also serve the UI for local use, if you start agentgateway with `ADMIN_UI_ENABLED=true`. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
 
 > [!WARNING]
 > Serving the UI on a gateway exposes it to anyone who can reach that port. Protect it with authentication, typically [OIDC]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/" >}}), before you expose it outside of localhost. The gateway serves the UI and its API only. The admin interface's debugging endpoints, such as `/config_dump`, are not served on it.
@@ -392,6 +392,39 @@ routes:
 
 To scope a policy more narrowly, attach it to a listener or to a route instead. For more information, see [Attachment points]({{< link-hextra path="/documentation/configuration/policies/attachment/" >}}).
 
+### Set frontend policies for one gateway {#frontend-policies}
+
+Top-level `frontendPolicies` apply to all gateways. To customize how one gateway handles client connections, set `frontendPolicies` on that gateway.
+
+The following example accepts connections to the `internal` gateway only from the `10.0.0.0/8` range, and sets a smaller buffer limit for that gateway.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+frontendPolicies:
+  http:
+    maxBufferSize: 2097152
+gateways:
+  default:
+    port: 3000
+  internal:
+    port: 3001
+    frontendPolicies:
+      http:
+        maxBufferSize: 1048576
+      networkAuthorization:
+        rules:
+        - allow: 'cidr("10.0.0.0/8").containsIP(source.address)'
+routes:
+- gateways: [default, internal]
+  backends:
+  - host: localhost:8000
+```
+
+* A gateway policy replaces the entire top-level policy of the same name. For example, `internal` uses only its own `http` settings.
+* For `networkAuthorization`, rules from both levels apply.
+* If a gateway does not set a policy, the gateway uses the top-level policy.
+* The settings apply to the whole port, so you cannot set `frontendPolicies` on a listener.
+
 ## Migrate from binds {#migrate-from-binds}
 
 The `binds` field nests listeners and routes inside each port, which means a route belongs to exactly one listener. Gateways invert that relationship: routes are top level and reference gateways by name.
@@ -402,6 +435,7 @@ The `binds` field nests listeners and routes inside each port, which means a rou
 | Listener | `binds[].listeners[]` | `gateways.<name>.listeners[]`, or the gateway itself |
 | HTTP routes | Nested under `binds[].listeners[].routes` | Top-level `routes`, attached with `gateways` |
 | TCP routes | Nested under `binds[].listeners[].tcpRoutes` | Top-level `tcpRoutes`, attached with `gateways` |
+| UDP routes | Nested under `binds[].listeners[].udpRoutes` | Not supported. Keep [UDP routes]({{< link-hextra path="/documentation/configuration/udp-routes/" >}}) in `binds`. |
 | Reuse across ports | Duplicate the route under each listener | List several gateways in one route |
 | LLM, MCP, and UI on the same port as routes | Not supported | Attach each section to the same gateway |
 

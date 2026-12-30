@@ -18,7 +18,7 @@ To turn on path normalization, list the rules in the `frontend.http.normalize` f
 | `UnescapeSlash` | Decodes `%2F` and `%5C` into `/`. You cannot set this rule together with `RejectEscapedSlash`. | `/anything%2Fheaders` becomes `/anything/headers`. |
 {{< /conditional-text >}}
 {{< conditional-text include-if="standalone" >}}
-To turn on path normalization, list the rules in the `frontendPolicies.http.normalize` field of the configuration file. The rules apply to all requests on every gateway.
+To turn on path normalization, list the rules in the `frontendPolicies.http.normalize` field of the configuration file. The rules apply to all requests on every gateway.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} To set the rules for one gateway only, use `gateways.<name>.frontendPolicies.http.normalize`. For more information, see [Set frontend policies for one gateway]({{< link-hextra path="/documentation/configuration/gateways/#frontend-policies" >}}).{{< /version >}}
 
 | Rule | Effect | Example |
 | -- | -- | -- |

@@ -42,3 +42,36 @@ An `alg` that disagrees with the key family is rejected the same way, so a misma
 ```
 Error: failed to parse jwtSign signingKey: failed to load RSA signing key
 ```
+
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+### Add per-request claims {#add-per-request-claims}
+
+Use Common Expression Language (CEL) expressions in `claimExpressions` to compute JWT claims from each request. The result can be a string, number, boolean, list, or map. Add this example under the backend’s `policies` field.
+
+```yaml
+backendAuth:
+  jwtSign:
+    signingKey:
+      file: /path/to/signing-key.pem
+    alg: ES256
+    kid: my-signing-key
+    claims:
+      iss: my-gateway
+      aud: https://myaccount.snowflakecomputing.com
+    claimExpressions:
+      sub: jwt.sub
+      groups: jwt.groups
+    requiredClaims:
+    - sub
+    ttl: 60s
+```
+
+{{< reuse "agw-docs/snippets/review-table.md" >}}
+
+| Field | Description |
+| -- | -- |
+| `claimExpressions` | Maps claim names to CEL expressions. Use nonempty names that differ from the static `claims` keys. The signer reserves `iat`, `exp`, and `nbf`. |
+| `requiredClaims` | Lists required names from `claims` or `claimExpressions`. If an expression fails or returns null, the gateway omits optional claims and returns `500` for required claims. |
+
+Configure JWT or OIDC authentication first. This example copies the verified subject and, if present, the groups from the incoming token.
+{{% /version %}}

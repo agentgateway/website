@@ -188,15 +188,17 @@ When you multiplex multiple targets, agentgateway namespaces tool and prompt nam
 | `always` | Always prefix names, even when the backend has a single target. |
 | `never` | Never prefix names. Calls are routed by looking up which target serves the name, so names must be unique across all targets. |
 
-Use `never` when clients need to call tools by their plain names, such as for [MCP Apps]({{< link-hextra path="/documentation/mcp/apps" >}}) that issue tool calls from a rendered UI. Because unprefixed names must be unique, agentgateway fails to start if two targets expose the same tool name in this mode.
+Use `never` when clients need to call tools by their plain names, such as for [MCP Apps]({{< link-hextra path="/documentation/mcp/apps" >}}) that issue tool calls from a rendered UI.
+
+With `never`, each tool name must be unique. If two targets share a name for a tool, agentgateway omits that tool from `tools/list`. Calls to the tool return HTTP `400` with the message `tool <name> is served by multiple targets`.
 
 You can set the prefix mode in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Settings**. Expand **MCP behavior**.
+1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
 2. For **Prefix mode**, select **Never**.
-3. Check **State mode**. If `statefulMode` is not set in your configuration, the drawer still shows **Stateless** and saves it, so select **Stateful** to keep the default session behavior.
+3. Check **State mode**. When `statefulMode` is not set in your configuration, the drawer shows **Stateless** and saves that value. To keep the default session behavior, select **Stateful**.
 
    {{< reuse-image src="img/ui-mcp-settings-prefix-never.png" srcDark="img/ui-mcp-settings-prefix-never-dark.png" alt="MCP servers settings drawer with the prefix mode set to Never and the state mode set to Stateful" >}}
 
@@ -270,13 +272,102 @@ Conditions run on every request. Keep these behaviors in mind:
 | `mcp.targets[].condition` | Optional CEL expression that controls whether the target participates in the virtual MCP request. The expression must return a boolean value. |
 | `mcp.target.name` | Name of the MCP target for the current target-scoped operation, including condition evaluation. |
 
+## Failure mode {#failure-mode}
+
+Some requests, such as `initialize` and `tools/list`, go to every target in the virtual MCP server. The `failureMode` field on the MCP configuration controls what happens when one of those targets fails.
+
+| `failureMode` | Behavior |
+|---------------|----------|
+| `failClosed` (default) | The whole request fails, even when the other targets respond. The client gets no results from the healthy targets either. |
+| `failOpen` | The client gets the results from the healthy targets. The failed target is skipped. If every target fails, the request still fails. |
+
+A target fails when the target process cannot start, when the connection to the target fails, or when the target does not respond in time. Each call to a target has a deadline of 10 seconds by default. A slow target holds the request until that deadline passes, even with `failOpen`. To change the deadline, set `backendRequestTimeout` in a `timeout` policy.
+
+A `requestTimeout` in the same policy covers the whole request instead of each target call. If the `requestTimeout` passes first, the whole request fails, even with `failOpen`. Set `requestTimeout` to a longer time than `backendRequestTimeout`. For more information, see [Timeouts]({{< link-hextra path="/documentation/configuration/resiliency/timeouts" >}}).
+
+You can set the failure mode in the UI or in your configuration file.
+
+{{< tabs >}}
+{{% tab name="UI" %}}
+1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
+2. For **Failure mode**, select **Fail open**.
+3. Check **State mode**. When `statefulMode` is not set in your configuration, the drawer shows **Stateless** and saves that value. To keep the default session behavior, select **Stateful**.
+4. Click **Save settings**.
+
+The UI sets `failureMode` to `failOpen`, as in the **Config file** tab. The UI also writes the other drawer values, such as the selected state mode. To set the deadline for each target call, edit the configuration file.
+{{% /tab %}}
+{{% tab name="Config file" %}}
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+mcp:
+  port: 3000
+  failureMode: failOpen
+  policies:
+    timeout:
+      backendRequestTimeout: 5s
+  targets:
+  - name: time
+    stdio:
+      cmd: uvx
+      args: ["--with", "mcp<2", "mcp-server-time"]
+  - name: everything
+    stdio:
+      cmd: npx
+      args: ["@modelcontextprotocol/server-everything"]
+```
+{{% /tab %}}
+{{< /tabs >}}
+
+In this example, if the `time` target fails to start or does not respond within 5 seconds, clients still get the `everything` tools.
+
+| Field | Description |
+| ----- | ----------- |
+| `mcp.failureMode` | What happens when a target fails during a request that goes to every target. `failClosed` (default) fails the whole request. `failOpen` skips the failed target. In routing-based configuration, set `failureMode` under `routes[].backends[].mcp`. |
+| `mcp.policies.timeout.backendRequestTimeout` | Deadline for each call to a target. Defaults to `10s` when unset. |
+
+## List response caching {#list-response-caching}
+
+Use `listCache` on an MCP target to cache list responses from that target. This cache applies to `tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, and `skills/list` responses. The cache stores each page before MCP authorization and guardrails run. MCP authorization and guardrails still run on every request that uses the cached response.
+
+A list response with a positive `ttlMs` is cached without `listCache`, and the cached response is shared by all callers, unless the upstream server sets `cacheScope` to `private`. To cache other responses, such as responses with a private cache scope, `ttlMs: 0`, or no `ttlMs`, set `listCache` on the target. If the upstream sends a positive `ttlMs` with a private cache scope, the shorter of the upstream TTL and `listCache.ttl` applies.
+
+The following example caches the `everything` target's list responses for 5 minutes. The constant key shares cached entries across all requests. Use this pattern only when the target returns the same list to every caller.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+mcp:
+  port: 3000
+  targets:
+  - name: everything
+    stdio:
+      cmd: npx
+      args: ["@modelcontextprotocol/server-everything"]
+    listCache:
+      ttl: 5m
+      key: "'all'"
+```
+
+| Field | Description |
+| ----- | ----------- |
+| `mcp.targets[].listCache` | Optional cache settings for list responses from this target. The same fields are available under `routes[].backends[].mcp.targets[]`. |
+| `mcp.targets[].listCache.ttl` | Required duration for entries that use this target cache. The duration must be greater than `0s`. |
+| `mcp.targets[].listCache.key` | Required CEL expression that identifies who can share a cached response. Use a verified identity value, such as `jwt.sub`, for user-specific lists. If the expression does not evaluate to a string, the response is not cached. |
+
+Keep these behaviors in mind:
+
+* Use a client-controlled value, such as `request.headers["x-user"]`, only when the client is trusted to assert that value. Otherwise, a client can read another client's cached list by sending the same value.
+* Set `key: "'all'"` only when the upstream returns the same list to every caller.
+* A `notifications/tools/list_changed`, `notifications/prompts/list_changed`, or `notifications/resources/list_changed` notification from the target clears the cached lists of that type. The resources notification also clears cached resource templates. The gateway receives these notifications only while a client has a stream open to the target. Otherwise, cached entries expire by TTL. Cached `skills/list` responses always expire by TTL.
+* Responses with `resultType: "input_required"` are not cached.
+* Requests for a target with backend `authorization` or `extAuthz` policies bypass the cache, because those policies decide per request whether to call the upstream.
+
 ## Server information overrides {#server-information-overrides}
 
 When you multiplex multiple targets, the client receives the gateway MCP `serverInfo` values and instructions. To customize that metadata, set the `server` block on the MCP configuration. The override applies only to multiplexed targets. A backend with one target keeps the target server's normal metadata.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Settings**. Expand **Server info**.
+1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **Server info**.
 2. For **Name** and **Version**, enter `company-mcp-gateway` and `2026.09`. Set both fields or leave both empty.
 3. For **Title**, enter `Company MCP Gateway`.
 4. For **Instructions**, enter `Use this gateway to access approved internal MCP tools.`

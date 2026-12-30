@@ -122,6 +122,8 @@ Create a secret, backend, and route to proxy Claude Code traffic through agentga
 
 ## Configure Claude Code
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 Set the `ANTHROPIC_BASE_URL` environment variable to point Claude Code at your gateway address.
 
 {{< tabs >}}

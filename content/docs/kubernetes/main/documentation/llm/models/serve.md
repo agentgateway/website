@@ -274,7 +274,9 @@ Every public model on a listener appears in the OpenAI-compatible discovery endp
 Each entry includes the OpenAI model object fields `id`, `object`, `created`, and `owned_by`. When the model catalog has metadata for a model, the entry also includes the following fields, and `created` is set to the model's release date from the catalog. Fields that the catalog does not record are left out.
 
 - `name`: The display name.
-- `context_window`, `context_length`, `max_input_tokens`, and `max_tokens`: The token limits.
+- `context_window`, `context_length`, `max_input_tokens`, `max_tokens`, and `max_output_tokens`: The token limits.
+- `reasoning.supported_efforts`: The supported reasoning effort values.
+- `pricing`: The per-token prices from the model catalog. Prices are decimal strings in USD per token, and can include `prompt`, `completion`, `input_cache_read`, `input_cache_write`, `input_cache_write_1h`, `internal_reasoning`, `audio`, and `audio_output`.
 - `architecture.input_modalities` and `architecture.output_modalities`: The accepted input and output types, such as `text`, `image`, and `file`.
 - `capabilities`: Whether the model supports `reasoning`, `structured_outputs`, `tools`, and `temperature`.
 - `supported_parameters`: The request parameters that the model accepts, derived from its limits and capabilities.
@@ -298,16 +300,19 @@ Example output:
     {
       "id": "{{< reuse "agw-docs/snippets/openai-model.md" >}}",
       "object": "model",
-      "created": 1754524800,
+      "created": 1773705600,
       "owned_by": "openai",
-      "name": "GPT-5 Mini",
+      "name": "GPT-5.4 nano",
       "context_window": 400000,
       "context_length": 400000,
       "max_input_tokens": 272000,
       "max_tokens": 128000,
+      "max_output_tokens": 128000,
+      "reasoning": {"supported_efforts": ["none", "low", "medium", "high", "xhigh"]},
+      "pricing": {"prompt": "0.0000002", "completion": "0.00000125", "input_cache_read": "0.00000002"},
       "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]},
-      "capabilities": {"reasoning": true, "structured_outputs": true, "tools": true, "temperature": false},
-      "supported_parameters": ["max_tokens", "reasoning", "reasoning_effort", "response_format", "structured_outputs", "tool_choice", "tools"],
+      "capabilities": {"reasoning": true, "structured_outputs": true, "tools": true, "temperature": true},
+      "supported_parameters": ["max_tokens", "reasoning", "reasoning_effort", "response_format", "structured_outputs", "temperature", "tool_choice", "tools"],
       "preferred_endpoints": ["/chat/completions", "/responses"]
     },
     {"id": "openai/gpt-4.1", "object": "model", "created": 1744588800, "owned_by": "openai", "name": "GPT-4.1", ..., "preferred_endpoints": ["/chat/completions", "/responses"]},
