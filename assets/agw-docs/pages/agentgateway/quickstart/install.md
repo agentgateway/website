@@ -39,8 +39,9 @@ Choose a quick start to route traffic with agentgateway:
 
 ## Cleanup
 
-No longer need {{< reuse "/agw-docs/snippets/kgateway.md" >}}? Uninstall with the following command:
+No longer need {{< reuse "/agw-docs/snippets/kgateway.md" >}}? Delete the Gateway, which also removes the proxy, and then uninstall the Helm charts.
 
 ```sh
+kubectl delete gateway agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 helm uninstall {{< reuse "agw-docs/snippets/helm-agentgateway.md" >}} {{< reuse "/agw-docs/snippets/helm-agentgateway-crds.md" >}} -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 ```

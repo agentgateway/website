@@ -73,7 +73,7 @@ You add the gateway and route from the UI, so you can start agentgateway without
 
 2. Open the [agentgateway UI](http://localhost:4000/ui/). 
    
-   * On the first run of the UI, the welcome wizard already enables the **API** row, because the bootstrap config includes a gateway. Click **Continue**. 
+   * On the first run of the UI, you do not need to enable anything in the welcome wizard, because the bootstrap config already includes a gateway. Click **Continue**. 
    * If you already opened the UI, the **Gateway Overview** home page shows the **Traffic** row enabled.
 
 3. Add a gateway.
@@ -85,7 +85,7 @@ You add the gateway and route from the UI, so you can start agentgateway without
 4. Add a route to httpbin.
    1. Click **Routes**, and then click **Add route**.
    2. For the **Gateway**, select the `httpbin` gateway you created.
-   3. For the **Name**, enter `httpbin`. **Save route** stays disabled until the route has a name.
+   3. For the **Name**, enter `httpbin`. The name is required.
    4. Under **Backends**, click **Add backend**, keep the **Host** target type, and enter `127.0.0.1:8000` for the host.
    5. Click **Save route**.
 
