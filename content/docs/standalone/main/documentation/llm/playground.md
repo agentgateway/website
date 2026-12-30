@@ -39,6 +39,14 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
    {{< reuse-image-light src="img/ui-llm-playground.png" >}}
    {{< reuse-image-dark srcDark="img/ui-llm-playground-dark.png" >}}
 
+## Let the model call MCP tools {#mcp-tools}
+
+If your configuration has MCP servers, the LLM playground shows the **Include MCP tools** checkbox. Select it to let the model call the tools that your MCP gateway serves.
+
+The playground calls each tool that the model asks for, and sends the result back to the model. It repeats these steps until the model returns a final answer, or until it reaches 50 rounds of tool calls.
+
+To list and call tools yourself without a model, open **MCP** > **MCP Playground** and click **Initialize**. If you select another endpoint or change the **MCP endpoint URL** under **Advanced**, the playground clears the tools and the result. Click **Initialize** again to start a new session.
+
 ## Authentication behavior
 
 To test a gateway that requires authentication, select an option from the **Authentication** dropdown.
