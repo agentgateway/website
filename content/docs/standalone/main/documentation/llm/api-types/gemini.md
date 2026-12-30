@@ -1,7 +1,7 @@
 ---
 title: Gemini
 weight: 33
-description: Send requests through agentgateway in the native Gemini wire format, including streaming, token counting, and the Interactions API.
+description: Send requests through agentgateway in the native Gemini wire format, including streaming, token counting, embeddings, and the Interactions API.
 ---
 
 The native Gemini API (`models/{model}:generateContent`) is the wire format that the Gemini and Vertex AI SDKs send.
@@ -10,12 +10,13 @@ The native Gemini API (`models/{model}:generateContent`) is the wire format that
 
 The [Gemini API](https://aistudio.google.com/api-reference/generate-content) addresses a model through the request path rather than the request body, as `models/{model}:generateContent`. A client that is built on the Gemini or Vertex AI SDK sends this format directly, so pointing that client at agentgateway needs no OpenAI-compatible shim.
 
-Two route types carry the format:
+The following table maps Gemini methods to route types.
 
 | Route type | Endpoints |
 |------------|-----------|
 | `generateContent` | `models/{model}:generateContent` and `models/{model}:streamGenerateContent` |
 | `geminiCountTokens` | `models/{model}:countTokens` |
+| `detect` | `models/{model}:embedContent` and `models/{model}:batchEmbedContents` |
 
 Because the model name comes from the path, any Gemini model works without a per-model entry in your configuration. The `tunedModels/{model}` form is preserved as well.
 
@@ -33,7 +34,7 @@ A native Gemini request that is routed to any other provider is rejected with an
 
 ## Route type configuration
 
-In the simplified `llm` configuration, agentgateway maps the three Gemini path suffixes to their route types, so no explicit route configuration is required.
+With the simplified `llm` configuration, agentgateway detects these methods automatically.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -64,6 +65,8 @@ routes:
         ":generateContent": "generateContent"
         ":streamGenerateContent": "generateContent"
         ":countTokens": "geminiCountTokens"
+        ":embedContent": "detect"
+        ":batchEmbedContents": "detect"
     backendAuth:
       key: "$GEMINI_API_KEY"
 ```
@@ -135,6 +138,22 @@ curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateCont
 
 {{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
 
+## Embeddings {#embeddings}
+
+Agentgateway forwards `:embedContent` and `:batchEmbedContents` to Gemini or Vertex AI without converting them to another format. It reads the model from the path and token usage from the response. Prompt guards do not apply.
+
+Send a request for a single embedding.
+
+```sh
+curl "http://localhost:4000/v1beta/models/gemini-embedding-001:embedContent" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "content": {"parts": [{"text": "Agentgateway routes LLM traffic"}]}
+  }'
+```
+
+For `:batchEmbedContents`, the items must all name the same `model` or all omit it. Otherwise, the request fails with HTTP `400` (`every batch item must use the same model`). If the items name a model, agentgateway replaces it with the model in the request path.
+
 ## Interactions API {#interactions}
 
 The [Interactions API](https://aistudio.google.com/docs/interactions-overview) is a newer Gemini and Vertex AI endpoint that carries the model in the request body instead of the path. Agentgateway forwards Interactions API requests with the `detect` route type. The request and the response pass through without format conversion. Agentgateway reads the model and the token usage from them, so model routing, token-based rate limiting, cost tracking, and telemetry still work. Prompt guards, prompt enrichment, and translation to another provider do not apply. Route these requests to a Gemini or Vertex AI backend only.
@@ -166,6 +185,8 @@ The [Interactions API](https://aistudio.google.com/docs/interactions-overview) i
              ":generateContent": "generateContent"
              ":streamGenerateContent": "generateContent"
              ":countTokens": "geminiCountTokens"
+             ":embedContent": "detect"
+             ":batchEmbedContents": "detect"
              "/interactions": "detect"
          backendAuth:
            key: "$GEMINI_API_KEY"

@@ -4,12 +4,13 @@ Serve clients that send the native Gemini wire format, such as the Gemini and Ve
 
 The [Gemini API](https://aistudio.google.com/api-reference/generate-content) addresses a model through the request path rather than the request body, as `models/{model}:generateContent`. A client that is built on the Gemini or Vertex AI SDK sends this format directly, so pointing that client at {{< reuse "agw-docs/snippets/agentgateway.md" >}} needs no OpenAI-compatible shim.
 
-Two route types carry the format:
+The following table maps Gemini methods to route types.
 
 | Route type | Endpoints |
 |------------|-----------|
 | `GenerateContent` | `models/{model}:generateContent` and `models/{model}:streamGenerateContent` |
-| `GeminiCountTokens` | `models/{model}:countTokens` |
+| `GeminiCountTokens` | `models/{model}:countTokens` |{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+| `Detect` | `models/{model}:embedContent` and `models/{model}:batchEmbedContents` |{{% /version %}}
 
 Because the model name comes from the path, any Gemini model works without a per-model entry in your configuration. The `tunedModels/{model}` form is preserved as well.
 
@@ -157,6 +158,61 @@ curl -N "localhost:8080/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt
 {{< reuse "agw-docs/snippets/gemini-stream-without-alt-sse.md" >}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+## Create embeddings {#embeddings}
+
+{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} forwards `:embedContent` and `:batchEmbedContents` to Gemini or Vertex AI without converting them to another format. It reads the model from the path and token usage from the response. Guardrails do not apply.
+
+A listener that serves [{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources]({{< link-hextra path="/documentation/llm/models/about/" >}}) detects both methods automatically. If you use the {{< reuse "agw-docs/snippets/backend.md" >}} from [step 1](#step-1-add-the-gemini-route-types), add these entries to `spec.policies.ai.routes` and reapply the configuration.
+
+```yaml
+":embedContent": "Detect"
+":batchEmbedContents": "Detect"
+```
+
+Send a request for a single embedding. The Backend and HTTPRoute on this page send requests to the Gemini API, not to Vertex AI.
+
+{{< tabs >}}
+{{% tab name="Cloud Provider LoadBalancer" %}}
+
+```sh
+curl "$INGRESS_GW_ADDRESS/v1beta/models/gemini-embedding-001:embedContent" \
+  -H content-type:application/json \
+  -d '{
+    "content": {"parts": [{"text": "Agentgateway routes LLM traffic"}]}
+  }' | jq
+```
+
+{{% /tab %}}
+{{% tab name="Port-forward for local testing" %}}
+
+```sh
+curl "localhost:8080/v1beta/models/gemini-embedding-001:embedContent" \
+  -H content-type:application/json \
+  -d '{
+    "content": {"parts": [{"text": "Agentgateway routes LLM traffic"}]}
+  }' | jq
+```
+
+{{% /tab %}}
+{{< /tabs >}}
+
+Example output, truncated:
+
+```json
+{
+  "embedding": {
+    "values": [
+      -0.022374668,
+      -0.004560777,
+      0.013309286,
+      ...
+    ]
+  }
+}
+```
+
+For `:batchEmbedContents`, the items must all name the same `model` or all omit it. Otherwise, the request fails with HTTP `400` (`every batch item must use the same model`). If the items name a model, agentgateway replaces it with the model in the request path.
+
 ## Use the Interactions API {#interactions}
 
 The [Interactions API](https://aistudio.google.com/docs/interactions-overview) is a newer Gemini and Vertex AI endpoint that carries the model in the request body instead of the path. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} forwards Interactions API requests with the `Detect` route type. The request and the response pass through without format conversion. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} reads the model and the token usage from them, so model routing, token-based rate limiting, cost tracking, and telemetry still work. Guardrails, prompt enrichment, and translation to another provider do not apply. Route these requests to a Gemini or Vertex AI backend only.
@@ -190,6 +246,8 @@ A listener that serves [{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} r
            ":generateContent": "GenerateContent"
            ":streamGenerateContent": "GenerateContent"
            ":countTokens": "GeminiCountTokens"
+           ":embedContent": "Detect"
+           ":batchEmbedContents": "Detect"
            "/interactions": "Detect"
    EOF
    ```
