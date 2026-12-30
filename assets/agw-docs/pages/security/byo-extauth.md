@@ -103,7 +103,10 @@ You can attach an external authorization policy to a Gateway, HTTPRoute, or back
 Gateway and HTTPRoute targets use the `traffic.extAuth` section so that authorization runs before the proxy selects a backend. Backend targets use the `backend.extAuth` section so that authorization runs after backend selection, which is useful when the authorization service shapes the outgoing request, for example by inserting a token, or when a route load-balances or fails over across multiple backends.
 
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-Agentgateway joins repeated header values with a comma and a space (`red, blue`). For `Cookie`, it uses a semicolon and a space (`a=1; b=2`).
+When agentgateway sends request headers to the authorization service, it joins repeated values of a header with a comma and a space (`red, blue`). For `Cookie`, it uses a semicolon and a space (`a=1; b=2`). This applies to both the gRPC and HTTP protocols.
+{{< /version >}}
+{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+When agentgateway sends request headers to a gRPC authorization service, it joins repeated values of a header with a comma and a space (`red, blue`). For `Cookie`, it uses a semicolon and a space (`a=1; b=2`). With the HTTP protocol, agentgateway sends only the first value of a repeated header.
 {{< /version >}}
 
 {{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}

@@ -14,7 +14,9 @@ Network authorization uses [CEL expressions]({{< link-hextra path="/reference/ce
 
 ## Configuration
 
-Configure network authorization as a frontend policy under `frontendPolicies.networkAuthorization`.
+Configure network authorization as a frontend policy under `frontendPolicies.networkAuthorization`. To apply rules to the connections of one gateway only, set `networkAuthorization` under `gateways.<name>.frontendPolicies` instead, as in the [Require TLS SNI](#require-tls-sni) example.
+
+Rules on a gateway combine with the top-level rules. They do not replace them. Any `deny` rule rejects the connection, every `require` rule must match, and when any `allow` rules exist, the connection must match an `allow` rule from either place. A gateway therefore cannot relax a top-level rule.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -121,7 +123,7 @@ Do not compare `source.identity` with a SPIFFE ID string. `source.identity` is a
 
 This HTTPS gateway accepts only connections that specify `db.internal.example.com` as the SNI hostname.
 
-Set the rule under `gateways.default.frontendPolicies`. A top-level `frontendPolicies` rule applies to every gateway and would block all HTTP listeners.
+Set the rule under `gateways.default.frontendPolicies`. A top-level `frontendPolicies` rule applies to every gateway and would block all HTTP listeners. Rules on a gateway are added to any top-level rules instead of replacing them, so a top-level rule that blocks this gateway's traffic still applies.
 
 ```yaml
 gateways:
