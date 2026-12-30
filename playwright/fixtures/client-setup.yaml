@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+#
+# Config for tests/client-setup.spec.ts: "Save changes from the UI" and "Generate client settings"
+# in the standalone "Launch the UI" guide (setup/ui/launch-ui). Run with CAPTURE_MODE=gateway
+# FIXTURE=client-setup.yaml. No capture saves a change that agentgateway accepts, so this file is
+# not rewritten, and no provider, MCP server, or identity provider is contacted.
+#
+# - ui.gateways: the default gateway serves the UI, which Settings > Client Setup requires. It is
+#   also the address in the generated commands.
+# - llm.policies.jwtAuth: the token validation from step 3 of "Configure OIDC for LLM clients", so
+#   that the sign-in check on Settings > Client Setup passes. The key is a throwaway public key.
+# - llm.models and mcp.targets: one of each, so that a client gets both sections.
+gateways:
+  default:
+    port: 4000
+ui:
+  gateways: default
+llm:
+  policies:
+    jwtAuth:
+      mode: strict
+      issuer: https://keycloak.example.com/realms/agentgateway
+      audiences: [agentgateway-cli]
+      jwks: '{"keys":[{"kty":"EC","crv":"P-256","kid":"fixture","use":"sig","alg":"ES256","x":"iomaABNSF-6Ko_ub4d9dd9O-7rm9RzLx7tr1AvNTK7k","y":"JBUyG0xQYFnyLJJ7CIWTC9ceT824J_O-ORbNYpruTn4"}]}'
+  models:
+  - name: gpt-4o-mini
+    provider: openAI
+    params:
+      model: gpt-4o-mini
+      apiKey: "sk-fixture-not-a-real-key"
+mcp:
+  targets:
+  - name: everything
+    mcp:
+      host: http://everything.example.com:3001/mcp

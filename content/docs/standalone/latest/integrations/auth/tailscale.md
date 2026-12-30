@@ -152,7 +152,6 @@ Agentgateway can integrate with [Tailscale](https://tailscale.com/) to authentic
 
    ```
    info  state_manager  loaded config from File("config.yaml")
-   info  app            serving UI at http://localhost:15000/ui
    info  proxy::gateway started bind  bind="bind/3000"
    ```
 
@@ -222,5 +221,5 @@ ls -la /var/run/tailscale/tailscaled.sock
 {{< cards >}}
   {{< card path="/documentation/configuration/security/authorization/external-authz" title="External authorization" subtitle="ExtAuthz configuration reference" >}}
   {{< card path="/documentation/configuration/security/" title="Security configuration" subtitle="Complete security options" >}}
-  {{< card link="https://github.com/agentgateway/agentgateway/tree/v1.8.0/examples/traffic-tailscale-auth" title="traffic-tailscale-auth example" subtitle="Agentgateway config example that protects a plain HTTP backend" >}}
+  {{< card link="https://github.com/agentgateway/agentgateway/tree/v1.9.0/examples/traffic-tailscale-auth" title="traffic-tailscale-auth example" subtitle="Agentgateway config example that protects a plain HTTP backend" >}}
 {{< /cards >}}

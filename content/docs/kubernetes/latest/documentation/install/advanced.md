@@ -119,6 +119,26 @@ controller:
     minAvailable: 50%
 ```
 
+## Tune xDS connections {#xds-connections}
+
+Proxies get their configuration from the control plane over long-lived xDS connections. The control plane sends keepalive pings on each connection, and closes a connection when the proxy does not answer. The defaults work for most environments.
+
+To change the defaults, set environment variables on the control plane with `controller.extraEnv`. You might lower `AGW_XDS_KEEPALIVE_TIME` when a load balancer or firewall drops idle connections. You might set `AGW_XDS_MAX_CONNECTION_AGE` when you run several control plane replicas, so that proxies reconnect regularly and can move to new replicas.
+
+```yaml
+controller:
+  extraEnv:
+    AGW_XDS_KEEPALIVE_TIME: 20s
+    AGW_XDS_MAX_CONNECTION_AGE: 30m
+```
+
+| Environment variable | Description | Default |
+| -- | -- | -- |
+| `AGW_XDS_KEEPALIVE_TIME` | The time between keepalive pings. | `30s` |
+| `AGW_XDS_KEEPALIVE_TIMEOUT` | How long the control plane waits for an answer to a ping before it closes the connection. | `10s` |
+| `AGW_XDS_MAX_CONNECTION_AGE` | How long a connection can stay open before the control plane asks the proxy to reconnect. With `0`, connections have no age limit. | `0` |
+| `AGW_XDS_MAX_CONNECTION_AGE_GRACE` | The extra time for responses in progress to finish after a connection reaches the maximum age. | `10s` |
+
 ## Init containers {#extra-init-containers}
 
 Use `controller.extraInitContainers` to run containers before the controller starts. This setting affects only the control plane pod.
@@ -260,6 +280,7 @@ Review the following constraints before you set the field.
 | Bindings also need `serviceAccount.create` | The chart creates the ClusterRoleBindings and RoleBindings only when both `rbac.create` and `serviceAccount.create` are `true`. If you set `serviceAccount.create` to `false` to use an existing service account, the chart still creates the roles but no bindings, so bind the roles to that account yourself. |
 | `rbac.gatewayNamespaces` has no effect | With `rbac.create` set to `false`, the chart creates no RoleBindings in the namespaces that `rbac.gatewayNamespaces` lists. |
 | ClusterTrustBundle read access | If the cluster serves the ClusterTrustBundle API, the controller needs `get`, `list`, and `watch` on `clustertrustbundles` in the `certificates.k8s.io` API group. The rendered ClusterRole already includes this rule, and Kubernetes also grants it to all service accounts through the default `system:cluster-trust-bundle-discovery` ClusterRoleBinding. If you write your own roles and your cluster removes that default binding, add the rule to the controller's ClusterRole, or the controller does not become ready. |
+| UDPRoute access | If your cluster serves UDPRoute, grant `get`, `list`, and `watch` on `udproutes` in the `gateway.networking.k8s.io` API group. Without read access, the controller cannot become ready. To update route status, also grant `patch` and `update` on `udproutes/status`. The chart includes both rules. |
 
 For the full list of chart values, see the [Helm reference]({{< link-hextra path="/reference/helm/" >}}).
 

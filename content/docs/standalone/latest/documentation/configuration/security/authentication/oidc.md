@@ -10,74 +10,17 @@ Attaches to: {{< badge content="Route" path="/documentation/configuration/routes
 
 {{< reuse "agw-docs/snippets/config-styles-note.md" >}}
 
-OIDC browser authentication provides built-in OpenID Connect login for browser-based clients. By default, unauthenticated browser navigation requests are redirected to the identity provider's login page, and unauthenticated fetch requests receive a `401 Unauthorized` response. Additionally, you can send browser navigation requests to a local login page before the identity provider flow starts, and add a local logout endpoint that clears the gateway session. After successful authentication, the user's session is maintained with encrypted cookies. To let non-browser clients call the same routes, the policy can also accept bearer tokens.
-
-The OIDC policy uses the OAuth 2.0 Authorization Code Flow with PKCE (Proof Key for Code Exchange) for secure browser-based authentication without requiring a separate proxy like oauth2-proxy.
+Use OpenID Connect (OIDC) to sign users in to browser apps behind agentgateway. You can also accept bearer tokens from API clients on the same routes.
 
 ## About
 
-The following diagram shows the OIDC browser authentication flow between the browser, agentgateway, and identity provider.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant Browser
-    participant AGW as Agentgateway
-    participant IdP as Identity Provider
-
-    Browser->>AGW: Request protected resource
-    AGW->>AGW: No valid session cookie found
-    AGW->>Browser: 302 Redirect to IdP login<br/>(with PKCE code_challenge)
-    Browser->>IdP: Follow redirect to login page
-    IdP->>Browser: Display login form
-    Browser->>IdP: Submit credentials
-    IdP->>Browser: 302 Redirect to redirectURI<br/>(with authorization code)
-    Browser->>AGW: GET /oauth/callback?code=...
-    AGW->>IdP: Exchange code for ID token<br/>(with PKCE code_verifier)
-    IdP->>AGW: Return ID token
-    AGW->>AGW: Validate ID token with JWKS
-    AGW->>Browser: Set encrypted session cookie<br/>and redirect to original resource
-    Browser->>AGW: Request with session cookie
-    AGW->>AGW: Decrypt and validate cookie
-    AGW->>Browser: Return protected resource
-```
-
-* **Steps 1-3: Unauthenticated request**. When a browser navigation arrives without a valid session cookie, the gateway redirects the user to the identity provider's login page.
-* **Steps 4-6: Login**. The user authenticates with the identity provider.
-* **Steps 7-8: Callback**. After login, the identity provider redirects back to the `redirectURI` with an authorization code.
-* **Steps 9-11: Token exchange**. The gateway exchanges the authorization code for an ID token using PKCE.
-* **Steps 12-15: Session cookie**. The gateway sets an encrypted session cookie containing the ID token claims. Subsequent requests use this cookie.
-
-### Navigation and fetch requests {#navigation-and-fetch-requests}
-
-The gateway reads the `Sec-Fetch-Mode` request header that browsers send to tell a page navigation apart from a script request.
-
-- Requests with `Sec-Fetch-Mode` set to `cors`, `no-cors`, `same-origin`, or `websocket`, such as `fetch()` calls, receive `401 Unauthorized` instead of a redirect to the identity provider.
-- If you set `login.redirect`, the `401` response also includes a `Location` header with that page, so that your application can send the user there. For more information, see [Custom login page and logout](#custom-login-page-and-logout).
-- Requests without a `Sec-Fetch-Mode` header, such as `curl` requests, are treated as navigation requests and redirected.
-- CORS preflight requests are not authenticated because browsers send preflight requests without cookies. A preflight request is an `OPTIONS` request with an `Origin` header and an `Access-Control-Request-Method` header. The gateway forwards a preflight request to the backend instead of redirecting the request or returning `401`. If the route also has a `cors` policy, the `cors` policy answers the preflight request instead.
-
-The `permissive` value of the `credentials` field changes these rules. Unauthenticated requests that are not navigations continue to the next policies instead of receiving a `401` response. A request without a `Sec-Fetch-Mode` header counts as a navigation only when its `Accept` header includes `text/html`. For more information, see [Bearer tokens for API clients](#bearer-id-tokens).
-
-### Session cookies {#session-cookies}
-
-Review the following details about session cookies.
-
-- Session cookies are encrypted and tamper-proof.
-- Session cookie payloads are compressed only when the result is smaller. Compression helps ID tokens with large claim sets fit in browser cookie limits.
-- Session cookies written before compression continue to decode.
-- A protected response can include its own cookies and the OIDC session cookie.
-- The gateway always requests the `openid` scope to obtain an ID token.
-- A session cookie lasts 7 days by default. To change the lifetime, set `sessionTtl` to a duration such as `12h`. The session never outlives the expiry of the ID token.
-- If the identity provider returns a refresh token, a separate encrypted cookie stores it. The browser session refreshes when the ID token expires. Add the `offline_access` scope when your provider requires that scope to issue refresh tokens.
-- The refresh response must include a new ID token for the same `sub` claim. If the provider omits the ID token, the user must sign in again. If the provider returns an ID token for a different subject, the user must sign in again.
-- The gateway uses PKCE automatically to protect against authorization code interception.
+{{< reuse "agw-docs/pages/security/oidc-about.md" >}}
 
 ## Configuration
 
 Add the `oidc` policy to a route to protect it with browser-based OIDC authentication.
 
-Agentgateway requires the `OIDC_COOKIE_SECRET` environment variable to encrypt session cookies when an `oidc` policy is configured. The value is an AES-256 key, written as exactly 64 hexadecimal characters. The gateway does not start with any other value, such as a shorter key or a base64 string. Generate the key before you start the gateway, such as in the following example.
+Agentgateway requires an OIDC cookie key to encrypt session cookies when an `oidc` policy is configured. Set the key in the `OIDC_COOKIE_SECRET` environment variable, or in the `config.oidc.cookieSecret` field, either inline or as a `file` reference. If you set both, agentgateway uses the environment variable. If you set neither, agentgateway reads the key from the `/var/run/secrets/agentgateway/oidc-cookie-key/key` file, if the file exists. The key is an AES-256 key, written as exactly 64 hexadecimal characters. The gateway does not start with any other value, such as a shorter key or a base64 string. Generate the key before you start the gateway, such as in the following example.
 
 ```bash
 export OIDC_COOKIE_SECRET="$(python3 -c 'import os; print(os.urandom(32).hex())')"
@@ -94,6 +37,10 @@ The following steps add the same `oidc` policy as the **Simplified (LLM)** examp
 1. Create a configuration with an LLM model, but no OIDC policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -101,16 +48,29 @@ The following steps add the same `oidc` policy as the **Simplified (LLM)** examp
        params:
          apiKey: "$OPENAI_API_KEY"
    ```
-2. Start agentgateway with this configuration, in a shell where `OIDC_COOKIE_SECRET` is set. Otherwise, the save fails with an `OIDC_COOKIE_SECRET is required` error.
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **OIDC** tile.
-4. In the **Provider** section, fill out the following fields.
+2. Start agentgateway with this configuration, in a shell where `OIDC_COOKIE_SECRET` is set.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+   If `OIDC_COOKIE_SECRET` is not set, the save fails with the following error.
+
+   ```txt
+   OIDC_COOKIE_SECRET, config.oidc.cookieSecret or /var/run/secrets/agentgateway/oidc-cookie-key/key is required when oidc is configured
+   ```
+
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **OIDC**.
+4. In the **Provider** section, fill out the following fields, and click **Continue**.
    1. In the **Issuer** suggestions, click **Keycloak**. The UI fills in `http://localhost:7080/realms/{realm}`. Replace `{realm}` with `agentgateway`.
-   2. Keep **Discovery** for the **Provider metadata**, and keep the default **Discovery override** of **None**.
-5. In the **Client** section, enter the following values.
+   2. Keep **Discovery** for the **Provider metadata**. Agentgateway then reads the endpoints from the issuer URL.
+5. In the **Client** section, enter the following values, and click **Continue**. Keep **Client secret** for the **Client authentication**.
    1. **Client ID**: `agentgateway-browser`
    2. **Client secret**: `agentgateway-secret`
    3. **Redirect URI**: `http://localhost:3000/oauth/callback`
-6. In the **Scopes** section, click the `profile` and `email` suggestions.
+6. In the **Scopes** section, click the `profile` and `email` suggestions for the **Additional scopes**.
 
    {{< reuse-image src="img/ui-llm-policy-oidc.png" srcDark="img/ui-llm-policy-oidc-dark.png" alt="OIDC policy drawer scrolled to the client ID, client secret, redirect URI, and the profile and email scopes" >}}
 
@@ -260,9 +220,9 @@ routes:
 ```
 {{< /tab >}}
 {{< tab name="traffic-oidc example" >}}
-For a complete runnable setup, including a Compose file that starts a preconfigured local Keycloak instance, see the [`traffic-oidc` example](https://github.com/agentgateway/agentgateway/tree/v1.8.0/examples/traffic-oidc) in the agentgateway repository.
+For a complete runnable setup, including a Compose file that starts a preconfigured local Keycloak instance, see the [`traffic-oidc` example](https://github.com/agentgateway/agentgateway/tree/v1.9.0/examples/traffic-oidc) in the agentgateway repository.
 
-{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/traffic-oidc/config.yaml" %}}
+{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.9.0/examples/traffic-oidc/config.yaml" %}}
 {{< /tab >}}
 {{< /tabs >}}
 
@@ -306,6 +266,7 @@ By default, an OIDC policy accepts only the browser session that its login flow 
 |-------|----------|
 | `session` | Default, except for `ui.policies.oidc`. The policy accepts only browser sessions. An `Authorization` header is ignored. |
 | `sessionOrBearer` | Default for `ui.policies.oidc`. The policy also accepts a bearer JWT from its own identity provider in the `Authorization: Bearer <token>` header. An invalid bearer token is rejected with `401 Unauthorized`. |
+| `passive` | The policy accepts the same credentials as `sessionOrBearer`, but never rejects or redirects a request. Login starts only at `login.path`. Use this value on a gateway, and choose which features and routes need a login with `requireAuthentication`. For more information, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}). |
 | `permissive` | Like `sessionOrBearer`, but requests that the OIDC policy cannot authenticate continue to the next policies, unless they are browser navigations. Use this value when API clients authenticate with another policy, such as `jwtAuth` or `mcpAuthentication`. |
 
 ### Accept bearer JWTs from the OIDC provider {#accept-id-tokens}
@@ -396,15 +357,24 @@ All `login` and `logout` endpoint and redirect values must be safe local paths. 
 |-------|----------|-------------|
 | `issuer` | Yes | OIDC provider issuer URL. Used for discovery and ID token validation. |
 | `clientId` | Yes | OAuth2 client identifier registered with your identity provider. |
-| `clientSecret` | Yes | OAuth2 client secret for token exchange. |
+| `clientSecret` | Yes, unless `privateKeyJwt` is set | OAuth2 client secret for token exchange. Mutually exclusive with `privateKeyJwt`. |
+| `privateKeyJwt` | Yes, unless `clientSecret` is set | RFC 7523 `private_key_jwt` client authentication for token exchange. Mutually exclusive with `clientSecret`. Omit `tokenEndpointAuth` when you use this method. |
+| `privateKeyJwt.signingKey` | Yes, when `privateKeyJwt` is set | PEM-encoded RSA or EC private signing key. Use `file` to read the key from a path, or set the field to the PEM text itself. |
+| `privateKeyJwt.alg` | No | JWS signing algorithm: `RS256`, `RS384`, `RS512`, `PS256`, `ES256`, or `ES384`. |
+| `privateKeyJwt.kid` | No | Optional `kid` header for the signed client assertion. |
+| `privateKeyJwt.certificate` | No | PEM-encoded X.509 certificate chain, leaf first. The leaf public key must match `signingKey`. |
+| `privateKeyJwt.certificateHeader` | Yes, with `certificate` | JWS certificate header emitted from `certificate`: `x5c` or `x5t#S256`. |
+| `privateKeyJwt.assertionAudience` | No | Audience for the client assertion. Defaults to the provider's token endpoint URL when omitted. |
 | `redirectURI` | Yes | Absolute callback URI handled by the gateway, such as `http://localhost:3000/oauth/callback`. |
 | `scopes` | No | Additional OAuth2 scopes to request. `openid` is always included automatically. Add `offline_access` when your identity provider requires that scope to issue refresh tokens. Returned refresh tokens are used automatically. |
+| `authorizationParams` | No | Additional query parameters for the authorization request. Use this field for provider-specific options, such as `access_type: offline` and `prompt: consent`. The gateway rejects attempts to set parameters that it controls, such as `response_type`, `client_id`, `redirect_uri`, `scope`, `state`, `nonce`, `code_challenge`, or `code_challenge_method`. |
 | `discovery` | No | Override the OIDC discovery document location. If omitted, uses `${issuer}/.well-known/openid-configuration`. |
 | `authorizationEndpoint` | No | Explicit authorization endpoint. Overrides the value from discovery. |
 | `tokenEndpoint` | No | Explicit token endpoint. Overrides the value from discovery. |
 | `tokenEndpointAuth` | No | Client authentication method for the token endpoint. Discovery mode derives this from provider metadata. Explicit mode defaults to `clientSecretBasic`. |
 | `jwks` | No | JWKS source for ID token validation. If omitted, uses the `jwks_uri` from discovery. |
-| `credentials` | No | Credentials that the policy accepts: `session`, `sessionOrBearer`, or `permissive`. Defaults to `session`, or to `sessionOrBearer` for `ui.policies.oidc`. For the behavior of each value, see [Bearer tokens for API clients](#bearer-id-tokens). |
+| `credentials` | No | Credentials that the policy accepts: `session`, `sessionOrBearer`, `permissive`, or `passive`. Defaults to `session`, or to `sessionOrBearer` for `ui.policies.oidc`. For the behavior of each value, see [Bearer tokens for API clients](#bearer-id-tokens). |
+| `bearer.audiences` | No | Accepted `aud` values for bearer JWTs. Applies to every `credentials` value except `session`. Defaults to the `clientId`. If you set the list, include the `clientId` to keep accepting its tokens. |
 | `sessionTtl` | No | Lifetime of the browser session cookie, as a duration such as `12h`. Defaults to 7 days. The effective expiry is capped at the `exp` claim of the ID token. |
 | `login` | No | Optional explicit login endpoint and pre-login redirect block. Omit to keep automatic redirects to the identity provider. |
 | `login.path` | Yes, when `login` is set | Endpoint that starts the OIDC flow, handled by the policy without forwarding to your application. The configured path must have no query string and differ from `logout.path` and the callback path. Requests can include `returnTo` to select the destination after login; missing or unsafe values default to `/`. |
@@ -412,6 +382,46 @@ All `login` and `logout` endpoint and redirect values must be safe local paths. 
 | `logout` | No | Optional local logout endpoint block. Omit to disable local logout. Does not sign the user out of the identity provider or revoke tokens. |
 | `logout.path` | Yes, when `logout` is set | Endpoint that clears the policy's session and login transaction cookies. Requires a `POST` request with an `Origin` header matching the origin of `redirectURI`. Other methods receive `405 Method Not Allowed`. A `POST` request with a missing or different `Origin` header receives `403 Forbidden`. The session stays valid. The configured path must have no query string and differ from `login.path` and the callback path. |
 | `logout.redirect` | No | Local destination for the `303` redirect after logout. Defaults to `login.redirect` when set, or `/` when `login.redirect` is omitted. Make this destination public, or the next request starts a new login. |
+
+### Customize the authorization request {#customize-the-authorization-request}
+
+Use `authorizationParams` to send provider-specific options. This example requests offline access and prompts the user for consent.
+
+```yaml
+policies:
+  oidc:
+    issuer: https://accounts.google.com
+    clientId: agentgateway-browser
+    clientSecret: agentgateway-secret
+    redirectURI: http://localhost:3000/oauth/callback
+    scopes:
+    - profile
+    - email
+    authorizationParams:
+      access_type: offline
+      prompt: consent
+```
+
+The gateway sets the core OAuth and PKCE parameters itself. The configuration is rejected if `authorizationParams` includes one of those parameters, such as `scope` or `redirect_uri`.
+
+### Authenticate to the token endpoint with private_key_jwt {#authenticate-with-private-key-jwt}
+
+Register your public key or certificate with the provider. Then configure `privateKeyJwt` so the gateway can sign client assertions with the matching private key.
+
+```yaml
+policies:
+  oidc:
+    issuer: https://idp.example.com
+    clientId: agentgateway-browser
+    privateKeyJwt:
+      signingKey:
+        file: /etc/agentgateway/oidc-client-key.pem
+      alg: RS256
+      kid: key-1
+    redirectURI: http://localhost:3000/oauth/callback
+```
+
+Do not set `clientSecret` or `tokenEndpointAuth` with `privateKeyJwt`. When discovery is used, the provider metadata must allow `private_key_jwt` if it advertises supported token endpoint authentication methods.
 
 ## Access log enrichment
 
@@ -427,6 +437,7 @@ frontendPolicies:
 
 ## Learn more
 
+- [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}) to use one OIDC client for the UI, LLM, MCP, and routes
 - [Keycloak integration]({{< link-hextra path="/integrations/auth/keycloak" >}})
 - [Auth0 integration]({{< link-hextra path="/integrations/auth/auth0" >}})
 - [PingFederate integration]({{< link-hextra path="/integrations/auth/pingfederate/#oidc" >}})

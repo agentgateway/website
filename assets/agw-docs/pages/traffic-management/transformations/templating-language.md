@@ -178,8 +178,11 @@ Not all variables are available in every policy type. The table below lists whic
 {{< version include-if="1.7.x" >}}
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.7.0/schema/cel.md" section="CEL context Schema" %}}
 {{< /version >}}
-{{< version exclude-if="main,1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x" >}}
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.0/schema/cel.md" section="CEL context Schema" %}}
+{{< version include-if="1.8.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.1/schema/cel.md" section="CEL context Schema" %}}
+{{< /version >}}
+{{< version exclude-if="main,1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.9.0/schema/cel.md" section="CEL context Schema" %}}
 {{< /version >}}
 
 
@@ -216,8 +219,11 @@ The output of one function can be passed as the input of another. For example, `
 {{< version include-if="1.7.x" >}}
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.7.0/schema/cel-functions.md" section="Functions" %}}
 {{< /version >}}
-{{< version exclude-if="main,1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x" >}}
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.0/schema/cel-functions.md" section="Functions" %}}
+{{< version include-if="1.8.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.1/schema/cel-functions.md" section="Functions" %}}
+{{< /version >}}
+{{< version exclude-if="main,1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.9.0/schema/cel-functions.md" section="Functions" %}}
 {{< /version >}}
 
 ### Function examples

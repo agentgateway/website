@@ -4,10 +4,12 @@ weight: 10
 description: Learn how the AgentgatewayModel API provides a model-centric way to serve LLMs in Kubernetes.
 ---
 
-Learn how the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API provides a model-centric way to serve LLMs in Kubernetes.
+{{% upstream %}}
 
 > [!WARNING]
 > The `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API is a `v1alpha1` API, so it is subject to change in a future release.
+
+{{% /upstream %}}
 
 ## About
 
@@ -21,6 +23,8 @@ Every model that attaches to the same parent is aggregated into a single model t
 
 - Model extraction from the request body.
 - The standard LLM API paths, such as `/v1/chat/completions`, `/v1/decisions`, `/v1/systemone`, `/v1/audio/transcriptions`, `/v1/audio/translations`, and `/v1/audio/speech`. Transcription and translation requests record the audio duration and cost. For more information, see [Audio models]({{< link-hextra path="/integrations/llm/providers/audio/#usage-and-cost" >}}).
+- Provider-specific paths that include a model, such as Vertex AI `:rawPredict` paths. The path model selects the model configuration and the request sent upstream, even if the request body also has a `model` field.
+- Gemini and Vertex AI Interactions API requests on `/{version}/interactions` and `/{version}/projects/{project}/locations/{location}/interactions`. These requests use the `Detect` route type. The request and the response pass through without format conversion, and the model and token usage are read from them when present. For more information, see [Gemini]({{< link-hextra path="/documentation/llm/api-types/gemini/#interactions" >}}).
 - Claude token-count requests on Vertex AI at `/{version}/projects/{project}/locations/{location}/publishers/anthropic/models/count-tokens:rawPredict`. The request body supplies the model.
 - Model discovery on `/v1/models`.
 - Per-model provider routing.
@@ -31,7 +35,7 @@ The parent that you choose decides which model router a model joins, and where t
 
 ### Model-centric vs. route-centric configuration
 
-Both approaches are supported. Use this table to choose.
+Both approaches are supported. For new configurations, use the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API where it fits your use case. The `spec.ai` field of the {{< reuse "agw-docs/snippets/backend.md" >}} resource is discouraged for new configurations, but existing resources continue to work. Use this table to choose.
 
 | Question | Answer | Recommendation |
 |----------|--------|----------------|
@@ -89,7 +93,7 @@ spec:
         from: All
       # Enables the listener's built-in LLM paths
       kinds:
-      - group: agentgateway.dev
+      - group: {{< reuse "agw-docs/snippets/group.md" >}}
         kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
 ```
 
@@ -113,7 +117,7 @@ spec:
       namespaces:
         from: All
       kinds:
-      - group: agentgateway.dev
+      - group: {{< reuse "agw-docs/snippets/group.md" >}}
         kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
       - group: gateway.networking.k8s.io
         kind: HTTPRoute
@@ -143,7 +147,7 @@ An `HTTPRoute` is a valid parent for an `{{< reuse "agw-docs/snippets/agentgatew
 | Path matches use `PathPrefix` | An `Exact` or `RegularExpression` path match is rejected, because the router serves a set of paths under the prefix. A rule can have several matches as long as every path match uses `PathPrefix`. |
 | No `URLRewrite` or `RequestRedirect` filter on the rule | Agentgateway rewrites the prefix itself so that the provider receives the standard LLM path. Other rule-level filters, such as `RequestHeaderModifier`, and rule-level `timeouts` and `retry` are supported. |
 
-Requirements are checked per model and per parent reference. When a parent reference fails a requirement, the model reports `Accepted: False` with the reason in the condition message. Parent references that select different route rules with `sectionName` report separate conditions, even when they name the same HTTPRoute. To check, run `kubectl get agentgatewaymodel <name> -n <namespace> -o yaml` and read `status.parents`.
+Requirements are checked per model and per parent reference. When a parent reference fails a requirement, the model reports `Accepted: False` with the reason in the condition message. Parent references that select different route rules with `sectionName` report separate conditions, even when they name the same HTTPRoute. To check, run `kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} <name> -n <namespace> -o yaml` and read `status.parents`.
 
 ### Example
 
@@ -170,7 +174,7 @@ spec:
         value: /tenant-a
     # The wildcard model backend is what turns this rule into a model router
     backendRefs:
-    - group: agentgateway.dev
+    - group: {{< reuse "agw-docs/snippets/group.md" >}}
       kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
       name: "*"
 ---
@@ -356,9 +360,9 @@ Concrete models accept an inline `spec.policies` block that supports the followi
 | Policy | Purpose |
 |--------|---------|
 | `auth` | Credentials for authenticating to the provider. |
-| `authorization` | Rules that clients must satisfy to use the model. |
+| `authorization` | Rules that clients must satisfy to use the model. If access is denied, the gateway returns HTTP `403` (`model_authorization_denied`) without trying broader matches such as `*`. |
 | `transformations` | CEL transformations on fields in the provider request body. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, a transformation that changes `model` rewrites the model ID in the path instead. |
-| `promptGuard` | Guardrails on requests and responses. |
+| `promptGuard` | Guardrails on requests and responses. Guardrails run only on some route types. For example, they do not run on Gemini and Vertex AI Interactions API requests. For the route types that run guardrails, see [Supported route types]({{< link-hextra path="/documentation/llm/guardrails/overview/#route-types" >}}). |
 | `health` | What counts as an unhealthy response, and when to evict. |
 | `tls` | TLS settings for connections to the provider. |
 | `tunnel` | Proxy tunnel used to reach the provider. |
@@ -367,6 +371,8 @@ Concrete models accept an inline `spec.policies` block that supports the followi
 Setting `spec.policies`, such as `transformations`, does not change which API formats the model serves. Requests to `/v1/messages`, `/v1/responses`, and the other standard serving paths keep their format.
 
 Virtual models cannot set `spec.policies`, because a virtual model has no provider of its own to authenticate to, transform for, or health check. Configure these policies on the concrete models that the virtual model targets.
+
+{{< reuse "agw-docs/snippets/model-policies-extra.md" >}}
 
 ### Providers
 
@@ -378,7 +384,11 @@ Some providers require a matching settings field.
 - `VertexAI` requires `spec.vertexai`.
 - `Bedrock` requires `spec.bedrock`.
 - `Custom` requires `spec.custom`.
+- `Databricks` requires `spec.databricks.workspace`.
 - `Ollama` requires `spec.baseURL`.
+- `WorkersAI` requires `spec.baseURL`.
+
+For examples, see [Databricks]({{< link-hextra path="/integrations/llm/providers/databricks/" >}}) and [Cloudflare Workers AI]({{< link-hextra path="/integrations/llm/providers/workersai/" >}}).
 
 Use `spec.custom.backendRef` to serve a model from a Kubernetes backend, such as an `InferencePool`.
 
@@ -393,7 +403,7 @@ The path in the URL is the base path for the upstream request, and the endpoint 
 
 The OpenAI provider serves its API under `/v1`, so a `spec.baseURL` of `https://api.openai.com` results in requests to a path that the provider does not serve. You can omit `spec.baseURL` to use the default address and base path of `https://api.openai.com/v1`, or set it to `https://api.openai.com/v1`.
 
-Ollama also serves its OpenAI-compatible API under `/v1`, and `Ollama` is the one provider that requires `spec.baseURL`. Add `/v1` to the in-cluster address, such as `http://ollama.default.svc.cluster.local:11434/v1`.
+Ollama also serves its OpenAI-compatible API under `/v1`. Add `/v1` to the in-cluster address, such as `http://ollama.default.svc.cluster.local:11434/v1`.
 
 A `Custom` provider behaves differently. When you set `spec.custom.formats[].path`, that path is sent as written. Any base path from `spec.baseURL` is not added to the path.
 
@@ -416,7 +426,7 @@ spec:
     kind: Gateway
     name: agentgateway-proxy
     sectionName: http
-  # Routing strategy across other AgentgatewayModel resources
+  # Routing strategy across other {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources
   virtualModel:
     weighted:
       targets:
@@ -451,7 +461,7 @@ For examples of each strategy, see [Virtual models]({{< link-hextra path="/docum
 
 ## Model resolution order {#agentgatewaymodel-resolution}
 
-The model value is resolved before provider-specific routing, request conversion, token-count behavior, and response conversion. First, the request model selects an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} from `spec.match.model`. A virtual model can then select a concrete target model, and `spec.policies.transformations` on the concrete model can rewrite the `model` field. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, the transformation rewrites the model ID in the path. For a Claude token-count request on Vertex AI, the model comes from the request body, not from the `count-tokens:rawPredict` path. The final resolved model is used for provider-specific behavior, such as Azure Foundry Claude routing, Bedrock endpoint selection, and Vertex Gemini path selection.
+The model value is resolved before provider-specific routing, request conversion, token-count behavior, and response conversion. First, the request model selects an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} from `spec.match.model`. For requests whose provider path includes a model, such as Vertex AI `:rawPredict`, the path value is the request model even when the body has a `model` field. A virtual model can then select a concrete target model, and `spec.policies.transformations` on the concrete model can rewrite the `model` field. On a `Detect` route with a JSON request body, the resolved model replaces the client model before transformations run. Transformations can still change `model`. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, the transformation rewrites the model ID in the path. For a Claude token-count request on Vertex AI, the model comes from the request body, not from the `count-tokens:rawPredict` path. The final resolved model is used for provider-specific behavior, such as Azure Foundry Claude routing, Bedrock endpoint selection, and Vertex Gemini path selection.
 
 The following diagram shows how the request model resolves to the model that the provider receives.
 
@@ -472,7 +482,7 @@ The request must include `model`, because the model router uses it to select an 
 Each `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` reports one entry in `status.parents` per parent reference, with an `Accepted` condition for the attachment and a `ResolvedRefs` condition for the references in the spec, such as virtual model targets and Secrets. Parent status includes the selected `sectionName` or `port`, so one rejected parent reference does not hide another accepted reference to the same parent resource.
 
 ```sh
-kubectl get agentgatewaymodel {{< reuse "agw-docs/snippets/openai-model.md" >}} -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
+kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} {{< reuse "agw-docs/snippets/openai-model.md" >}} -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
 ```
 
 `Accepted: False` means the parent did not accept the model, and the condition message states why. For an `HTTPRoute` parent, the message names the requirement that the route or the rule broke. For more information, see [Route requirements](#route-requirements).

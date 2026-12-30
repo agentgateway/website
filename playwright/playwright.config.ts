@@ -91,6 +91,9 @@ const SCRIPT_FOR = {
   tour: 'serve-tour-ui.sh',
   // Any one fixture, named by FIXTURE: the UI-tab drawer captures (tests/ui-tabs-*.spec.ts).
   fixture: 'serve-fixture-ui.sh',
+  // Any one fixture, served on the gateway ports with a mock identity provider: Client Setup and
+  // sign-in (tests/client-setup.spec.ts and tests/signin.spec.ts).
+  gateway: 'serve-gateway-ui.sh',
 };
 const command = BIN
   ? `"${BIN}" -f fixtures/standalone-config.yaml`

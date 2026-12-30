@@ -82,14 +82,16 @@ By default, LLM prompt and completion content is not stored. To capture it, set 
 {{% tab name="UI" %}}
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
-1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Access logs** card.
+{{% reuse "agw-docs/snippets/ui-gateway-existing.md" %}}
+
+1. Open the **Settings** > **Observability** page, such as [http://localhost:4000/ui/settings/observability](http://localhost:4000/ui/settings/observability), and click **Access logs**.
 2. In the **Database** section, select **Full** from the **LLM detail** dropdown.
 
    {{< reuse-image src="img/ui-access-logs-database-llm.png" srcDark="img/ui-access-logs-database-llm-dark.png" alt="Access logs drawer with the Database section, where the LLM detail dropdown is set to Full" >}}
 
 3. Click **Save policy**.
 
-You can also open the **Logs** page, such as [http://localhost:15000/ui/llm/logs](http://localhost:15000/ui/llm/logs), click **Settings**, select **Include prompts and completions in logs**, and click **Save settings**. Clearing that checkbox later sets `llm: metadata` instead of removing the field.
+You can also open the **Logs** page, such as [http://localhost:4000/ui/llm/logs](http://localhost:4000/ui/llm/logs), click **Settings**, select **Include prompts and completions in logs**, and click **Save settings**. Clearing that checkbox later sets `llm: metadata` instead of removing the field.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
@@ -214,7 +216,7 @@ Use the `frontendPolicies.accessLog.database.add` field to store additional acce
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **Database** section, under **Database fields**, enter `user_id` as the name and `request.headers["x-user-id"]` as the value, and click **Add**.
 
    {{< reuse-image src="img/ui-access-logs-database-fields.png" srcDark="img/ui-access-logs-database-fields-dark.png" alt="Access logs drawer with the Database section, where the database fields list has a user_id field set to the x-user-id request header" >}}

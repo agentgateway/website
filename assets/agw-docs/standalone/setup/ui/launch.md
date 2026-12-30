@@ -241,9 +241,21 @@ Whether the UI can save the changes that you make depends on your storage mode. 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 The UI checks a change before it writes the configuration file. If the change is not valid, the save fails with an error and the file does not change.
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+The following example shows a model that reads its API key from an environment variable that is not set.
+
+{{< reuse-image src="img/ui-save-failed.png" srcDark="img/ui-save-failed-dark.png" alt="Add model drawer with a Save failed message that the OPENAI_API_KEY environment variable is not found" >}}
+{{< /version >}}
+
 The forms mark required fields with an asterisk (`*`). Most of these markers come from the configuration schema. When you add a resource, the UI leaves out the fields that still have their schema default. For example, a new virtual model target does not get `weight: 1`, because `1` is the default weight.
 
 If you edit the file outside the UI and agentgateway rejects the reload, the UI shows a **Configuration reload failed** banner. Agentgateway keeps running the previous valid configuration. The UI and {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/api/config/effective`{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/api/config`{{< /version >}} show the file on disk, including the rejected change. To retry the reload, fix the file and save it again.
+{{< /version >}}
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+{{< reuse-image src="img/ui-reload-failed.png" srcDark="img/ui-reload-failed-dark.png" alt="LLM Models page with the Configuration reload failed banner at the top" >}}
 {{< /version >}}
 
 {{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
@@ -287,9 +299,14 @@ Use **Access** > **Client Setup** to connect clients to LLMs, MCP tools, or both
 
 1. Configure an LLM model or MCP server. If the gateway requires an API key, [create a key]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}).
 2. Open **Access** > **Client Setup** and select your client.
+
+   {{< reuse-image src="img/ui-client-setup.png" srcDark="img/ui-client-setup-dark.png" alt="Client Setup page with cards for coding agents, editors and desktop apps, and command line tools and SDKs" >}}
+
 3. Under **Models**, select a model if prompted. For a wildcard model, use **Specific model** to choose or enter a model.
 4. Under **MCP tools**, choose the endpoint if prompted. Enter the **Server name** to display in the client. Supply a key or bearer token if required.
 5. Follow the instructions for your client. If the generated settings contain an API key placeholder, replace it with your gateway API key.
+
+   {{< reuse-image src="img/ui-client-setup-codex.png" srcDark="img/ui-client-setup-codex-dark.png" alt="Codex CLI instructions with a selected model, and generated commands in the Models and MCP tools sections" >}}
 
 Only the sections that your client supports appear. For example, curl supports **Models** and MCP Inspector supports **MCP tools**.
 
@@ -307,6 +324,8 @@ If clients use a different address from the UI, set the URLs that clients can re
 2. Enter the **LLM gateway URL**, such as `https://ai.example.com`. Do not include `/v1`.
 3. Enter the **MCP gateway URL**, such as `https://mcp.example.com`. Do not include `/mcp`.
 4. Click **Save**.
+
+   {{< reuse-image src="img/ui-client-setup-defaults.png" srcDark="img/ui-client-setup-defaults-dark.png" alt="Client Setup settings with example LLM and MCP gateway URLs" >}}
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
@@ -352,6 +371,9 @@ Users can sign in through your identity provider instead of entering a gateway A
    3. If the page shows the **Identity provider URL** field, enter the issuer URL of your identity provider.
    4. Review the checks on the page. The checks show whether your gateway accepts sign-ins from the app.
    5. For Codex CLI, expand **Advanced sign-in settings**, and make sure that the **Authorization URL** and the **Token URL** are set.
+
+      {{< reuse-image src="img/ui-client-setup-oidc.png" srcDark="img/ui-client-setup-oidc-dark.png" alt="Browser sign-in settings with a client ID, a check that the gateway accepts sign-ins from the app, and the authorization and token URLs" >}}
+
    6. Click **Save**.
    {{% /tab %}}
    {{% tab name="Config file" %}}
@@ -369,6 +391,9 @@ Users can sign in through your identity provider instead of entering a gateway A
    {{< /tabs >}}
 
 5. Open **Access** > **Client Setup** and select your client. Under **Models**, select **Browser sign-in** and follow the instructions.
+
+   {{< reuse-image src="img/ui-client-setup-browser-sign-in.png" srcDark="img/ui-client-setup-browser-sign-in-dark.png" alt="Codex CLI instructions with Browser sign-in selected and a generated configuration file" >}}
+
 6. Send a request from the client. Sign in when prompted and verify that the client receives a model response.
 
 For **Microsoft Entra ID**, add an API scope to the gateway app registration. Set `requestedAccessTokenVersion` to `2` in the app manifest. Include the API scope in **Advanced sign-in settings** or in `oauth.scopes`.

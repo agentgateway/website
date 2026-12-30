@@ -74,4 +74,8 @@
    {{% /tab %}}
    {{< /tabs >}}
 
-5. Open the UI at the gateway's address, such as [http://localhost:4001/ui/](http://localhost:4001/ui/). Instead of loading the UI directly, agentgateway redirects you to the OIDC provider to log in. After you authenticate, you are returned to the UI.
+5. Open the UI at the gateway's address, such as [http://localhost:4001/ui/](http://localhost:4001/ui/). {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}Instead of loading the UI directly, agentgateway redirects you to the OIDC provider to log in.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}Instead of loading the UI, agentgateway shows a **Sign in** page. Click **Sign in with SSO** to log in with your OIDC provider.{{< /version >}} After you authenticate, you are returned to the UI.
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+
+   {{< reuse-image src="img/ui-sign-in.png" srcDark="img/ui-sign-in-dark.png" alt="Agentgateway sign-in page with the Sign in with SSO button" >}}
+{{% /version %}}

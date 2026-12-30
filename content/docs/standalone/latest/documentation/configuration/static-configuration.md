@@ -13,6 +13,23 @@ Agentgateway registers these functions at startup, so you must restart the
 process after changing them. For syntax and examples, see
 [Custom CEL functions]({{< link-hextra path="/reference/cel/custom-functions/" >}}).
 
+## Choose the generated key curve {#generated-key-curve}
+
+Use `config.eccCurve` to choose the elliptic curve for generated keys at
+startup. The setting applies to the certificate authority (CA) client
+certificate signing request (CSR) and dynamic CA leaf certificates. The default
+is `P384`. To use the smaller P-256 keys instead, set the curve to `P256`.
+
+```yaml
+config:
+  eccCurve: P256
+```
+
+| Field | Description |
+| ----- | ----------- |
+| `config.eccCurve` | Elliptic curve for generated keys in CA client CSRs and dynamic CA leaf certificates. Supported values are `P256` and `P384`. The default is `P384`. |
+| `ECC_CURVE` | Environment variable that overrides `config.eccCurve`. Supported values are `P256` and `P384`. |
+
 ## Shutdown timing {#shutdown-drain}
 
 Use `config.connectionMinTerminationDeadline` and
@@ -47,7 +64,7 @@ such as `10s`.
 
 The following table shows the `config` file schema for static configurations at startup. For the full agentgateway schema of dynamic and static configuration, see the [reference docs]({{< link-hextra path="/reference/configuration/schema/" >}}).
 
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.0/schema/config.md" 
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.9.0/schema/config.md" 
    section="Configuration File Schema"
    exclude="^\\|.(gateways|routes|tcpRoutes|ui|binds|frontendPolicies|policies|services|workloads|backends|llm|mcp|routeGroups)"
    timeout="120s"

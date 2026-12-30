@@ -427,8 +427,11 @@ setup the `reference-docs` workflow uses.
 | `tests/logs.spec.ts` | LLM > Logs list and a call's Trajectory + Conversation detail. Runs under `CAPTURE_MODE=costs`; **main only** |
 | `tests/tour.spec.ts` | The UI tour in `setup/ui/launch-ui`: Traffic Gateways and Routes, the route drawer's policies, LLM Models and Policies, MCP Servers and Policies, and Client Setup. Runs under `CAPTURE_MODE=tour` against `fixtures/tour-config.yaml` |
 | `tests/traffic-drawers.spec.ts` | Add gateway and Add route drawers filled in (never saved) for the standalone gateways and routes guides, plus a route's weighted backends for the backends guide. Runs under `CAPTURE_MODE=tour` |
+| `tests/client-setup.spec.ts` | `setup/ui/launch-ui`, 1.9 and later: a failed save, the reload banner, Client Setup, and its settings. Runs under `CAPTURE_MODE=gateway FIXTURE=client-setup.yaml`, on the gateway port that the generated commands show |
+| `tests/signin.spec.ts` | `setup/ui/secure-ui`, 1.9 and later: the sign-in page, the access rules, a denied save, and the account menu. Runs under `CAPTURE_MODE=gateway FIXTURE=signin.yaml` with real sessions from `scripts/mock-oidc.mjs` |
+| `tests/kube-models.spec.ts` | Kubernetes Models and Client Setup pages, 1.9 and later. Attaches to a port-forwarded proxy; apply `fixtures/kube-models.yaml` first |
 | `scripts/serve-*.sh` | Per-mode launchers: start backend(s) + UI container, clean up on exit |
-| `scripts/mock-*.mjs` | Deterministic mock backends (openai, mcp-time, petstore) |
+| `scripts/mock-*.mjs` | Deterministic mock backends (openai, mcp-time, petstore, oidc) |
 | `scripts/seed-costs-db.mjs` | Seeds the request-log SQLite DB for the `costs` mode: 800 rows for Analytics, plus three conversation rows with payloads for the Logs detail |
 | `scripts/sync-docs-images.mjs` | Copies baselines → `assets/img/` via `docs-image-map.json` |
 | `provisioners/kubernetes.ts` | Notes on the (not-yet-automated) Kubernetes capture path |
@@ -440,7 +443,7 @@ setup the `reference-docs` workflow uses.
 |---|---|
 | `test:standalone` | Capture/verify the no-backend specs (landing, cel, smoke) |
 | `test:welcome` | Capture/verify the first-run welcome wizard (no backend; pristine bootstrap config) |
-| `test:mcp` / `:a2a` / `:llm` / `:virtual` / `:openapi` / `:jwt` / `:tour` | Capture/verify one backend mode (brings up its backend + UI) |
+| `test:mcp` / `:a2a` / `:llm` / `:virtual` / `:openapi` / `:jwt` / `:tour` / `:client-setup` / `:signin` | Capture/verify one backend mode (brings up its backend + UI) |
 | `capture:all` | Run every mode in `scripts/run-all.mjs` in sequence, with `clean:ui` between modes. A failed mode doesn't stop the run; the run prints each mode's time and exits 1 at the end if any mode failed |
 | `update:all` | Same as `capture:all` but **regenerates** baselines (`--update-snapshots`) |
 | `update` | Regenerate only the no-backend baselines (quick) |

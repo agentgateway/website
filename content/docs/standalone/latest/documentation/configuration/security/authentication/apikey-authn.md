@@ -31,6 +31,8 @@ Attaches to: {{< badge content="Listener" path="/documentation/configuration/lis
 
 ## Configure API key authentication
 
+To use the same keys for LLM, MCP, the UI, and your routes, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}).
+
 API Key authentication involves configuring a list of valid API keys, with associated metadata about the key (optional).
 
 Additionally, authentication can run in three different modes:

@@ -27,7 +27,7 @@ This integration uses Tunnel mode (`connect.mode: Tunnel`) rather than Route mod
 
 ## Before you begin
 
-- A Kubernetes **1.30+** cluster. Agentgateway `v1.8.x` reconciles `gateway.networking.k8s.io/v1` `TLSRoute`, which requires Kubernetes 1.30 or later. If your cluster runs an earlier version or has no Gateway API CRDs, use [Encrypt the CONNECT hop with outer HTTPS](#encrypt-the-connect-hop-with-outer-https) instead.
+- A Kubernetes **1.30+** cluster. Agentgateway `v1.9.x` reconciles `gateway.networking.k8s.io/v1` `TLSRoute`, which requires Kubernetes 1.30 or later. If your cluster runs an earlier version or has no Gateway API CRDs, use [Encrypt the CONNECT hop with outer HTTPS](#encrypt-the-connect-hop-with-outer-https) instead.
 - Gateway API `v{{< reuse "agw-docs/versions/k8s-gw-version.md" >}}` standard CRDs and [agentgateway installed]({{< link-hextra path="/documentation/quickstart/install/" >}}), with the `{{< reuse "agw-docs/snippets/gatewayclass.md" >}}` GatewayClass.
 - OpenSandbox `v{{< reuse "agw-docs/versions/opensandbox.md" >}}` or newer controller (`batchsandbox` or `agent-sandbox` provider) and `opensandbox-server` (`release-{{< reuse "agw-docs/versions/opensandbox.md" >}}`).
 - `kubectl` and Python 3.10+ with the `opensandbox` SDK (`uv pip install opensandbox`).

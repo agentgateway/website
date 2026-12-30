@@ -46,7 +46,7 @@ A listener serves LLM traffic only when it allows the `{{< reuse "agw-docs/snipp
          kinds:
          - group: gateway.networking.k8s.io
            kind: HTTPRoute
-         - group: agentgateway.dev
+         - group: {{< reuse "agw-docs/snippets/group.md" >}}
            kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    EOF
    ```
@@ -68,7 +68,7 @@ A listener serves LLM traffic only when it allows the `{{< reuse "agw-docs/snipp
    Example output:
 
    ```json
-   [{"group":"gateway.networking.k8s.io","kind":"HTTPRoute"},{"group":"agentgateway.dev","kind":"AgentgatewayModel"}]
+   [{"group":"gateway.networking.k8s.io","kind":"HTTPRoute"},{"group":"{{< reuse "agw-docs/snippets/group.md" >}}","kind":"{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}"}]
    ```
 
 3. Save the gateway address in an environment variable, if you have not already.
@@ -274,7 +274,9 @@ Every public model on a listener appears in the OpenAI-compatible discovery endp
 Each entry includes the OpenAI model object fields `id`, `object`, `created`, and `owned_by`. When the model catalog has metadata for a model, the entry also includes the following fields, and `created` is set to the model's release date from the catalog. Fields that the catalog does not record are left out.
 
 - `name`: The display name.
-- `context_window`, `context_length`, `max_input_tokens`, and `max_tokens`: The token limits.
+- `context_window`, `context_length`, `max_input_tokens`, `max_tokens`, and `max_output_tokens`: The token limits.
+- `reasoning.supported_efforts`: The supported reasoning effort values.
+- `pricing`: The per-token prices from the model catalog. Prices are decimal strings in USD per token, and can include `prompt`, `completion`, `input_cache_read`, `input_cache_write`, `input_cache_write_1h`, `internal_reasoning`, `audio`, and `audio_output`.
 - `architecture.input_modalities` and `architecture.output_modalities`: The accepted input and output types, such as `text`, `image`, and `file`.
 - `capabilities`: Whether the model supports `reasoning`, `structured_outputs`, `tools`, and `temperature`.
 - `supported_parameters`: The request parameters that the model accepts, derived from its limits and capabilities.
@@ -305,6 +307,9 @@ Example output:
       "context_length": 400000,
       "max_input_tokens": 272000,
       "max_tokens": 128000,
+      "max_output_tokens": 128000,
+      "reasoning": {"supported_efforts": ["none", "low", "medium", "high", "xhigh"]},
+      "pricing": {"prompt": "0.0000002", "completion": "0.00000125", "input_cache_read": "0.00000002"},
       "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]},
       "capabilities": {"reasoning": true, "structured_outputs": true, "tools": true, "temperature": true},
       "supported_parameters": ["max_tokens", "reasoning", "reasoning_effort", "response_format", "structured_outputs", "temperature", "tool_choice", "tools"],
@@ -354,13 +359,13 @@ The model did not attach to the listener, or it is not reachable by clients. Com
 1. Check whether the parent accepted the model. An unaccepted model reports `Accepted: False` in `status.parents`.
 
    ```sh
-   kubectl get agentgatewaymodel gpt-4 -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
+   kubectl get {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} gpt-4 -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o yaml
    ```
 
    If the listener does not allow the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` route kind, the reason is `NotAllowedByListeners`. The message names the rejecting Gateway, the listener, and the allowed route kinds. For example, a listener named `http` on the `http-only` Gateway in the `default` namespace that allows only `HTTPRoute` reports the following message.
 
    ```text
-   kind AgentgatewayModel is not allowed by Gateway default/http-only listener "http" (allowed kinds: HTTPRoute)
+   kind {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} is not allowed by Gateway default/http-only listener "http" (allowed kinds: HTTPRoute)
    ```
 
 2. Check how many routes attached to the listener. This count includes every `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` that attached, whether public or internal.
@@ -382,7 +387,7 @@ The model did not attach to the listener, or it is not reachable by clients. Com
 > Remove the resources you created in this guide only if you do not plan to continue to [Route across models with virtual models]({{< link-hextra path="/documentation/llm/models/virtual/" >}}).
 
 ```sh
-kubectl delete agentgatewaymodel gpt-4 openai-models {{< reuse "agw-docs/snippets/openai-model.md" >}} -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl delete {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} gpt-4 openai-models {{< reuse "agw-docs/snippets/openai-model.md" >}} -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 kubectl delete secret openai-secret -n {{< reuse "agw-docs/snippets/namespace.md" >}}
 ```
 

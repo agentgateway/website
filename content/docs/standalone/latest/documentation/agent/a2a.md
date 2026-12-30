@@ -20,6 +20,7 @@ Create an agentgateway that proxies requests to the ADK agent that you create la
 1. Create a listener and target configuration for your agentgateway. In this example, the agentgateway is configured as follows:
    * **Listener**: An HTTP listener is configured for the A2A protocol and exposed on port 3000.
    * **Backend**: The agentgateway targets a backend on your localhost port 9999, which you create in a subsequent step.
+   * **UI**: The agentgateway UI is on its own gateway, on port 4001. A gateway that serves the UI takes over the `/` path, which is where A2A clients send requests.
    ```yaml
    cat <<EOF > config.yaml
    # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -33,6 +34,10 @@ Create an agentgateway that proxies requests to the ADK agent that you create la
    gateways:
      default:
        port: 3000
+     ui-gateway:
+       port: 4001
+   ui:
+     gateways: [ui-gateway]
    routes:
    - policies:
        cors:
@@ -49,6 +54,9 @@ Create an agentgateway that proxies requests to the ADK agent that you create la
    ```
 
 2. Create the agentgateway.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
    ```sh
    agentgateway -f config.yaml
    ```
@@ -215,14 +223,14 @@ The following steps use the [A2A sample repository](https://github.com/a2aprojec
 
 The agentgateway UI shows the listener and route that serve your A2A traffic. To send requests to the agent itself, use the steps in the previous section.
 
-1. Open the [agentgateway UI on port 15000](http://localhost:15000/ui/).
+1. Open the [agentgateway UI on port 4001](http://localhost:4001/ui/).
 
 2. From the navigation menu under **Traffic**, click **Routes**. Verify that you see the route for your A2A listener, with the backend set to the ADK agent on `localhost:9999`.
 
    {{< reuse-image-light src="img/ui-a2a-route.png" >}}
    {{< reuse-image-dark srcDark="img/ui-a2a-route-dark.png" >}}
 
-3. Click **Gateways** to review the gateway that serves A2A traffic on port 3000.
+3. Click **Gateways** to review the `default` gateway that serves A2A traffic on port 3000.
 
    {{< reuse-image-light src="img/ui-a2a-listener.png" >}}
    {{< reuse-image-dark srcDark="img/ui-a2a-listener-dark.png" >}}

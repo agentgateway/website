@@ -845,6 +845,81 @@
       "light": "assets/img/ui-sso-confirm.png",
       "dark": "assets/img/ui-sso-confirm-dark.png"
     },
+    "ui-save-failed.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/launch.md (setup/ui/launch-ui.md), \"Save changes from the UI\": the Add model drawer after agentgateway rejects an API key variable that is not set. Captured by tests/client-setup.spec.ts under CAPTURE_MODE=gateway FIXTURE=client-setup.yaml.",
+      "light": "assets/img/ui-save-failed.png",
+      "dark": "assets/img/ui-save-failed-dark.png"
+    },
+    "ui-reload-failed.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/launch.md (setup/ui/launch-ui.md), \"Save changes from the UI\": the Configuration reload failed banner. The failed state is set in the runtime response. Captured by tests/client-setup.spec.ts under CAPTURE_MODE=gateway FIXTURE=client-setup.yaml.",
+      "light": "assets/img/ui-reload-failed.png",
+      "dark": "assets/img/ui-reload-failed-dark.png"
+    },
+    "ui-client-setup.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/launch.md (setup/ui/launch-ui.md), \"Generate client settings\", step 2: the list of clients. Captured by tests/client-setup.spec.ts under CAPTURE_MODE=gateway FIXTURE=client-setup.yaml.",
+      "light": "assets/img/ui-client-setup.png",
+      "dark": "assets/img/ui-client-setup-dark.png"
+    },
+    "ui-client-setup-codex.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/launch.md (setup/ui/launch-ui.md), \"Generate client settings\", step 5: the Codex CLI instructions for models and MCP tools. Captured by tests/client-setup.spec.ts under CAPTURE_MODE=gateway FIXTURE=client-setup.yaml.",
+      "light": "assets/img/ui-client-setup-codex.png",
+      "dark": "assets/img/ui-client-setup-codex-dark.png"
+    },
+    "ui-client-setup-defaults.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/launch.md (setup/ui/launch-ui.md), \"Set defaults for your users\" UI tab: both gateway URLs. Never saved. Captured by tests/client-setup.spec.ts under CAPTURE_MODE=gateway FIXTURE=client-setup.yaml.",
+      "light": "assets/img/ui-client-setup-defaults.png",
+      "dark": "assets/img/ui-client-setup-defaults-dark.png"
+    },
+    "ui-client-setup-oidc.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/launch.md (setup/ui/launch-ui.md), \"Configure OIDC for LLM clients\", step 4 UI tab: the Browser sign-in settings with a passing check. Never saved. Captured by tests/client-setup.spec.ts under CAPTURE_MODE=gateway FIXTURE=client-setup.yaml.",
+      "light": "assets/img/ui-client-setup-oidc.png",
+      "dark": "assets/img/ui-client-setup-oidc-dark.png"
+    },
+    "ui-client-setup-browser-sign-in.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/launch.md (setup/ui/launch-ui.md), \"Configure OIDC for LLM clients\", step 5: the Codex CLI instructions with Browser sign-in. Captured by tests/client-setup.spec.ts under CAPTURE_MODE=gateway FIXTURE=client-setup.yaml.",
+      "light": "assets/img/ui-client-setup-browser-sign-in.png",
+      "dark": "assets/img/ui-client-setup-browser-sign-in-dark.png"
+    },
+    "ui-sign-in.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/secure.md (setup/ui/secure-ui.md): the sign-in page of a UI that requires SSO. Captured by tests/signin.spec.ts under CAPTURE_MODE=gateway FIXTURE=signin.yaml.",
+      "light": "assets/img/ui-sign-in.png",
+      "dark": "assets/img/ui-sign-in-dark.png"
+    },
+    "ui-settings-authorization-email.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/secure.md (setup/ui/secure-ui.md), \"Binary and Docker\" UI tab, step 8: the email rule. Captured by tests/signin.spec.ts under CAPTURE_MODE=gateway FIXTURE=signin.yaml.",
+      "light": "assets/img/ui-settings-authorization-email.png",
+      "dark": "assets/img/ui-settings-authorization-email-dark.png"
+    },
+    "ui-settings-authorization-group.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/secure.md (setup/ui/secure-ui.md), \"Set up an admin group\" UI tab, step 4: the three rules. Captured by tests/signin.spec.ts under CAPTURE_MODE=gateway FIXTURE=signin.yaml.",
+      "light": "assets/img/ui-settings-authorization-group.png",
+      "dark": "assets/img/ui-settings-authorization-group-dark.png"
+    },
+    "ui-save-denied.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/secure.md (setup/ui/secure-ui.md), \"Verify the rules\", step 2: the 403 for a user outside the admin group. Captured by tests/signin.spec.ts under CAPTURE_MODE=gateway FIXTURE=signin.yaml.",
+      "light": "assets/img/ui-save-denied.png",
+      "dark": "assets/img/ui-save-denied-dark.png"
+    },
+    "ui-log-settings-user.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/secure.md (setup/ui/secure-ui.md), \"Choose how users are identified\" UI tab, step 2. Never saved. Captured by tests/signin.spec.ts under CAPTURE_MODE=gateway FIXTURE=signin.yaml.",
+      "light": "assets/img/ui-log-settings-user.png",
+      "dark": "assets/img/ui-log-settings-user-dark.png"
+    },
+    "ui-account-menu.png": {
+      "$note": "1.9 and later. assets/agw-docs/standalone/setup/ui/secure.md (setup/ui/secure-ui.md), \"Choose how users are identified\": the account menu. Captured by tests/signin.spec.ts under CAPTURE_MODE=gateway FIXTURE=signin.yaml.",
+      "light": "assets/img/ui-account-menu.png",
+      "dark": "assets/img/ui-account-menu-dark.png"
+    },
+    "agentgateway-ui-kube-models.png": {
+      "$note": "1.9 and later. assets/agw-docs/pages/observability/ui.md (kubernetes observability/ui.md), \"Models\". Captured by tests/kube-models.spec.ts; requires fixtures/kube-models.yaml in the cluster.",
+      "light": "assets/img/agentgateway-ui-kube-models.png",
+      "dark": "assets/img/agentgateway-ui-kube-models-dark.png"
+    },
+    "agentgateway-ui-kube-client-setup.png": {
+      "$note": "1.9 and later. assets/agw-docs/pages/observability/ui.md (kubernetes observability/ui.md), \"Generate LLM client settings\". Captured by tests/kube-models.spec.ts; requires fixtures/kube-models.yaml in the cluster.",
+      "light": "assets/img/agentgateway-ui-kube-client-setup.png",
+      "dark": "assets/img/agentgateway-ui-kube-client-setup-dark.png"
+    },
     "ui-auth-accepted-by.png": {
       "$note": "Shared sign-in, 1.9 and later. Authentication page with SSO accepted by the UI and API keys accepted by LLM. Captured by tests/ui-tabs-i.spec.ts.",
       "light": "assets/img/ui-auth-accepted-by.png",

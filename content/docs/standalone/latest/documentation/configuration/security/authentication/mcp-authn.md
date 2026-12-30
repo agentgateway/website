@@ -19,6 +19,8 @@ MCP authentication uses a connect-time model, sometimes called *eager auth*: the
 > [!NOTE]
 > {{< reuse "agw-docs/snippets/mcp-policy-note.md" >}}
 
+To also accept API keys or other credentials for MCP requests, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/#mcp-routes" >}}).
+
 There are three deployment scenarios.
 
 ## Authorization Server Proxy
@@ -65,6 +67,10 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
 1. Create a configuration with an MCP target, but no authentication policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets:
@@ -74,10 +80,17 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
          args: ["@modelcontextprotocol/server-everything"]
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click the **MCP authentication** tile.
-4. In the **Enforcement** section, keep **Strict** for the **Validation mode**.
-5. In the **Signing keys** section, select **Remote URL** for the **JWKS source**. Then, enter `http://localhost:7080/realms/mcp/protocol/openid-connect/certs` for the **JWKS URL**.
-6. In the **Token validation** section, enter `http://localhost:7080/realms/mcp` for the **Issuer**. In **Audiences**, enter `http://localhost:3000/mcp`, and click **Add**.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:4000/ui/mcp/policies](http://localhost:4000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+4. Keep **Strict** for the **Validation mode**.
+5. In the **Issuer and audiences** section, enter `http://localhost:7080/realms/mcp` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
+6. In the **Signing keys** section, keep **Remote URL** for the **JWKS source**. Then, enter `http://localhost:7080/realms/mcp/protocol/openid-connect/certs` for the **JWKS URL**, and click **Continue**.
 
    {{< reuse-image src="img/ui-mcp-policy-authn-keycloak.png" srcDark="img/ui-mcp-policy-authn-keycloak-dark.png" alt="MCP authentication drawer with the Keycloak JWKS URL, issuer, and audience" >}}
 
@@ -197,7 +210,7 @@ routes:
 | jwks | Set `jwks` to override that URL with a different endpoint, a local file, or an inline key set. If you omit `jwks`, agentgateway fetches keys from the derived URL for your provider.  |
 | clientId | Set `clientId` to a client that you pre-register in your identity provider. Agentgateway then answers registration requests with that client instead of proxying them, whether or not you set `provider`. In the metadata that MCP clients discover, agentgateway lists itself as the authorization server, so that clients register at the gateway. The authorization and token endpoints stay those of your identity provider, unless the provider proxies them, such as `entra`. For `authentik` and `entra`, `clientId` is the only way that registration can succeed, because Entra has no registration endpoint and open source authentik does not implement RFC 7591. |
 | clientSecret | Set `clientSecret` when your pre-registered client is a confidential client that the authorization server requires to authenticate at the token endpoint, such as an Entra app registration under the **Web** platform. Omit it for public, PKCE-only clients. Agentgateway injects the secret server-side into proxied token requests; MCP clients never supply it.
-| matches | In routing-based configuration, the route must also match the `/.well-known/oauth-authorization-server/<path>` prefix so that agentgateway can serve the proxied metadata and the `authorize` and `token` endpoints. The simplified `mcp` form sets up those routes for you. |
+| matches | In routing-based configuration, keep the well-known OAuth paths as separate matches. The route must match `/.well-known/oauth-protected-resource/<path>` for protected resource metadata. The route must match `/.well-known/oauth-authorization-server/<path>` for authorization server metadata, the `authorize` and `token` endpoints, and client registration. Do not rewrite these paths to the MCP endpoint. Rewritten requests return a `404` response and do not reach the MCP server. The simplified `mcp` form sets up these routes for you. |
 
 If an MCP client runs in a browser, such as the MCP Inspector, add a `cors` policy to the route. A browser sends a CORS preflight request before the browser registers a client or calls `/mcp`. Without a `cors` policy, those preflight requests fail. The `cors` policy answers only the preflight requests. Requests without a valid token are still rejected.
 
@@ -273,7 +286,7 @@ authorizationLocation:
 
 ### Adding an IdP
 
-Adding support for a new provider requires minimal code changes. To contribute support for your identity provider, see the [`McpIDP` enum in the agentgateway source](https://github.com/agentgateway/agentgateway/blob/v1.8.0/crates/agentgateway/src/types/agent.rs).
+Adding support for a new provider requires minimal code changes. To contribute support for your identity provider, see the [`McpIDP` enum in the agentgateway source](https://github.com/agentgateway/agentgateway/blob/v1.9.0/crates/agentgateway/src/types/agent.rs).
 
 ## Resource Server Only
 
@@ -286,6 +299,10 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
 1. Create a configuration with an MCP target, but no authentication policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets:
@@ -295,10 +312,17 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
          args: ["@modelcontextprotocol/server-everything"]
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click the **MCP authentication** tile.
-4. In the **Enforcement** section, keep **Strict** for the **Validation mode**.
-5. In the **Signing keys** section, select **Remote URL** for the **JWKS source**. Then, enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**.
-6. In the **Token validation** section, enter `http://localhost:9000` for the **Issuer**. In **Audiences**, enter `http://localhost:3000/mcp`, and click **Add**.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:4000/ui/mcp/policies](http://localhost:4000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+4. Keep **Strict** for the **Validation mode**.
+5. In the **Issuer and audiences** section, enter `http://localhost:9000` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
+6. In the **Signing keys** section, keep **Remote URL** for the **JWKS source**. Then, enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**, and click **Continue**.
 
    {{< reuse-image src="img/ui-mcp-policy-authn-resource-server.png" srcDark="img/ui-mcp-policy-authn-resource-server-dark.png" alt="MCP authentication drawer with the localhost:9000 JWKS URL, issuer, and audience" >}}
 

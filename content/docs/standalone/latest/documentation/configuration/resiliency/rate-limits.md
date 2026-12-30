@@ -39,6 +39,10 @@ The following steps add the same `localRateLimit` policy as the **Simplified (LL
 1. Create a configuration with an LLM model, but no rate limit policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -47,18 +51,34 @@ The following steps add the same `localRateLimit` policy as the **Simplified (LL
          apiKey: "$OPENAI_API_KEY"
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Local rate limit** tile.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **Local rate limit**.
 4. Fill out the form.
-   1. **Limit type**: Keep **Requests**.
-   2. **Fill interval**: `60s`
-   3. **Max tokens**: `10`
-   4. **Tokens per fill**: `1`
+   1. **Count**: Keep **Requests**.
+   2. **Max requests (burst)**: `10`
+   3. **Requests per fill**: `1`
+   4. **Fill interval**: Keep `60s`.
 
    {{< reuse-image src="img/ui-llm-policy-local-rate-limit.png" srcDark="img/ui-llm-policy-local-rate-limit-dark.png" alt="Local rate limit drawer with the Requests type, a 60s fill interval, 10 maximum tokens, and 1 token per fill" >}}
 
 5. Click **Save policy**.
 
-The UI omits `type: requests`, because `requests` is the default type. The form edits a single rate limit rule without a `key`. To add more rules or a per-key limit, use the **Raw** icon (`<>`) in the drawer header or the **Config file** tab.
+The UI omits `type: requests`, because `requests` is the default type. The form fields set the following configuration fields.
+
+| Form field | Configuration field |
+|------------|---------------------|
+| **Max requests (burst)** or **Max tokens (burst)** | `maxTokens` |
+| **Requests per fill** or **Tokens per fill** | `tokensPerFill` |
+| **Fill interval** | `fillInterval` |
+| **Group by (CEL)** | `key` |
+
+To give each client its own limit, enter a CEL expression for **Group by (CEL)**, such as `request.headers["x-user-id"]`. To add another rule, click **Add limit**.
 
 You can also add a local rate limit policy in **MCP** > **Policies**, or in the **Route policies** section of a named route in **Traffic** > **Routes**.
 
@@ -119,9 +139,9 @@ routes:
 ```
 {{< /tab >}}
 {{< tab name="traffic-ratelimiting-local example" >}}
-For a runnable version of the routing-based configuration, see the [`traffic-ratelimiting-local` example](https://github.com/agentgateway/agentgateway/tree/v1.8.0/examples/traffic-ratelimiting-local) in the agentgateway repository.
+For a runnable version of the routing-based configuration, see the [`traffic-ratelimiting-local` example](https://github.com/agentgateway/agentgateway/tree/v1.9.0/examples/traffic-ratelimiting-local) in the agentgateway repository.
 
-{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/traffic-ratelimiting-local/config.yaml" %}}
+{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.9.0/examples/traffic-ratelimiting-local/config.yaml" %}}
 {{< /tab >}}
 {{< /tabs >}}
 {{% /tab %}}
@@ -137,11 +157,11 @@ To enable token-based rate limiting, set the rate limiting type to `tokens`. Thi
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. Open the **Local rate limit** policy drawer, such as in **LLM** > **Policies**.
-2. Select **Tokens** for the **Limit type**.
+2. Select **Tokens** for the **Count**.
 3. Fill out the other fields.
-   1. **Fill interval**: `60s`
-   2. **Max tokens**: `10`
-   3. **Tokens per fill**: `1`
+   1. **Max tokens (burst)**: `10`
+   2. **Tokens per fill**: `1`
+   3. **Fill interval**: Keep `60s`.
 4. Click **Save policy**.
 {{% /tab %}}
 {{% tab name="Config file" %}}
@@ -442,9 +462,13 @@ With the server running, configure agentgateway to connect to it and specify whi
 {{% tab name="UI" %}}
 The following steps add the same `remoteRateLimit` policy as the **Simplified (LLM)** example in the **Config file** tab.
 
-1. Create a configuration with an LLM model, but no rate limit policy, and start agentgateway with it.
+1. Create a configuration with an LLM model, but no rate limit policy.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -452,23 +476,32 @@ The following steps add the same `remoteRateLimit` policy as the **Simplified (L
        params:
          apiKey: "$OPENAI_API_KEY"
    ```
-2. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Remote rate limit** tile.
-3. In the **Service** section, fill out the following fields.
-   1. **Domain**: `example.com`. The domain must match the domain on the rate limit server.
-   2. **Failure mode**: Keep **Fail closed**.
-   3. **Host**: Replace the default host with `localhost:8081`, the address of the rate limit server.
-4. In the **Descriptors** section, configure **Descriptor 1**.
-   1. Select **Tokens** for the **Type**.
-   2. Click **Add entry** twice, so that the descriptor has three entries.
-   3. Enter the following keys and CEL expressions in the **Entries**. Replace the example entry in the first row.
 
-      | Key | Expression |
+2. Start agentgateway with this configuration.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **Remote rate limit**.
+4. In the **Target** section, fill out the following fields, and click **Continue**.
+   1. **Host**: Replace the default host with `localhost:8081`, the address of the rate limit server.
+   2. **Domain**: `example.com`. The domain must match the domain on the rate limit server.
+   3. **Failure mode**: Keep **Fail closed**.
+5. In the **Descriptors** section, configure the first descriptor.
+   1. Select **Tokens** for the **Count**.
+   2. Click **Add entry** twice, so that the descriptor has three entries.
+   3. Enter the following keys and CEL expressions in the **Entries**.
+
+      | Key | CEL expression |
       |-----|------------|
       | `some-static-value` | `"something"` |
       | `organization` | `request.headers["x-organization"]` |
       | `authenticated` | `has(jwt.sub)` |
 
-5. Click **Save policy**.
+6. Click **Save policy**.
 
 You can also add a remote rate limit policy in **MCP** > **Policies**, or in the **Route policies** section of a named route in **Traffic** > **Routes**.
 {{% /tab %}}
@@ -564,14 +597,14 @@ Each descriptor value is a [CEL expression]({{< link-hextra path="/documentation
 
 Agentgateway sends a `tokens` descriptor to the rate limit server only for requests on a route whose backend is an LLM provider, because only those requests have an LLM token count. On a route to an HTTP or MCP backend, agentgateway never sends a `tokens` descriptor, so the rate limit server never counts or rejects requests on that route. Use `type: requests` for those routes.
 
-For a complete runnable setup, including the Envoy rate limit service configuration and the Docker commands to run it with Redis, see the [`traffic-ratelimiting-global` example](https://github.com/agentgateway/agentgateway/tree/v1.8.0/examples/traffic-ratelimiting-global) in the agentgateway repository.
+For a complete runnable setup, including the Envoy rate limit service configuration and the Docker commands to run it with Redis, see the [`traffic-ratelimiting-global` example](https://github.com/agentgateway/agentgateway/tree/v1.9.0/examples/traffic-ratelimiting-global) in the agentgateway repository.
 
 {{% details title="Configuration from the traffic-ratelimiting-global example" closed="true" %}}
-{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/traffic-ratelimiting-global/config.yaml" %}}
+{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.9.0/examples/traffic-ratelimiting-global/config.yaml" %}}
 
 The example also defines the limits on the rate limit server side:
 
-{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/traffic-ratelimiting-global/ratelimit-config.yaml" %}}
+{{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.9.0/examples/traffic-ratelimiting-global/ratelimit-config.yaml" %}}
 {{% /details %}}
 
 #### Count requests that are missing a field {#descriptor-fallbacks}

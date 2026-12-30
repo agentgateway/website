@@ -17,17 +17,24 @@ You can add the MCP server in the UI or in a configuration file.
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP server in the UI.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets: []
    EOF
    agentgateway -f config.yaml
    ```
-2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
-3. Enter `everything` for the **Server name**, and select the **Command Line** transport.
+2. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
+3. Enter `everything` for the **Server name**, and select **Local command** for the **Server type**.
 4. Enter `npx` for the **Command** and `@modelcontextprotocol/server-everything` for the **Arguments**.
 
    {{< reuse-image src="img/ui-mcp-servers-add-stdio.png" srcDark="img/ui-mcp-servers-add-stdio-dark.png" alt="Add MCP server drawer for the everything target with the npx command and the @modelcontextprotocol/server-everything argument" >}}
@@ -44,7 +51,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 1. Download an MCP configuration for your agentgateway.
 
    ```yaml
-   curl -L https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/mcp-basic/config.yaml -o config.yaml
+   curl -L https://raw.githubusercontent.com/agentgateway/agentgateway/v1.9.0/examples/mcp-basic/config.yaml -o config.yaml
    ```
 
 2. Review the configuration file. 
@@ -53,13 +60,27 @@ Whether the UI can save depends on your storage mode. For more information, see 
    cat config.yaml
    ```
 
-   {{% github-yaml  url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/mcp-basic/config.yaml" %}}
+   {{% github-yaml  url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.9.0/examples/mcp-basic/config.yaml" %}}
 
    {{< reuse "agw-docs/snippets/review-table.md" >}}
 
    {{< reuse "agw-docs/snippets/example-basic-mcp.md" >}}
 
-3. Run the agentgateway. 
+3. Add the UI to the configuration file.
+
+   ```sh
+   cat <<'EOF' >> config.yaml
+   gateways:
+     default:
+       port: 4000
+   ui: {}
+   EOF
+   ```
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+4. Run the agentgateway.
+
    ```sh
    agentgateway -f config.yaml
    ```
@@ -68,11 +89,11 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 ## Verify access to tools
 
-1. Open the [agentgateway UI](http://localhost:15000/ui/) to view your listener and backend configuration.
+1. Open the [agentgateway UI](http://localhost:4000/ui/) to view your listener and backend configuration.
 
 2. Connect to the MCP test server with the agentgateway UI playground.
 
-   1. From the navigation menu under **MCP**, click **Tool Playground**.
+   1. From the navigation menu under **MCP**, click **MCP Playground**.
    2. If you see a **Browser access is not allowed** notice, click **Apply CORS** so the playground can call the MCP listener from the UI.
    3. Click **Initialize** to open an MCP session. The agentgateway UI connects to the target that you configured and lists the tools that are exposed on the target.
 

@@ -13,7 +13,7 @@ Every gateway has one or more listeners. A gateway that serves a single hostname
 Because everything attaches to a gateway by name, you can serve several endpoints on one port, or expose the same routes on more than one port.
 
 > [!NOTE]
-> Gateways replace the `binds` field. The `binds` field still works, but it is deprecated. For help converting an existing configuration, see [Migrate from binds](#migrate-from-binds).
+> Gateways replace the `binds` field. The `binds` field still works, but it is deprecated, except for UDP listeners. Gateways do not support UDP, so configure [UDP routes]({{< link-hextra path="/documentation/configuration/udp-routes/" >}}) in `binds`. For help converting an existing configuration, see [Migrate from binds](#migrate-from-binds).
 
 ## How gateways, listeners, and routes fit together {#concepts}
 
@@ -325,7 +325,7 @@ mcp:
 ui: {}
 ```
 
-With no `ui` section, the UI is served only on the admin interface on `localhost:15000`, which is loopback-only. Setting the `ui` section serves it on a gateway, which is how you reach it from anywhere else. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
+With no `ui` section, no gateway serves the UI. Setting the `ui` section serves it on a gateway, which is how you reach it from other machines. The admin interface on `localhost:15000` is a separate debugging endpoint. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
 
 > [!WARNING]
 > Serving the UI on a gateway exposes it to anyone who can reach that port. Protect it with authentication, typically [OIDC]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/" >}}), before you expose it outside of localhost. The gateway serves the UI and its API only. The admin interface's debugging endpoints, such as `/config_dump`, are not served on it.
@@ -358,15 +358,15 @@ Gateways and listeners accept the same policies that listeners accepted under `b
 The following steps add the CORS policy from the **Config file** tab to an existing `default` gateway.
 
 1. Open **Traffic** > **Gateways**, and click the **Edit gateway** icon for the `default` gateway.
-2. Click **Gateway policies**, and then click the **CORS** tile.
+2. Click **Gateway policies**, and then click **CORS**.
 3. Fill out the CORS form.
-   1. In **Allowed origins**, enter `https://app.example.com`, and click **Add**.
+   1. In **Allowed origins**, enter `https://app.example.com`.
    2. In **Allowed methods**, keep **GET** and **POST** selected.
    3. In **Allowed headers**, clear **Allow all request headers**.
 
    {{< reuse-image src="img/ui-gateways-cors.png" srcDark="img/ui-gateways-cors-dark.png" alt="CORS policy form for the default gateway with the https://app.example.com origin, the GET and POST methods, and Allow all request headers cleared" >}}
 
-4. Click **Save**, and close the **Gateway policies** drawer.
+4. Click **Save**, and then click the **Back** icon to return to the gateway.
 5. Click **Save gateway**.
 
 To attach a policy to one listener instead, click the **Edit listener** icon for the listener, and use its **Listener policies** section.
@@ -392,6 +392,39 @@ routes:
 
 To scope a policy more narrowly, attach it to a listener or to a route instead. For more information, see [Attachment points]({{< link-hextra path="/documentation/configuration/policies/attachment/" >}}).
 
+### Set frontend policies for one gateway {#frontend-policies}
+
+Top-level `frontendPolicies` apply to all gateways. To customize how one gateway handles client connections, set `frontendPolicies` on that gateway.
+
+The following example accepts connections to the `internal` gateway only from the `10.0.0.0/8` range, and sets a smaller buffer limit for that gateway.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+frontendPolicies:
+  http:
+    maxBufferSize: 2097152
+gateways:
+  default:
+    port: 3000
+  internal:
+    port: 3001
+    frontendPolicies:
+      http:
+        maxBufferSize: 1048576
+      networkAuthorization:
+        rules:
+        - allow: 'cidr("10.0.0.0/8").containsIP(source.address)'
+routes:
+- gateways: [default, internal]
+  backends:
+  - host: localhost:8000
+```
+
+* A gateway policy replaces the entire top-level policy of the same name. For example, `internal` uses only its own `http` settings.
+* For `networkAuthorization`, rules from both levels apply.
+* If a gateway does not set a policy, the gateway uses the top-level policy.
+* The settings apply to the whole port, so you cannot set `frontendPolicies` on a listener.
+
 ## Migrate from binds {#migrate-from-binds}
 
 The `binds` field nests listeners and routes inside each port, which means a route belongs to exactly one listener. Gateways invert that relationship: routes are top level and reference gateways by name.
@@ -402,6 +435,7 @@ The `binds` field nests listeners and routes inside each port, which means a rou
 | Listener | `binds[].listeners[]` | `gateways.<name>.listeners[]`, or the gateway itself |
 | HTTP routes | Nested under `binds[].listeners[].routes` | Top-level `routes`, attached with `gateways` |
 | TCP routes | Nested under `binds[].listeners[].tcpRoutes` | Top-level `tcpRoutes`, attached with `gateways` |
+| UDP routes | Nested under `binds[].listeners[].udpRoutes` | Not supported. Keep [UDP routes]({{< link-hextra path="/documentation/configuration/udp-routes/" >}}) in `binds`. |
 | Reuse across ports | Duplicate the route under each listener | List several gateways in one route |
 | LLM, MCP, and UI on the same port as routes | Not supported | Attach each section to the same gateway |
 
@@ -439,25 +473,8 @@ routes:
   - host: localhost:8000
 ```
 
-You can convert a configuration in the UI or by editing your configuration file.
+The UI needs a gateway. If your configuration has only `binds`, convert it before you add a `ui` section.
 
-{{< tabs >}}
-{{% tab name="UI" %}}
-1. Start agentgateway with your `binds` configuration, and open **Traffic** > **Gateways**. A **Detected legacy binds config** banner appears when the configuration has `binds` but no `gateways`.
-2. Click **Review migration**. The **Migrate binds to gateways** drawer shows your current configuration next to the converted one.
-
-   {{< reuse-image src="img/ui-gateways-migrate-binds.png" srcDark="img/ui-gateways-migrate-binds-dark.png" alt="Migrate binds to gateways drawer showing the binds configuration next to the converted gateways configuration" >}}
-
-3. Review the diff, and click **Save**.
-
-For the example `binds` configuration in this section, the UI writes the same `gateways` configuration, without the default `protocol: HTTP` field.
-
-The UI leaves the following binds in `binds`. Convert them by editing the configuration file.
-* Binds with a non-default `mode` or `tunnelProtocol`.
-* Binds whose listeners mix HTTP and TCP routes.
-* Binds whose listeners mix TLS and plaintext traffic.
-{{% /tab %}}
-{{% tab name="Config file" %}}
 To convert a configuration:
 
 1. Replace the `binds` list with a `gateways` map. Give each port a name, and name your primary gateway `default` so that routes and endpoints attach to it without an explicit `gateways` field.
@@ -470,8 +487,6 @@ To convert a configuration:
    ```shell
    agentgateway -f config.yaml --validate-only
    ```
-{{% /tab %}}
-{{< /tabs >}}
 
 > [!NOTE]
 > You can keep `binds` and `gateways` in the same file while you migrate, as long as they do not claim the same port.

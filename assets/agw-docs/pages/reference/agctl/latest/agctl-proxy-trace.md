@@ -46,12 +46,12 @@ agctl proxy trace [resource] [-- <curl args...>] [flags]
       --expression string      CEL expression for selecting which request to trace
   -f, --file string            Trace JSONL file to render, or - for stdin
       --follow duration[=5s]   Continue tracing matching requests for this duration (maximum 1h) (default 5s)
-  -h, --help                   help for trace
-      --local                  Trace against a local agentgateway instance on 127.0.0.1
+  -h, --help[=true|false]      help for trace
+      --local[=true|false]     Trace against a local agentgateway instance on 127.0.0.1
   -n, --namespace string       Namespace to use when resolving resources
       --port int               Gateway listener port to use when triggering a request
       --proxy-admin-port int   Agentgateway admin port (default 15000)
-      --raw                    Print trace events as JSONL instead of opening the TUI
+      --raw[=true|false]       Print trace events as JSONL instead of opening the TUI
 ```
 
 ### Options inherited from parent commands

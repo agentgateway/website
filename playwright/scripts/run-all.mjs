@@ -67,6 +67,8 @@ const MODES = [
   'test:logs',
   'test:tour',
   'test:traffic-add',
+  'test:client-setup',
+  'test:signin',
   'test:ui-tabs-a',
   'test:ui-tabs-b',
   'test:ui-tabs-c',
@@ -88,6 +90,8 @@ const MODES = [
 const MODE_SINCE = {
   'test:llm-anthropic': '1.9',
   'test:quickstart': '1.9',
+  'test:client-setup': '1.9',
+  'test:signin': '1.9',
   'test:ui-tabs-b': '1.9',
   'test:ui-tabs-c': '1.9',
   'test:ui-tabs-d': '1.9',

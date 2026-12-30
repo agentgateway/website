@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+#
+# Config for tests/signin.spec.ts: the standalone "Secure the UI" guide (setup/ui/secure-ui) after
+# its sign-in and admin group steps. Run with CAPTURE_MODE=gateway FIXTURE=signin.yaml, which also
+# starts scripts/mock-oidc.mjs and sets the environment variables that this file refers to.
+#
+# - ui-gateway: the SSO settings that Access > Authentication saves for the guide.
+# - ui.policies: sign-in is required, with the three rules from "Set up an admin group". alice is
+#   in the group and bob is not. No capture saves a change that agentgateway accepts.
+# - config.database: the Logs page needs it.
+gateways:
+  default:
+    port: 4000
+  ui-gateway:
+    port: 4001
+    oidc:
+      credentials: passive
+      issuer: ${ISSUER_URL}
+      clientId: ${UI_CLIENT_ID}
+      clientSecret: ${UI_CLIENT_SECRET}
+      redirectURI: ${REDIRECT_URI}
+      scopes:
+      - profile
+      - email
+ui:
+  gateways: [ui-gateway]
+  policies:
+    requireAuthentication: [oidc]
+    authorization:
+      rules:
+      - allow: '"agentgateway-admins" in jwt.groups'
+      - allow: 'request.method == "GET"'
+      - allow: 'request.path.startsWith("/api/logs/") || request.path == "/api/cel"'
+config:
+  database:
+    url: sqlite:///config/requests.db
+llm:
+  models:
+  - name: gpt-4o-mini
+    provider: openAI
+    params:
+      model: gpt-4o-mini
+      apiKey: "sk-fixture-not-a-real-key"

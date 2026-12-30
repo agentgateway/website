@@ -52,6 +52,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
    gateways:
      default:
        port: 3000
+   ui: {}
    routes:
    - backends:
      - ai:
@@ -64,10 +65,13 @@ Whether the UI can save depends on your storage mode. For more information, see 
          key: "$OPENAI_API_KEY"
    EOF
    ```
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
    ```sh
    agentgateway -f config.yaml
    ```
-2. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Tracing** card.
+2. Open the **Settings** > **Observability** page, such as [http://localhost:3000/ui/settings/observability](http://localhost:3000/ui/settings/observability), and click **Tracing**.
 3. In the **Tracing** drawer, configure the following fields.
    1. **Host**: Keep `localhost:4317`.
    2. **Protocol**: Keep **gRPC**. The UI does not write the default `protocol: grpc` value to your configuration.
