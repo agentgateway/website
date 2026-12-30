@@ -44,6 +44,27 @@ export function uiTabsOnly(): void {
 }
 
 /**
+ * The first docs line whose UI has the redesigned forms: the Add model wizard (Provider, Connect,
+ * Models), policy drawers split into steps, Access > API Keys, and the rest of the 1.9 UI.
+ */
+export const STEP_FORMS_SINCE = '1.9';
+
+/** Whether DOC_VERSION is a docs line whose UI has the redesigned forms (see STEP_FORMS_SINCE). */
+export function hasStepForms(): boolean {
+  return lineAtLeast(process.env.DOC_VERSION || 'latest', STEP_FORMS_SINCE);
+}
+
+/**
+ * Skip a capture on docs lines before STEP_FORMS_SINCE. Call it inside a describe or a test.
+ *
+ * The capture then keeps its committed baseline on the older line, so the older docs keep their
+ * image. Once `latest` rotates to STEP_FORMS_SINCE, both passes capture and no spec edit is needed.
+ */
+export function stepFormsOnly(): void {
+  test.skip(!hasStepForms(), `capture of the redesigned UI: docs ${STEP_FORMS_SINCE} and later only`);
+}
+
+/**
  * Clear the first-run "Welcome to Agentgateway" overlay.
  *
  * The overlay has two variants and which one renders depends on the config the gateway
@@ -51,8 +72,13 @@ export function uiTabsOnly(): void {
  * capability (e.g. a gateway is defined) offers "Continue" instead. Handling only the first
  * made this a silent no-op on the second — the capture then showed the modal rather than the
  * page under test, which is a green test with the wrong image. Both are handled here.
+ *
+ * Since the antd UI (v1.8), only the home page renders the overlay. On every other page there is
+ * nothing to wait for, so return right away: the wait for a button that never shows cost each
+ * test five seconds, which added up to most of an hour in the nightly run.
  */
 export async function dismissWelcome(page: Page): Promise<void> {
+  if (!/^\/ui\/?$/.test(new URL(page.url()).pathname)) return;
   const skip = page.getByRole('button', { name: /skip setup/i });
   await skip.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {});
   if (await skip.count()) {
@@ -118,6 +144,23 @@ export function maskSession(page: Page) {
 }
 
 /**
+ * Wait until the MCP Playground has listed the server's tools. Before 1.9 the Result panel says
+ * "N tools discovered"; since 1.9 the Configuration panel says "N tools available".
+ */
+export async function expectToolsListed(page: Page): Promise<void> {
+  await expect(page.getByText(/\d+ tools? (discovered|available)/i)).toBeVisible();
+}
+
+/**
+ * Wait until the "Configuration saved" message, which floats over the page since 1.9, fades out.
+ * Before 1.9 it is a banner in the page and stays.
+ */
+export async function savedMessageGone(page: Page): Promise<void> {
+  if (!hasStepForms()) return;
+  await expect(page.getByText('Configuration saved', { exact: true })).toHaveCount(0, { timeout: 10_000 });
+}
+
+/**
  * Pick an option from the UI's `Dropdown` primitive. Opening the `combobox` trigger shows the
  * `option` rows. Only a dropdown the page marks `searchable` also shows a "Search <label>"
  * combobox. Which dropdowns are searchable changes between UI releases (the LLM Provider
@@ -150,7 +193,7 @@ export async function pickFromDropdown(
  * as visible and a click on it times out. Target the label, which is what a reader clicks.
  * `toBeChecked()` on a label reads the input it wraps.
  */
-export function segment(scope: Page | Locator, name: string): Locator {
+export function segment(scope: Page | Locator, name: string | RegExp): Locator {
   return scope
     .getByRole('radio', { name, exact: true })
     .locator('xpath=ancestor::label[1]')
@@ -255,25 +298,129 @@ export async function openGateways(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Traffic Gateways', exact: true })).toBeVisible();
 }
 
-/** Open the Add model drawer and pick a provider from the Provider dropdown. */
-export async function openAddModel(page: Page, provider: string): Promise<Locator> {
+/**
+ * One step (numbered section) of a policy form, by its title. The section stays in the page while
+ * it is folded, and only an open step shows its fields.
+ */
+export function step(drawer: Locator, title: string): Locator {
+  return drawer.getByRole('region', { name: title, exact: true });
+}
+
+/** Unfold a step of a policy form, which folds the step that was open. No-op when it is open. */
+export async function openStep(drawer: Locator, title: string): Promise<Locator> {
+  const section = step(drawer, title);
+  const header = section.locator('button[aria-expanded]').first();
+  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  return section;
+}
+
+/** Click the Continue button of the open step, in a policy form or in the Add model wizard. */
+export async function continueStep(scope: Locator): Promise<void> {
+  await scope.getByRole('button', { name: 'Continue', exact: true }).click();
+}
+
+/** A labelled group of a form, such as the "Headers" rows or the "Allowed origins" rows. */
+export function group(scope: Page | Locator, name: string): Locator {
+  return scope.getByRole('group', { name, exact: true });
+}
+
+/**
+ * Fill the text rows of a list field, such as Allowed origins or Audiences. The field starts with
+ * one empty row, and `addLabel` ("Add origin", "Add audience") adds the next one.
+ */
+export async function fillRows(field: Locator, values: string[], addLabel: string): Promise<void> {
+  const rows = field.getByRole('textbox');
+  for (const [i, value] of values.entries()) {
+    if (i > 0) await field.getByRole('button', { name: addLabel, exact: true }).click();
+    await rows.nth(i).fill(value);
+    await expect(rows.nth(i)).toHaveValue(value);
+  }
+}
+
+/** Open LLM > Models. The page header and an empty table both render an "Add model" button. */
+export async function openModels(page: Page): Promise<void> {
   await page.goto('/ui/llm/models');
   await dismissWelcome(page);
-  // The page header and the table both render an "Add model" button.
-  const addModel = page.getByRole('button', { name: 'Add model', exact: true }).first();
-  await expect(addModel).toBeVisible();
-  await addModel.click();
+  await expect(page.getByRole('button', { name: 'Add model', exact: true }).first()).toBeVisible();
+}
+
+/**
+ * Pick a provider in the wizard's Provider step, a grid of buttons. The click folds that step and
+ * opens Connect. A provider with no brand icon has a text badge in its accessible name
+ * ("xA xAI (Grok)"), so match the end of the name.
+ */
+export async function pickProvider(drawer: Locator, provider: string): Promise<void> {
+  await drawer
+    .getByRole('button', { name: new RegExp(`(^|\\s)${escapeRegExp(provider)}$`) })
+    .first()
+    .click();
+  await expect(drawer.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(1);
+  await expect(drawer.getByText(provider, { exact: true }).first()).toBeVisible();
+}
+
+/** Fill a name and value row, such as a span attribute or key metadata, and click its Add button. */
+export async function addPairIn(field: Locator, name: string, value: string): Promise<void> {
+  await field.getByRole('textbox').nth(0).fill(name);
+  await field.getByRole('textbox').nth(1).fill(value);
+  await field.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(field.getByText(name, { exact: true }).first()).toBeVisible();
+  await expect(field.getByRole('textbox').nth(0)).toHaveValue('');
+}
+
+/** Open the Add model wizard and pick a provider, which leaves the Connect step open. */
+export async function openAddModel(page: Page, provider: string): Promise<Locator> {
+  await openModels(page);
+  await page.getByRole('button', { name: 'Add model', exact: true }).first().click();
   const drawer = page.getByRole('dialog', { name: 'Add model' });
   await expect(drawer.getByRole('heading', { name: 'Add model', exact: true })).toBeVisible();
-  // Provider first: the editor rewrites the model match to the provider's default while it still
-  // looks auto-filled, so the match is set after the provider (see llm-add-model.spec.ts).
-  await pickFromDropdown(
-    page,
-    drawer.getByRole('combobox', { name: 'Provider', exact: true }),
-    'Provider',
-    provider,
-    new RegExp(`(^|\\s)${escapeRegExp(provider)}$`),
-  );
-  await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Provider', exact: true }))).toHaveText(provider);
+  await pickProvider(drawer, provider);
   return drawer;
+}
+
+/** Read the provider API key from an environment variable, in the Connect step. */
+export async function envKey(drawer: Locator, name: string): Promise<void> {
+  const page = drawer.page();
+  await drawer.getByRole('button', { name: /^API key source/ }).click();
+  await page.getByRole('menuitem', { name: /^Read from an environment variable/ }).click();
+  const input = drawer.getByPlaceholder('Environment variable name', { exact: true });
+  await input.fill(name);
+  await expect(input).toHaveValue(name);
+}
+
+/** Choose Custom in the wizard's Models step, and set the incoming model match. */
+export async function customMatch(drawer: Locator, match: string): Promise<void> {
+  await group(drawer, 'Models').locator('label').filter({ hasText: /^Custom$/ }).click();
+  const input = textField(drawer, { name: 'Incoming model match', exact: true });
+  await input.fill(match);
+  await expect(input).toHaveValue(match);
+}
+
+/** Choose the Explicit outgoing model in the wizard's Models step, and enter its name. */
+export async function explicitModel(drawer: Locator, model: string): Promise<void> {
+  await segment(drawer, 'Explicit').click();
+  await fillCombo(drawer, 'Explicit outgoing model', model);
+}
+
+/**
+ * Fill a combobox that also accepts free text (regions, model names), and close its menu by
+ * picking the typed value when the menu offers it. Never press Escape: the combobox only swallows
+ * it while its menu is open, so the key can reach the drawer and raise "Discard unsaved changes?".
+ */
+export async function fillCombo(drawer: Locator, label: string, value: string): Promise<void> {
+  const page = drawer.page();
+  const box = textField(drawer, { name: label, exact: true }).first();
+  await box.fill(value);
+  const option = page.getByRole('option', { name: new RegExp(`(^|\\s)${escapeRegExp(value)}$`) });
+  await option.first().waitFor({ state: 'visible', timeout: 1_000 }).catch(() => {});
+  if (await option.count()) {
+    await option.first().click();
+  } else {
+    // A value that is not in the catalog leaves the menu open. A click outside closes it, as it
+    // would for a reader; the drawer heading is inert.
+    await drawer.getByRole('heading', { level: 3 }).first().click();
+  }
+  await blurAll(page);
+  await expect(box).toHaveAttribute('aria-expanded', 'false');
+  await expect(box).toHaveValue(value);
 }

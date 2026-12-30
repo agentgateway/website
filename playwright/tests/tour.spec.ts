@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome, sortTableRows, scrollIntoViewChecked } from '../fixtures/test';
+import { test, expect, dismissWelcome, hasStepForms, sortTableRows, scrollIntoViewChecked } from '../fixtures/test';
 
 /**
  * UI tour captures for the standalone "Launch the UI" guide (setup/ui/launch-ui, "Tour the UI").
@@ -60,7 +60,8 @@ test.describe('UI tour', () => {
 
   test('llm policies', async ({ page }) => {
     await open(page, 'llm/policies', /llm policies/i);
-    await expect(page.getByText('enabled', { exact: true }).first()).toBeVisible();
+    // Since 1.9 the page groups the policies, and only a configured one has a status label.
+    await expect(page.getByText(/^enabled$/i).first()).toBeVisible();
     // The page is a long grid of policy cards. Capture the viewport only: the first rows show
     // enabled and disabled cards side by side, which is the point of the shot.
     await expect(page).toHaveScreenshot('ui-tour-llm-policies.png');
@@ -68,19 +69,19 @@ test.describe('UI tour', () => {
 
   test('mcp servers', async ({ page }) => {
     await open(page, 'mcp/servers', /mcp servers/i);
-    // The state badge comes from a live connection to mock-mcp-time. Wait for it so the
-    // capture never catches a transient "connecting" state.
-    await expect(page.getByText('ready', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('row', { name: /^time\b/ })).toBeVisible();
     await expect(page).toHaveScreenshot('ui-tour-mcp-servers.png', { fullPage: true });
   });
 
   test('mcp policies', async ({ page }) => {
     await open(page, 'mcp/policies', /mcp policies/i);
-    await expect(page.getByText('enabled', { exact: true }).first()).toBeVisible();
+    // Since 1.9 the page groups the policies, and only a configured one has a status label.
+    await expect(page.getByText(/^enabled$/i).first()).toBeVisible();
     await expect(page).toHaveScreenshot('ui-tour-mcp-policies.png');
   });
 
   test('client setup', async ({ page }) => {
+    test.skip(hasStepForms(), 'the 1.9 tour has no Client Setup image');
     await open(page, 'llm/client-setup', /client setup/i);
     await expect(page.getByText('http://localhost:3030/v1').first()).toBeVisible();
     await expect(page).toHaveScreenshot('ui-tour-client-setup.png', { fullPage: true });

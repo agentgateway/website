@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { test, expect, dismissWelcome } from '../fixtures/test';
+import { test, expect, dismissWelcome, savedMessageGone, blurAll } from '../fixtures/test';
 
 /**
  * Writable (file-backed) UI — the default storage mode that the binary and Docker
@@ -54,8 +54,11 @@ test('enable MCP and add a server in the UI, persisted to the config file', asyn
   await dismissWelcome(page);
 
   // Enabling MCP is a one-time write, so it is only there for whichever project runs first.
+  // Wait for either the Enable button or the redirect to Servers, then click only if it is there.
   const enable = page.getByRole('button', { name: /^enable$/i });
-  if (await enable.isVisible().catch(() => false)) {
+  await expect(enable.or(page.getByRole('button', { name: /^add server$/i }).first())).toBeVisible();
+  if (await enable.isVisible()) {
+    await expect(enable).toBeEnabled();
     await enable.click();
     await page.waitForURL(/\/ui\/mcp\/servers/);
   }
@@ -71,6 +74,8 @@ test('enable MCP and add a server in the UI, persisted to the config file', asyn
   await url.fill(SERVER_URL);
 
   // The filled form, before saving: what the guide's UI tab asks the reader to enter.
+  await blurAll(page, { x: 5, y: 700 });
+  await savedMessageGone(page);
   await expect(page).toHaveScreenshot('agentgateway-ui-storage-file-add-server.png', { fullPage: true });
 
   await page.getByRole('button', { name: /^save server$/i }).click();
@@ -78,6 +83,8 @@ test('enable MCP and add a server in the UI, persisted to the config file', asyn
 
   // The server now appears in the list, which is only possible because the mount is writable.
   await expect(page.getByText(SERVER_NAME).first()).toBeVisible();
+  await blurAll(page, { x: 5, y: 700 });
+  await savedMessageGone(page);
   await expect(page).toHaveScreenshot('agentgateway-ui-storage-file-saved.png', { fullPage: true });
 
   // Confirm it reached the YAML on disk, not just the rendered page.
