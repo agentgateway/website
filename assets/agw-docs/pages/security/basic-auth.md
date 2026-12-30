@@ -41,7 +41,7 @@ sequenceDiagram
 The agentgateway proxy requires the password that the user uses to authenticate to be hashed and [salted](https://en.wikipedia.org/wiki/Salt_(cryptography)) by using the [APR1](https://httpd.apache.org/docs/2.4/misc/password_encryptions.html) format. Passwords in this format follow the following pattern: `$apr1$SALT$HASHED_PASSWORD`. You can use tools, such as `htpasswd` to generate a salt and hashed password. {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}For bcrypt hashes, use cost `14` or lower. The htpasswd parser ignores hashes with a higher cost.{{< /version >}}
 
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-If a username appears on more than one line, only the first line is used. To rotate a password, replace the user's line instead of adding a new line. The gateway proxy ignores lines that start with `#`, so you can comment out a line to disable a user.
+Agentgateway uses the first entry for each username. To change a password, update that entry. To disable a user, start every entry for that user with `#`.
 {{< /version >}}
 
 {{< reuse "agw-docs/snippets/agentgateway/prereq.md" >}}

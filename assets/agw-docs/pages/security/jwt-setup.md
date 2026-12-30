@@ -208,7 +208,7 @@ This distinction matters when DCR is enabled. Registration lets a client obtain 
    | Field | Description |
    |-------|-------------|
    | `traffic.authorization.action` | The effect of the rule when it matches. When at least one `Allow` rule is configured, agentgateway denies every request that no allow rule matches. |
-   | `traffic.authorization.policy.matchExpressions` | A list of CEL expressions. For an `Allow` action, at least one expression must evaluate to `true` (OR logic), so each expression that you add allows more requests. For a `Require` action, all expressions must evaluate to `true` (AND logic). This example compares the `azp` claim, which Keycloak sets to the client ID that the token was issued to. |
+   | `traffic.authorization.policy.matchExpressions` | For `Allow`, at least one CEL expression must evaluate to `true`. For `Require`, all must evaluate to `true`. This example checks whether the token's `azp` claim matches your Keycloak client ID. |
 
    > [!NOTE]
    > Authorization runs only after authentication succeeds. A request with a missing or invalid token fails JWT authentication and returns a `401` before any expression is evaluated. Authorization denials return a `403`.

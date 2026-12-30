@@ -18,7 +18,7 @@ Attaches to: {{< badge content="Listener" path="/documentation/configuration/lis
 
 The **htpasswd** field specifies the username/password pairs. See the [htpasswd](https://httpd.apache.org/docs/current/programs/htpasswd.html) documentation. If you set it to `{file: <path>}`, agentgateway watches the file and reloads the configuration when the file changes, so you can add users or rotate passwords without a restart. For bcrypt hashes, use cost `14` or lower. The htpasswd parser ignores hashes with a higher cost.
 
-If a username appears on more than one line, only the first line is used. To rotate a password, replace the user's line instead of adding a new line. Agentgateway ignores lines that start with `#`, so you can comment out a line to disable a user.
+Agentgateway uses the first entry for each username. To change a password, update that entry. To disable a user, start every entry for that user with `#`.
 
 The **realm** field, optionally, specifies the [realm name](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication#www-authenticate_and_proxy-authenticate_headers) returned in error responses. The realm defaults to `Restricted`. A request that fails authentication gets a `401 Unauthorized` response with a `WWW-Authenticate: Basic realm="<realm>"` header, which makes a browser prompt for credentials.
 
