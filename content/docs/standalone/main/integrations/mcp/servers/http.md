@@ -53,8 +53,9 @@ Send each MCP routing header, session header, and protocol header at most once. 
 Agentgateway encrypts session IDs with an AES-256-GCM key, which is 32 random bytes encoded as 64 hexadecimal characters. Agentgateway uses the first key that it finds in the following order.
 
 1. The `SESSION_KEY` environment variable.
-2. The `config.session.key` field in your configuration file.
-3. A key that agentgateway generates at startup, if it has a writable place to save the key. Where agentgateway saves the key depends on the [storage mode]({{< link-hextra path="/documentation/setup/storage/" >}}).
+2. The `config.session.key` field in your configuration file. Set the key inline, or set `config.session.key.file` to the path of a file that contains the key.
+3. The default `/var/run/secrets/agentgateway/session-key/key` file, if it exists.
+4. A key that agentgateway generates at startup, if it has a writable place to save the key. Where agentgateway saves the key depends on the [storage mode]({{< link-hextra path="/documentation/setup/storage/" >}}).
    * In `hybrid` mode, agentgateway stores the key in the database. Every instance that shares the database uses the same key.
    * In `file` mode, agentgateway writes the key to the `config.session.key` field of your configuration file, and reads it from there on the next start. The generated entry looks like the following example.
 

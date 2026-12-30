@@ -14,13 +14,13 @@ For example, you might want to:
 - Direct certain models to specific backend endpoints based on cost or performance
 - Route different model families to dedicated infrastructure
 
-{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} implements content-based routing by using route-level transformations to extract values from the request body into headers, then using header-based routing rules to select the appropriate backend.
+{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} implements content-based routing by using a transformation on the Gateway to extract values from the request body into headers, then using header-based routing rules to select the appropriate backend.
 
 ### How it works
 
 Content-based routing works in two steps:
 
-1. **Extract body field to header**: Use a transformation policy on each route to extract a field from the JSON request body (like `model`) into a custom header
+1. **Extract body field to header**: Use a transformation policy on the Gateway, in the `PreRouting` phase, to extract a field from the JSON request body (like `model`) into a custom header
 2. **Match on header**: Use standard header matching in the HTTPRoute to route based on that header value
 
 This pattern lets you route based on any field in the request body while using the standard Gateway API routing capabilities.
@@ -203,11 +203,16 @@ This example shows how to route requests to different backends based on the `mod
 
 ## Route by custom field {#custom-field}
 
-You can extract any field from the request body for routing decisions, not just the `model` field.
+Use the `priority` field in the request body to route high-priority requests to a dedicated backend.
 
-This example shows routing based on a custom `priority` field in the request body to route high-priority requests to dedicated infrastructure.
+1. If you completed [Route by model name](#model-routing), delete its HTTPRoute and {{< reuse "agw-docs/snippets/policy.md" >}}. Both examples match `/v1/chat/completions` and use a transformation policy on the same Gateway, so the two routes and the two policies conflict.
 
-1. Create backends for different priority levels.
+   ```bash
+   kubectl delete httproute content-routing -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
+   kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} extract-model -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
+   ```
+
+2. Create backends for different priority levels.
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -243,7 +248,7 @@ This example shows routing based on a custom `priority` field in the request bod
    EOF
    ```
 
-2. Create an HTTPRoute with rules that extract a custom field (like `priority` or `user_tier`) from the request body.
+3. Create an HTTPRoute that sends requests with the `x-priority: high` header to `high-priority-backend`. All other requests to the same path go to `standard-priority-backend`.
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -265,12 +270,6 @@ This example shows routing based on a custom `priority` field in the request bod
                - type: Exact
                  name: x-priority
                  value: "high"
-         filters:
-           - type: ExtensionRef
-             extensionRef:
-               group: {{< reuse "agw-docs/snippets/group.md" >}}
-               kind: {{< reuse "agw-docs/snippets/policy.md" >}}
-               name: extract-priority
          backendRefs:
            - name: high-priority-backend
              namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
@@ -280,12 +279,6 @@ This example shows routing based on a custom `priority` field in the request bod
            - path:
                type: PathPrefix
                value: /v1/chat/completions
-         filters:
-           - type: ExtensionRef
-             extensionRef:
-               group: {{< reuse "agw-docs/snippets/group.md" >}}
-               kind: {{< reuse "agw-docs/snippets/policy.md" >}}
-               name: extract-priority
          backendRefs:
            - name: standard-priority-backend
              namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
@@ -294,7 +287,7 @@ This example shows routing based on a custom `priority` field in the request bod
    EOF
    ```
 
-3. Create a {{< reuse "agw-docs/snippets/policy.md" >}} to extract the custom field. Use the `coalesce()` function to provide a default value if the field is not present. This policy must target the Gateway with `phase: PreRouting` to run before route selection.
+4. Create a {{< reuse "agw-docs/snippets/policy.md" >}} on the Gateway. In the `PreRouting` phase, the policy copies `priority` from the request body to the `x-priority` header. If the field is missing, `coalesce()` sets the header to `standard`.
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -318,10 +311,24 @@ This example shows routing based on a custom `priority` field in the request bod
    EOF
    ```
 
-4. Test the routing by sending requests with different priority values.
+5. Send a request with `priority` set to `high`. Verify that the high-priority backend responds with a `gpt-4o` model.
 
    {{< tabs >}}
-   {{% tab name="High priority" %}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```bash
+   curl "$INGRESS_GW_ADDRESS/v1/chat/completions" -H content-type:application/json -d '{
+     "model": "gpt-4o",
+     "priority": "high",
+     "messages": [{"role": "user", "content": "Urgent request"}]
+   }' | jq -r '.model'
+   ```
+
+   Example output:
+   ```
+   gpt-4o-2024-08-06
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
    ```bash
    curl "localhost:8080/v1/chat/completions" -H content-type:application/json -d '{
      "model": "gpt-4o",
@@ -330,9 +337,30 @@ This example shows routing based on a custom `priority` field in the request bod
    }' | jq -r '.model'
    ```
 
-   Routes to the high-priority backend using `gpt-4o`.
+   Example output:
+   ```
+   gpt-4o-2024-08-06
+   ```
    {{% /tab %}}
-   {{% tab name="Standard priority" %}}
+   {{< /tabs >}}
+
+6. Send a request without `priority`. Verify that the standard-priority backend responds with a `gpt-4o-mini` model.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```bash
+   curl "$INGRESS_GW_ADDRESS/v1/chat/completions" -H content-type:application/json -d '{
+     "model": "gpt-4o",
+     "messages": [{"role": "user", "content": "Normal request"}]
+   }' | jq -r '.model'
+   ```
+
+   Example output:
+   ```
+   gpt-4o-mini-2024-07-18
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
    ```bash
    curl "localhost:8080/v1/chat/completions" -H content-type:application/json -d '{
      "model": "gpt-4o",
@@ -340,7 +368,10 @@ This example shows routing based on a custom `priority` field in the request bod
    }' | jq -r '.model'
    ```
 
-   Routes to the standard-priority backend using `gpt-4o-mini`.
+   Example output:
+   ```
+   gpt-4o-mini-2024-07-18
+   ```
    {{% /tab %}}
    {{< /tabs >}}
 
@@ -359,9 +390,9 @@ When implementing content-based routing, be aware of these limitations:
 {{< reuse "agw-docs/snippets/cleanup.md" >}}
 
 ```shell
-kubectl delete httproute content-routing priority-routing -n {{< reuse "agw-docs/snippets/namespace.md" >}}
-kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} extract-model extract-priority -n {{< reuse "agw-docs/snippets/namespace.md" >}}
-kubectl delete {{< reuse "agw-docs/snippets/backend.md" >}} openai-backend anthropic-backend high-priority-backend standard-priority-backend -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+kubectl delete httproute content-routing priority-routing -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
+kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} extract-model extract-priority -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
+kubectl delete {{< reuse "agw-docs/snippets/backend.md" >}} openai-backend anthropic-backend high-priority-backend standard-priority-backend -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
 ```
 
 ## Next steps

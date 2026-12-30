@@ -169,12 +169,7 @@ EOF
 
 Common filter patterns:
 
-| Goal | CEL expression |
-| --- | --- |
-| Export only errors | `response.code >= 400` |
-| Export only LLM requests | `gen_ai.provider != ""` |
-| Export by user | `request.headers["x-user-id"] == "user-123"` |
-| Export errors or slow requests | `response.code >= 400 \|\| duration > 5000` |
+{{% reuse "agw-docs/snippets/trace-filter-examples.md" %}}
 
 For the full list of available CEL variables, see the [CEL variables reference]({{< link path="/reference/cel/variables/" >}}).
 
@@ -292,6 +287,46 @@ spec:
           - network.protocol.version
 EOF
 ```
+{{% /version %}}
+
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+## Tune trace export {#tune-trace-export}
+
+Set batch and queue limits in `tracing.export`. Configure retries in `tracing.retry`.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: tracing
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+    - kind: Gateway
+      name: agentgateway-proxy
+      group: gateway.networking.k8s.io
+  frontend:
+    tracing:
+      backendRef:
+        name: opentelemetry-collector-traces
+        namespace: telemetry
+        port: 4317
+      protocol: GRPC
+      randomSampling: "true"
+      retry:
+        attempts: 5
+        backoff: 1s
+      export:
+        batch:
+          maxRecords: 256
+          interval: 2s
+        queue:
+          maxRecords: 10000
+EOF
+```
+
+The fields work the same as for access logs, except that `export.batch.interval` defaults to `5s` for traces. For a description of each field, and for the metrics that show dropped records, see [Tune OTLP export throughput]({{< link-hextra path="/documentation/observability/access-logs/export/#tune-otlp-export-throughput" >}}).
 {{% /version %}}
 
 ## Alternative backends
