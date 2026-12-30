@@ -46,6 +46,10 @@ The UI is not exposed as a Kubernetes Service. To access it, use `kubectl port-f
 
 Because configuration is managed by xDS, every page shows a read-only mode banner and editing is disabled. The views reflect the configuration that the proxy currently runs, so use them to verify that the proxy received the configuration that you expect. The navigation menu groups the views into **Gateway**, {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}**LLM**, {{< /version >}}**Traffic**, and **Tools**.
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+The sidebar also has project links and a theme toggle. To check which version the proxy runs, click the version under the agentgateway logo. On narrower screens, use the menu button at the top of the UI to switch pages.
+{{% /version %}}
+
 ### Listeners {#listeners}
 
 The **Listeners** page lists the ports that the proxy binds and the routes that are attached to each listener. Use it to confirm the proxy's port bindings and how routes map to each listener.

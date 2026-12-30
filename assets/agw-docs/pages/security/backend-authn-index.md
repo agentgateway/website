@@ -14,7 +14,8 @@ Start from what the upstream expects, not from what the client sends.
 | A GitHub Copilot token | **Cloud provider credentials** | {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x" >}}A Kubernetes Secret, or local token discovery in standalone mode{{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x" >}}Local token discovery in standalone mode{{< /version >}} |
 | A JWT signed by your private key, fresh on every request | **Signed JWT** | The gateway signs one per request from a key that you supply |
 | A narrower token, derived from the client's credential at one authorization server | **OAuth token exchange** | An authorization server, in exchange for the client credential |
-| A token from an authorization server that did not authenticate the user | **Cross App Access** | Two authorization servers, across a trust boundary |
+| A token from an authorization server that did not authenticate the user | **Cross App Access** | Two authorization servers, across a trust boundary |{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| An OAuth token for the gateway itself, with no user involved | **OAuth client credentials** | An authorization server, in exchange for the gateway's own client ID and credential |{{< /version >}}
 
 The families in more detail:
 
@@ -23,7 +24,8 @@ The families in more detail:
 * **Cloud provider credentials.** The gateway authenticates as itself, using the identity of the workload it runs as. This is the method to reach for on a managed cluster, because it needs no stored secret: the cloud supplies the identity and the gateway exchanges it for a token. Each provider also accepts an explicit credential when the ambient identity is not the one you want.
 * **Signed JWT.** For an upstream that rejects durable credentials outright and wants a fresh keypair-signed JWT on each call. The Snowflake SQL API is the common example.
 * **OAuth token exchange.** Narrows or re-scopes the client's credential. Use it when the client identity should reach the backend, but not the client's original token, and when one authorization server can issue the new token.
-* **Cross App Access.** Token exchange across a trust boundary, using the OAuth Identity Assertion Authorization Grant. The identity provider that authenticated the user and the authorization server that guards the resource are different parties, so the gateway performs two exchanges and holds a client registration at each. For a single-leg exchange, use OAuth token exchange instead.
+* **Cross App Access.** Token exchange across a trust boundary, using the OAuth Identity Assertion Authorization Grant. The identity provider that authenticated the user and the authorization server that guards the resource are different parties, so the gateway performs two exchanges and holds a client registration at each. For a single-leg exchange, use OAuth token exchange instead.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+* **OAuth client credentials.** The gateway requests a token with its own OAuth client, so every user reaches the backend as the same identity. Use it when the backend accepts OAuth tokens but the client identity does not matter, or when the client sends no token. For an example, see {{< conditional-text include-if="kubernetes" >}}[Use client credentials without an incoming token]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/standard/#client-credentials" >}}){{< /conditional-text >}}{{< conditional-text include-if="standalone" >}}[Client credentials grant]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/standard/#client-credentials" >}}){{< /conditional-text >}}.{{< /version >}}
 
 Availability and configuration vary by mode and version. For example, Signed JWT arrived in 1.5.x. For the full matrix, see [Method availability](#method-availability-and-field-differences).
 
@@ -120,6 +122,22 @@ policies:
 {{% /conditional-text %}}
 
 For a token exchange or Cross App Access, do not remove the header with a route or gateway transformation. Those transformations run before the exchange, so the exchange finds no token and the request fails with a `400` response. Instead, read the token from a `header` source, or remove the header with a backend transformation, which runs after the exchange. {{% conditional-text include-if="kubernetes" %}}To add a backend transformation, set `backend.transformation.request.remove` in an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the backend.{{% /conditional-text %}}{{% conditional-text include-if="standalone" %}}To add a backend transformation, set `transformations.request.remove` in the `policies` of the backend.{{% /conditional-text %}}
+
+## When the gateway cannot get a credential {#fail-closed}
+
+Backend authentication fails closed. If the gateway cannot get or build the backend credential for a request, the gateway rejects the request. The gateway does not forward the request to the backend without the credential. Requests that use other backend authentication policies are not affected.
+
+Many of these failures do not appear in the policy status. A policy can report `Valid` while every request that uses the policy fails. When requests fail on a route with backend authentication, check the proxy logs for the cause. For the failures of each method, see the troubleshooting section of the page for that method.
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}
+The status code of the response shows where the failure happened.
+
+| Status | Cause | Examples |
+| -- | -- | -- |
+| `502` | The credential provider failed. The response body starts with `backend authentication failed`. | AWS STS, Azure, or Google Cloud did not return credentials within five seconds. STS refused the `AssumeRole` call. A token endpoint could not be reached, returned a `5xx`, or returned a response that the gateway cannot use. |
+| `500` | The gateway could not build the credential from its own configuration. The response body starts with `backend authentication failed`. | A `jwtSign` private key that the gateway cannot parse. A token endpoint that rejects the client credentials of the gateway with a `401` or `403`. |
+| `400` | The request does not carry the token that a token exchange needs. The response body is `invalid request`. | No subject token or actor token at the configured source. The gateway does not call the token endpoint. |
+| `403` | The subject token does not authorize the actor of a token exchange. | A token exchange that requires the `may_act` claim, where the `may_act` claim of the subject token does not match the actor token. The gateway does not call the token endpoint. |
+{{< /version >}}
 
 ## Backend authentication is not authorization
 
