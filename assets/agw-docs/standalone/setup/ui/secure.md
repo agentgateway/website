@@ -74,15 +74,29 @@ Whether the UI can save depends on your storage mode. For more information, see 
    In `file` mode, use the environment variable references below to keep the secret out of the file. In [`hybrid` mode]({{< link-hextra path="/documentation/setup/storage/#binary-hybrid" >}}), enter the actual values. Agentgateway stores them in the database without expanding references. To keep the secret out of the database, follow the **Config file** tab instead.
 
    1. **Issuer**: `${ISSUER_URL}`. Then, click **Continue**.
+
+      {{< reuse-image src="img/ui-sso-issuer.png" srcDark="img/ui-sso-issuer-dark.png" alt="SSO provider settings with the ISSUER_URL reference and discovery selected" >}}
+
    2. **Client ID**: `${UI_CLIENT_ID}`
    3. **Client secret**: `${UI_CLIENT_SECRET}`
    4. **Redirect URI**: `${REDIRECT_URI}`. Then, click **Continue**.
+
+      {{< reuse-image src="img/ui-sso-client.png" srcDark="img/ui-sso-client-dark.png" alt="SSO client settings with the client ID, masked secret, and redirect URI" >}}
+
    5. **Additional scopes**: Click the `profile` and `email` suggestions.
+
+      {{< reuse-image src="img/ui-sso-scopes.png" srcDark="img/ui-sso-scopes-dark.png" alt="SSO scopes with profile and email added" >}}
 
 5. Click **Save policy**. The save fails if agentgateway cannot fetch the OIDC discovery document from the issuer. In `file` storage mode, the save also fails if a referenced environment variable is not set.
 6. Require sign-in for the UI. Until you finish this step, the UI stays open to anyone who can reach the gateway.
    1. For **SSO**, find **Accepted by**, and select **UI**.
+
+      {{< reuse-image src="img/ui-sso-accepted.png" srcDark="img/ui-sso-accepted-dark.png" alt="Authentication page with UI selected under Accepted by for SSO" >}}
+
    2. Click **Save**. In the **Require sign-in for the UI?** dialog, click **Save** again.
+
+      {{< reuse-image src="img/ui-sso-confirm.png" srcDark="img/ui-sso-confirm-dark.png" alt="Confirmation dialog for requiring users to sign in to the UI" >}}
+
 7. Optional: Restrict access to users whose email address ends in `@example.com`.
    1. Open **Settings** > **UI**, click the **Authorization** card, and click **Add rule**.
    2. Keep **Allow** as the effect, and replace the example expression with `jwt.email.endsWith("@example.com")`.
