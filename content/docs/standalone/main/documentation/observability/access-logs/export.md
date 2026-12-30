@@ -231,7 +231,7 @@ frontendPolicies:
 
 ### Tune export and retries {#tune-export}
 
-Use the `otlp.export` section to change how access log records are batched, queued, and sent to the collector. For example, larger batches help during traffic bursts, and a smaller queue limits how much memory agentgateway uses during a collector outage. Use the `otlp.policies.retry` section to change which failed export requests are retried.
+Use `otlp.export` to set batch sizes, queue limits, and concurrency. A smaller queue limits memory use during collector outages but can cause the gateway to drop records sooner. Configure retries in `otlp.policies.retry`.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -265,7 +265,7 @@ frontendPolicies:
 | `export.concurrency` | Maximum number of export requests in flight. Defaults to `1`. |
 | `policies.retry.attempts` | Maximum number of retries for a failed export request. If you omit the `retry` section, agentgateway retries up to 3 times. |
 | `policies.retry.backoff` | Time to wait between attempts. If you omit the `retry` section, agentgateway waits `1s`. |
-| `policies.retry.codes` | HTTP status codes to retry. Replaces the default codes `408`, `429`, `502`, `503`, and `504`. Connection errors and timeouts are always retried. |
+| `policies.retry.codes` | HTTP status codes to retry. Replaces the default codes `408`, `429`, `502`, `503`, and `504`. The retry limit also applies to connection errors and timeouts. |
 
 To see whether records are exported or dropped, check the export metrics.
 
@@ -273,7 +273,7 @@ To see whether records are exported or dropped, check the export metrics.
 curl -s localhost:15020/metrics | grep agentgateway_telemetry_export_records_total
 ```
 
-Example output: The `outcome` label shows what happened to the records, such as `exported`. An outcome like `retries_exhausted` or `queue_full` means that records were lost.
+The `outcome` label shows whether the gateway exported records or dropped them. For example, `queue_full` indicates a full queue and `retries_exhausted` indicates that all retries failed.
 
 ```console
 agentgateway_telemetry_export_records_total{signal="logs",outcome="exported"} 12

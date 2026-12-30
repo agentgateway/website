@@ -46,7 +46,7 @@ Error: failed to parse jwtSign signingKey: failed to load RSA signing key
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
 ### Add per-request claims {#add-per-request-claims}
 
-Use Common Expression Language (CEL) expressions in `claimExpressions` to compute JWT claims from each request. The result can be a string, number, boolean, list, or map.
+Use Common Expression Language (CEL) expressions in `claimExpressions` to compute JWT claims from each request. The result can be a string, number, boolean, list, or map. Add this example under the backend’s `policies` field.
 
 ```yaml
 backendAuth:
@@ -60,7 +60,7 @@ backendAuth:
       aud: https://myaccount.snowflakecomputing.com
     claimExpressions:
       sub: jwt.sub
-      groups: 'request.headers["user-groups"].split(",")'
+      groups: jwt.groups
     requiredClaims:
     - sub
     ttl: 60s
@@ -70,8 +70,8 @@ backendAuth:
 
 | Field | Description |
 | -- | -- |
-| `claimExpressions` | Optional map of claim names to CEL expressions. Claim names must not be empty, must not overlap with names in `claims`, and must not be `iat`, `exp`, or `nbf`. |
-| `requiredClaims` | Optional list of claims that must be present. Each entry must name a claim in `claims` or `claimExpressions`. If the expression of a required claim fails or evaluates to null, agentgateway rejects the request with a `500` response and the body `backend authentication failed`. If the claim is not required, agentgateway leaves the claim out of the token. |
+| `claimExpressions` | Maps claim names to CEL expressions. Use nonempty names that differ from the static `claims` keys. The signer reserves `iat`, `exp`, and `nbf`. |
+| `requiredClaims` | Lists required names from `claims` or `claimExpressions`. If an expression fails or returns null, the gateway omits optional claims and returns `500` for required claims. |
 
-The `jwt.sub` variable is available only after a frontend JWT or OIDC policy authenticates the request. Clients can set any value in a request header. Use a header in a claim only when a trusted proxy sets or overwrites the header before the request reaches agentgateway.
+Configure JWT or OIDC authentication first. This example copies the verified subject and, if present, the groups from the incoming token.
 {{% /version %}}

@@ -10,9 +10,7 @@ Attaches to: {{< badge content="Route" path="/documentation/configuration/routes
 
 {{< reuse "agw-docs/snippets/config-styles-note.md" >}}
 
-OIDC browser authentication provides built-in OpenID Connect login for browser-based clients. By default, unauthenticated browser navigation requests are redirected to the identity provider's login page, and unauthenticated fetch requests receive a `401 Unauthorized` response. Additionally, you can send browser navigation requests to a local login page before the identity provider flow starts, and add a local logout endpoint that clears the gateway session. After successful authentication, the user's session is maintained with encrypted cookies. To let non-browser clients call the same routes, the policy can also accept bearer tokens.
-
-The OIDC policy uses the OAuth 2.0 Authorization Code Flow with PKCE (Proof Key for Code Exchange) for secure browser-based authentication without requiring a separate proxy like oauth2-proxy.
+Use OpenID Connect (OIDC) to sign users in to browser apps behind agentgateway. You can also accept bearer tokens from API clients on the same routes.
 
 ## About
 
@@ -347,7 +345,7 @@ All `login` and `logout` endpoint and redirect values must be safe local paths. 
 | `privateKeyJwt.alg` | No | JWS signing algorithm: `RS256`, `RS384`, `RS512`, `PS256`, `ES256`, or `ES384`. |
 | `privateKeyJwt.kid` | No | Optional `kid` header for the signed client assertion. |
 | `privateKeyJwt.certificate` | No | PEM-encoded X.509 certificate chain, leaf first. The leaf public key must match `signingKey`. |
-| `privateKeyJwt.certificateHeader` | No | JWS certificate header emitted from `certificate`: `x5c` or `x5t#S256`. Required when `certificate` is set. |
+| `privateKeyJwt.certificateHeader` | Yes, with `certificate` | JWS certificate header emitted from `certificate`: `x5c` or `x5t#S256`. |
 | `privateKeyJwt.assertionAudience` | No | Audience for the client assertion. Defaults to the provider's token endpoint URL when omitted. |
 | `redirectURI` | Yes | Absolute callback URI handled by the gateway, such as `http://localhost:3000/oauth/callback`. |
 | `scopes` | No | Additional OAuth2 scopes to request. `openid` is always included automatically. Add `offline_access` when your identity provider requires that scope to issue refresh tokens. Returned refresh tokens are used automatically. |
@@ -368,7 +366,7 @@ All `login` and `logout` endpoint and redirect values must be safe local paths. 
 
 ### Customize the authorization request {#customize-the-authorization-request}
 
-Use `authorizationParams` when your identity provider requires extra query parameters on the authorization request. For example, Google issues a refresh token only when the authorization request includes `access_type: offline` and usually `prompt: consent`.
+Use `authorizationParams` to send provider-specific options. This example requests offline access and prompts the user for consent.
 
 ```yaml
 policies:
@@ -389,7 +387,7 @@ The gateway sets the core OAuth and PKCE parameters itself. The configuration is
 
 ### Authenticate to the token endpoint with private_key_jwt {#authenticate-with-private-key-jwt}
 
-Use `privateKeyJwt` when your identity provider registers the OIDC client with a public key. Register the matching public key or certificate with the identity provider, then configure the private key that the gateway uses to sign the client assertion.
+Register your public key or certificate with the provider. Then configure `privateKeyJwt` so the gateway can sign client assertions with the matching private key.
 
 ```yaml
 policies:

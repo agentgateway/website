@@ -240,7 +240,7 @@ frontendPolicies:
 
 ## Tune trace export {#tune-trace-export}
 
-Use the `tracing.export` section to change how spans are batched, queued, and sent to the collector, and the `tracing.policies.retry` section to change which failed export requests are retried.
+Set batch and queue limits in `tracing.export`. Configure retries in `tracing.policies.retry`.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}

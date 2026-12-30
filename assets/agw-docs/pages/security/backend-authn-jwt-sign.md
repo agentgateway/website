@@ -120,7 +120,7 @@ The gateway reads the private key from the `signingKey` entry of a Secret in the
 
 Use Common Expression Language (CEL) expressions in `claimExpressions` to compute JWT claims from each request. The result can be a string, number, boolean, list, or map.
 
-1. Update the {{< reuse "agw-docs/snippets/policy.md" >}} to add `claimExpressions` under `jwtSign`. This example sets the `sub` claim from the `x-user-id` header and requires the claim. It also adds an optional `groups` claim from the `x-user-groups` header.
+1. Update the sample policy to require a subject and optionally include groups. Use these headers only for testing.
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -157,11 +157,11 @@ Use Common Expression Language (CEL) expressions in `claimExpressions` to comput
 
    | Field | Description |
    | -- | -- |
-   | `claimExpressions` | Optional map of claim names to CEL expressions. Claim names must not be empty, must not overlap with names in `claims`, and must not be `iat`, `exp`, or `nbf`. |
-   | `requiredClaims` | Optional list of claims that must be present. Each entry must name a claim in `claims` or `claimExpressions`. If the expression of a required claim fails or evaluates to null, the gateway rejects the request with a `500` response. If the claim is not required, the gateway leaves the claim out of the token. |
+   | `claimExpressions` | Maps claim names to CEL expressions. Use nonempty names that differ from the static `claims` keys. The signer reserves `iat`, `exp`, and `nbf`. |
+   | `requiredClaims` | Lists required names from `claims` or `claimExpressions`. If an expression fails or returns null, the gateway omits optional claims and returns `500` for required claims. |
 
    > [!WARNING]
-   > Clients can set any value in a request header. Use a header in a claim only when a trusted proxy sets or overwrites the header before the request reaches the gateway. Otherwise, use a value that the gateway verifies, such as `jwt.sub`. The `jwt` variables are available only when a [JWT authentication]({{< link-hextra path="/documentation/security/extauth/jwt/setup/" >}}) or [OIDC]({{< link-hextra path="/documentation/security/extauth/oidc/" >}}) policy authenticates the request first.
+   > Clients can forge headers. In production, use headers only if a trusted proxy overwrites them. Otherwise, use verified claims such as `jwt.sub` from [JWT authentication]({{< link-hextra path="/documentation/security/extauth/jwt/setup/" >}}) or [OIDC browser authentication]({{< link-hextra path="/documentation/security/extauth/oidc/" >}}).
 
 2. Send a request with both headers, and decode the payload of the token that the backend received.
 

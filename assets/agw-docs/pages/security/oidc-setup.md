@@ -1,20 +1,20 @@
-OIDC browser authentication adds OpenID Connect login to the browser-based apps behind your gateway. When a user opens a protected page without a session, agentgateway sends the browser to your identity provider's login page. Agentgateway then completes the OAuth 2.0 Authorization Code Flow with PKCE (Proof Key for Code Exchange), and keeps the session in an encrypted cookie. You do not need a separate login proxy, such as oauth2-proxy, in front of your app.
-
-You configure OIDC browser authentication in the `traffic.oidc` section of an {{< reuse "agw-docs/snippets/policy.md" >}}. The policy can also accept bearer tokens, so that API clients and scripts can call the same routes as browser users.
+Use OpenID Connect (OIDC) to sign users in to browser apps behind your gateway. Configure `traffic.oidc` on an {{< reuse "agw-docs/snippets/policy.md" >}} to protect a route without a separate login proxy. You can also [accept bearer tokens](#bearer-id-tokens) from API clients on the same route.
 
 ## About OIDC browser authentication
 
 {{< reuse "agw-docs/pages/security/oidc-about.md" >}}
 
-The controller generates the key that encrypts the session cookies, so you do not create the key yourself. For more information, see [Manage the session cookie key](#cookie-key).
+The controller [manages the cookie encryption key](#cookie-key) for all replicas of a Gateway.
 
 {{< reuse "agw-docs/snippets/agentgateway/prereq.md" >}}
 
 ## Set up OIDC browser authentication {#setup}
 
-Register agentgateway as a client of your identity provider, and store the client secret in a Kubernetes Secret. Then, create an {{< reuse "agw-docs/snippets/policy.md" >}} that protects an HTTPRoute to the httpbin sample app.
+Install curl and jq. Choose Keycloak or your own identity provider.
 
-1. Get the address that your browser uses to reach the gateway, and save the address in the `GATEWAY_URL` environment variable. The redirect URI that you register with your identity provider is built from this address.
+Use HTTP and the sample credentials only in an isolated test environment. Use HTTPS for production.
+
+1. Save the gateway address that your browser can reach. You use this address to register the callback URL.
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
@@ -37,11 +37,23 @@ Register agentgateway as a client of your identity provider, and store the clien
    {{% /tab %}}
    {{< /tabs >}}
 
-2. Register a confidential OIDC client with your identity provider. Allow the authorization code grant, and register `${GATEWAY_URL}/oauth/callback` as the redirect URI. Then, save the issuer URL, client ID, and client secret in environment variables. Your browser, the controller, and the gateway proxy must all be able to reach the identity provider at the issuer URL.
+2. Register a confidential client that supports the authorization code grant.
    <!-- To add an identity provider, add a tab that ends by exporting OIDC_ISSUER, OIDC_CLIENT_ID, and OIDC_CLIENT_SECRET. -->
    {{< tabs >}}
    {{% tab name="Keycloak" %}}
-   1. Install Keycloak in your cluster, as described in steps 1-5 of [Install Keycloak]({{< link-hextra path="/documentation/security/extauth/jwt/setup/#install" >}}). These steps set the `KEYCLOAK_URL` and `KEYCLOAK_TOKEN` environment variables.
+   1. Follow steps 1–3 of [Install Keycloak]({{< link-hextra path="/documentation/security/extauth/jwt/setup/#install" >}}). If Keycloak has a load balancer address, complete steps 4–5 there to set `KEYCLOAK_URL` and `KEYCLOAK_TOKEN`.
+
+      For a local cluster without a load balancer, forward Keycloak in a separate terminal. Keep both port-forwards running.
+      ```sh
+      kubectl port-forward -n keycloak svc/keycloak 18080:8080
+      ```
+
+      In your original terminal, set the URL and run step 5 of [Install Keycloak]({{< link-hextra path="/documentation/security/extauth/jwt/setup/#install" >}}) to get the admin token.
+      ```sh
+      export KEYCLOAK_URL=http://localhost:18080
+      ```
+
+      If a Keycloak command returns `401`, repeat step 5 to refresh the admin token.
    2. Create a user to log in with. The following example creates `user1` with the password `password`.
       ```sh
       curl --fail --silent --show-error \
@@ -95,13 +107,13 @@ Register agentgateway as a client of your identity provider, and store the clien
    {{% /tab %}}
    {{< /tabs >}}
 
-3. Store the client secret in a Kubernetes Secret, in the same namespace as the {{< reuse "agw-docs/snippets/policy.md" >}} that you create in a later step. The policy reads the `clientSecret` key by default.
+3. Store the client secret in the policy namespace. The default key is `clientSecret`.
    ```sh
    kubectl create secret generic oidc-client -n httpbin \
      --from-literal=clientSecret="${OIDC_CLIENT_SECRET}"
    ```
 
-4. Create an HTTPRoute to the httpbin app. The route has no hostname, so that your browser can reach httpbin at the gateway address. The redirect URI path, `/oauth/callback`, must route to the same HTTPRoute, so that the policy can handle the callback.
+4. Route requests to httpbin. This HTTPRoute matches both the app and the `/oauth/callback` path so the same policy handles login and the callback.
    ```yaml
    kubectl apply -f- <<EOF
    apiVersion: gateway.networking.k8s.io/v1
@@ -120,7 +132,11 @@ Register agentgateway as a client of your identity provider, and store the clien
    EOF
    ```
 
-5. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that applies OIDC browser authentication to the HTTPRoute.
+5. Apply the OIDC policy to the HTTPRoute. Choose how the gateway connects to your provider.
+
+   {{< tabs >}}
+   {{% tab name="Issuer discovery" %}}
+   Use discovery when the browser, controller, and gateway proxy can all reach the issuer URL. If you forwarded Keycloak to localhost, use the **Local Keycloak** tab instead.
    ```yaml
    kubectl apply -f- <<EOF
    apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
@@ -148,15 +164,59 @@ Register agentgateway as a client of your identity provider, and store the clien
    EOF
    ```
 
+   {{% /tab %}}
+   {{% tab name="Local Keycloak" %}}
+   The controller and proxy cannot reach your local port-forward. Keep the local issuer and authorization URL. Use the in-cluster Service for token exchange and signing keys. For details, see [Explicit provider endpoints](#explicit-endpoints).
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: oidc
+     namespace: httpbin
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: HTTPRoute
+       name: httpbin-oidc
+     traffic:
+       oidc:
+         provider:
+           issuer: ${OIDC_ISSUER}
+           authorizationEndpoint: ${OIDC_ISSUER}/protocol/openid-connect/auth
+           tokenEndpoint: http://keycloak.keycloak.svc.cluster.local:8080/realms/master/protocol/openid-connect/token
+           jwks:
+             remote:
+               jwksPath: /realms/master/protocol/openid-connect/certs
+               backendRef:
+                 group: ""
+                 kind: Service
+                 name: keycloak
+                 namespace: keycloak
+                 port: 8080
+         client:
+           id: ${OIDC_CLIENT_ID}
+           secretRef:
+             name: oidc-client
+         redirectURI: ${GATEWAY_URL}/oauth/callback
+         scopes:
+         - profile
+         - email
+   EOF
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
    {{< reuse "agw-docs/snippets/review-table.md" >}}
 
    | Field | Description |
    |-------|-------------|
-   | `provider.issuer` | The issuer URL of your identity provider. When you set only the issuer, the controller fetches the provider's endpoints and signing keys from the `<issuer>/.well-known/openid-configuration` discovery document, and refreshes them periodically. The issuer must match the `iss` claim of the ID tokens that the provider issues. To set the endpoints yourself, see [Use explicit provider endpoints](#explicit-endpoints). |
+   | `provider.issuer` | Must match the ID token’s `iss` claim. With discovery, the controller periodically fetches provider metadata and signing keys. |
    | `client.id` | The client ID that you registered with your identity provider. |
-   | `client.secretRef` | The Secret that stores the client secret. The Secret must be in the same namespace as the policy. The policy reads the `clientSecret` key, unless you set `client.secretRef.key`. If the Secret is missing, requests to the route fail with a `500` response. |
-   | `redirectURI` | The absolute callback URL that the identity provider redirects the browser to after login. The URL must have a path other than `/`, and no query string. The path must route to a target that this policy applies to. The gateway handles the callback and does not forward the callback request to your backend. |
-   | `scopes` | More OAuth 2.0 scopes to request, up to 64. The gateway always requests the `openid` scope. Add `offline_access` when your identity provider requires that scope to issue refresh tokens. |
+   | `client.secretRef` | References the Secret in the policy namespace. Set `client.secretRef.key` if the key differs from `clientSecret`. |
+   | `redirectURI` | The registered callback URL. Use a path other than `/` and omit the query string. The gateway handles the callback without forwarding it to httpbin. |
+   | `scopes` | Up to 64 additional scopes. The gateway always requests `openid`. |
 
 6. Check that the policy is accepted. The `Accepted` condition has the `Valid` reason. If the reason is `PartiallyValid`, the condition message describes the problem. For more information, see [Troubleshoot OIDC browser authentication](#troubleshoot).
    ```sh
@@ -178,9 +238,9 @@ Register agentgateway as a client of your identity provider, and store the clien
 
 ## Verify OIDC browser authentication {#verify}
 
-Send requests without a session to see how the gateway answers navigations and script requests, and then log in through your browser.
+Check how the gateway handles requests without a session. Then sign in and inspect the headers that reach httpbin.
 
-1. Send a request to the httpbin app without a session. A request without a `Sec-Fetch-Mode` header, such as a `curl` request, counts as a browser navigation. The gateway redirects the request to the authorization endpoint of your identity provider.
+1. Send a request without a session. By default, the gateway treats curl as a browser navigation.
    ```sh
    curl -i "${GATEWAY_URL}/headers"
    ```
@@ -192,7 +252,7 @@ Send requests without a session to see how the gateway answers navigations and s
    set-cookie: agw_oidc_t_...; HttpOnly; SameSite=Lax; Path=/; Max-Age=300
    ```
 
-2. Repeat the request with the `Sec-Fetch-Mode: cors` header, which browsers send for `fetch()` calls. Script requests without a session get a `401` response instead of a redirect.
+2. Simulate a browser fetch request. Expect a `401` response.
    ```sh
    curl -i "${GATEWAY_URL}/headers" -H "Sec-Fetch-Mode: cors"
    ```
@@ -205,14 +265,14 @@ Send requests without a session to see how the gateway answers navigations and s
    authentication failed
    ```
 
-3. In your browser, open the httpbin app.
+3. Open the following URL in a browser.
    ```sh
-   open ${GATEWAY_URL}/headers
+   echo "${GATEWAY_URL}/headers"
    ```
 
-4. Log in to your identity provider. For the Keycloak example, enter `user1` as the username and `password` as the password. After login, the gateway sets the session cookie and redirects your browser to the page that you first requested. The httpbin response lists the request headers that the app received. The list has no `Cookie` header, because the gateway removes its session cookies before it forwards the request.
+4. Sign in. For Keycloak, use `user1` and `password`. The browser returns to `/headers`. Check that the headers httpbin received exclude the gateway session cookies.
 
-5. Check the gateway proxy logs. The request log includes the `jwt.sub` claim and the user's email address from the ID token.
+5. Look for the subject (`jwt.sub`) in the gateway logs. The Keycloak example also shows the user’s email address.
    ```sh
    kubectl logs -n {{< reuse "agw-docs/snippets/namespace.md" >}} deploy/agentgateway-proxy --tail=5 | grep jwt.sub
    ```
@@ -224,48 +284,31 @@ Send requests without a session to see how the gateway answers navigations and s
 
 ## Custom login page and logout {#custom-login-page-and-logout}
 
-By default, a browser navigation without a session goes straight to the identity provider. Use `login` to show your app's sign-in page first, and `logout` to add a sign-out endpoint that clears the gateway session. You can set either block on its own.
+To show your own sign-in page, serve `/login` and its assets on a separate public route. The sample httpbin app does not provide this page. You can configure logout independently.
 
-1. Update the {{< reuse "agw-docs/snippets/policy.md" >}} with `login` and `logout` settings.
-   ```yaml
-   kubectl apply -f- <<EOF
-   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
-   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
-   metadata:
-     name: oidc
-     namespace: httpbin
+1. Add the login and logout paths to your existing policy.
+   ```sh
+   kubectl patch {{< reuse "agw-docs/snippets/policy.md" >}} oidc -n httpbin --type=merge -p '
    spec:
-     targetRefs:
-     - group: gateway.networking.k8s.io
-       kind: HTTPRoute
-       name: httpbin-oidc
      traffic:
        oidc:
-         provider:
-           issuer: ${OIDC_ISSUER}
-         client:
-           id: ${OIDC_CLIENT_ID}
-           secretRef:
-             name: oidc-client
-         redirectURI: ${GATEWAY_URL}/oauth/callback
          login:
            path: /auth/login
            redirect: /login
          logout:
-           path: /auth/logout
-   EOF
+           path: /auth/logout'
    ```
 
    | Field | Description |
    |-------|-------------|
-   | `login.path` | The endpoint that starts the login flow. The gateway handles the endpoint and does not forward it to your backend. Requests can include a `returnTo` query parameter with a local path to open after login. A missing or unsafe `returnTo` value defaults to `/`. The path must start with `/`, have no query string, and differ from `logout.path` and the `redirectURI` path. |
-   | `login.redirect` | Your app's sign-in page. The gateway redirects browser navigations without a session to this page, and adds a `returnTo` query parameter with the original path and query. Script requests get a `401` response with a `Location` header that is set to this page. Serve the page and its assets on a route that the OIDC policy does not apply to, such as a separate HTTPRoute. This setting does not make the page public. Omit the field to send browsers to the identity provider directly. |
-   | `logout.path` | The endpoint that clears the gateway session cookies. The endpoint accepts only `POST` requests with an `Origin` header that matches the origin of the `redirectURI`. Other methods get a `405` response, and requests with a missing or different `Origin` get a `403` response. Logout does not sign the user out of the identity provider and does not revoke tokens. |
-   | `logout.redirect` | The local page for the `303` redirect after logout. Defaults to `login.redirect` when set, or to `/`. Make this page public. Otherwise, the next request starts a new login. The identity provider session is still active, so the user might be signed back in without a prompt. |
+   | `login.path` | Starts login. Use a local path without a query string. Keep the login, logout, and callback paths distinct. |
+   | `login.redirect` | Public sign-in page. The gateway appends the original path and query as `returnTo`. Omit this field to go directly to the provider. |
+   | `logout.path` | Clears the gateway cookies. Only a `POST` from the callback origin succeeds. Other methods return `405`. An absent or mismatched `Origin` returns `403`. |
+   | `logout.redirect` | Destination for the `303` redirect. Defaults to `login.redirect` or, if unset, `/`. Choose a public page to avoid starting login again. |
 
-2. On your sign-in page, link to the `login.path` endpoint, and keep the `returnTo` query parameter. For example, the page `/login?returnTo=%2Fheaders` uses `/auth/login?returnTo=%2Fheaders` as its sign-in link.
+2. Link to `login.path` from your sign-in page. Preserve the `returnTo` parameter, for example, `/auth/login?returnTo=%2Fheaders`. Missing or unsafe values default to `/`.
 
-3. Add a sign-out control that sends a same-origin `POST` request to the `logout.path` endpoint, such as the following HTML form.
+3. Add a sign-out form. Logout ends only the gateway session. The provider can sign the user back in without a prompt.
    ```html
    <form method="post" action="/auth/logout">
      <button type="submit">Sign out</button>
@@ -274,158 +317,73 @@ By default, a browser navigation without a session goes straight to the identity
 
 ## Bearer tokens for API clients {#bearer-id-tokens}
 
-By default, an OIDC policy accepts only the browser session that its login flow creates. Set the `credentials` field to let non-browser clients, such as a CLI or a script, call the same routes. The value to pick depends on where your API clients get their credentials.
+Set `credentials` to control how API clients access the same routes as browser users.
 
 | Value | Behavior |
 |-------|----------|
 | `Session` | Default. The policy accepts only browser sessions. The policy ignores the `Authorization` header. |
 | `SessionOrBearer` | The policy also accepts a bearer JWT from its own identity provider in the `Authorization: Bearer <token>` header. An invalid bearer token gets a `401 Unauthorized` response. |
-| `Permissive` | Like `SessionOrBearer`, but requests that the OIDC policy cannot authenticate continue to the next policies, unless they are browser navigations. Use this value when API clients authenticate with another policy, such as JWT or API key authentication. |
+| `Permissive` | Lets other policies authenticate API clients. Add a rule to deny unauthenticated requests. |
 
 ### Accept bearer JWTs from the OIDC provider {#accept-id-tokens}
 
-Use `SessionOrBearer` when your API clients can get a JWT from the same identity provider and client as your browser users. The policy accepts any token that the issuer signed and whose `aud` claim includes the client ID. The JWT can be an ID token or an access token.
+Use `SessionOrBearer` for ID tokens or JWT access tokens from the same provider. The gateway checks the signature, expiry, issuer, and audience. The `aud` claim must include the OIDC client ID.
 
-1. Update the {{< reuse "agw-docs/snippets/policy.md" >}} to set `credentials: SessionOrBearer`. Optionally, add an `authorization` rule that narrows which bearer tokens the policy accepts. The following rule requires the `azp` claim to match the OIDC client, and lets the request through when the token has no `azp` claim.
-   ```yaml
-   kubectl apply -f- <<EOF
-   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
-   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
-   metadata:
-     name: oidc
-     namespace: httpbin
-   spec:
-     targetRefs:
-     - group: gateway.networking.k8s.io
-       kind: HTTPRoute
-       name: httpbin-oidc
-     traffic:
-       oidc:
-         provider:
-           issuer: ${OIDC_ISSUER}
-         client:
-           id: ${OIDC_CLIENT_ID}
-           secretRef:
-             name: oidc-client
-         redirectURI: ${GATEWAY_URL}/oauth/callback
-         credentials: SessionOrBearer
-       authorization:
-         action: Allow
-         policy:
-           matchExpressions:
-           - 'default(jwt.azp, "${OIDC_CLIENT_ID}") == "${OIDC_CLIENT_ID}"'
-   EOF
+1. Enable bearer tokens on the existing policy.
+   ```sh
+   kubectl patch {{< reuse "agw-docs/snippets/policy.md" >}} oidc -n httpbin --type=merge \
+     -p '{"spec":{"traffic":{"oidc":{"credentials":"SessionOrBearer"}}}}'
    ```
 
-2. Save a JWT from your identity provider in the `TOKEN` environment variable, and send a request with the token in the `Authorization` header. The policy checks the token signature and expiry. The `iss` claim must match the issuer, and the `aud` claim must include the client ID.
+2. Save a JWT from your provider in `TOKEN` and send the request.
    ```sh
    curl -i "${GATEWAY_URL}/headers" -H "Authorization: Bearer ${TOKEN}"
    ```
 
-The policy handles each request according to its `Authorization` header.
+To restrict access further, add an authorization rule. For example, check the authorized party (`azp`) if your provider includes that claim.
 
 | Request | Behavior |
 |---------|----------|
-| Valid token | The request is authenticated without the browser login flow. The token claims are available as `jwt` in authorization rules and access logs, as they are for a browser session. The gateway removes the `Authorization` header before it forwards the request. |
+| Valid token | The gateway exposes the claims as `jwt` for authorization and logging. It removes the `Authorization` header before forwarding the request. |
 | Invalid token | The request gets a `401 Unauthorized` response, even if it also has a valid session cookie. The gateway does not redirect the request to log in. |
 | No `Authorization` header | The request uses the browser session flow. |
 | Any request to the `login.path` endpoint | The policy ignores the `Authorization` header. |
 
 ### Pass API clients to other authentication policies {#permissive-credentials}
 
-Use `Permissive` when browsers log in with OIDC, but API clients use other credentials, such as tokens from another issuer or API keys. In `Permissive` mode, the OIDC policy handles requests as follows.
+Use `Permissive` when browsers use OIDC and API clients use a different issuer or API key. A valid session or bearer JWT still authenticates the request. The gateway leaves unrecognized bearer tokens in place for later policies.
 
-- A browser session or a valid bearer JWT authenticates the request, as with `SessionOrBearer`.
-- An invalid or unrecognized bearer token is not rejected. The policy leaves the `Authorization` header in place for a later policy to validate.
-- A browser navigation without a session starts the login flow. A request is a navigation when its `Sec-Fetch-Mode` header is `navigate`. If the request has no `Sec-Fetch-Mode` header, the `Accept` header decides: a request that accepts `text/html` is a navigation.
-- Any other request without a session continues to the next policies unauthenticated. The OIDC policy does not send a `401` response, so `curl` requests without an `Accept: text/html` header are not redirected to log in.
+> [!WARNING]
+> Without a separate authorization check, unauthenticated API requests can reach your backend. Only [browser navigations](#navigation-and-fetch-requests) trigger login.
 
-The `Permissive` value does not reject unauthenticated requests by itself. Always pair the value with an `authorization` rule or another policy that rejects requests without credentials. Otherwise, a request without credentials reaches your backend. In the following example, the `authorization` rule returns a `403 Forbidden` response for every request that no authentication policy authenticated. To authenticate API clients, add another authentication policy, such as [JWT authentication]({{< link-hextra path="/documentation/security/extauth/jwt/setup/" >}}) with the `Optional` mode, to the same {{< reuse "agw-docs/snippets/policy.md" >}}.
+This example requires a JWT subject. Requests without one get a `403 Forbidden` response. To accept tokens from another issuer, also configure [JWT authentication]({{< link-hextra path="/documentation/security/extauth/jwt/setup/" >}}) in `Optional` mode.
 
-```yaml
-kubectl apply -f- <<EOF
-apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
-kind: {{< reuse "agw-docs/snippets/policy.md" >}}
-metadata:
-  name: oidc
-  namespace: httpbin
+The patch changes the authorization rule on the sample policy.
+
+```sh
+kubectl patch {{< reuse "agw-docs/snippets/policy.md" >}} oidc -n httpbin --type=merge -p '
 spec:
-  targetRefs:
-  - group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: httpbin-oidc
   traffic:
     oidc:
-      provider:
-        issuer: ${OIDC_ISSUER}
-      client:
-        id: ${OIDC_CLIENT_ID}
-        secretRef:
-          name: oidc-client
-      redirectURI: ${GATEWAY_URL}/oauth/callback
       credentials: Permissive
     authorization:
       action: Allow
       policy:
         matchExpressions:
-        - has(jwt.sub)
-EOF
+        - has(jwt.sub)'
 ```
 
-## Use explicit provider endpoints {#explicit-endpoints}
+## Explicit provider endpoints {#explicit-endpoints}
 
-By default, the controller reads the provider's endpoints and signing keys from the issuer's discovery document. Set the endpoints yourself in the following cases:
-
-- Your identity provider has no discovery document.
-- The controller cannot reach the issuer URL.
-- The gateway proxy must call the token endpoint at an in-cluster address.
-
-The browser still uses the authorization endpoint, so your users' browsers must be able to reach the authorization endpoint.
-
-The following example keeps the public issuer and authorization endpoint of the Keycloak instance, but calls the token endpoint and fetches the signing keys through the in-cluster `keycloak` Service.
-
-```yaml
-kubectl apply -f- <<EOF
-apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
-kind: {{< reuse "agw-docs/snippets/policy.md" >}}
-metadata:
-  name: oidc
-  namespace: httpbin
-spec:
-  targetRefs:
-  - group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: httpbin-oidc
-  traffic:
-    oidc:
-      provider:
-        issuer: ${OIDC_ISSUER}
-        authorizationEndpoint: ${OIDC_ISSUER}/protocol/openid-connect/auth
-        tokenEndpoint: http://keycloak.keycloak.svc.cluster.local:8080/realms/master/protocol/openid-connect/token
-        jwks:
-          remote:
-            jwksPath: /realms/master/protocol/openid-connect/certs
-            backendRef:
-              group: ""
-              kind: Service
-              name: keycloak
-              namespace: keycloak
-              port: 8080
-      client:
-        id: ${OIDC_CLIENT_ID}
-        secretRef:
-          name: oidc-client
-      redirectURI: ${GATEWAY_URL}/oauth/callback
-EOF
-```
+Use explicit endpoints when your provider lacks a discovery document or the controller cannot reach the issuer. Configure all three fields together, as in the **Local Keycloak** tab in [Set up OIDC browser authentication](#setup).
 
 | Field | Description |
 |-------|-------------|
-| `provider.issuer` | The issuer URL. In explicit mode, the controller does not fetch the discovery document, but the gateway still requires the `iss` claim of the ID token to match this value. A mismatch makes the callback request fail with a `500` response. |
-| `provider.authorizationEndpoint` | The URL that the gateway redirects browsers to for login. Set this field, `tokenEndpoint`, and `jwks` together, or omit all three to use discovery. |
+| `provider.issuer` | Must still match the ID token’s `iss` claim. A mismatch causes a `500` response on the callback. |
+| `provider.authorizationEndpoint` | Login URL that the browser can reach. |
 | `provider.tokenEndpoint` | The URL that the gateway proxy calls to exchange the authorization code and refresh tokens. |
 | `provider.jwks` | The signing keys that validate ID tokens, as a `remote` source or an `inline` key set. For the `remote` fields, see [JWT authentication]({{< link-hextra path="/documentation/security/extauth/jwt/setup/" >}}). |
-| `client.method` | The client authentication method at the token endpoint, `ClientSecretBasic` or `ClientSecretPost`. In explicit mode, the default is `ClientSecretBasic`. In discovery mode, the default comes from the methods that the provider supports. |
+| `client.method` | For client secrets, use `ClientSecretBasic` or `ClientSecretPost`. Explicit endpoints default to `ClientSecretBasic`. Discovery uses the provider’s supported methods. |
 
 ## Authenticate with a private key {#private-key-jwt}
 
@@ -443,27 +401,32 @@ Some identity providers register a public key for the client instead of a client
      --from-file=signingKey=oidc-client-key.pem
    ```
 
-3. In the {{< reuse "agw-docs/snippets/policy.md" >}}, replace `client.secretRef` with `client.privateKeyJwt`. You must set exactly one of the two fields. Do not set `client.method` with `privateKeyJwt`.
-   ```yaml
-   client:
-     id: ${OIDC_CLIENT_ID}
-     privateKeyJwt:
-       signingKeyRef:
-         name: oidc-client-key
-       alg: RS256
+3. Switch the client to `privateKeyJwt`. Remove the secret reference and the client secret authentication method in the same patch.
+   ```sh
+   kubectl patch {{< reuse "agw-docs/snippets/policy.md" >}} oidc -n httpbin --type=merge -p '
+   spec:
+     traffic:
+       oidc:
+         client:
+           secretRef: null
+           method: null
+           privateKeyJwt:
+             signingKeyRef:
+               name: oidc-client-key
+             alg: RS256'
    ```
 
 ## Protect every route on a Gateway {#gateway}
 
-To require login for all traffic through a Gateway, target the Gateway and set the `PreRouting` phase. The policy then runs before route selection, so the gateway also redirects requests that match no route. The `PreRouting` phase is valid only for policies that target a Gateway or a ListenerSet.
+Use this policy instead of the route policy. The `PreRouting` phase runs before route selection, even for requests that match no route. Only Gateway and ListenerSet targets support this phase.
 
-1. Store the client secret in a Secret in the namespace of the Gateway.
+1. Store the client secret in the Gateway namespace. This example assumes your provider still accepts client secrets.
    ```sh
    kubectl create secret generic oidc-client -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
      --from-literal=clientSecret="${OIDC_CLIENT_SECRET}"
    ```
 
-2. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the Gateway in the `PreRouting` phase.
+2. Apply the Gateway policy. This example uses discovery. For local Keycloak, copy the entire `provider` block from the [Local Keycloak example](#setup).
    ```yaml
    kubectl apply -f- <<EOF
    apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
@@ -489,17 +452,28 @@ To require login for all traffic through a Gateway, target the Gateway and set t
    EOF
    ```
 
+3. Check that the Gateway policy reports `Accepted` with reason `Valid`. Then remove the sample route policy so that users do not have to sign in twice.
+   ```sh
+   kubectl get {{< reuse "agw-docs/snippets/policy.md" >}} oidc -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     -o jsonpath='{.status.ancestors[0].conditions[?(@.type=="Accepted")]}' | jq
+   ```
+
+   ```sh
+   kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} oidc -n httpbin --ignore-not-found
+   ```
+
 ## Manage the session cookie key {#cookie-key}
 
-The gateway proxy encrypts session cookies with a key that all replicas share. For each Gateway, the controller generates a random key and stores the key in a Secret named `<gateway-name>-oidc-cookie-key` in the Gateway's namespace. The controller mounts the Secret into the gateway proxy pods as the `/var/run/secrets/agentgateway/oidc-cookie-key/key` file. The controller creates the Secret for every Gateway, even if no OIDC policy applies to the Gateway. The Gateway owns the Secret, so Kubernetes deletes the Secret when you delete the Gateway.
+The controller creates a Secret named `<gateway-name>-oidc-cookie-key` in the Gateway namespace. All proxy replicas share the key, so sessions survive restarts. Kubernetes deletes the Secret with the Gateway.
 
-Because every replica of the gateway proxy reads the same key, any replica can decrypt a session that another replica created, and sessions survive proxy restarts. Review the following tasks to rotate the key or to use your own key.
-
-* **Rotate the managed key**: Delete the Secret. The controller creates a Secret with a new key and restarts the gateway proxy pods. All existing sessions become invalid, so every user must log in again.
+* **Rotate the managed key**. Delete the Secret. The controller creates a Secret with a new key and restarts the gateway proxy pods. All existing sessions become invalid, so every user must log in again.
   ```sh
   kubectl delete secret agentgateway-proxy-oidc-cookie-key -n {{< reuse "agw-docs/snippets/namespace.md" >}}
   ```
-* **Use your own key**: Set the `OIDC_COOKIE_SECRET` environment variable in an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource, and reference the resource from your Gateway. The value must be 64 hexadecimal characters, such as the output of `openssl rand -hex 32`. If the value is not valid, new gateway proxy pods fail to start with an `invalid OIDC session cookie key OIDC_COOKIE_SECRET` error, and the existing pods keep running. When you set the variable yourself, the controller does not mount the managed Secret.
+* **Use your own key**. Set `OIDC_COOKIE_SECRET` to 64 hexadecimal characters. An invalid value prevents new proxy pods from starting. The controller skips the managed key mount when you set this variable.
+
+  The example assumes the Gateway has no existing `parametersRef`. If it has one, add the environment variable to that resource instead of replacing the reference.
+
   1. Create a Secret with your key.
      ```sh
      kubectl create secret generic my-oidc-cookie-key -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
@@ -532,11 +506,11 @@ Because every replica of the gateway proxy reads the same key, any replica can d
      kubectl rollout restart deploy/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}}
      ```
 
-When you run more than one replica, each replica refreshes expired ID tokens on its own. One replica combines concurrent refreshes for the same session into one refresh request, but different replicas can send concurrent refresh requests with the same refresh token. Configure a refresh token reuse grace period in your identity provider, so that the provider accepts these concurrent refresh requests.
+Each replica combines concurrent refresh requests for the same session. Different replicas can still use the same refresh token at once. If your provider rotates refresh tokens, configure a reuse grace period.
 
 ## Troubleshoot OIDC browser authentication {#troubleshoot}
 
-When the controller cannot build a working OIDC configuration, the policy fails closed. Every request to the route gets a `500` response, and no request reaches your backend. The policy status reports the problem.
+If the controller cannot resolve the provider or client Secret, the gateway returns `500` without forwarding requests to the backend.
 
 1. Check the `Accepted` condition of the policy. A `PartiallyValid` reason means that the policy is attached, but the OIDC configuration is incomplete.
    ```sh
@@ -560,23 +534,25 @@ When the controller cannot build a working OIDC configuration, the policy fails 
 
 ## Other fields {#fields}
 
-The following table describes optional fields that the examples in this guide do not set. For all fields of the `oidc` section, see the [API reference]({{< link-hextra path="/reference/api/#oidc" >}}).
+For the complete list of fields, see the [API reference]({{< link-hextra path="/reference/api/#oidc" >}}).
 
 | Field | Description |
 |-------|-------------|
-| `authorizationParams` | Extra query parameters to add to the authorization request, such as `prompt: consent`, or `access_type: offline` to get refresh tokens from Google. Up to 16 parameters. You cannot set a parameter that the gateway sets itself: `response_type`, `client_id`, `redirect_uri`, `scope`, `state`, `nonce`, `code_challenge`, or `code_challenge_method`. Set scopes in the `scopes` field instead. |
-| `client.privateKeyJwt` | Authenticates the gateway to the token endpoint with a signed JWT instead of a client secret. For more information, see [Authenticate with a private key](#private-key-jwt). |
-| `sessionTTL` | The lifetime of the browser session, as a duration such as `12h`. Must be at least `1m`. Defaults to 7 days. The session never outlives the `exp` claim of the ID token. |
+| `authorizationParams` | Up to 16 additional query parameters, such as `prompt: consent`. You cannot override OAuth or PKCE parameters that the gateway sets. Use `scopes` to request additional scopes. |
+| `client.privateKeyJwt` | See [Authenticate with a private key](#private-key-jwt). |
+| `sessionTTL` | [Session cookie lifetime](#session-cookies). Minimum `1m`, default 7 days. |
 
 ## Cleanup
 
 {{< reuse "agw-docs/snippets/cleanup.md" >}}
 
 ```sh
-kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} oidc -n httpbin
 kubectl delete httproute httpbin-oidc -n httpbin
+kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} oidc -n httpbin --ignore-not-found
 kubectl delete secret oidc-client -n httpbin
 ```
+
+If you used Keycloak, remove the test client and user that you created before you repeat the setup. Stop any port-forwards with Ctrl+C.
 
 If you created the Gateway policy in [Protect every route on a Gateway](#gateway), also delete that policy and its Secret.
 
@@ -591,7 +567,7 @@ If you created a signing key in [Authenticate with a private key](#private-key-j
 kubectl delete secret oidc-client-key -n httpbin
 ```
 
-If you set your own key in [Manage the session cookie key](#cookie-key), remove the reference from the Gateway, and then delete the key resources.
+If you added a new Gateway reference in [Manage the session cookie key](#cookie-key), remove the reference from the Gateway, and then delete the key resources.
 
 ```sh
 kubectl patch gateway agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} --type=json \
