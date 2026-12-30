@@ -78,7 +78,7 @@ Review how {{< reuse "agw-docs/snippets/agentgateway.md" >}} translates the fiel
 
 The reply keys each answer by question name. Score answers include a `legend` that is built from the `criteria` in the request. The `usage` field reports the input and output tokens from the provider. SystemOne has no refusal answer. If the provider refuses to answer a question, the request fails with a `502` error.
 
-{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" %}}
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" %}}
 #### Requests to a Gemini provider {#requests-to-gemini}
 
 {{< reuse "agw-docs/snippets/gemini-decisions-limits.md" >}}

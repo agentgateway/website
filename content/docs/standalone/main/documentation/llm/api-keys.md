@@ -23,18 +23,22 @@ You can set the provider API key in the UI or in your configuration file.
 {{% tab name="UI" %}}
 1. Start agentgateway with a configuration that has an `llm` section. You add the model and its API key in the UI.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models: []
    EOF
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models), and click **Add model**.
 3. Under **Provider**, click **OpenAI**.
 4. Under **Connect**, open the list at the start of the key field, and select one of the following options.
    * **Enter the key**: Enter the key itself, such as `sk-proj....`. The UI writes the key inline in the `params.apiKey` field. This option is the least secure. Only use this option for quick tests.

@@ -30,6 +30,10 @@ The following steps add the same `mcpAuthorization` policy as the **Simplified (
 1. Create a configuration with an MCP target, but no authorization policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets:
@@ -40,13 +44,13 @@ The following steps add the same `mcpAuthorization` policy as the **Simplified (
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authorization**.
+3. Open [http://localhost:4000/ui/mcp/policies](http://localhost:4000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authorization**.
 4. Add each of the following rules. For each rule, click **Add rule**, keep the **Allow** effect, and replace the example expression in the editor.
    1. `mcp.tool.name == "echo"` allows anyone to call the `echo` tool.
    2. `jwt.sub == "test-user" && mcp.tool.name == "add"` allows only `test-user` to call the `add` tool.
@@ -171,6 +175,10 @@ When you combine MCP authorization with [MCP authentication]({{< link-hextra pat
 1. Create a configuration that has an MCP target, but no policies. You add the policies in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets:
@@ -182,13 +190,13 @@ When you combine MCP authorization with [MCP authentication]({{< link-hextra pat
 
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+3. Open [http://localhost:4000/ui/mcp/policies](http://localhost:4000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
    1. In the **Issuer and audiences** section, enter `http://localhost:9000` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
    2. In the **Signing keys** section, keep **Remote URL**, and enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**. Click **Continue**.
    3. In the **Protected resource metadata** section, enter the following YAML in **Resource metadata YAML**.

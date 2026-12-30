@@ -53,6 +53,10 @@ The following steps add the same `jwtAuth` policy as the **Simplified (LLM)** ex
 2. Create a configuration with an LLM model, but no JWT policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -62,13 +66,13 @@ The following steps add the same `jwtAuth` policy as the **Simplified (LLM)** ex
    ```
 3. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-4. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **JWT auth**.
+4. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **JWT auth**.
 5. Select **Strict** for the **Validation mode**. The default mode, **Optional**, allows requests that have no token.
 6. In the **Issuer and audiences** section, enter `agentgateway.dev` for the **Issuer** and `test.agentgateway.dev` for the **Audiences**. Click **Continue**.
 7. In the **Signing keys** section, select **Local file** for the **JWKS source**. Then, enter `./manifests/jwt/pub-key` for the **JWKS file**. A relative path is resolved from the folder that agentgateway runs from.
@@ -155,7 +159,7 @@ For example:
 {{% tab name="UI" %}}
 The following steps add the `authorization` policy from the **Simplified (LLM)** example in the **Config file** tab. First, add the `jwtAuth` policy with **JWT auth**. For the steps, see the **UI** tab that adds the `jwtAuth` policy on this page.
 
-1. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Authorization**.
+1. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **Authorization**.
 2. Click **Add rule**. Keep the **Allow** effect.
 3. Replace the example expression with `request.path == "/admin" && jwt.groups.contains("admins")`.
 

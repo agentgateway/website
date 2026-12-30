@@ -127,7 +127,7 @@
       "dark": "assets/img/ui-virtual-keys-list-dark.png"
     },
     "ui-virtual-keys-new.png": {
-      "$note": "llm/cost-controls/virtual-keys, Step 1 UI tab: Create virtual key drawer for alice (Use custom key sk-alice-abc123def456, metadata user: alice). Never saved. Captured by tests/costs.spec.ts under CAPTURE_MODE=costs.",
+      "$note": "llm/cost-controls/virtual-keys, Step 1 UI tab: Create virtual key drawer (Create global API key since 1.9) for alice (Use custom key sk-alice-abc123def456, metadata user: alice). Never saved. Captured by tests/costs.spec.ts under CAPTURE_MODE=costs.",
       "light": "assets/img/ui-virtual-keys-new.png",
       "dark": "assets/img/ui-virtual-keys-new-dark.png"
     },
@@ -890,34 +890,59 @@
       "dark": "assets/img/ui-tour-client-setup-continue-dark.png"
     },
     "ui-mcp-guardrails-cel-reject.png": {
-      "$note": "content/docs/standalone/main/documentation/mcp/guardrails/cel.md, \"Set up CEL guardrails\" UI tab, step 4: the MCP guardrails drawer with processor 1, an Expression processor with the DO_NOT_SEND condition, the Reject action, and the reject message. Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
+      "$note": "content/docs/standalone/main/documentation/mcp/guardrails/cel.md, \"Set up CEL guardrails\" UI tab, step 4: the MCP guardrails drawer with processor 1, a CEL expression processor with the DO_NOT_SEND condition, the Reject action, and the reject message. Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
       "light": "assets/img/ui-mcp-guardrails-cel-reject.png",
       "dark": "assets/img/ui-mcp-guardrails-cel-reject-dark.png"
     },
     "ui-mcp-guardrails-cel-response.png": {
-      "$note": "content/docs/standalone/main/documentation/mcp/guardrails/cel.md, \"Set up CEL guardrails\" UI tab, step 6: the MCP guardrails drawer with three Expression processors, scrolled to processor 3, the Transform that masks demo secrets in the tools/call Response phase. Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
+      "$note": "content/docs/standalone/main/documentation/mcp/guardrails/cel.md, \"Set up CEL guardrails\" UI tab, step 6: the MCP guardrails drawer with three CEL expression processors, scrolled to processor 3, the Transform that masks demo secrets in the tools/call Response phase. Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
       "light": "assets/img/ui-mcp-guardrails-cel-response.png",
       "dark": "assets/img/ui-mcp-guardrails-cel-response-dark.png"
     },
     "ui-llm-guardrails-action.png": {
-      "$note": "content/docs/standalone/main/documentation/llm/prompt-guards/regex.md, \"PII detection\" UI tab, step 4: the Add request guard drawer for a Custom regex guard with the Action list open (Reject request, Mask matched text, Audit). Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
+      "$note": "content/docs/standalone/main/documentation/llm/prompt-guards/regex.md, \"PII detection\" UI tab, step 4: the Add request guard drawer for a Custom regex guard with its Action choices (Reject, Mask, Audit). Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
       "light": "assets/img/ui-llm-guardrails-action.png",
       "dark": "assets/img/ui-llm-guardrails-action-dark.png"
     },
     "ui-llm-guardrails-regex-ssn.png": {
-      "$note": "content/docs/standalone/main/documentation/llm/prompt-guards/regex.md, \"PII detection\" UI tab, step 4: the Add request guard drawer with the SSN and Social Security patterns, Reject request, status 400, and the rejection body. Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
+      "$note": "content/docs/standalone/main/documentation/llm/prompt-guards/regex.md, \"PII detection\" UI tab, step 4: the Add request guard drawer with the SSN and Social Security patterns, Reject, status 400, and the rejection body. Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
       "light": "assets/img/ui-llm-guardrails-regex-ssn.png",
       "dark": "assets/img/ui-llm-guardrails-regex-ssn-dark.png"
     },
     "ui-llm-guardrails-request.png": {
-      "$note": "content/docs/standalone/main/documentation/llm/prompt-guards/regex.md, \"PII detection\" UI tab, step 5: LLM > Guardrails with the two request guards added, before Save guardrails. Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
+      "$note": "content/docs/standalone/main/documentation/llm/prompt-guards/regex.md, \"PII detection\" UI tab, step 5: LLM > Guardrails with the two request guards added. From 1.9, Save guard saves each one, so the test removes both afterwards. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
       "light": "assets/img/ui-llm-guardrails-request.png",
       "dark": "assets/img/ui-llm-guardrails-request-dark.png"
     },
     "ui-llm-guardrails-mask-phone.png": {
-      "$note": "content/docs/standalone/main/documentation/llm/prompt-guards/regex.md, \"Mask PII in responses\" UI tab, step 4: the Add response guard drawer with Built-in detectors, Mask matched text, and only Phone selected. Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
+      "$note": "content/docs/standalone/main/documentation/llm/prompt-guards/regex.md, \"Mask PII in responses\" UI tab, step 4: the Add response guard drawer with Built-in detectors, Mask, and only Phone selected. Never saved. Captured by tests/ui-tabs-h.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-h.yaml, docs 1.8 and later.",
       "light": "assets/img/ui-llm-guardrails-mask-phone.png",
       "dark": "assets/img/ui-llm-guardrails-mask-phone-dark.png"
+    },
+    "ui-tour-api-keys.png": {
+      "$note": "Access > API Keys, 1.9 and later: two shared keys, one with a model list and a daily-spend budget, accepted by LLM and MCP. Embedded in the \"Access\" tour in assets/agw-docs/standalone/setup/ui/launch.md. Captured by tests/ui-tabs-j.spec.ts.",
+      "light": "assets/img/ui-tour-api-keys.png",
+      "dark": "assets/img/ui-tour-api-keys-dark.png"
+    },
+    "ui-tour-authentication.png": {
+      "$note": "Access > Authentication, 1.9 and later: the API keys method turned on and accepted by LLM and MCP, with the Access summary. Embedded in the \"Access\" tour in assets/agw-docs/standalone/setup/ui/launch.md. Captured by tests/ui-tabs-j.spec.ts.",
+      "light": "assets/img/ui-tour-authentication.png",
+      "dark": "assets/img/ui-tour-authentication-dark.png"
+    },
+    "ui-llm-add-model-step-provider.png": {
+      "$note": "Add model wizard, 1.9 and later: the Provider step. Embedded in assets/agw-docs/standalone/quickstart/llm-ui-providers.md. Captured by tests/ui-tabs-c.spec.ts.",
+      "light": "assets/img/ui-llm-add-model-step-provider.png",
+      "dark": "assets/img/ui-llm-add-model-step-provider-dark.png"
+    },
+    "ui-llm-add-model-step-connect.png": {
+      "$note": "Add model wizard, 1.9 and later: the Connect step for OpenAI, with OPENAI_API_KEY read from the environment. Embedded in assets/agw-docs/standalone/quickstart/llm-ui-providers.md. Captured by tests/ui-tabs-c.spec.ts.",
+      "light": "assets/img/ui-llm-add-model-step-connect.png",
+      "dark": "assets/img/ui-llm-add-model-step-connect-dark.png"
+    },
+    "ui-llm-add-model-step-models.png": {
+      "$note": "Add model wizard, 1.9 and later: the Models step for OpenAI on All models. Embedded in assets/agw-docs/standalone/setup/ui/launch.md. Captured by tests/ui-tabs-c.spec.ts.",
+      "light": "assets/img/ui-llm-add-model-step-models.png",
+      "dark": "assets/img/ui-llm-add-model-step-models-dark.png"
     }
   }
 }

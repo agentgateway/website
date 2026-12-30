@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome, uiTabsOnly, openGateways, textField } from '../fixtures/test';
+import { test, expect, uiTabsOnly, openGateways, textField, dropdownValue } from '../fixtures/test';
 import type { Locator, Page } from '@playwright/test';
 
 /**
@@ -26,7 +26,7 @@ async function openAddGateway(page: Page): Promise<Locator> {
 async function pickProtocol(page: Page, drawer: Locator, protocol: string) {
   await drawer.getByRole('combobox', { name: 'Protocol', exact: true }).click();
   await page.getByRole('option', { name: protocol, exact: true }).click();
-  await expect(drawer.getByRole('combobox', { name: 'Protocol', exact: true })).toHaveText(protocol);
+  await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Protocol', exact: true }))).toHaveText(protocol);
 }
 
 async function fillTls(drawer: Locator, cert: string, key: string) {
@@ -58,7 +58,7 @@ test.describe('UI tabs: listeners', () => {
   test('http listener', async ({ page }) => {
     const drawer = await openAddGateway(page);
     await fillNamePort(drawer, 'http', '3000');
-    await expect(drawer.getByRole('combobox', { name: 'Protocol', exact: true })).toHaveText('HTTP');
+    await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Protocol', exact: true }))).toHaveText('HTTP');
     await expect(page).toHaveScreenshot('ui-listeners-http.png');
   });
 

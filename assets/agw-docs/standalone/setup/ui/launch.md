@@ -2,36 +2,55 @@
 
 Agentgateway serves the UI on the port of any gateway that you list in the `ui` section of your configuration file. A generated configuration lists the `default` gateway, so the UI is served on the gateway port from the first start. Agentgateway logs the address that it serves the UI on when it starts, so the log is the quickest way to find the UI.
 
-{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}A copy of the UI is also served on the admin interface, which is `localhost:15000` by default. That copy is a local convenience, and the admin address is loopback-only, so a gateway is what you use to reach the UI from anywhere else.{{< /version >}}{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}The admin interface, which is `localhost:15000` by default, can also serve a copy of the UI. {{% reuse "agw-docs/snippets/admin-ui-env.md" %}} The admin address is loopback-only, so use a gateway to reach the UI from anywhere else.{{% /version %}} For more information, see [UI]({{< link-hextra path="/documentation/setup/ui/" >}}).
+{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}A copy of the UI is also served on the admin interface, which is `localhost:15000` by default. That copy is a local convenience, and the admin address is loopback-only, so a gateway is what you use to reach the UI from anywhere else.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The admin interface, which is `localhost:15000` by default, is a separate debugging endpoint. It does not serve the UI.{{< /version >}} For more information, see [UI]({{< link-hextra path="/documentation/setup/ui/" >}}).
 
 ## Before you begin
 
 [Install standalone agentgateway]({{< link-hextra path="/documentation/setup/install/" >}}) as a binary, a Docker container, or a Kubernetes Deployment with Helm.
 
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+## Serve the UI on a gateway {#serve-ui}
+
+Add a `ui` section to your configuration file. If you started agentgateway with a generated configuration, the file already has this section.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 4000
+ui: {}
+```
+
+An empty `ui` section uses the gateway that is named `default`. This configuration has no sign-in, so anyone who can reach the port can open the UI. Before you allow remote access, [secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}), and then [expose it]({{< link-hextra path="/documentation/setup/ui/expose-ui/" >}}).
+
+The UI can share the gateway with your other traffic. Keep the following points in mind.
+
+* **LLM and MCP**: Without a `port` field, the `llm` and `mcp` sections also use the `default` gateway. If either section sets the same port as a gateway, remove the `port` field from that section. Otherwise, agentgateway does not start.
+* **Routes**: The gateway reserves the `/` and `/ui` paths and some `/api` paths for the UI. If your routes use these paths, [serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}).
+{{% /version %}}
+
 ## Open the UI {#open-admin-ui}
 
 {{< tabs >}}
 {{% tab name="Binary" %}}
-1. Start agentgateway with a configuration file.
-
-   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+1. Start agentgateway with {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}a configuration file{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}the configuration file that has your `ui` section{{< /version >}}.
 
    ```sh
-   {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}ADMIN_UI_ENABLED=true {{< /version >}}agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-   Agentgateway logs where it serves the UI. If your configuration file has a `ui` section, the log shows the gateway address instead.
+   Agentgateway logs where it serves the UI.{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} If your configuration file has a `ui` section, the log shows the gateway address instead.{{< /version >}}
 
    ```
-   INFO app  serving UI at http://localhost:15000/ui
+   INFO app  serving UI at http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui
    ```
 
-2. Open [http://localhost:15000/ui/](http://localhost:15000/ui/) in your browser.
+2. Open [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/) in your browser.
 
    The UI opens on the **Gateway Overview**, which lists the available capabilities (LLM, MCP, and Traffic) and lets you enable the ones you want to operate.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The LLM and MCP rows show the port that clients use.{{< /version >}}
 
-   {{< reuse-image-light src="img/agentgateway-ui-landing.png" alt="agentgateway UI Gateway Overview page with LLM, MCP, and Traffic rows, and the sidebar groups Gateway, LLM, MCP, Traffic, and Tools" >}}
-   {{< reuse-image-dark srcDark="img/agentgateway-ui-landing-dark.png" alt="agentgateway UI Gateway Overview page with LLM, MCP, and Traffic rows, and the sidebar groups Gateway, LLM, MCP, Traffic, and Tools" >}}
+   {{< reuse-image-light src="img/agentgateway-ui-landing.png" alt="agentgateway UI Gateway Overview page with LLM, MCP, and Traffic rows, and the navigation sidebar" >}}
+   {{< reuse-image-dark srcDark="img/agentgateway-ui-landing-dark.png" alt="agentgateway UI Gateway Overview page with LLM, MCP, and Traffic rows, and the navigation sidebar" >}}
 
 If you started agentgateway with no arguments instead, the generated configuration attaches the UI to the `default` gateway, so the UI is served at [http://localhost:4000/ui/](http://localhost:4000/ui/).
 {{% /tab %}}
@@ -55,9 +74,8 @@ The generated configuration that agentgateway writes into a mounted `/config` di
 If you mounted your own configuration file that has no `ui` section, no gateway serves the UI. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The UI is served only on the admin interface, which is not reachable from your host. {{< /version >}}Add a `ui` section that lists a gateway. For more information, see [Reach the UI in a container]({{< link-hextra path="/documentation/operations/debug/#docker-admin-addr" >}}).
 {{% /tab %}}
 {{% tab name="Helm" %}}
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 The chart creates no Service for the admin port, so you reach the UI by port-forwarding the {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} Deployment. A port-forward is fine for a quick look. To reach the UI without one, give it a gateway.
-
-{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-helm.md" %}}{{% /version %}}
 
 1. Port-forward the {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} deployment on the admin port.
 
@@ -73,6 +91,19 @@ The chart creates no Service for the admin port, so you reach the UI by port-for
    ```
 
 To serve the UI on its own gateway and hostname instead of a port-forward, see [Serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}).
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+{{% reuse "agw-docs/snippets/ui-gateway-helm.md" %}}
+
+1. Port-forward the UI gateway.
+
+   ```sh
+   kubectl port-forward -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     deploy/{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} 4001:4001
+   ```
+
+2. In your browser, open the `/ui` path: [http://localhost:4001/ui](http://localhost:4001/ui)
+{{% /version %}}
 {{% /tab %}}
 {{< /tabs >}}
 
@@ -105,13 +136,15 @@ The **Traffic** area holds the HTTP gateways and routes that are not LLM or MCP 
 
 The **LLM** area configures the models that clients can request and the policies that apply to all LLM traffic.
 
-* **Models**: Lists each model with its provider and the model name that the request uses with that provider. Click the play icon to try a model in the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Chat Playground**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM Playground**{{< /version >}}.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} For models that set `llm.models[].displayName`, the UI shows the display name in lists and pickers. The match pattern and routing details remain secondary text. Matching still uses `llm.models[].name`. To set a display name, use the **Display name** field when you add or edit a model.{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}} When you add a virtual model, the UI selects the first model in the list for the first target.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} When you add a model, the **Models** step shows an example request. The example shows the model name that the client sends, how agentgateway matches it, and the model name that the provider receives.{{< /version >}}
+* **Models**: Lists each model with its provider and the model name that the request uses with that provider. Click the play icon to try a model in the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Chat Playground**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**LLM Playground**{{< /version >}}.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} For models that set `llm.models[].displayName`, the UI shows the display name in lists and pickers. The match pattern and routing details remain secondary text. Matching still uses `llm.models[].name`. To set a display name, use the **Display name** field when you add or edit a model.{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}} When you add a virtual model, the UI selects the first model in the list for the first target.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} When you add a model, the **Models** step shows an example request. The example shows the model name that the client sends, how agentgateway matches it, and the model name that the provider receives.
+
+  {{< reuse-image src="img/ui-llm-add-model-step-models.png" srcDark="img/ui-llm-add-model-step-models-dark.png" alt="Models step of the Add model drawer for OpenAI with All models selected, and an example request in which the client sends openai/gpt-6-luna, the openai/* pattern matches, and OpenAI receives gpt-6-luna" >}}{{< /version >}}
 
   {{< reuse-image src="img/ui-tour-llm-models.png" srcDark="img/ui-tour-llm-models-dark.png" alt="LLM Models page with one gpt-4o-mini model from the OpenAI provider and play, edit, and delete icons" >}}
 
-* **Policies**: Shows each policy type as a card that is marked **enabled** or **disabled**. Click a card to configure that policy for all LLM traffic.
+* **Policies**: {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Shows each policy type as a card that is marked **enabled** or **disabled**. Click a card to configure that policy for all LLM traffic.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Lists each policy type, and marks the policies that you configured as **Enabled**. Click a policy to configure it for all LLM traffic.{{< /version >}}
 
-  {{< reuse-image src="img/ui-tour-llm-policies.png" srcDark="img/ui-tour-llm-policies-dark.png" alt="LLM Policies page with policy cards such as CORS, API keys, and JWT auth, each marked enabled or disabled" >}}
+  {{< reuse-image src="img/ui-tour-llm-policies.png" srcDark="img/ui-tour-llm-policies-dark.png" alt="LLM Policies page with policy types such as CORS, API keys, and JWT auth, and CORS marked as enabled" >}}
 
 The **LLM** area also has pages for {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}providers, guardrails, virtual API keys, costs, analytics, and logs{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}guardrails, costs, analytics, logs, and the **LLM Playground**{{< /version >}}. For more information, see the [LLM quickstart]({{< link-hextra path="/documentation/quickstart/llm/" >}}).{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}} To replace the value of a virtual API key, see [Rotate a virtual key]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#rotate-a-virtual-key" >}}).{{< /version >}}
 
@@ -119,13 +152,13 @@ The **LLM** area also has pages for {{< version include-if="1.8.x,1.7.x,1.6.x,1.
 
 The **MCP** area configures the MCP servers behind the gateway and the policies that apply to MCP traffic.
 
-* **Servers**: Lists each MCP server with its transport, endpoint, and connection state. A server in the **ready** state is connected, and its tools are available in the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Tool Playground**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**MCP Playground**{{< /version >}}.{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}} When an MCP server connects directly to a URL, the server drawer also has a **Backend policies** field. The drawer does not show the field for a **Command Line** server or for a server that references a backend. A server that references a backend uses the policies of that backend.{{< /version >}}
+* **Servers**: Lists each MCP server with its transport and target. To try the tools of your servers, open the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Tool Playground**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**MCP Playground**{{< /version >}}.{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}} When an MCP server connects directly to a URL, the server drawer also has a **Backend policies** field. The drawer does not show the field for a **Command Line** server or for a server that references a backend. A server that references a backend uses the policies of that backend.{{< /version >}}
 
-  {{< reuse-image src="img/ui-tour-mcp-servers.png" srcDark="img/ui-tour-mcp-servers-dark.png" alt="MCP Servers page with one Streamable HTTP server named time in the ready state" >}}
+  {{< reuse-image src="img/ui-tour-mcp-servers.png" srcDark="img/ui-tour-mcp-servers-dark.png" alt="MCP Servers page with one Streamable HTTP server named time and its target URL" >}}
 
-* **Policies**: Shows the MCP policy types as cards, including MCP authentication, MCP authorization, and CORS. Click a card to configure that policy.
+* **Policies**: Shows the MCP policy types, including MCP authentication, MCP authorization, and CORS. Click a policy to configure it.
 
-  {{< reuse-image src="img/ui-tour-mcp-policies.png" srcDark="img/ui-tour-mcp-policies-dark.png" alt="MCP Policies page with policy cards such as MCP authentication, MCP authorization, and CORS, each marked enabled or disabled" >}}
+  {{< reuse-image src="img/ui-tour-mcp-policies.png" srcDark="img/ui-tour-mcp-policies-dark.png" alt="MCP Policies page with policy types such as MCP authentication, MCP authorization, and CORS, and CORS marked as enabled" >}}
 
 For more information, see the [MCP quickstart]({{< link-hextra path="/documentation/quickstart/mcp/" >}}).
 
@@ -135,24 +168,30 @@ For more information, see the [MCP quickstart]({{< link-hextra path="/documentat
 Use **Access** to manage credentials and help users connect.
 
 * **API Keys**: Lists the API keys that you give to your clients. For each key, you can set the models that it can use and a budget. For more information, see [Virtual keys]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}).
+
+  {{< reuse-image src="img/ui-tour-api-keys.png" srcDark="img/ui-tour-api-keys-dark.png" alt="API Keys page with two keys that LLM and MCP accept: alice, which can use all models and has no budget, and ci-pipeline, which can use only gpt-5* models and has a daily budget of 5 USD" >}}
+
 * **Authentication**: Sets up sign-in methods, such as SSO, API keys, and JWTs. For each method, select whether the UI, LLM, or MCP accepts it.
+
+  {{< reuse-image src="img/ui-tour-authentication.png" srcDark="img/ui-tour-authentication-dark.png" alt="Authentication page with SSO, API keys, MCP client sign-in, JWT, and Basic auth. API keys are turned on for LLM and MCP, and the access summary shows that both need API keys" >}}
+
 * **Client Setup**: Generates settings that connect coding agents, editors, and SDKs to the gateway. For more information, see [Generate client settings](#client-setup).
 {{< /version >}}
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 ### Settings {#tour-settings}
 
-The **Settings** page, under **Tools**, holds the settings that apply to the whole gateway. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page has two sub-pages{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page has the **UI**, **Client Setup**, **Observability**, and **About** tabs{{< /version >}}, and [http://localhost:15000/ui/settings](http://localhost:15000/ui/settings) opens the first one.
+The **Settings** page, under **Tools**, holds the settings that apply to the whole gateway. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page has two sub-pages{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page has the **UI**, **Client Setup**, **Observability**, and **About** tabs{{< /version >}}, and [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/settings](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/settings) opens the first one.
 
-* **UI**: Selects the **Public gateway** that serves the UI in addition to the admin interface. The page also shows the UI access policies, such as {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}OIDC, JWT auth, API keys, and CORS{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}authorization and CORS{{< /version >}}. The UI saves these settings in the `ui` section of your configuration. For more information, see [Serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) and [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}).{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} To require users to sign in, use **Access** > **Authentication** instead.{{< /version >}}
+* **UI**: Selects the **Public gateway** that serves the UI{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} in addition to the admin interface{{< /version >}}. The page also shows the UI access policies, such as {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}OIDC, JWT auth, API keys, and CORS{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}authorization and CORS{{< /version >}}. The UI saves these settings in the `ui` section of your configuration. For more information, see [Serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) and [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}).{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} To require users to sign in, use **Access** > **Authentication** instead.{{< /version >}}
 
-  {{< reuse-image src="img/ui-tour-settings-ui.png" srcDark="img/ui-tour-settings-ui-dark.png" alt="Settings UI page with the Public gateway dropdown set to None and the UI access policy cards, such as OIDC and JWT auth, marked disabled" >}}
+  {{< reuse-image src="img/ui-tour-settings-ui.png" srcDark="img/ui-tour-settings-ui-dark.png" alt="Settings UI page with the Public gateway dropdown set to None and the UI access policies, such as Authorization and External authz" >}}
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 * **Client Setup**: Sets the gateway addresses and the browser sign-in settings that the **Access** > **Client Setup** page uses. For more information, see [Set defaults for your users](#client-setup-defaults).{{< /version >}}
 
-* **Observability**: Shows the **Tracing** and **Access logs** cards, which configure tracing and access logs for all traffic. The UI saves these settings in `frontendPolicies.tracing` and `frontendPolicies.accessLog`. For more information, see [Access logs]({{< link-hextra path="/documentation/observability/access-logs/view/" >}}) and [Traces]({{< link-hextra path="/documentation/observability/traces/" >}}).
+* **Observability**: Shows the **Tracing** and **Access logs** policies, which configure tracing and access logs for all traffic. The UI saves these settings in `frontendPolicies.tracing` and `frontendPolicies.accessLog`. For more information, see [Access logs]({{< link-hextra path="/documentation/observability/access-logs/view/" >}}) and [Traces]({{< link-hextra path="/documentation/observability/traces/" >}}).
 
-  {{< reuse-image src="img/ui-tour-settings-observability.png" srcDark="img/ui-tour-settings-observability-dark.png" alt="Settings Observability page with the Tracing and Access logs cards, both marked disabled" >}}
+  {{< reuse-image src="img/ui-tour-settings-observability.png" srcDark="img/ui-tour-settings-observability-dark.png" alt="Settings Observability page with the Tracing and Access logs policies" >}}
 {{< /version >}}
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 * **About**: Shows the version, build, and Rust version of the gateway. To open this tab from any page, click the version under the agentgateway logo.
@@ -183,7 +222,7 @@ The drawers that edit models, providers, guardrails, MCP servers, gateways, list
      group: sales
    ```
 
-   {{< reuse-image src="img/ui-llm-key-raw.png" srcDark="img/ui-llm-key-raw-dark.png" alt="Edit virtual key drawer in raw mode with the YAML for the bob-key virtual API key" >}}
+   {{< reuse-image src="img/ui-llm-key-raw.png" srcDark="img/ui-llm-key-raw-dark.png" alt="Edit key drawer in raw mode with the YAML for the bob-key API key" >}}
 
 3. Edit the YAML. The UI checks each edit against the configuration schema. If an edit is not valid, the drawer shows an **Invalid configuration** banner with the first error, and you cannot save. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}For example, if you delete the `key` field of a virtual API key, the banner reports that `key` is required.
 

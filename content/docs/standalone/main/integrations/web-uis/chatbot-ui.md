@@ -38,21 +38,25 @@ You can configure agentgateway in the UI or in your configuration file.
 {{% tab name="UI" %}}
 To create the same configuration in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), follow these steps.
 
-1. Set your OpenAI API key, create a configuration file with an empty `llm` section, and start agentgateway. The UI checks that the `OPENAI_API_KEY` environment variable exists when you save the model.
+1. Set your OpenAI API key, create a configuration file that serves the UI and LLM traffic on port `3001`, and start agentgateway. The UI checks that the `OPENAI_API_KEY` environment variable exists when you save the model.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
    export OPENAI_API_KEY='<your-api-key>'
    cat > config.yaml <<'EOF'
+   gateways:
+     default:
+       port: 3001
+   ui: {}
    llm:
      models: []
    EOF
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
 2. Add the model.
-   1. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+   1. Open **LLM** > **Models**, such as [http://localhost:3001/ui/llm/models](http://localhost:3001/ui/llm/models), and click **Add model**.
    2. Under **Provider**, click **OpenAI**.
    3. Under **Connect**, select **Read from an environment variable** for the key, and enter `OPENAI_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}} Click **Continue**.
    4. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `openai/*` with `*`.
@@ -60,12 +64,8 @@ To create the same configuration in the [UI]({{< link-hextra path="/documentatio
       {{< reuse-image src="img/ui-llm-model-passthrough.png" srcDark="img/ui-llm-model-passthrough-dark.png" alt="Add model drawer with the OpenAI provider, the * match, the OPENAI_API_KEY environment variable, and Incoming model as the outgoing model" >}}
 
    5. Click **Save model**.
-3. Serve LLM traffic on port `3001`.
-   1. Open the **Gateway Overview** page, such as [http://localhost:15000/ui/](http://localhost:15000/ui/).
-   2. On the **LLM** row, click **Settings**.
-   3. Enter `3001` for the **Port**, and click **Save settings**.
 
-The UI writes the same deprecated `llm.port` field as the **Config file** tab. If your configuration defines `gateways`, the **Settings** drawer shows a **Gateway** dropdown instead of **Port**, and binds LLM traffic to the gateway that you select. The UI also writes the provider as `openai` instead of `openAI`. Agentgateway accepts both values.
+The UI writes the provider as `openai` instead of `openAI`. Agentgateway accepts both values.
 
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
@@ -76,8 +76,10 @@ Create a `config.yaml`. Agentgateway listens on port `3001` so it does not confl
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3001
 llm:
-  port: 3001
   models:
   - name: "*"
     provider: openAI

@@ -13,7 +13,7 @@ Global rate limiting is essential when running multiple proxy replicas and you n
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
 > [!NOTE]
-> A shared counter is the reason to choose global rate limiting, not claim-level granularity. Local rate limits can also apply per user, per team, or per model by setting a CEL expression in the `local[].key` field, which needs no external service but counts separately on each replica. For more information, see {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[Claim-level rate limits]({{< link-hextra path="/documentation/security/rate-limit/local/#claim-level" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[Claim-level rate limits]({{< link-hextra path="/documentation/security/rate-limit-http/#claim-level" >}}){{< /version >}}.
+> A shared counter is the reason to choose global rate limiting, not claim-level granularity. Local rate limits can also apply per user, per team, or per model by setting a CEL expression in the `local[].key` field, which needs no external service but counts separately on each replica. For more information, see {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[Claim-level rate limits]({{< link-hextra path="/documentation/security/rate-limit/local/#claim-level" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[Claim-level rate limits]({{< link-hextra path="/documentation/security/rate-limit-http/#claim-level" >}}){{< /version >}}.
 {{< /version >}}
 
 Global rate limiting requires two components:
@@ -119,10 +119,10 @@ EOF
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `backendRef` | Yes | Reference to the rate limit service. Supports `Service` or `Backend` kind.{{< version exclude-if="1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2026.7.1,2.3.x,2.2.x,2.1.x" >}} Required unless you set `url` instead. Set exactly one of the two.{{< /version >}} |
+| `backendRef` | Yes | Reference to the rate limit service. Supports `Service` or `Backend` kind.{{< version exclude-if="1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} Required unless you set `url` instead. Set exactly one of the two.{{< /version >}} |
 | `backendRef.name` | Yes | Name of the Service or Backend. |
 | `backendRef.namespace` | Yes | Namespace where the service lives. |
-| `backendRef.port` | Yes | gRPC port (typically 8081). |{{< version exclude-if="1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2026.7.1,2.3.x,2.2.x,2.1.x" >}}
+| `backendRef.port` | Yes | gRPC port (typically 8081). |{{< version exclude-if="1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 | `url` | No | The address of the rate limit service, such as `http://ratelimit.ratelimit.svc.cluster.local:8081`. Use this field instead of `backendRef` to point at the service directly, without creating an intermediate Kubernetes object. The URL must be origin-only, with no path. Mutually exclusive with `backendRef`. |{{< /version >}}
 | `domain` | Yes | Must match the `domain` in the rate limit service configuration. |{{< version exclude-if="1.0.x" >}}
 | `failureMode` | No | What happens to a request when the gateway cannot get a decision from the rate limit service. `FailClosed` (default) rejects the request with a `500` response. `FailOpen` lets the request continue without a rate limit check. While the rate limit service is unavailable, `FailOpen` applies no global rate limit. |{{< /version >}}
@@ -355,7 +355,7 @@ The table summarizes the examples in the following sections.
 | Combine local and global limits | Include both `local[]` and `global` in same policy |
 | Token-based rate limiting (LLMs) | Set `descriptors[].unit: Tokens` and configure token limits in service |
 
-Global rate limiting is the right choice when you need shared quotas across multiple proxy replicas, fine-grained control based on request attributes, or integration with existing rate limiting infrastructure. For simpler per-replica limits, use {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[local rate limiting]({{< link-hextra path="/documentation/security/rate-limit/local#local" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[local rate limiting]({{< link-hextra path="/documentation/security/rate-limit-http#local" >}}){{< /version >}}.
+Global rate limiting is the right choice when you need shared quotas across multiple proxy replicas, fine-grained control based on request attributes, or integration with existing rate limiting infrastructure. For simpler per-replica limits, use {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[local rate limiting]({{< link-hextra path="/documentation/security/rate-limit/local#local" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[local rate limiting]({{< link-hextra path="/documentation/security/rate-limit-http#local" >}}){{< /version >}}.
 
 For AI-specific use cases:
 - [LLM token-based rate limiting]({{< link-hextra path="/documentation/llm/rate-limit" >}})

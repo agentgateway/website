@@ -16,9 +16,9 @@ You can enable tracing in the UI or in your configuration file.
 {{% tab name="UI" %}}
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
-{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
+{{% reuse "agw-docs/snippets/ui-gateway-existing.md" %}}
 
-1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability).
+1. Open the **Settings** > **Observability** page, such as [http://localhost:4000/ui/settings/observability](http://localhost:4000/ui/settings/observability).
 2. Click **Tracing**.
 3. In the **Tracing** drawer, configure the following fields.
    1. **Host**: Enter the hostname and port of the OTLP receiver, such as `localhost:4317`.
@@ -55,7 +55,7 @@ When connecting to an OTLP backend that requires authentication, such as a SaaS 
 {{% tab name="UI" %}}
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
-1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click **Tracing**.
+1. Open the **Settings** > **Observability** page, such as [http://localhost:4000/ui/settings/observability](http://localhost:4000/ui/settings/observability), and click **Tracing**.
 2. In the **Tracing** drawer, configure the following fields.
    1. **Host**: Enter the hostname and port of your OTLP backend, such as `<your-otlp-endpoint>.com:443`.
    2. Click **Backend policies**, and add the following policies.

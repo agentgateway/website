@@ -352,7 +352,13 @@ To read an API key from an environment variable, open the list at the start of t
 {{< tabs >}}
 {{% tab name="OpenAI" %}}
 1. Under **Provider**, click **OpenAI**.
+
+   {{< reuse-image src="img/ui-llm-add-model-step-provider.png" srcDark="img/ui-llm-add-model-step-provider-dark.png" alt="Provider step of the Add model drawer, with a grid of LLM providers such as OpenAI, Anthropic, and Gemini" >}}
+
 2. For **Credentials**, select **Read from an environment variable** and enter `OPENAI_API_KEY`. Then click **Continue**.
+
+   {{< reuse-image src="img/ui-llm-add-model-step-connect.png" srcDark="img/ui-llm-add-model-step-connect-dark.png" alt="Connect step of the Add model drawer for OpenAI, with the credentials read from the OPENAI_API_KEY environment variable" >}}
+
 3. Under **Models**, select **Custom**. For **Incoming model match**, enter `{{< reuse "agw-docs/snippets/openai-model.md" >}}`.
 4. Click **Save and test**. Then click **Done**.
 {{% /tab %}}

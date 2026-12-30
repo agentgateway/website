@@ -35,7 +35,7 @@ You can set a model's API key in the UI or in your configuration file.
    * **Read from a file**: Enter the path to a file that contains the key.
    * **No API key**: Configure no provider credential.
 
-   {{< reuse-image src="img/ui-llm-add-model.png" srcDark="img/ui-llm-add-model-dark.png" alt="Add model drawer with OpenAI selected as the provider and Env var selected for the provider API key, with OPENAI_API_KEY as the variable name" >}}
+   {{< reuse-image src="img/ui-llm-add-model.png" srcDark="img/ui-llm-add-model-dark.png" alt="Connect step of the Add model drawer for OpenAI, with the credentials read from the OPENAI_API_KEY environment variable" >}}
 
 3. Click **Save model**.
 

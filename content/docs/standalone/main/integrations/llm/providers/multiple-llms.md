@@ -22,7 +22,7 @@ To create the shared provider and the two models in the [UI]({{< link-hextra pat
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Create the shared provider.
-   1. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add provider**.
+   1. Open **LLM** > **Models**, such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models), and click **Add provider**.
    2. Under **Provider**, click **OpenAI**.
    3. Under **Connect**, enter `openai-prod` for the **Provider name**.
    4. For the **Credentials**, select **Read from an environment variable** for the key, and enter `OPENAI_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}

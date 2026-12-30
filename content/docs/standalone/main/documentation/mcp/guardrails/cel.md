@@ -32,6 +32,7 @@ The following steps add the same three processors as the **Config file** tab. Th
    gateways:
      default:
        port: 3000
+   ui: {}
    mcp:
      targets:
      - name: everything
@@ -42,13 +43,13 @@ The following steps add the same three processors as the **Config file** tab. Th
 
 2. Run agentgateway with the configuration file.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP guardrails**.
+3. Open [http://localhost:3000/ui/mcp/policies](http://localhost:3000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP guardrails**.
 
 4. Add the processor that rejects messages with `DO_NOT_SEND`. Add it first, so that it sees the original message before the masking processor changes it.
    1. In the first processor, select **CEL expression** instead of **Remote service**.
@@ -59,8 +60,8 @@ The following steps add the same three processors as the **Config file** tab. Th
       ```
    4. Keep the **Reject** action, and in **Reject message**, enter `Messages containing DO_NOT_SEND may not be sent upstream`.
 
-   {{< reuse-image-light src="img/ui-mcp-guardrails-cel-reject.png" alt="MCP guardrails drawer with processor 1, an Expression processor with the DO_NOT_SEND condition, the Reject action, and the reject message" >}}
-   {{< reuse-image-dark srcDark="img/ui-mcp-guardrails-cel-reject-dark.png" alt="MCP guardrails drawer with processor 1, an Expression processor with the DO_NOT_SEND condition, the Reject action, and the reject message" >}}
+   {{< reuse-image-light src="img/ui-mcp-guardrails-cel-reject.png" alt="MCP guardrails drawer with a CEL expression processor that has the DO_NOT_SEND condition, the Reject action, and the reject message" >}}
+   {{< reuse-image-dark srcDark="img/ui-mcp-guardrails-cel-reject-dark.png" alt="MCP guardrails drawer with a CEL expression processor that has the DO_NOT_SEND condition, the Reject action, and the reject message" >}}
 
 5. Add the processor that masks email addresses in the request.
    1. Click **Add processor**, and select **CEL expression**. Keep the `tools/call` method with the **Request** phase.
