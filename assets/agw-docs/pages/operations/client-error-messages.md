@@ -6,7 +6,7 @@ The following table lists common failures and the message that the client receiv
 | An authorization policy denies the request, or the external authorization service cannot be reached. | `authorization failed` |
 | Backend authentication cannot get or use a credential. | `backend authentication failed` |
 | The route has no backend, or the backend has no healthy endpoint. | `no backends available` |
-| A dynamic backend resolves to a loopback or link-local address. | `backend not allowed` |
+| A dynamic backend resolves to a prohibited address, such as a loopback or link-local address. | `backend not allowed` |
 | DNS resolution for the backend fails. | `dns resolution failed` |
 | The connection to the backend fails. | `connection refused`, `connection reset`, `connection aborted`, `connection timed out`, `upstream connection failed`, or `upstream call failed` |
 | The request times out. | `request timeout` |
