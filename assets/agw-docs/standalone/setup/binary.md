@@ -47,9 +47,9 @@ The generated configuration serves the UI on the `default` gateway at port 4000.
 Agentgateway does not overwrite an existing file, so a later run reuses the configuration from the first one.
 
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-By default, `bindAddress: 127.0.0.1` limits both UI and proxy traffic to this machine. To accept remote connections, follow these steps.
+The generated configuration sets `bindAddress: 127.0.0.1`, which limits both UI and proxy traffic to this machine. To accept remote connections, follow these steps.
 
-1. Protect the UI, because it has no authentication by default. Either [secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}), or [serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) that keeps the `bindAddress: 127.0.0.1` setting.
+1. Protect the UI, because it has no authentication by default. Either [secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}), or [serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) and set `bindAddress: 127.0.0.1` on that gateway.
 2. Remove the `bindAddress` field from the `default` gateway.
 3. Restart agentgateway.
 {{< /version >}}

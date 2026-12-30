@@ -41,7 +41,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
    export REDIRECT_URI=http://localhost:4001/oauth/callback
    ```
 
-2. Restart agentgateway from the same shell.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} Include `ADMIN_UI_ENABLED=true` in the environment. For Docker, add `-e ADMIN_UI_ENABLED=true`.{{< /version >}} In `hybrid` mode, set only `OIDC_COOKIE_SECRET` from step 1. You enter the other values in the UI. In Docker, add `-e OIDC_COOKIE_SECRET -e ISSUER_URL -e UI_CLIENT_ID -e UI_CLIENT_SECRET -e REDIRECT_URI` to your `docker run` command. For the full command, see the **Docker** tab in the **Config file** tab.
+2. Restart agentgateway from the same shell.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} Include `ADMIN_UI_ENABLED=true` in the environment.{{< /version >}} In `hybrid` mode, set only `OIDC_COOKIE_SECRET` from step 1. You enter the other values in the UI. In Docker, add `{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}-e ADMIN_UI_ENABLED=true {{< /version >}}-e OIDC_COOKIE_SECRET -e ISSUER_URL -e UI_CLIENT_ID -e UI_CLIENT_SECRET -e REDIRECT_URI` to your `docker run` command. For the full command, see the **Docker** tab in the **Config file** tab.
 {{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 3. Open the **Settings** > **UI** page on the admin interface, such as [http://localhost:15000/ui/settings/ui](http://localhost:15000/ui/settings/ui). The policies do not apply to the admin interface, so you keep access while you edit them. Confirm that the **Public gateway** dropdown shows `ui-gateway`.
 
@@ -71,7 +71,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 4. Under `ui-gateway`, find **SSO** and click **Set up**.
 
-   In `file` mode, use the environment variable references below to keep the secret out of the file. In [`hybrid` mode]({{< link-hextra path="/documentation/setup/storage/#binary-hybrid" >}}), enter the actual values. Agentgateway stores them in the database without expanding references. To keep the secret out of the database, follow the **Config file** tab instead.
+   In `file` mode, use the following environment variable references to keep the secret out of the file. In [`hybrid` mode]({{< link-hextra path="/documentation/setup/storage/#binary-hybrid" >}}), enter the actual values. Agentgateway stores them in the database without expanding references. To keep the secret out of the database, follow the **Config file** tab instead.
 
    1. **Issuer**: `${ISSUER_URL}`. Then, click **Continue**.
 
@@ -121,9 +121,9 @@ If you cannot sign in, first restrict network access to the UI gateway. The foll
 * In `file` mode, remove `ui.policies.requireAuthentication` from your configuration file.
 * In `hybrid` mode, run the following command on the agentgateway host.
 
-```sh
-curl -X DELETE http://localhost:15000/api/config/resources/ui.policy/requireAuthentication
-```
+  ```sh
+  curl -X DELETE http://localhost:15000/api/config/resources/ui.policy/requireAuthentication
+  ```
 {{% /version %}}
 {{% /tab %}}
 {{% tab name="Config file" %}}

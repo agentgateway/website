@@ -14,7 +14,7 @@ You choose where the UI is served with the `ui` section of your configuration fi
 | --- | --- | --- |
 | A `ui` section that lists `gateways` | The port of each gateway that you list, on the `/ui` path. | Anything that can reach that gateway, subject to the policies in `ui.policies`. |
 | A `ui` section with no `gateways` | The port of the gateway that is named `default`, if one exists. | Anything that can reach that gateway. |
-| No `ui` section | Nowhere on your gateways. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The UI is reachable only on the admin interface, which is loopback-only.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}You can turn on the UI on the admin interface, which is loopback-only.{{< /version >}} | Only a client on the same host. |
+| No `ui` section | Nowhere on your gateways. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The UI is reachable only on the admin interface, which is loopback-only.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Set `ADMIN_UI_ENABLED=true` to serve the UI on the admin interface, which is loopback-only.{{< /version >}} | Only a client on the same host. |
 
 A generated configuration includes a `ui` section, so the UI is served on the gateway port from the first start.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} The binary sets `bindAddress: 127.0.0.1` to limit this gateway to local connections. To allow other machines, see [Run agentgateway]({{< link-hextra path="/documentation/setup/install/binary/#run-agentgateway" >}}).{{< /version >}}
 
