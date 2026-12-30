@@ -23,7 +23,7 @@ Authorization servers that implement these grants include Keycloak, Microsoft En
 
 ## Choose an exchange
 
-The following backend authentication methods perform an exchange. Which one you need depends on how many authorization servers are involved, and on whose identity the request carries.
+Choose a method based on whose identity the request carries and how many authorization servers handle the exchange.
 
 | Method | Authorization servers | Use it when |
 | -- | -- | -- |

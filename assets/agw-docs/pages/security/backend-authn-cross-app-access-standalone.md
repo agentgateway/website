@@ -1,10 +1,10 @@
 ## About
 
-The `crossAppAccess` backend authentication method implements the [OAuth Identity Assertion Authorization Grant](https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/), also called "ID-JAG" or "Cross App Access" (XAA). With this method, agentgateway calls a downstream API as the authenticated end user, without requiring the user to interactively log in to that downstream app. This pattern is common in agentic scenarios where an agent calls other apps' APIs on behalf of the user, such as per-user access to MCP servers ([MCP enterprise-managed authorization](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization)).
+By default, the `crossAppAccess` backend authentication method implements the [OAuth Identity Assertion Authorization Grant](https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/), also called "ID-JAG" or "Cross App Access" (XAA). With this method, agentgateway calls a downstream API as the authenticated end user, without requiring the user to interactively log in to that downstream app. This pattern is common in agentic scenarios where an agent calls other apps' APIs on behalf of the user, such as per-user access to MCP servers ([MCP enterprise-managed authorization](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization)).
 
 The gateway acts as a confidential OAuth client and performs a two-leg exchange on each backend call:
 
-1. **Authenticate the user.** The inbound request carries the user's OIDC ID token, validated by the {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[`jwtAuth` policy]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[`jwtAuth` policy]({{< link-hextra path="/documentation/configuration/security/jwt-authn/" >}}){{< /version >}}. The validated token is the subject of the exchange. The `jwtAuth` policy must validate an OIDC ID token, not an arbitrary access token, because the identity provider expects an ID token as the subject.
+1. **Authenticate the user.** The inbound request carries the user's OIDC ID token, validated by the {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[`jwtAuth` policy]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[`jwtAuth` policy]({{< link-hextra path="/documentation/configuration/security/jwt-authn/" >}}){{< /version >}}. The validated token is the subject of the exchange. In this example, the identity provider expects an ID token.
 2. **Exchange the token.** The gateway performs two sequential exchanges:
    1. **RFC 8693 token exchange.** The gateway calls the user's identity provider (IdP) authorization server with an [RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693) token exchange and receives an ID-JAG assertion that is bound to the resource authorization server.
    2. **RFC 7523 JWT-bearer grant.** The gateway presents the ID-JAG to the resource's authorization server with an [RFC 7523](https://datatracker.ietf.org/doc/html/rfc7523) JWT-bearer grant and receives a Bearer access token that is scoped to the downstream API.
@@ -216,7 +216,7 @@ The following table describes the most common `crossAppAccess` fields. For the f
 | `profile` | Optional. The type of grant to request, either `idJag` (default) or `identityChaining`. For more information, see [Identity chaining](#identity-chaining). |{{< /version >}}
 | `subjectToken` | Optional. `source` sets where agentgateway reads the subject credential. The default is the `Authorization` header with the `Bearer` prefix. A `jwtAuth` policy on the same route removes the `Authorization` header after the policy validates the token. To read the validated token instead, set `source.expression` to `jwt.rawToken.unredacted()`. `tokenType` is the RFC 8693 token type URI of the credential, such as `urn:ietf:params:oauth:token-type:access_token`. The default is an OpenID Connect ID token. |
 | `audience` | Required identifier of the resource authorization server. The issued ID-JAG is bound to this value. |
-| `resources` | Optional protected resource or API identifiers ([RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707)), sent on the token exchange leg. Configure these explicitly when the authorization server expects them. |
+| `resources` | Optional protected resource or API identifiers ([RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707)), sent in the first exchange by default. Configure these explicitly when the authorization server expects them. |
 | `scopes` | Optional scopes to request on the IdP leg. The authorization server might grant a subset. These scopes are the ceiling for the ID-JAG. |
 | `accessTokenScopes` | Optional scopes to request on the resource authorization server leg, when the ID-JAG is exchanged for the access token. Omit the field to send `scopes` on both legs. Set it to an empty list to send no `scope` parameter on this leg. Naming a scope that is not in `scopes` is likely to be rejected as `invalid_scope`, because the ID-JAG is granted only the scopes in `scopes`. For more information, see [Scope the access token separately](#access-token-scopes). |
 | `cache` | Optional token cache configuration. Defaults to an in-memory cache with 8192 entries. Set `cache.defaultTtl` as a fallback for when the token response omits `expires_in` (defaults to `300s`), and `cache.maxEntries: 0` to disable caching. The cache duration is capped by the subject token's JWT `exp` claim when present. |
@@ -248,20 +248,18 @@ The ID-JAG is granted only the scopes that the IdP approved from `scopes`, and t
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 ## Identity chaining {#identity-chaining}
 
-By default, `crossAppAccess` requests an ID-JAG, which requires an identity provider that issues ID-JAGs. Some authorization servers instead follow the broader [OAuth Identity and Authorization Chaining Across Domains](https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-chaining/) draft, and return a plain JWT grant. For these servers, set `profile: identityChaining`.
+Use `profile: identityChaining` when the caller has an access token from domain A and needs to call an API in domain B. The authorization server in domain B must trust JWT grants from the server in domain A.
 
-Use identity chaining when the caller has an access token from domain A, and calls an API in domain B. The authorization server in domain B must trust grants from the authorization server in domain A.
+This profile follows the [OAuth Identity and Authorization Chaining Across Domains draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-chaining/). Both profiles use two exchanges.
 
-Both profiles run the same two exchanges, but the requests and responses differ as follows.
-
-| | `idJag` (default) | `identityChaining` |
+| Parameter | `idJag` (default) | `identityChaining` |
 | -- | -- | -- |
 | `requested_token_type` in the first exchange | `urn:ietf:params:oauth:token-type:id-jag` | Not sent |
 | `issued_token_type` that the first response must have | `urn:ietf:params:oauth:token-type:id-jag` | `urn:ietf:params:oauth:token-type:jwt` |
 | `token_type` that the first response must have | `N_A`, or none | `N_A` |
 | Exchange that sends `resources` | First, to `identityProvider` | Second, to `resourceAuthorizationServer` |
 
-In the following example, the gateway verifies the caller's access token from domain A. Then, the gateway exchanges the token for an access token from domain B.
+In this example, `jwtAuth` verifies the access token from domain A. Set `subjectToken.tokenType` explicitly because the default is an ID token.
 
 ```yaml
 policies:
@@ -329,7 +327,7 @@ The following parts of the Identity Assertion Authorization Grant draft are not 
 
 - DPoP sender-constrained tokens (RFC 9449).
 - `.well-known` endpoint discovery (RFC 8414, endpoints must be configured explicitly).{{% upstream %}}
-- SAML or refresh-token subject types (only OIDC ID tokens are used as the subject).{{% /upstream %}}
+- SAML or refresh-token subject types (the ID-JAG example uses an OIDC ID token).{{% /upstream %}}
 
 ## Next steps
 

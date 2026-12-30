@@ -1,15 +1,11 @@
 ## About
 
-With the `workloadAuthorizationGrant` backend authentication method, a workload calls an API as itself. The workload sends the credential that its platform already gives it, such as a Kubernetes service account token or a SPIFFE JWT-SVID. The gateway exchanges that credential for an access token that the API accepts. The workload needs no API key and no OAuth client at the API.
-
-The method implements the [Workload Authorization Grant](https://datatracker.ietf.org/doc/draft-carleton-workload-authz-grant/) (WAG), version 02 of the draft.
+Use `workloadAuthorizationGrant` when a workload calls an API as itself. The gateway exchanges an existing workload credential, such as a Kubernetes service account token or a SPIFFE JWT-SVID, for an API access token. The workload needs no separate API key or OAuth client.
 
 > [!NOTE]
-> WAG is an early, individual IETF draft. The specification and the `workloadAuthorizationGrant` fields can change.
+> Agentgateway implements version 02 of the [Workload Authorization Grant (WAG) draft](https://datatracker.ietf.org/doc/draft-carleton-workload-authz-grant/02/). The draft and configuration fields can change.
 
 ### How it works {#how-it-works}
-
-The following diagram shows the two exchanges that the gateway runs before it calls the API.
 
 ```mermaid
 flowchart LR
@@ -22,24 +18,15 @@ flowchart LR
 ```
 
 1. The workload sends a request with its own credential in the `Authorization` header.
-2. The gateway sends the credential to the Workload Identity Provider (WIP) of your platform in an [RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693) token exchange. The WIP returns a WAG, a short-lived JWT that names the workload and the authorization server.
-3. The gateway sends the WAG to the authorization server of the API with an [RFC 7523](https://datatracker.ietf.org/doc/html/rfc7523) JWT bearer grant. The authorization server returns an access token for the API.
-4. The gateway replaces the workload credential with the access token, and calls the API. The gateway caches the access token for later requests that use the same credential.
+2. The gateway exchanges the credential with the platform's Workload Identity Provider (WIP) through [RFC 8693 token exchange](https://datatracker.ietf.org/doc/html/rfc8693). The WIP issues a WAG, a short-lived JWT that identifies the workload and the authorization server.
+3. The gateway presents the WAG to the API's authorization server in an [RFC 7523 JWT bearer grant](https://datatracker.ietf.org/doc/html/rfc7523). The server returns an access token.
+4. The gateway calls the API with the access token. It caches the token for later requests with the same workload credential.
 
-An administrator registers the WIP one time at the authorization server. After that, the authorization server accepts new workloads from the WIP without more setup.
-
-The gateway does not sign WAGs. You need a WIP that issues WAGs through token exchange, and an authorization server that accepts WAGs.
+The authorization server must trust the WIP and accept its grants. The server decides which workloads can access the API.
 
 ### When to use WAG {#when-to-use}
 
-Choose a method based on whose identity the API needs, and on how many authorization servers are involved.
-
-| Your setup | Use |
-| -- | -- |
-| A workload acts on its own, with no user, and calls an API that accepts WAGs. | `workloadAuthorizationGrant` |
-| A request carries a user's identity to an API in another trust domain. | [Cross App Access]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/cross-app-access/" >}}) |
-| One authorization server can issue the API token from the incoming token. | [Token exchange]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/standard/" >}}) |
-| The workload already has a WAG for the authorization server. | [JWT bearer grant]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/jwt-bearer/" >}}). The gateway presents the WAG without verifying it. |
+Use WAG for workloads that need both exchanges. If the workload already has a WAG, use a [JWT bearer grant]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/jwt-bearer/" >}}) to skip the first exchange. To compare other methods, see [Choose an exchange]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/#choose-an-exchange" >}}).
 
 ## Before you begin
 
@@ -113,7 +100,7 @@ Configure the gateway to run both exchanges. Then, call the API with a credentia
    agentgateway -f wag.yaml
    ```
 
-3. In another terminal, get a credential for the workload. In this example, the WIP also takes the role of the platform that gives workloads their credentials.
+3. In another terminal, get a credential for the workload. In this example, the WIP also issues workload credentials.
 
    ```sh
    CRED=$(curl -s http://localhost:8701/workload-credential -d workload=report-builder)
@@ -197,7 +184,7 @@ policies:
 
 ## Errors {#errors}
 
-If an exchange fails, the gateway does not call the API. The status code shows where the request failed.
+If an exchange fails, the gateway does not call the API. Use the status code to narrow down the cause.
 
 | Status | Cause |
 | -- | -- |
@@ -213,7 +200,7 @@ RUST_LOG=info,agentgateway::http::auth::oauth=debug agentgateway -f wag.yaml
 
 ## Configuration reference
 
-The following table describes the `workloadAuthorizationGrant` fields. For the full set of fields, see the [configuration reference]({{< link-hextra path="/reference/configuration/" >}}).
+For the full schema, see the [configuration reference]({{< link-hextra path="/reference/configuration/" >}}).
 
 | Field | Description |
 | -- | -- |

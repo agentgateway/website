@@ -7,16 +7,13 @@ description: Set up SSO and API keys once on a gateway, then choose which of the
 
 Attaches to: {{< badge content="Gateway" path="/documentation/configuration/gateways/">}} {{< badge content="Route" path="/documentation/configuration/routes/">}}
 
-Set up sign-in methods once on a gateway. Then, choose which methods the UI, LLM, MCP, and each of your routes accept.
+Use one gateway to authenticate callers for the UI, LLM, MCP, and your routes. For example, require single sign-on (SSO) for the UI and an API key for LLM requests.
 
 ## About
 
-Shared sign-in splits authentication into two parts.
+Gateway policies check the credentials on each request. Use the modes in the table so callers can use different sign-in methods.
 
-1. **The gateway identifies the caller.** Authentication policies on the gateway check the credentials that a request carries. The policies run in a mode that does not reject requests that have no credentials.
-2. **Each feature decides who gets in.** The `ui`, `llm`, and `mcp` sections and your routes list the credentials that they accept in the `requireAuthentication` policy. A request needs one of the listed credentials. Otherwise, the gateway returns a `401` response.
-
-The following table shows each sign-in method. Use the mode in the table, so that one method does not block callers that use another.
+Each feature or route lists the methods it accepts in `requireAuthentication`. A request needs only one of them. Without a matching credential, the gateway returns `401`. For browser visits to the UI, the gateway redirects to the sign-in page if the UI accepts SSO.
 
 | Sign-in method | Policy on the gateway | Mode | Value in `requireAuthentication` |
 | -- | -- | -- | -- |
@@ -36,16 +33,11 @@ These keys are the same ones that you create in the UI in **Access** > **API Key
 
 ### When to use shared sign-in {#when-to-use}
 
-Shared sign-in helps most when more than one feature needs authentication. For a single feature, a policy on that feature is simpler.
+Use shared sign-in when several features share credentials or one route accepts multiple sign-in methods.
 
-| Your setup | Use |
-| -- | -- |
-| Several features share a gateway, an identity provider, or a set of API keys. | Shared sign-in |
-| A feature or route accepts more than one kind of credential. | Shared sign-in |
-| One feature or route needs one sign-in method. | A policy on that section, such as `llm.policies.apiKey` or `ui.policies.oidc`. See the guide for that method, such as [API keys]({{< link-hextra path="/documentation/configuration/security/authentication/apikey-authn/" >}}). |
-| Browsers must go straight to your identity provider when they open your app. | An [`oidc` policy on the route]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/" >}}). With shared sign-in, only the built-in UI redirects browsers to a sign-in page. |
+For a single method on one feature, set the policy directly on that feature. For example, use [`llm.policies.apiKey`]({{< link-hextra path="/documentation/configuration/security/authentication/apikey-authn/" >}}). To redirect browsers to your identity provider when they visit your app, set an [`oidc` policy on the route]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/" >}}).
 
-Use one approach for each method on a gateway. The gateway removes a credential after it accepts the credential. A second policy for the same method in `llm.policies` or `ui.policies` then finds no credential. For example, `llm.policies.apiKey` with `mode: strict` rejects a shared key that the gateway already accepted.
+Avoid checking the same key twice. The gateway removes the key after it accepts it. A second, strict `llm.policies.apiKey` policy then rejects the request because the key is missing.
 
 ## Before you begin
 
@@ -55,19 +47,17 @@ Use one approach for each method on a gateway. The gateway removes a credential 
 
 ## Set up SSO for the UI and API keys for LLM {#set-up}
 
-In this example, one gateway serves the UI and LLM requests on port 4000. People sign in to the UI with SSO, and apps call LLMs with an API key.
-
-1. Save the values that the configuration refers to as environment variables. The `OIDC_COOKIE_SECRET` key encrypts session cookies. Agentgateway does not load an `oidc` policy without it. For more information, see [OIDC configuration]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/#configuration" >}}).
+1. Set the environment variables for your client and LLM provider. Agentgateway requires `OIDC_COOKIE_SECRET` to encrypt [OIDC session cookies]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/#configuration" >}}).
 
    ```sh
    export OIDC_COOKIE_SECRET="$(openssl rand -hex 32)"
    export ISSUER_URL=https://keycloak.example.com/realms/agentgateway
    export CLIENT_ID=agentgateway
-   export CLIENT_SECRET=<client-secret>
-   export OPENAI_API_KEY=<openai-api-key>
+   export CLIENT_SECRET='<client-secret>'
+   export OPENAI_API_KEY='<openai-api-key>'
    ```
 
-2. Set up the sign-in methods, and choose what accepts them.
+2. Configure the gateway on port 4000. Keep it private until you finish setting up authentication.
 
    {{< tabs >}}
    {{% tab name="UI" %}}
@@ -219,21 +209,17 @@ In this example, one gateway serves the UI and LLM requests on port 4000. People
 
 ## Check for open routes {#open-routes}
 
-The gateway policies in the previous section never reject a request on their own, so check each feature and route before you expose the gateway.
-
 > [!WARNING]
-> Behind a gateway that only identifies callers, a route, `llm`, `mcp`, or `ui` section is open to anyone if `requireAuthentication` is missing or empty.
+> In this example, any feature or route without a `requireAuthentication` list is public. An empty list also allows anyone to send requests.
 
-The following cases are easy to miss.
+Before you expose the gateway, check **Access** > **Authentication**. The **Access summary** labels open features **No sign-in required**. Check your routes separately.
 
 | Configuration | Result |
 | -- | -- |
 | `requireAuthentication` is missing or `[]`. | Anyone can send requests. The gateway also forwards an `Authorization` header that it does not recognize to your backend. |
 | `apiKeys` is set, but nothing requires `apiKey`. | Anyone can send requests, with or without a key. |
-| `requireAuthentication` lists a method that is not set up. | The UI does not load with `oidc`. For other cases, every request gets a `401` response, even with a valid credential. |
+| `requireAuthentication` lists a method that is not set up. | If the UI requires `oidc` but the gateway lacks the policy, the configuration fails to load. Otherwise, callers need another method in the list to avoid a `401` response. |
 | `ui.policies.requireAuthentication` includes `apiKey`, or `ui.policies.apiKey` is set. | Every shared key opens the UI and its configuration API. Anyone who has a key for LLM requests can then change your gateway. To limit access, add [authorization rules]({{< link-hextra path="/documentation/setup/ui/secure-ui/#access-model" >}}). |
-
-In the UI, the **Access summary** in **Access** > **Authentication** shows **No sign-in required** for each open feature. The summary does not include your routes.
 
 ## Set up MCP and your own routes {#mcp-routes}
 
@@ -276,32 +262,23 @@ routes:
 ```
 
 * **MCP**: MCP clients sign in through your identity provider, and scripts use an API key. Without a credential, the `401` response points MCP clients to the sign-in metadata. For the `mcpAuthentication` fields, see [MCP authentication]({{< link-hextra path="/documentation/configuration/security/authentication/mcp-authn/" >}}).
-* **`/reports`**: The route accepts an SSO session or an API key. A browser that has no session gets a `401` response, not a redirect. Because the UI is on the same gateway, link users to `/api/auth/login?returnTo=/reports` to sign in. If the UI does not use SSO on the gateway, set `login.path` in the `oidc` policy, and link to that path instead.
+* **`/reports`**: The route accepts an SSO session or an API key. A browser without either credential gets a `401` response, not a redirect. Because the UI is on the same gateway, link users to `/api/auth/login?returnTo=/reports` to sign in. If the UI does not use SSO on the gateway, set `login.path` in the `oidc` policy, and link to that path instead.
 * **`/health`**: The empty list keeps the route public, and shows that this choice is deliberate.
 
 You can set `requireAuthentication` on routes, but not on a policy that targets a backend.
 
 ## Accept tokens for other clients {#bearer-audiences}
 
-A passive `oidc` policy also accepts bearer JWTs. By default, the `aud` claim of the token must include the `clientId`. To accept tokens that your identity provider issues for other clients, such as a CLI, set `bearer.audiences`.
+By default, a bearer JWT must include the OIDC `clientId` in its `aud` claim. To also accept tokens for a CLI, add the following fields to `gateways.default.oidc` in the [example configuration](#set-up).
 
 ```yaml
-gateways:
-  default:
-    port: 4000
-    oidc:
-      issuer: ${ISSUER_URL}
-      clientId: ${CLIENT_ID}
-      clientSecret: ${CLIENT_SECRET}
-      redirectURI: http://localhost:4000/oauth/callback
-      credentials: passive
-      bearer:
-        audiences:
-        - agentgateway
-        - agentgateway-cli
+bearer:
+  audiences:
+  - agentgateway
+  - agentgateway-cli
 ```
 
-The list replaces the default. To keep accepting tokens for the `clientId`, include that value in the list. Browser sessions do not change.
+The list replaces the default. Replace `agentgateway` with your client ID to keep accepting its tokens. This setting does not affect browser sessions.
 
 ## Next steps
 
