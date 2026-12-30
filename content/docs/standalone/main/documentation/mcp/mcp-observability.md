@@ -17,8 +17,8 @@ You can access the agentgateway metrics endpoint to view MCP-specific metrics, s
 1. Open the agentgateway [metrics endpoint](http://localhost:15020/metrics). 
 2. Look for the `agentgateway_mcp_requests_total` metric. This metric counts the MCP requests that agentgateway processed and includes labels that describe each request, such as:
    * `server`: The MCP server that was used for the request.
-   * `method`: The MCP method that was invoked, such as `tools/call` or `tools/list`.
-   * `resource`: The name of the tool or resource that was accessed.
+   * `method`: The MCP method that was invoked, such as `tools/call` or `tools/list`. A method that is not a standard MCP method is recorded as `_OTHER`.
+   * `resource`: The name of the tool or prompt that was used. Unknown tools, and new names after the label reaches its limit of 1,000 distinct values, are recorded as `_OTHER`. The label does not record resource URIs or task IDs, so the value is `unknown` for those requests. To change the limit, set the `METRICS_LABEL_VALUE_LIMIT` environment variable.
    * `resource_type`: The type of resource, such as `tool`, `prompt`, or `resource`.
    * `outcome`: How the request ended. Agentgateway checks the following conditions in order and uses the first value that matches. For example, a response with a 5xx HTTP status that also carries a JSON-RPC error is counted as `gateway_error`, not `protocol_error`.
      1. `gateway_error`: Agentgateway returned an error for the request, or the response has a 4xx or 5xx HTTP status.
@@ -64,11 +64,14 @@ You can access the agentgateway metrics endpoint to view MCP-specific metrics, s
    ```
 
 3. Run your agentgateway proxy. 
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
-4. Open the [agentgateway UI](http://localhost:15000/ui/), and go to **MCP** > **Tool Playground**. Click **Initialize**. Then, select a tool, such as `echo`, from the **Tool** list, enter any message, and click **Call tool**. 
+4. Open the [agentgateway UI](http://localhost:15000/ui/), and go to **MCP** > **MCP Playground**. Click **Initialize**. Then, select a tool, such as `echo`, from the **Tool** list, enter any message, and click **Call tool**. 
 
 5. Open the [Jaeger UI](http://localhost:16686/search) and select the `tools/call everything_echo` operation. Then, verify that you can see traces for your MCP tool call. Operation names use the `<method> <target>_<tool>` format.
    

@@ -29,18 +29,27 @@ To create the same configuration in the [UI]({{< link-hextra path="/documentatio
 
 1. Create a configuration file with an empty `llm` section, and start agentgateway.
 
+   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+
    ```sh
    cat > config.yaml <<'EOF'
    llm:
      models: []
    EOF
-   agentgateway -f config.yaml
+   {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}ADMIN_UI_ENABLED=true {{< /version >}}agentgateway -f config.yaml
    ```
 
 2. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 3. From the **Provider** dropdown, select **OpenAI**.
 4. In the **Incoming model match** field, replace the default `openai/*` with `*`.
 5. For the **Provider API key**, select **API key**, and enter `mock-key`.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+3. Under **Provider**, click **OpenAI**.
+4. Under **Connect**, open the list at the start of the key field, select **Enter the key**, and enter `mock-key`. Click **Continue**.
+5. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `openai/*` with `*`.
+{{% /version %}}
 6. For the **Outgoing model**, select **Explicit**. In the **Explicit outgoing model** field, enter `Qwen/Qwen3-32B`. Replace the model with the model that your backend serves.
 7. The form has no field for `params.baseUrl`. Click the **Raw** icon (`<>`) in the drawer header, and add `baseUrl: "http://localhost:8000/v1"` under `params`. Replace the URL with your OpenAI-compatible provider's endpoint.
 8. Click **Save model**.
@@ -97,18 +106,27 @@ To create the same configuration in the [UI]({{< link-hextra path="/documentatio
 
 1. Create a configuration file with an empty `llm` section, and start agentgateway. The UI checks that the `ANTHROPIC_API_KEY` environment variable exists when you save the model.
 
+   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+
    ```sh
    cat > config.yaml <<'EOF'
    llm:
      models: []
    EOF
-   agentgateway -f config.yaml
+   {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}ADMIN_UI_ENABLED=true {{< /version >}}agentgateway -f config.yaml
    ```
 
 2. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 3. From the **Provider** dropdown, select **Anthropic**.
 4. In the **Incoming model match** field, replace the default `anthropic/*` with `*`.
 5. For the **Provider API key**, select **Env var**, and enter `ANTHROPIC_API_KEY`.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+3. Under **Provider**, click **Anthropic**.
+4. Under **Connect**, select **Read from an environment variable** for the key, and enter `ANTHROPIC_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}} Click **Continue**.
+5. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `anthropic/*` with `*`.
+{{% /version %}}
 
    {{< reuse-image src="img/ui-llm-add-model-anthropic-wildcard.png" srcDark="img/ui-llm-add-model-anthropic-wildcard-dark.png" alt="Add model drawer with the Anthropic provider selected, * as the incoming model match, and the provider API key read from the ANTHROPIC_API_KEY environment variable" >}}
 

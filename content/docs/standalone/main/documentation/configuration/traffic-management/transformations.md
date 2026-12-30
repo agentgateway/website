@@ -44,16 +44,24 @@ The following steps add the same `transformations` policy as the **Simplified (L
          apiKey: "$OPEN_AI_APIKEY"
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Transformations** tile.
-4. Expand **Request transformations**. In **Add headers**, add the following headers. For each header, enter the header name and the CEL expression, and click **Add**.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Transformations**.
+4. Expand **Request transformations**. In **Headers**, configure one row for each of the following headers. For each row, open the operation list, which shows **Set** by default, and select **Add another value**. Then, enter the header name and the CEL expression. For another row, click **Add header**.
    1. `x-request-path` with `request.path`
    2. `x-client-ip` with `source.address`
 
    {{< reuse-image src="img/ui-llm-policy-transformations.png" srcDark="img/ui-llm-policy-transformations-dark.png" alt="Transformations drawer with the request section setting the x-request-path and x-client-ip headers" >}}
 
-5. Expand **Response transformations**.
-   1. In **Add headers**, enter `x-response-code` and `string(response.code)`, and click **Add**.
-   2. In **Remove headers**, add `server` and `x-content-type-options`. For each header, enter the name, and click **Add**.
+5. Expand **Response transformations**. In **Headers**, configure the following rows in the same way.
+   1. Select **Add another value**, and enter `x-response-code` and `string(response.code)`.
+   2. Select **Remove**, and enter `server`.
+   3. Select **Remove**, and enter `x-content-type-options`.
 
    {{< reuse-image src="img/ui-llm-policy-transformations-response.png" srcDark="img/ui-llm-policy-transformations-response-dark.png" alt="Transformations drawer with the response section setting the x-response-code header and removing two headers" >}}
 
@@ -172,8 +180,15 @@ The following steps add the same `transformations` policy as the **Simplified (L
          apiKey: "$OPEN_AI_APIKEY"
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Transformations** tile.
-4. Expand **Request transformations**. In **Add headers**, enter `x-gateway` for the header name and `"agentgateway"` for the CEL expression, and click **Add**. The double quotes make the value a string. The UI saves the value as `'"agentgateway"'`.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Transformations**.
+4. Expand **Request transformations**. In **Headers**, open the operation list, which shows **Set** by default, and select **Add another value**. Enter `x-gateway` for the header name and `"agentgateway"` for the CEL expression. The double quotes make the value a string. The UI saves the value as `'"agentgateway"'`.
 
    {{< reuse-image src="img/ui-llm-policy-transformations-listener.png" srcDark="img/ui-llm-policy-transformations-listener-dark.png" alt="Transformations drawer with the request section setting the x-gateway header" >}}
 
@@ -182,9 +197,9 @@ The following steps add the same `transformations` policy as the **Simplified (L
 For the **Routing-based** example, add the policy at the gateway level instead.
 
 1. Open **Traffic** > **Gateways**, and click the **Edit gateway** icon for the `default` gateway.
-2. Click **Gateway policies**, and then click the **Transformations** tile.
-3. Expand **Request transformations**. In **Add headers**, enter `x-gateway` for the header name and `"agentgateway"` for the CEL expression, and click **Add**. Then, click **Save**.
-4. Close the **Gateway policies** drawer, and click **Save gateway**.
+2. Click **Gateway policies**, and then click **Transformations**.
+3. Expand **Request transformations**, and add the `x-gateway` header in the same way. Then, click **Save**.
+4. Click the **Back** icon to return to the gateway, and click **Save gateway**.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 {{< tabs >}}
@@ -271,7 +286,14 @@ The following steps add the same `transformations` policy as the **Simplified (L
          apiKey: "$OPEN_AI_APIKEY"
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Transformations** tile.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Transformations**.
 4. Expand **Request transformations**, and enter `"Hello " + default(request.headers["x-user-name"], "guest")` for the **Body expression**.
 5. Expand **Response transformations**, and enter `"Response code: " + string(response.code)` for the **Body expression**.
 6. Click **Save policy**.

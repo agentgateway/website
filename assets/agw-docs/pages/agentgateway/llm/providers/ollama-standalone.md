@@ -29,21 +29,32 @@ To create the same configuration in the [UI]({{< link-hextra path="/documentatio
 
 1. Create a configuration file with an empty `llm` section, and start agentgateway.
 
+   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+
    ```sh
    cat > config.yaml <<'EOF'
    llm:
      models: []
    EOF
-   agentgateway -f config.yaml
+   {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}ADMIN_UI_ENABLED=true {{< /version >}}agentgateway -f config.yaml
    ```
 
 2. Add the model.
    1. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
    2. From the **Provider** dropdown, select **Ollama**.
    3. Keep the default `ollama/*` in the **Incoming model match** field.
    4. Keep **Unset** for the **Provider API key**.
    5. If Ollama runs somewhere other than `http://localhost:11434/v1`, enter the **Base URL**, such as `http://192.168.1.20:11434/v1`. Otherwise, leave the field empty.
    6. For the **Outgoing model**, select **Explicit**, and enter `llama3.2`.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+   2. Under **Provider**, click **Ollama**.
+   3. Under **Connect**, keep **No authentication** for the **Credentials**.
+   4. If Ollama runs somewhere other than `http://localhost:11434/v1`, enter the **Base URL**, such as `http://192.168.1.20:11434/v1`. Otherwise, leave the field empty.
+   5. Click **Continue**.
+   6. Under **Models**, select **Custom**, and keep `ollama/*` for the **Incoming model match**. For the **Outgoing model**, select **Explicit**, and enter `llama3.2`.
+{{% /version %}}
 
       {{< reuse-image src="img/ui-llm-add-model-ollama-prefix.png" srcDark="img/ui-llm-add-model-ollama-prefix-dark.png" alt="Add model drawer with the Ollama provider, ollama/* as the incoming model match, no provider API key, and llama3.2 as the explicit outgoing model" >}}
 
@@ -55,7 +66,7 @@ To create the same configuration in the [UI]({{< link-hextra path="/documentatio
 
       {{< reuse-image src="img/ui-llm-settings-port.png" srcDark="img/ui-llm-settings-port-dark.png" alt="LLM Settings drawer with the Gateway binding port set to 3000 and a Save settings button" >}}
 
-The UI writes the same deprecated `llm.port` field as the **Config file** tab, plus an empty `llm.gateways` list. If your configuration defines `gateways`, the **Settings** drawer shows a **Gateway** dropdown instead of **Port**, and binds LLM traffic to the gateway that you select.
+The UI writes the same deprecated `llm.port` field as the **Config file** tab{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}, plus an empty `llm.gateways` list{{< /version >}}. If your configuration defines `gateways`, the **Settings** drawer shows a **Gateway** dropdown instead of **Port**, and binds LLM traffic to the gateway that you select.
 
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 {{% /tab %}}

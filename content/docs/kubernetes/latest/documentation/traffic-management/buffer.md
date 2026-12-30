@@ -4,7 +4,7 @@ weight: 11
 description: Buffer request and response bodies before forwarding them.
 ---
 
-Use the `traffic.buffer` policy to buffer request or response bodies in the gateway proxy before the bodies are forwarded. By default, agentgateway streams bodies. When you configure `traffic.buffer`, the proxy accumulates the configured body direction in memory until the body is complete, and then forwards it.
+By default, agentgateway streams request and response bodies. Use `traffic.buffer` to hold a body in memory before forwarding it.
 
 > [!NOTE]
 > This policy is different from [Buffering]({{< link-hextra path="/documentation/traffic-management/buffering/" >}}), which configures the gateway-level `frontend.http.maxBufferSize` limit used by policies that need buffering.
@@ -17,8 +17,10 @@ You can configure request buffering, response buffering, or both.
 | -- | -- | -- |
 | `traffic.buffer.request.maxBytes` | Maximum number of request body bytes to buffer. | Uses the global proxy buffer setting, which defaults to `2Mi`. |
 | `traffic.buffer.response.maxBytes` | Maximum number of response body bytes to buffer. | Uses the global proxy buffer setting, which defaults to `2Mi`. |
+| `traffic.buffer.request.failureMode` | What happens when the request exceeds `maxBytes`. `FailClosed` returns HTTP `413`. `FailOpen` buffers up to `maxBytes` and streams the rest of the body. | `FailClosed` |
+| `traffic.buffer.response.failureMode` | What happens when the response exceeds `maxBytes`. `FailClosed` returns HTTP `502`. `FailOpen` buffers up to `maxBytes` and streams the rest of the body. | `FailClosed` |
 
-The `maxBytes` value accepts byte-size strings such as `32Ki`, `2Mi`, or `10M`. Large buffered bodies can increase proxy memory usage, so set strict limits for routes that receive untrusted or large payloads. When a body exceeds the applicable buffer limit, agentgateway rejects the body if possible. If response headers were already sent before the limit is exceeded, the proxy closes the connection.
+The `maxBytes` value accepts byte-size strings such as `32Ki`, `2Mi`, or `10M`. Large buffered bodies can increase proxy memory usage, so set strict limits for routes that receive untrusted or large payloads.
 
 {{< reuse "agw-docs/snippets/agentgateway/prereq.md" >}}
 
@@ -46,8 +48,11 @@ Use a {{< reuse "agw-docs/snippets/policy.md" >}} to configure body buffering fo
            maxBytes: 64Ki
          response:
            maxBytes: 256Ki
+           failureMode: FailOpen
    EOF
    ```
+
+   The gateway rejects requests larger than `64Ki` with HTTP `413`. For responses larger than `256Ki`, it streams the remaining bytes to the client.
 
 2. Review the policy.
 

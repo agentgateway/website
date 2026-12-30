@@ -160,7 +160,7 @@ Use `virtualModel.weighted` to distribute requests across targets by relative we
    | `targets[].weight` | `80` | Relative weight, not a percentage. Weights are normalized across targets. Defaults to `1`. |
 
    > [!NOTE]
-   > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through it, such as `openai/gpt-5-mini`. Otherwise, the target's exact `match.model` value is used.
+   > When `modelRef` points to a model with a wildcard `match.model`, also set `targets[].model` to the concrete name to request through it, such as `openai/{{< reuse "agw-docs/snippets/openai-model.md" >}}`. Otherwise, the target's exact `match.model` value is used.
 
 2. Send several requests and count which target served each one.
 

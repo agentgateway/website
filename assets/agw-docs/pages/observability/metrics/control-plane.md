@@ -45,6 +45,16 @@ Control plane metrics cannot be customized. To set up automatic scraping of thes
 ## Control plane metrics reference
 
 Review the metrics that are emitted by the {{< reuse "agw-docs/snippets/agentgateway.md" >}} control plane. 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+
+The control plane also reports the following metrics about its requests to the Kubernetes API server. Use them to find out whether a slow or overloaded API server delays configuration updates.
+
+| Metric | Type | Labels | Description |
+| -- | -- | -- | -- |
+| `rest_client_request_duration_seconds` | Histogram | `verb`, `host` | Latency of requests to the Kubernetes API server, in seconds. |
+| `rest_client_request_retries_total` | Counter | `code`, `verb`, `host` | Number of retried requests, by HTTP status code. The metric appears after the first retry. |
+
+{{< /version >}}
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 
 The `agentgateway_controller_reconciliations_total` counter has only the `controller` and `result` labels. For the `gateway` controller, the counter includes only Gateways whose GatewayClass the {{< reuse "agw-docs/snippets/agentgateway.md" >}} controller manages.

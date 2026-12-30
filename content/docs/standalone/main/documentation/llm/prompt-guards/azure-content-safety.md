@@ -55,8 +55,9 @@ The following routing-based configuration is from the [`llm-prompt-guard` exampl
 | -- | -- |
 | `action` | Whether to enforce the verdict of the guard. Use `reject` to block flagged content, or `audit` to record the verdict and forward the content unchanged. Defaults to `reject`. For more information, see [Audit mode](../overview/#audit). |
 | `endpoint` | The Azure AI Content Safety endpoint hostname, such as `<resource-name>.cognitiveservices.azure.com`. |
-| `analyzeText` | Analyze text for the harmful content categories hate, self-harm, sexual, and violence, and for blocklist matches. |
+| `analyzeText` | Analyze text for the harmful content categories hate, self-harm, sexual, and violence, and for blocklist matches. On a request guard, set `analyzeText`, `detectJailbreak`, or both. On a response guard, `analyzeText` is required. |
 | `analyzeText.severityThreshold` | The severity level from `0` to `6` at or above which content is blocked. Defaults to `2`. |
+| `analyzeText.categoryThresholds` | Set separate thresholds for `hate`, `selfHarm`, `sexual`, and `violence`. Omit `severityThreshold` when you use this field. |
 | `analyzeText.blocklistNames` | Optional list of [blocklists](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/how-to/use-blocklist) to check the content against. |
 | `analyzeText.haltOnBlocklistHit` | When `true`, further analysis stops after a blocklist match. |
 | `detectJailbreak` | Detect jailbreak attempts in user prompts. Applicable to `request` guardrails only. |
@@ -76,6 +77,19 @@ To authenticate with explicit credentials instead of the environment, add a `pol
               tenant_id: <tenant-id>
               client_id: <client-id>
               client_secret: $AZURE_CLIENT_SECRET
+```
+
+## Set category thresholds {#category-thresholds}
+
+In the request or response guard, replace `severityThreshold` with `categoryThresholds` under `analyzeText`. Only the categories you list can trigger a severity check. Any configured blocklists still apply.
+
+This example flags hate at severity `4` or higher and self-harm at `2` or higher.
+
+```yaml
+analyzeText:
+  categoryThresholds:
+    hate: 4
+    selfHarm: 2
 ```
 
 ## Guard scope {#scope}

@@ -33,7 +33,11 @@ With one upstream target, the client gets the upstream server's cursor unchanged
 
 ## Response caching
 
-The `2026-07-28` revision adds caching controls to responses such as `server/discover` and `tools/list`. Because agentgateway can apply policies (such as authorization, external authentication, or external processing) that make a response specific to an individual request, it cannot safely tell clients that a proxied response is cacheable. To guarantee correct behavior, agentgateway disables caching on the responses that it proxies.
+The `2026-07-28` revision adds caching controls for responses such as `server/discover` and `tools/list`. Policies can change the response for each request, so agentgateway tells clients not to cache proxied responses.
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+Agentgateway can cache list responses from MCP servers. It still checks authorization on every request. For more information, see {{< conditional-text include-if="standalone" >}}[List response caching]({{< link-hextra path="/integrations/mcp/servers/virtual#list-response-caching" >}}){{< /conditional-text >}}{{< conditional-text include-if="kubernetes" >}}[List response caching]({{< link-hextra path="/documentation/mcp/virtual#list-response-caching" >}}){{< /conditional-text >}}.
+{{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}
 ## Tool-call error results
@@ -82,7 +86,7 @@ Agentgateway supports MCP skills, the `io.modelcontextprotocol/skills` extension
 * **Multiple targets.** When you federate multiple targets, agentgateway adds the target name to each skill URI, such as `skill://<target>/code-review/SKILL.md`, and merges `skills/list` results from all targets. A target that does not support skills adds no skills to the list.
 * **Capabilities.** When you federate multiple targets, agentgateway advertises the skills extension if at least one target supports it. The extension's `directoryRead` setting tells clients that they can call `resources/directory/read`. Agentgateway sets it to `true` when at least one target sets it.
 * **Authorization.** Your {{< conditional-text include-if="standalone" >}}[MCP authorization]({{< link-hextra path="/documentation/configuration/security/authorization/mcp-authz" >}}){{< /conditional-text >}}{{< conditional-text include-if="kubernetes" >}}[MCP authorization]({{< link-hextra path="/documentation/mcp/mcp-access/" >}}){{< /conditional-text >}} rules apply to each skill and to each directory entry. In a rule, `mcp.resource.name` is the URI, such as `skill://code-review/SKILL.md`. For example, a deny rule with the expression `mcp.resource.name.startsWith("skill://secret/")` removes the `secret` skill from `skills/list` results, and a `skills/get` request for that skill gets the error `-32602`. Your rules also filter the file manifest of each listed skill.
-* **Caching.** As with other proxied responses, agentgateway disables caching on skills responses.
+* **Caching.** As with other proxied responses, agentgateway tells clients not to cache skills responses.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} Agentgateway itself can cache `skills/list` responses.{{< /version >}}
 {{< /version >}}
 
 ## What you can still configure

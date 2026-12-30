@@ -2,7 +2,7 @@ Depending on the policy, different fields are accessible based on when in the re
 
 |Policy|Available Variables|
 |------|-------------------|
-|Transformation| `source`, `request`, `jwt`, `mcp`, `backend`, `extauthz`, `response`, `llm`, and `llmRequest` for parsed JSON LLM requests |
+|Transformation| `source`, `request`, `jwt`, `mcp`, `backend`, `extauthz`, `response`, `llm`, and `llmRequest` for parsed JSON LLM requests{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}. MCP response transformations can also read `mcpGuardrails` metadata after an MCP guardrail processor returns it.{{< /version >}} |
 |Remote Rate Limit| `source`, `request`, `jwt`, `apiKey`, `mcp`, `backend`, `llm`, `llmRequest` [^1] |
 |Local Rate Limit key (`requests`)| `source`, `request`, `jwt`, `apiKey`, `mcp`, `backend`, `llm`, `llmRequest` [^1] |
 |Local Rate Limit key (`tokens`)| Same as a `requests` limit. [^1] |
@@ -15,7 +15,7 @@ Depending on the policy, different fields are accessible based on when in the re
 |Tracing| `source`, `request`, `jwt`, `apiKey`, `mcp`, `backend`, `extauthz`, `response`, `llm`, `guardrails`, `mcpGuardrails`, `upstreamCalls`|
 |Metrics| `source`, `request`, `jwt`, `apiKey`, `mcp`, `backend`, `extauthz`, `response`, `llm`, `guardrails`, `mcpGuardrails`, `upstreamCalls`|
 
-[^1]: For LLM requests, `llm.requestModel` holds the model in the current request. `llm.originalModel` holds the model that the client sent before model rewrites. `llmRequest` holds the parsed JSON request body. A `requests` limit keyed by `llm.requestModel` counts requests separately for each model.
+[^1]: For LLM requests, `llm.requestModel` is the model in the current request. `llm.originalModel` is the model that the client sent before model rewrites. `llmRequest` is the parsed JSON request body.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} Multipart requests set `llm.requestModel`, but not `llmRequest`.{{< /version >}} A `requests` limit keyed by `llm.requestModel` counts requests separately for each model.
 
     Policies with `traffic.phase: PreRouting` run before LLM parsing and cannot read these fields.
 
@@ -43,4 +43,4 @@ The `mcp.target.name` field identifies the MCP target for the current target-sco
 
 In [CEL expression guardrails]({{< link-hextra path="/documentation/mcp/guardrails/processors/#expression" >}}), `mcp.params` holds the request's `params` object, and `mcp.result` holds the response's `result` object. Each processor sees changes from earlier processors.
 
-Response payload fields, such as `mcp.tool.result` and `mcp.tool.error`, are available only in logging, tracing, and metrics. The same is true for `guardrails`, which holds the prompt guard results, and `mcpGuardrails`, which holds the metadata that MCP guardrail processors return.
+Response payload fields, such as `mcp.tool.result` and `mcp.tool.error`, are available only in logging, tracing, and metrics. The same is true for `guardrails`, which holds the prompt guard results, and `mcpGuardrails`, which holds the metadata that MCP guardrail processors return.{{< version exclude-if="1.8.x" >}} MCP response transformations can also read that `mcpGuardrails` metadata.{{< /version >}}

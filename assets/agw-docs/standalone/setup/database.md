@@ -94,7 +94,7 @@ When you start agentgateway with no configuration file, the generated configurat
    {{% /tab %}}
    {{< /tabs >}}
 
-2. Review the generated configuration. The `config.database.url` field points at a SQLite file next to the configuration file. The following example is the file that a container generates. The binary generates the same file, with the absolute path of your user config directory in the URL.
+2. Review the generated configuration. The `config.database.url` field points at a SQLite file next to the configuration file. This example shows the container configuration. The binary uses the absolute path to your user config directory in the URL.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} The binary also sets `bindAddress: 127.0.0.1` to limit the `default` gateway to local connections. The container does not, so that published ports stay reachable.{{< /version >}}
 
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -408,7 +408,7 @@ Agentgateway records LLM requests only, so send a request to an LLM model to con
    }
    ```
 
-4. Open the **LLM** > **Analytics** page in the UI, such as <http://localhost:15000/ui/llm/analytics>. The request appears in the chart and in the breakdown. For more information about the controls on the page, see [Cost dashboard]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/" >}}).
+4. Open the **LLM** > **Analytics** page in the UI, such as <http://localhost:4000/ui/llm/analytics>. The example configurations serve the UI on the `default` gateway. The request appears in the chart and in the breakdown. For more information about the controls on the page, see [Cost dashboard]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/" >}}).
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 ## Verify database logging with agctl {#agctl}

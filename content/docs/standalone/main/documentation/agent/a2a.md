@@ -22,13 +22,38 @@ Create an agentgateway that proxies requests to the ADK agent that you create la
    * **Backend**: The agentgateway targets a backend on your localhost port 9999, which you create in a subsequent step.
    ```yaml
    cat <<EOF > config.yaml
-   {{< github url="https://agentgateway.dev/examples/traffic-a2a/config.yaml" >}}
+   # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   config:
+     logging:
+       format: json
+   frontendPolicies:
+     accessLog:
+       add:
+         backend: backend
+   gateways:
+     default:
+       port: 3000
+   routes:
+   - policies:
+       cors:
+         allowOrigins:
+         - '*'
+         allowHeaders:
+         - content-type
+         - cache-control
+       # Mark this route as a2a traffic
+       a2a: {}
+     backends:
+     - host: localhost:9999
    EOF
    ```
 
 2. Create the agentgateway.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 ## Set up an ADK agent {#hello-world-agent}
@@ -186,7 +211,7 @@ The following steps use the [A2A sample repository](https://github.com/a2aprojec
 3. In the terminal where agentgateway is running, verify that you see a request log for the message. The `a2a.method` field shows the `SendMessage` method, and the `a2a.task.state` field shows the final state of the task.
 
    ```json
-   {"level":"info","time":"2026-10-28T12:46:21.057969Z","scope":"request","gateway":"default/default","listener":"listener0","route":"default/route0","endpoint":"localhost:9999","src.addr":"127.0.0.1:43998","http.method":"POST","http.host":"localhost","http.path":"/","http.version":"HTTP/1.1","http.status":200,"protocol":"a2a","a2a.method":"SendMessage","a2a.response.outcome":"success","a2a.result.kind":"task","a2a.task.state":"TASK_STATE_COMPLETED","a2a.context.id":"4af1dc3c-c394-42d7-8c0c-a4d31b2554cc","duration":"1ms","backend":{"name":"/default/default/bind/3000/listener0/default/route0/backend0","endpoint":"localhost:9999","type":"static","protocol":"a2a"}}
+   {"level":"info","time":"2026-10-28T12:46:21.057969Z","scope":"request","gateway":"default/default","listener":"default","route":"default/route0","endpoint":"localhost:9999","src.addr":"127.0.0.1:43998","http.method":"POST","http.host":"localhost","http.path":"/","http.version":"HTTP/1.1","http.status":200,"protocol":"a2a","a2a.method":"SendMessage","a2a.response.outcome":"success","a2a.result.kind":"task","a2a.task.state":"TASK_STATE_COMPLETED","a2a.context.id":"4af1dc3c-c394-42d7-8c0c-a4d31b2554cc","duration":"1ms","backend":{"name":"/gateway/default/default/route0/backend0","endpoint":"localhost:9999","type":"static","protocol":"a2a"}}
    ```
 
 ## View the A2A route in the UI {#ui}

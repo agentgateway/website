@@ -18,6 +18,8 @@ gen_ai.request.model=gpt-4o gen_ai.response.model=gpt-4o-2024-08-06
 gen_ai.usage.input_tokens=68 gen_ai.usage.output_tokens=298 duration=2488ms
 ```
 
+Text-format access logs quote and escape client or upstream values that contain a space, quote, backslash, or control character. These values include request paths, token claims, MCP names, and LLM model names. For other text values, the text format escapes control characters. This escaping prevents a value from adding another log line or terminal control sequence. JSON logs, OTLP exports, and request-log database records keep the raw values.
+
 LLM log lines include `gen_ai.*` fields. The route type determines `gen_ai.operation.name`, such as `chat` for Chat Completions or `embeddings` for Embeddings.
 
 - `detect` routes log the operation that the request path implies, such as `ocr` for `/v1/ocr`. They log `unknown` when agentgateway does not recognize the path.
@@ -50,13 +52,15 @@ You can set the preset in the UI or in your configuration file.
 {{% tab name="UI" %}}
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
+{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
+
 1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability).
-2. Click the **Access logs** card.
+2. Click **Access logs**.
 3. In the **Log fields** section, select **OpenTelemetry** from the **Stdout preset** dropdown.
 
    {{< reuse-image src="img/ui-access-logs-preset.png" srcDark="img/ui-access-logs-preset-dark.png" alt="Access logs drawer with OpenTelemetry selected as the stdout preset" >}}
 
-4. Click **Save policy**. The **Access logs** card shows **enabled**.
+4. Click **Save policy**. The **Access logs** policy shows **Enabled**.
 
 The UI saves the policy under `frontendPolicies.accessLog` in your configuration.
 {{% /tab %}}
@@ -96,6 +100,8 @@ gen_ai.usage.output_tokens=298 duration=2488ms url.scheme=http
 
 Only the built-in HTTP field set is renamed. The `gen_ai.*` and `mcp.*` fields already use semantic convention names, and fields that are not part of the HTTP set, such as `gateway`, `route`, and `duration`, keep their names. Fields that you [add yourself](#add-custom-fields-to-logs) are not renamed, so choose semantic convention names for them if you want the whole line to be consistent.
 
+The `preset: otel` value renames the built-in HTTP fields. To switch renamed agentgateway-specific fields to `agw.*` names, set `config.otelAttributeNames` to `latest`. Set the field to `duplicate` while you update downstream queries. For the full mapping, see [Trace span attributes]({{< link-hextra path="/documentation/observability/traces/attribute-reference/#latest-attribute-names" >}}).
+
 > [!NOTE]
 > The preset changes only the stdout access log, and only for HTTP traffic. A TCP listener has no HTTP field set to rename, so the preset has no effect there. An OTLP export already uses semantic convention attribute names, so it is unaffected. For more information, see [Export logs over OTLP]({{< link-hextra path="/documentation/observability/access-logs/export/" >}}).
 
@@ -105,7 +111,7 @@ The agentgateway UI includes a **Logs** page that you can use to review the acce
 
 To view access logs in the UI: 
 
-1. Open the [agentgateway UI](http://localhost:15000/ui). This address is the copy of the UI on the admin interface, which works from the host that runs the proxy. If you serve the UI on a gateway, use that gateway's port instead. 
+1. Open the [agentgateway UI](http://localhost:15000/ui). This address is the copy of the UI on the admin interface, which works from the host that runs the proxy when `ADMIN_UI_ENABLED=true` is set. If you serve the UI on a gateway, use that gateway's port instead. 
 2. Go to **Logs** and review the access logs that agentgateway captured for your previous requests. Model discovery requests appear as **Model discovery** entries with the request path, such as `GET /v1/models`. Use the filter options to limit the number of access logs that are shown to you. For example, you can filter logs by model, providers, or users. Note that in order to filter logs by user, you must configure authentication in agentgateway. Each filter lists the values from recorded traffic. To find a value in a long list, click the filter and type part of the value in the filter field itself. The list narrows to the matches, and the **All** option stays at the top of the list. Select the value to apply it. Typing alone does not change the logs that are shown. 
 
    <!-- TODO: recapture after Playwright antd port (Q14) -->
@@ -205,7 +211,7 @@ Use a [CEL]({{< link-hextra path="/reference/cel/" >}}) expression to log only a
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **Log fields** section, enter `response.code >= 400` in the **Filter** field.
 3. Click **Save policy**.
 {{% /tab %}}
@@ -230,7 +236,7 @@ The following example adds 3 fields to every access log entry:
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **Log fields** section, add each field under **Add fields**. For each field, enter the name and the CEL expression, and click **Add**.
    1. `user_id` with the value `request.headers["x-user-id"]`
    2. `env` with the value `"production"`. Keep the double quotes, because the value is a CEL string.
@@ -267,7 +273,7 @@ Use `backend.endpoint` to record the resolved destination of a directly addresse
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. Under **Add fields**, enter `backend_endpoint` as the name and `has(backend.endpoint) ? backend.endpoint : ""` as the value, and click **Add**.
 3. Click **Save policy**.
 {{% /tab %}}
@@ -292,7 +298,7 @@ The following filter includes all requests with guardrail results, even when eve
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **Log fields** section, enter `guardrails.size() > 0` in the **Filter** field.
 3. Under **Add fields**, add each field, and click **Add** after each one.
    1. `guardrails` with the value `guardrails`
@@ -332,7 +338,7 @@ The metadata keys depend on the ExtMCP server response. The following example re
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. Under **Add fields**, enter `mcp_guardrail_decision` as the name and `mcpGuardrails != null ? string(mcpGuardrails.decision) : ""` as the value, and click **Add**.
 3. Click **Save policy**.
 {{% /tab %}}
@@ -353,7 +359,7 @@ Remove fields from access log lines. The following example removes the source ad
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **Log fields** section, add each field to **Remove fields**.
    1. Enter `src.addr`, and click **Add**.
    2. Enter `http.path`, and click **Add**.
@@ -377,7 +383,7 @@ Agentgateway adds the `agentgateway.user`, `agentgateway.group`, and `agentgatew
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Tracing** card.
+1. Open the **Settings** > **Observability** page, and click **Tracing**.
 2. In the **Attributes** section, add `agentgateway.user`, `agentgateway.group`, and `agentgateway.session` to **Remove attributes**.
 3. Click **Save policy**.
 

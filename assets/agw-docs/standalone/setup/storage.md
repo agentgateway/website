@@ -95,13 +95,13 @@ Use `file` mode when you want the UI to save your changes into the same configur
 
    {{< tabs >}}
    {{% tab name="UI" %}}
-   1. Open the [UI](http://localhost:15000/ui) in your browser.
+   1. Open the [UI](http://localhost:4000/ui) in your browser. The example configuration serves the UI on the `default` gateway.
 
    2. In the navigation, click **MCP**. If your configuration file has no `mcp` section yet, the entry is **Get started**. Click it, then click **Enable** to have agentgateway add the section to your file. If the file already has an `mcp` section, the entry is **Servers** instead and you can skip this step.
 
    3. On the **MCP Servers** page, click **Add server**.
 
-   4. Enter a **Server name**, such as `my-target`, keep the **Streamable HTTP** transport, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
+   4. Enter a **Server name**, such as `my-target`, {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep the **Streamable HTTP** transport{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep **MCP server** for the **Server type**{{< /version >}}, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
 
       {{< reuse-image src="img/agentgateway-ui-storage-file-add-server.png" srcDark="img/agentgateway-ui-storage-file-add-server-dark.png" >}}
 
@@ -209,11 +209,11 @@ Use `hybrid` mode when you want the configuration file to stay exactly as you wr
 
    {{< tabs >}}
    {{% tab name="UI" %}}
-   1. Open the [UI](http://localhost:15000/ui) in your browser.
+   1. Open the [UI](http://localhost:4000/ui) in your browser. The example configuration serves the UI on the `default` gateway.
 
    2. In the navigation, click **MCP** > **Servers**, then click **Add server**.
 
-   3. Enter a **Server name**, such as `persisted-target`, keep the **Streamable HTTP** transport, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
+   3. Enter a **Server name**, such as `persisted-target`, {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep the **Streamable HTTP** transport{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep **MCP server** for the **Server type**{{< /version >}}, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
 
       {{< reuse-image src="img/agentgateway-ui-storage-add-server.png" srcDark="img/agentgateway-ui-storage-add-server-dark.png" >}}
 
@@ -265,16 +265,16 @@ Use `hybrid` mode when you want the configuration file to stay exactly as you wr
      targets: []
    ```
 
-6. Confirm that the effective configuration includes the server anyway. Agentgateway merges the stored resource over the file.
+6. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Confirm that the effective configuration includes the server anyway.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Confirm that agentgateway has the server anyway. The `source` field shows that the server comes from the database, not from the file.{{< /version >}} Agentgateway merges the stored resource over the file.
 
    ```sh
-   curl -s http://localhost:15000/api/config/effective | jq -c '.mcp'
+   {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}curl -s http://localhost:15000/api/config/effective | jq -c '.mcp'{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}curl -s http://localhost:15000/api/config/resources/mcp.target | jq -c '.resources[] | {id, source}'{{< /version >}}
    ```
 
    Example output:
 
    ```json
-   {"targets":[{"name":"persisted-target","mcp":{"host":"http://example.com/mcp"}}]}
+   {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}{"targets":[{"name":"persisted-target","mcp":{"host":"http://example.com/mcp"}}]}{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}{"id":"persisted-target","source":"database"}{{< /version >}}
    ```
 
 7. Restart agentgateway again, then confirm that the server is still stored.
@@ -495,11 +495,17 @@ Now that storage is writable, add an MCP server. The UI and the config resource 
 
 {{< tabs >}}
 {{% tab name="UI" %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+{{% reuse "agw-docs/snippets/admin-ui-env-helm.md" %}}
+
+The upgrade replaces the pod, so run the `kubectl port-forward` command again.
+{{% /version %}}
+
 1. Open the [UI](http://localhost:15000/ui) in your browser.
 
 2. In the navigation, click **MCP** > **Servers**, then click **Add server**.
 
-3. Enter a **Server name**, such as `persisted-target`, keep the **Streamable HTTP** transport, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
+3. Enter a **Server name**, such as `persisted-target`, {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep the **Streamable HTTP** transport{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep **MCP server** for the **Server type**{{< /version >}}, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
 
    {{< reuse-image src="img/agentgateway-ui-storage-add-server.png" srcDark="img/agentgateway-ui-storage-add-server-dark.png" >}}
 
@@ -520,16 +526,16 @@ curl -s -X PUT http://localhost:15000/api/config/resources/mcp.target \
 
 ### Verify that configuration persists
 
-1. Review the effective configuration. Agentgateway merges the database overlay over the ConfigMap baseline, so the server appears alongside the routes that you set in your Helm values.
+1. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Review the effective configuration. Agentgateway merges the database overlay over the ConfigMap baseline, so the server appears alongside the routes that you set in your Helm values.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}List the MCP servers. Agentgateway merges the resources in the database over the ConfigMap, so the list includes the server that you saved.{{< /version >}}
 
    ```sh
-   curl -s http://localhost:15000/api/config/effective | jq
+   curl -s http://localhost:15000/api/config/{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}effective | jq{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}resources/mcp.target | jq '.resources[] | {id, source, value}'{{< /version >}}
    ```
 
-   Example output: Notice that your MCP server configuration is part of the merged config.
+   Example output: Notice that {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}your MCP server configuration is part of the merged config.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}the source of your MCP server is the database.{{< /version >}}
 
    ```json
-   "mcp": {
+{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}   "mcp": {
      "targets": [
        {
          "mcp": {
@@ -538,7 +544,16 @@ curl -s -X PUT http://localhost:15000/api/config/resources/mcp.target \
          "name": "persisted-target"
        }
      ]
-   },
+   },{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}   {
+     "id": "persisted-target",
+     "source": "database",
+     "value": {
+       "mcp": {
+         "host": "http://example.com/mcp"
+       },
+       "name": "persisted-target"
+     }
+   }{{< /version >}}
    ```
 
 2. Restart the agentgateway pod.

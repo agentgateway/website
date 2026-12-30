@@ -25,6 +25,8 @@ When agentgateway converts a request for Bedrock, it turns the prompt-cache mark
 
 Agentgateway converts every request that goes through the Bedrock Converse API, and every `/v1/chat/completions` request to an `anthropic.claude*` model. When a request already uses a native format that the model accepts, such as a `/v1/messages` request to a Claude model or a `/v1/chat/completions` request to an `openai.*` model, agentgateway forwards the request body unchanged, including any `cache_control` or `prompt_cache_breakpoint` markers. Bedrock then applies the markers that the model accepts. For more information about which endpoint and format a request uses, see [Bedrock Mantle](#bedrock-mantle).
 
+For `/v1/responses` requests to Anthropic models on Bedrock Converse, the `safety_identifier` value is sent as Anthropic `metadata.user_id`. The Responses `metadata` object is dropped.
+
 When agentgateway converts a request to the Bedrock Converse format, see [Converting to the Bedrock Converse format]({{< link-hextra path="/documentation/llm/api-types/messages/#converting-to-the-bedrock-converse-format" >}}) for where a marker on dropped content goes. In converted `/v1/chat/completions` requests, a text part that contains only whitespace is not sent. With the Converse format, the marker on that text part moves to the end of the content before the text part in the same message. When agentgateway converts the request to the Anthropic Messages format instead, the marker is dropped.
 
 Do not send Anthropic-style `cache_control` markers in `/v1/chat/completions` requests that agentgateway converts, such as requests to Claude models. The Chat Completions conversion ignores `cache_control`, so no cache marker reaches Bedrock and Bedrock does not cache the prompt. The request still succeeds, and agentgateway does not return an error or log a warning. To check that caching is active, send the same request twice and compare the `gen_ai.usage.cache_creation.input_tokens` and `gen_ai.usage.cache_read.input_tokens` fields in the agentgateway request log. The second request reports cache read tokens when Bedrock reuses the cached prompt.
@@ -47,18 +49,18 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 1. Set up AWS credentials in the terminal where you run agentgateway, such as an AWS profile or environment variables.
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
-4. From the **Provider** dropdown, select **Amazon Bedrock**.
-5. Keep the default `bedrock/*` in the **Incoming model match** field.
-6. Keep **Ambient** for the **AWS credentials**. To enter an access key instead, select **Static**. This option writes the key to an `auth.aws` block.
-7. For the **AWS region**, enter or select `us-west-2`.
-8. Keep **Prefer Runtime**, the default, in the **Bedrock endpoint** dropdown. The UI saves `params.bedrockEndpointPreference` only after you select a value. For more information, see [Bedrock Mantle](#bedrock-mantle).
-9. For **Outgoing model**, keep **Strip bedrock/**. This option removes the `bedrock/` prefix before the request is forwarded. To send every request to one model instead, select **Explicit**, and enter the model ID. This option sets `params.model`.
+4. Under **Provider**, click **Amazon Bedrock**.
+5. Under **Connect**, keep **Ambient** for the **AWS credentials**. If agentgateway finds AWS settings in its environment, the UI shows a note. The note does not mean that the credentials can access Bedrock. To enter an access key instead, select **Static**. This option writes the key to an `auth.aws` block.
+6. For the **AWS region**, enter or select `us-west-2`. If agentgateway finds a region in its environment, the UI fills it in for you.
+7. Keep **Prefer Runtime**, the default, for the **Bedrock endpoint**. The UI saves `params.bedrockEndpointPreference` only after you select a value. For more information, see [Bedrock Mantle](#bedrock-mantle).
+8. Click **Continue**.
+9. Under **Models**, keep **All models**. Clients then request a model with the `bedrock/` prefix, and agentgateway removes the prefix before it forwards the request.
+   * To expose a single Bedrock model by its model ID, select **One model**, and enter the model ID.
+   * To choose the name that clients request, select **Custom**. For **Outgoing model**, select **Explicit**, and enter the Bedrock model ID.
 
-   {{< reuse-image src="img/ui-llm-add-model-bedrock-runtime.png" srcDark="img/ui-llm-add-model-bedrock-runtime-dark.png" alt="Add model drawer with Amazon Bedrock selected as the provider, bedrock/* as the incoming model match, Ambient as the AWS credentials, us-west-2 as the AWS region, and Prefer Runtime as the Bedrock endpoint" >}}
+   {{< reuse-image src="img/ui-llm-add-model-bedrock-runtime.png" srcDark="img/ui-llm-add-model-bedrock-runtime-dark.png" alt="Add model drawer with Amazon Bedrock selected as the provider, Ambient as the AWS credentials, us-west-2 as the AWS region, Prefer Runtime as the Bedrock endpoint, and All models selected" >}}
 
 10. Click **Save model**.
-
-The UI writes `bedrockEndpointPreference: runtimePreferred` in addition to the fields in the **Config file** tab. Runtime is also the default when the field is not set, so both configurations behave the same.
 
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 {{% /tab %}}
@@ -210,11 +212,9 @@ Set `params.bedrockEndpointPreference` to choose how the tags are applied. You c
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open **LLM** > **Models**, and click the **Edit model** icon for the Bedrock model. To create a model, click **Add model**, and select **Amazon Bedrock** from the **Provider** dropdown.
-2. From the **Bedrock endpoint** dropdown, select an option. **Prefer Runtime** writes `runtimePreferred`, **Prefer Mantle** writes `mantlePreferred`, **Runtime only (advanced)** writes `runtimeOnly`, and **Mantle only (advanced)** writes `mantleOnly`.
+1. Open **LLM** > **Models**, and click the **Edit model** icon for the Bedrock model. To create a model, click **Add model**, and click **Amazon Bedrock** under **Provider**.
+2. Under **Connect**, select a **Bedrock endpoint** option. **Prefer Runtime** writes `runtimePreferred`, **Prefer Mantle** writes `mantlePreferred`, **Runtime only (advanced)** writes `runtimeOnly`, and **Mantle only (advanced)** writes `mantleOnly`.
 3. Click **Save model**.
-
-The **Bedrock endpoint** dropdown is also in the **Add provider** drawer on the **LLM** > **Providers** page.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
@@ -248,7 +248,7 @@ The Kubernetes API takes the same four values capitalized, such as `RuntimePrefe
 
 In the agentgateway UI, the **LLM Models** and **LLM Providers** editors do not set `bedrockEndpointPreference` when you change an entry's provider to **Amazon Bedrock**. A Bedrock entry that does not set `bedrockEndpointPreference` shows **Prefer Runtime** in the **Bedrock endpoint** selector and keeps the `runtimePreferred` default. The UI writes the field only after you choose a value and save the entry.
 
-The preference applies to four route types: chat completions, messages, responses, and Anthropic token counting. Every other route type ignores the preference and uses a fixed endpoint.
+The preference applies to chat completions, messages, and responses. Anthropic token counting follows the preference only when the preference selects Mantle. When the preference selects Runtime, the proxy returns a local estimate for `/v1/messages/count_tokens`. Every other route type ignores the preference and uses a fixed endpoint.
 
 - Model listing always uses Mantle.
 - Embeddings, realtime, Gemini token counting, detection, passthrough, and content generation always use Runtime.
@@ -266,18 +266,18 @@ When a `/v1/messages` or `/v1/messages/count_tokens` request reaches Bedrock Man
 Bedrock rejects a Claude request if the `anthropic-beta` header contains a value that Bedrock does not support. Clients such as Claude Code send several of these values. How agentgateway handles the header depends on the format of the request that reaches Bedrock.
 
 * **Bedrock Converse**: Agentgateway always removes the `anthropic-beta` values that are not on a built-in allowlist. The allowlist has the beta values that Bedrock accepts, such as `context-1m-2025-08-07` and `interleaved-thinking-2025-05-14`. Converse also rejects some values that the Anthropic Messages APIs accept, such as `compact-2026-01-12` and `tool-search-tool-2025-10-19`. These values are removed from Converse requests even when they are on the allowlist.
-* **Anthropic Messages**: By default, the `anthropic-beta` values pass through to Bedrock. To remove the values that are not on the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable.
+* **Anthropic Messages**: Agentgateway removes the `anthropic-beta` values that are not on the same allowlist.
 
-Before it filters the header, agentgateway maps `advanced-tool-use-2025-11-20` to the two Bedrock beta values `tool-search-tool-2025-10-19` and `tool-examples-2025-10-29`, and removes duplicate values. For Anthropic Messages requests, agentgateway also removes `oauth-*` values, whether or not you set the environment variable.
+Before it filters the header, agentgateway maps `advanced-tool-use-2025-11-20` to the two Bedrock beta values `tool-search-tool-2025-10-19` and `tool-examples-2025-10-29`, and removes duplicate values.
 
-To change the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable to a comma-separated list of beta values before you start agentgateway. The list replaces the built-in allowlist for both request formats. Include the `default` value to keep the built-in allowlist and add to it. Setting the variable to `default` turns on filtering for Anthropic Messages requests with the built-in allowlist.
+To change the allowlist, set the `AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS` environment variable to a comma-separated list of beta values before you start agentgateway. The list replaces the built-in allowlist for both request formats. Include the `default` value to keep the built-in allowlist and add to it. If you leave out `default`, only the values that you list are allowed.
 
 ```sh
-export AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS="default"
+export AGENTGATEWAY_BEDROCK_ANTHROPIC_BETA_HEADERS="default,<beta-value>"
 agentgateway -f config.yaml
 ```
 
-For example, a client sends `anthropic-beta: advanced-tool-use-2025-11-20,thinking-display-updates-2026-08-18,extended-cache-ttl-2025-04-11`, and the variable is set to `default` or to a list that includes the mapped values. An Anthropic Messages request reaches Bedrock with `anthropic-beta: tool-search-tool-2025-10-19,tool-examples-2025-10-29,thinking-display-updates-2026-08-18`. A Converse request also drops `tool-search-tool-2025-10-19`, because Converse rejects it.
+For example, a client sends `anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,advanced-tool-use-2025-11-20,extended-cache-ttl-2025-04-11,prompt-caching-scope-2026-01-05`, and you use the built-in allowlist. An Anthropic Messages request reaches Bedrock with `anthropic-beta: claude-code-20250219,context-1m-2025-08-07,interleaved-thinking-2025-05-14,tool-search-tool-2025-10-19,tool-examples-2025-10-29`. A Converse request also drops `tool-search-tool-2025-10-19`, because Converse rejects it.
 
 ## Tool choice
 
@@ -290,7 +290,7 @@ When a chat request goes to Bedrock Runtime, the `tool_choice` value from the cl
 | A named function or tool | `tool`, with that name |
 | `none`, or omitted | Omitted. Bedrock Converse has no `none` option. The tools are still sent, so the model can still call them. |
 
-The Bedrock model decides which values it accepts. If the model rejects forced tool use, such as `any` or a named tool, the client receives the Bedrock error. For example, Anthropic models reject forced tool use when [extended thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-with-tool-use) is enabled. The tool choice is not changed for requests that use extended thinking.
+The Bedrock model decides which values it accepts. If the model rejects forced tool use, such as `any` or a named tool, the client receives the Bedrock error. For example, Anthropic models reject forced tool use when [extended thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/tool-use) is enabled. The tool choice is not changed for requests that use extended thinking.
 
 ## Service tier {#service-tier}
 
@@ -315,8 +315,7 @@ Bedrock reports the served tier in the `x-amzn-bedrock-service-tier` response he
 
 ## Token counting
 
-Bedrock supports token counting for Anthropic models via the `count_tokens` endpoint.
-Agentgateway automatically handles the required formatting for Bedrock's count-tokens endpoint.
+Bedrock Mantle supports token counting for Anthropic models via the `count_tokens` endpoint. When the Bedrock endpoint preference selects Mantle, the proxy forwards the request to Bedrock's native Anthropic endpoint. When the preference selects Runtime, the proxy returns a local estimate. Bedrock Runtime's CountTokens API does not cover current Claude models.
 
 ```bash
 curl -X POST http://localhost:4000/v1/messages/count_tokens \

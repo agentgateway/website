@@ -89,8 +89,9 @@ The OTel stack provides the storage and visualization layer. Use the following g
    helm uninstall opentelemetry-collector-traces -n telemetry
    ```
 
-3. Uninstall the Prometheus stack.
+3. Uninstall the Prometheus stack. Delete the Prometheus resource first, while the Prometheus Operator still runs. The resource carries a finalizer that only the operator removes, so if the operator is uninstalled first, the `telemetry` namespace can stay in `Terminating`.
    ```sh
+   kubectl delete prometheus kube-prometheus-stack-prometheus -n telemetry
    helm uninstall kube-prometheus-stack -n telemetry
    ```
 

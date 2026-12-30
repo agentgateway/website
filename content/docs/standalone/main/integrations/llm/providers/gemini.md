@@ -23,10 +23,12 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
-4. From the **Provider** dropdown, select **Gemini**.
-5. Keep the default `gemini/*` in the **Incoming model match** field.
-6. For the **Provider API key**, select **Env var**, and enter `GEMINI_API_KEY`.
-7. For **Outgoing model**, keep **Strip gemini/**. This option removes the `gemini/` prefix before the request is forwarded. To send every request to one model instead, select **Explicit**, and enter the model name. This option sets `params.model`.
+4. Under **Provider**, click **Gemini**.
+5. Under **Connect**, select **Read from an environment variable** for the key, and enter `GEMINI_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
+6. Click **Continue**.
+7. Under **Models**, keep **All models**, which matches `gemini/*`.
+
+   {{< reuse "agw-docs/standalone/llm/providers/ui-models-all.md" >}}
 
    {{< reuse-image src="img/ui-llm-add-model-gemini-prefix.png" srcDark="img/ui-llm-add-model-gemini-prefix-dark.png" alt="Add model drawer with Gemini selected as the provider, gemini/* as the incoming model match, and GEMINI_API_KEY as the environment variable for the provider API key" >}}
 
@@ -56,7 +58,7 @@ llm:
 | `name` | The model name to match in incoming requests. When a client sends `"model": "<name>"`, the request is routed to this provider. The `gemini/*` pattern matches any model name that starts with `gemini/`. |
 | `provider` | The LLM provider, set to `gemini` for Google Gemini models. |
 | `params.model` | The specific Gemini model to use. If set, this model is used for all requests. If not set, the request must include the model to use. |
-| `params.apiKey` | The Gemini API key for authentication. You can reference environment variables using the `$VAR_NAME` syntax. |
+| `params.apiKey` | The Gemini API key for authentication. You can reference environment variables using the `$VAR_NAME` syntax. On native Gemini, Interactions API, and passthrough requests, agentgateway sends a Google API key, one that starts with `AIza` or `AQ.`, in the `x-goog-api-key` header instead of the `Authorization: Bearer` header. |
 | `transformation.model` | Removes the `gemini/` prefix from the model name before the request is forwarded, so the provider receives its own model name. |
 {{% /tab %}}
 {{< /tabs >}}
@@ -174,3 +176,5 @@ For Gemini, agentgateway converts an OpenAI Responses request to Chat Completion
 - An `input_file` part must carry the file as a base64 data URL, such as `data:application/pdf;base64,<base64>`, in `file_data` or `file_url`. The `filename` is not sent.
 
 The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message.
+
+{{< reuse "agw-docs/snippets/gemini-responses-media.md" >}}

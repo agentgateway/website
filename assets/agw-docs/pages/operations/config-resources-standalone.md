@@ -141,6 +141,8 @@ You manage endpoint-scoped targets, policies, and settings through the config re
 For example, an `mcp.target` resource with the value `{"name": "crm", "endpoint": "/sales/mcp", ...}` has the ID `/sales/mcp:crm`, and writes a target named `crm` into the `/sales/mcp` endpoint. A write that creates endpoint-scoped resources also creates the matching `mcp.endpoints[]` entry when needed. In a resource, the `endpoint` value must start with `/` and must not end with `/`. Otherwise, the write returns `400`.
 {{< /version >}}
 
+{{< reuse "agw-docs/snippets/standalone-config-resource-labels.md" >}}
+
 ## Manage resources with agctl {#agctl}
 
 Use `agctl standalone` to list, apply, and delete resources from the command line. The CLI calls the same config resource API as the `curl` examples in [Manage API keys](#manage-api-keys). Before you begin, [install agctl]({{< link-hextra path="/documentation/operations/agctl/" >}}) at the same version as your gateway.
@@ -203,7 +205,7 @@ The CLI follows the `config.storage.mode` setting of the gateway.
 
 The standalone Helm chart uses the `readonly` mode by default, which mounts a ConfigMap that the proxy cannot write. To manage resources with the CLI, use the `database` mode of the chart. For setup and ownership rules, see [Configuration storage]({{< link-hextra path="/documentation/setup/storage/" >}}).
 
-The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} The `llm.settings` and `mcp.settings` kinds are an exception. For each kind, `get all` lists the fields that are set in the configuration file. For `mcp.settings`, `get all` also lists each endpoint in `mcp.endpoints` that sets an endpoint setting, such as `statefulMode`.{{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} In hybrid mode, the list omits the baseline file.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} In hybrid mode, the list includes the baseline file resources, with the same omissions as file mode.{{< /version >}} Startup settings and legacy `binds` configuration are not CLI resources. For the merged configuration, use the `/api/config/effective` endpoint. For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
+The `get all` command lists resources. It is not a full configuration backup. In file mode, the list omits singleton settings and the model catalog.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} The `llm.settings` and `mcp.settings` kinds are an exception. For each kind, `get all` lists the fields that are set in the configuration file. For `mcp.settings`, `get all` also lists each endpoint in `mcp.endpoints` that sets an endpoint setting, such as `statefulMode`.{{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} In hybrid mode, the list omits the baseline file.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}} In hybrid mode, the list includes the baseline file resources, with the same omissions as file mode.{{< /version >}} Startup settings and legacy `binds` configuration are not CLI resources. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}For the merged configuration, use the `/api/config/effective` endpoint.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}To read the configuration file, use the `/api/config/raw` endpoint. No endpoint returns the file and the database resources as one merged document.{{< /version >}} For the runtime configuration that the proxy loaded, see [Inspect config]({{< link-hextra path="/documentation/operations/inspect-config/" >}}).
 
 ### List resources
 
@@ -220,12 +222,16 @@ The JSON and YAML outputs include a server-managed `uid` for each resource that 
 
 Each resource also has a `source` field. The value is `file` for a resource from the config file, and `database` for a resource that agentgateway stores. The table output shows the value in the `SOURCE` column. To list the resources from one source only, add `--source file` or `--source database`.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+File-backed HTTP and TCP routes that do not have a name use position IDs, such as `@index:0`.
+{{< /version >}}
+
 The `--no-metadata` flag omits the `uid` and the other server-managed fields, which are `source`, `revision`, `createdAt`, and `updatedAt`. It also omits the `id`, except for API keys and policies.
 {{< /version >}}
 
 ### Apply resources {#apply}
 
-Apply YAML or JSON resource documents to add or update configuration. Each document has a `kind` and a `value`. To update an existing API key or policy, also include its `id`. This format differs from a complete agentgateway configuration file.
+Apply YAML or JSON resource documents to add or update configuration. Each document has a `kind` and a `value`. To update an existing API key or policy, also include its `id`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The API rejects any other top-level field instead of ignoring it.{{< /version >}} This format differs from a complete agentgateway configuration file.
 
 1. Create a model resource. This example uses Ollama on the gateway host. Before you send requests to the model, [install Ollama and pull the model]({{< link-hextra path="/integrations/llm/providers/ollama/" >}}).
 
@@ -420,12 +426,24 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
          }}]}'
    ```
 
-3. Update a key with a single-resource PUT to `/api/config/resources/llm.apiKey/{id}`. Send the record's existing `key` value with every update, so that the user keeps their key when other fields change. The following example changes the group.
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+   To have agentgateway generate the key, omit both `key` and `keyHash`. The response shows the generated `key` once, and agentgateway stores only its hash.
+
+   ```sh
+   curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey \
+     -H 'Content-Type: application/json' \
+     -d '{"resources":[{"value":{
+           "metadata":{"name":"my-service","user":"alice","group":"engineering"}
+         }}]}'
+   ```
+   {{< /version >}}
+
+3. Update a key with a single-resource PUT to `/api/config/resources/llm.apiKey/{id}`. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Send the record's existing `key` value with every update, so that the user keeps their key when other fields change.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}If you omit both `key` and `keyHash`, the user keeps their key. To replace the key, send a new `key` or `keyHash`.{{< /version >}} The following example changes the group.
 
    ```sh
    curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
      -H 'Content-Type: application/json' \
-     -d '{"value":{"key":"<existing key>","metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
+     -d '{"value":{{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}"key":"<existing key>",{{< /version >}}"metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
    ```
 
 4. Delete a key. A successful delete returns `200`. Deleting the same `id` again returns `404`.
@@ -434,14 +452,61 @@ The following steps use the `llm.apiKey` kind. The same endpoints work for every
    curl -X DELETE http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id>
    ```
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+## Prevent stale writes {#prevent-stale-writes}
+
+If more than one user or script can edit the same stored resource, use `revision` as a write precondition. Each successful update increments the `revision`. When you send the `revision` that you read in the `If-Match` header on a single-resource `PUT` or `DELETE`, the API rejects the write with `412` if the resource changed or was deleted after you read it. The error message is similar to `llm.apiKey/<id> was modified concurrently`.
+
+A valid `If-Match` header protects only database-stored resources. In `file` mode, resources have no `revision`. The header does not prevent writes in that mode. To make an unconditional write, omit `If-Match`.
+
+1. Get the current `revision` of the resource. The API has no single-resource `GET`, so list the kind and select the resource by its ID. The following example uses `jq`.
+
+   ```sh
+   curl -s http://127.0.0.1:15000/api/config/resources/llm.apiKey \
+     | jq '.resources[] | select(.id == "<id>") | .revision'
+   ```
+
+2. Update the resource. Send the `revision` from the previous step in the `If-Match` header.
+
+   ```sh
+   curl -X PUT http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
+     -H 'Content-Type: application/json' \
+     -H 'If-Match: <revision>' \
+     -d '{"value":{"key":"<existing key>","metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
+   ```
+
+   If the request returns `412`, another writer changed the resource after you read it. Repeat the previous step to get the new `revision`, review the current value, and retry your update.
+
+   The `If-Match` value must be a revision number, such as `3`. The API also accepts a quoted value such as `"3"` or a weak form such as `W/"3"`. Any other value returns `400`. To accept any revision, send `If-Match: *`. The write then has no precondition, which is the same as omitting the header.
+
+3. Optional: Delete the resource with a precondition. A successful update increments the `revision`, so get the current value again before you delete.
+
+   ```sh
+   curl -X DELETE http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id> \
+     -H 'If-Match: <revision>'
+   ```
+
+A collection `PUT` creates or updates resources and ignores `If-Match`. To create resources without overwriting existing ones, send `If-None-Match: *` on the collection `PUT`. If any resource in the request already exists, the API rejects the whole request with `409` and a message such as `llm.model/<id> already exists`, and writes nothing. This check works in both `file` and database storage modes. In `hybrid` mode, a resource that is defined in the config file also counts as existing.
+
+```sh
+curl -X PUT http://127.0.0.1:15000/api/config/resources/<kind> \
+  -H 'Content-Type: application/json' \
+  -H 'If-None-Match: *' \
+  -d '{"resources":[{"value":{...}}]}'
+```
+
+`If-None-Match` accepts only `*`. Any other value returns `400`.
+{{< /version >}}
+
 ## Update rules for API keys
 
 The update endpoint replaces the record rather than patching it, which leads to the following behavior.
 
 | Behavior | Result |
 | -- | -- |
-| `key` or `keyHash` is required | Returns `422` in `hybrid` mode, and `500` in `file` mode, with the message `data did not match any variant of untagged enum LocalAPIKey` |
-| The record keeps its own format | Sending `keyHash` to a record that uses `key` replaces the value, and the original key no longer authenticates |{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
+| The record keeps its own format | Sending `keyHash` to a record that uses `key` replaces the value, and the original key no longer authenticates |{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| `key` or `keyHash` is required | Returns `422` in `hybrid` mode, and `500` in `file` mode, with the message `data did not match any variant of untagged enum LocalAPIKey` |{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| `key` and `keyHash` are optional | When you create a key without them, agentgateway generates the key. When you update a key without them, the existing key stays the same |{{< /version >}}{{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 | `value.metadata.id` must be omitted | Returns `400` with the message `llm.apiKey resources must not include value.metadata.id`. Strip this field from a list response before you send it back |{{< /version >}}{{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 | Server-managed metadata is kept | Agentgateway keeps the metadata fields that start with `agentgateway.dev/` when you omit them. Changing `agentgateway.dev/id` returns `400` with the message `llm.apiKey metadata field agentgateway.dev/id cannot be changed` |{{< /version >}}
 | `metadata` is replaced, not merged | Send every field that you want to keep. A field that you leave out is dropped |
@@ -453,3 +518,23 @@ The update endpoint replaces the record rather than patching it, which leads to 
 Agentgateway applies a write asynchronously, so a change is not guaranteed to be visible on the traffic path the moment the API responds. In practice a new key is accepted on the next request, and a deleted key is rejected on the next request. A request that is already in flight when you delete a key can still complete.
 
 Build a client that does not depend on the timing. If a script creates a key and uses it immediately, retry on `401`, which is the status that agentgateway returns for a key that it does not recognize.
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+To have the API respond only after the change takes effect, add `?waitForReload=true` to the request. The parameter works with every `POST`, `PUT`, and `DELETE` request that writes configuration.
+
+```sh
+curl -X PUT "http://127.0.0.1:15000/api/config/resources/llm.apiKey/<id>?waitForReload=true" \
+  -H 'Content-Type: application/json' \
+  -d '{"value":{"key":"<existing key>","metadata":{"name":"my-service","user":"alice","group":"engineering"}}}'
+```
+
+The following table shows how agentgateway responds.
+
+| Response | Meaning |
+| -- | -- |
+| `200` | Agentgateway saved the change and loaded it. The body is the same as without the parameter. |
+| `500` with an error that starts with `Configuration saved, but reload failed` | Agentgateway saved the change but could not load it, so the previous configuration keeps running. The `response` field has the saved resource. |
+| `504` | Agentgateway did not finish the reload within 30 seconds. The change is saved, and might still take effect later. The `response` field has the saved resource. |
+
+If the change is not valid, agentgateway returns an error and does not save it.
+{{< /version >}}

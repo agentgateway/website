@@ -1,4 +1,5 @@
-import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo } from '../fixtures/test';
+import { lineAtLeast } from '../scripts/resolve-image.mjs';
+import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo, dropdownValue, textField } from '../fixtures/test';
 
 // Park the pointer on the drawer's backdrop so the last clicked button keeps no hover shade.
 const PARK = { x: 400, y: 650 };
@@ -15,7 +16,7 @@ import type { Locator, Page } from '@playwright/test';
  *     integrations/llm/observability/phoenix.md, which fill the Tracing drawer with the same values)
  *   - integrations/llm/observability/langfuse.md and langsmith.md
  *   - documentation/observability/access-logs/view.md, export.md, and database.md
- *   - assets/agw-docs/standalone/setup/ui/secure.md (Settings > UI > OIDC)
+ *   - assets/agw-docs/standalone/setup/ui/secure.md (Access > Authentication, formerly Settings > UI > OIDC)
  *   - assets/agw-docs/standalone/setup/ui/expose.md (Edit gateway > HTTPS + TLS)
  * Runs under CAPTURE_MODE=fixture FIXTURE=ui-tabs-f.yaml.
  *
@@ -86,7 +87,7 @@ async function addItem(drawer: Locator, ph: string, value: string) {
 async function editor(drawer: Locator, index: number, text: string) {
   const surface = drawer.locator('.monaco-editor').nth(index);
   await surface.click();
-  await drawer.getByRole('textbox', { name: 'Editor content' }).nth(index).evaluate((el, value) => {
+  await textField(drawer, { name: 'Editor content' }).nth(index).evaluate((el, value) => {
     const data = new DataTransfer();
     data.setData('text/plain', value);
     el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
@@ -94,7 +95,7 @@ async function editor(drawer: Locator, index: number, text: string) {
   await expect(surface).toContainText(text.split('\n')[0]);
   // Blur the editor, which closes Monaco's "No suggestions." widget: left open, it shows in the
   // capture and sits on top of any option list opened next. (Escape would close the drawer.)
-  await drawer.getByRole('textbox', { name: 'Editor content' }).nth(index).evaluate((el) => (el as HTMLElement).blur());
+  await textField(drawer, { name: 'Editor content' }).nth(index).evaluate((el) => (el as HTMLElement).blur());
   await expect(drawer.getByText('No suggestions.')).toBeHidden();
 }
 
@@ -111,7 +112,7 @@ test.describe('Tracing drawer', () => {
   test('enable tracing', async ({ page }) => {
     const drawer = await openTracing(page);
     await expect(field(drawer, 'Host')).toHaveValue('localhost:4317');
-    await expect(drawer.getByRole('combobox', { name: 'Protocol' })).toHaveText(/gRPC/);
+    await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Protocol' }))).toHaveText(/gRPC/);
     await field(drawer, 'Random sampling').fill('true');
     await blurAll(page, PARK);
     await scrollTo(drawer, 'Export');
@@ -198,7 +199,7 @@ test.describe('Access logs drawer', () => {
   test('otel preset', async ({ page }) => {
     const drawer = await openAccessLogs(page);
     await select(page, drawer, 'Stdout preset', /^OpenTelemetry/);
-    await expect(drawer.getByRole('combobox', { name: 'Stdout preset' })).toHaveText(/OpenTelemetry/);
+    await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Stdout preset' }))).toHaveText(/OpenTelemetry/);
     await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-access-logs-preset.png');
   });
@@ -248,7 +249,7 @@ test.describe('Access logs drawer', () => {
   test('database llm detail', async ({ page }) => {
     const drawer = await openAccessLogs(page);
     await select(page, drawer, 'LLM detail', /^Full/);
-    await expect(drawer.getByRole('combobox', { name: 'LLM detail' })).toHaveText(/Full/);
+    await expect(dropdownValue(drawer.getByRole('combobox', { name: 'LLM detail' }))).toHaveText(/Full/);
     await blurAll(page, PARK);
     await scrollTo(drawer, 'Database');
     await expect(page).toHaveScreenshot('ui-access-logs-database-llm.png');
@@ -267,10 +268,61 @@ test.describe('Access logs drawer', () => {
 test.describe('UI settings and gateway TLS', () => {
   uiTabsOnly();
 
+  const unifiedAuth = lineAtLeast(process.env.DOC_VERSION || 'latest', '1.9');
+
+  // Secure the UI, 1.9 and later. Keep the shared fixture unchanged between themes.
+  test('SSO setup and sign-in requirement', async ({ page }) => {
+    test.skip(!unifiedAuth, 'Access > Authentication starts in 1.9');
+    await page.goto('/ui/access/authentication');
+    await page.waitForLoadState('networkidle');
+    await dismissWelcome(page);
+    await page.getByRole('button', { name: 'Set up', exact: true }).first().click();
+    const drawer = page.getByRole('dialog', { name: 'SSO on ui-gateway' });
+    await drawer.getByRole('textbox', { name: 'Issuer' }).fill('${ISSUER_URL}');
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-issuer.png');
+
+    await drawer.getByRole('button', { name: 'Continue' }).click();
+    await drawer.getByPlaceholder('agentgateway-browser').fill('${UI_CLIENT_ID}');
+    await drawer.getByPlaceholder('OAuth2 client secret').fill('${UI_CLIENT_SECRET}');
+    await drawer.getByPlaceholder('http://localhost:4000/oauth/callback').fill('${REDIRECT_URI}');
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-client.png');
+
+    await drawer.getByRole('button', { name: 'Continue' }).click();
+    for (const scope of ['profile', 'email']) {
+      await drawer.getByRole('button', { name: scope, exact: true }).click();
+    }
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-scopes.png');
+
+    // Supply the saved gateway policy without requiring a live OIDC discovery endpoint.
+    await page.route('**/api/config/resources/traffic.gateway', async route => {
+      const response = await route.fetch();
+      const json = await response.json();
+      const gateway = json.resources.find((item: { id: string }) => item.id === 'ui-gateway');
+      gateway.value.oidc = {
+        credentials: 'passive',
+        issuer: '${ISSUER_URL}', clientId: '${UI_CLIENT_ID}', clientSecret: '${UI_CLIENT_SECRET}',
+        redirectUri: '${REDIRECT_URI}', scopes: ['profile', 'email'],
+      };
+      await route.fulfill({ response, json });
+    });
+    await page.reload();
+    await page.getByRole('checkbox', { name: 'UI', exact: true }).check();
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-accepted.png');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Require sign-in for the UI?', { exact: true })).toBeVisible();
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-confirm.png');
+  });
+
   // setup/ui/secure.md, "Binary and Docker" > UI tab, step 4: the OIDC card with env var
   // references. Two captures because the drawer is taller than the viewport: the issuer, then
   // the client and scopes. Never saved, so the issuer's discovery document is never fetched.
   test('oidc policy', async ({ page }) => {
+    test.skip(unifiedAuth, 'Replaced by Access > Authentication in 1.9');
     const drawer = await openDrawer(page, '/ui/settings/ui', /OIDC/);
     await drawer.getByPlaceholder('https://issuer.example.com', { exact: true }).fill('${ISSUER_URL}');
     await drawer.getByPlaceholder('agentgateway-browser', { exact: true }).fill('${UI_CLIENT_ID}');
@@ -308,7 +360,7 @@ test.describe('UI settings and gateway TLS', () => {
     await cert.fill('/etc/agentgateway/tls/tls.crt');
     await drawer.getByPlaceholder('/etc/certs/tls.key', { exact: true }).fill('/etc/agentgateway/tls/tls.key');
     await blurAll(page, PARK);
-    await expect(drawer.getByRole('combobox', { name: 'Protocol' })).toHaveText(/HTTPS/);
+    await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Protocol' }))).toHaveText(/HTTPS/);
     await expect(page).toHaveScreenshot('ui-gateway-tls.png');
   });
 });

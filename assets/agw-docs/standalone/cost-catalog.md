@@ -19,6 +19,8 @@ Use `config.modelCatalog` to load one or more model cost catalog files. Catalog 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" %}}
 Use `config.modelCatalog` to load one or more model cost catalog files. {{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} also ships with a built-in catalog, so requests to common public models are priced without any configuration. The built-in catalog is fixed when your agentgateway version is built. Add catalog sources to price newer models, set contracted pricing, or add internal models and provider-specific aliases.
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}An upgrade can remove models from the built-in catalog. If no other catalog provides rates for a model, the gateway cannot calculate its cost or count it toward USD budgets. To restore pricing, [override the catalog entries](#override-catalog-entries).{{< /version >}}
+
 The proxy combines the built-in catalog and your catalog sources into one catalog.
 
 - **Base catalog**: A catalog with a `metadata.generatedAt` timestamp is a complete base catalog. The built-in catalog has this timestamp, and so does every catalog that `agctl catalog import` or the UI **Refresh base costs** button generates. The proxy uses only the base catalog with the newest timestamp and ignores the others. A freshly imported catalog therefore replaces the built-in catalog.
@@ -33,13 +35,15 @@ You can load a catalog in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open **LLM** > **Costs** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/costs](http://localhost:15000/ui/llm/costs).
-2. Click **Refresh base costs**. The UI downloads the agentgateway model catalog to a `base-costs.json` file in the same directory as your configuration file, and adds the file to `config.modelCatalog`. The **Catalog sources** table lists the file.
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+
+1. Open {{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}} in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [{{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}]({{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}).
+2. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Click **Refresh base costs**.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Click **Catalog sources**, and then click **Refresh base costs**.{{< /version >}} The UI downloads the agentgateway model catalog to a `base-costs.json` file in the same directory as your configuration file, and adds the file to `config.modelCatalog`. The **Catalog sources** {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}table{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}drawer{{< /version >}} lists the file.
 
    {{< reuse-image src="img/ui-cost-catalog.png" srcDark="img/ui-cost-catalog-dark.png" alt="LLM Costs page with the cost catalog sources and custom cost overrides" >}}
 
    > [!CAUTION]
-   > If `config.modelCatalog` already lists a file, the refresh writes the downloaded catalog to the first listed file instead, and replaces its contents. Keep your own rates in a later file or in **Custom costs**, not in the first file.
+   > If `config.modelCatalog` already lists a file, the refresh writes the downloaded catalog to the first listed file instead, and replaces its contents. Keep your own rates in a later file or in {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Custom costs**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}[custom rates that you add in the UI](#override-catalog-entries){{< /version >}}, not in the first file.
 
 The UI cannot add a catalog file that you wrote yourself. To load your own catalog files, use the **Config file** tab. For more information about the refresh, see [Import costs (UI)](#import-costs-ui).
 
@@ -111,14 +115,16 @@ You can also manage the model cost catalog from the built-in [UI]({{< link-hextr
 > The **Refresh base costs** button in the UI changes behavior in version 1.6 and later. Instead of downloading the catalog from `models.dev`, it downloads the catalog from the `main` branch of the agentgateway repository. Existing catalogs continue to work, but make sure not to refresh the model catalog through the UI until you upgrade to version 1.6 or later.
 {{< /version >}}
 
-1. Open the [UI cost page](http://localhost:15000/ui/llm/costs) (**LLM > Costs**). The page lists your configured **Catalog sources** (files and ConfigMaps, merged in order) and any inline **Custom costs** overrides.
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+
+1. Open the [UI cost page]({{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}) ({{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}}). {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page lists your configured **Catalog sources** (files and ConfigMaps, merged in order) and any inline **Custom costs** overrides.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page lists the price of each model in the catalog. To see where the prices come from, click **Catalog sources**.{{< /version >}}
 
    {{< reuse-image-light src="img/ui-cost-catalog.png" alt="UI LLM Costs page showing catalog sources and custom cost overrides" >}}
    {{< reuse-image-dark srcDark="img/ui-cost-catalog-dark.png" alt="UI LLM Costs page showing catalog sources and custom cost overrides" >}}
 
-2. Press **Refresh base costs**. {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}The UI downloads the public models.dev catalog and configures `modelCatalog`.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}The UI downloads the agentgateway model catalog, which tracks the `main` branch of the agentgateway repository, and configures `modelCatalog`. The catalog on `main` can gain fields after your release. So that a refresh keeps working, agentgateway ignores catalog fields that it does not recognize, and drops any pricing tier with a condition that it cannot apply.{{< /version >}}
+2. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Press **Refresh base costs**.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}In the **Catalog sources** drawer, click **Refresh base costs**.{{< /version >}} {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}The UI downloads the public models.dev catalog and configures `modelCatalog`.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}The UI downloads the agentgateway model catalog, which tracks the `main` branch of the agentgateway repository, and configures `modelCatalog`. The catalog on `main` can gain fields after your release. So that a refresh keeps working, agentgateway ignores catalog fields that it does not recognize, and drops any pricing tier with a condition that it cannot apply.{{< /version >}}
 
-3. To adjust pricing for a specific model, use **Edit** under **Custom costs** to add inline overrides without changing your catalog files.
+3. To adjust pricing for a specific model, {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}use **Edit** under **Custom costs** to add inline overrides{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}click **Add custom cost** and enter your own rates{{< /version >}} without changing your catalog files.
 
 {{% version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" %}}
 When you set up a fresh configuration for the first time, the UI automatically performs the refresh step.
@@ -133,13 +139,20 @@ If your provider pricing differs from the imported public catalog, add another c
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open **LLM** > **Costs**, and click **Edit** in the **Custom costs** section.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+1. Open {{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}} and click **Edit** in the **Custom costs** section.
 2. Click **Add model cost**, and enter the **Provider** and **Model**, such as `openai` and `gpt-4o-mini`.
 3. Enter the rates in USD per 1M tokens for **Input** and **Output**, such as `0.15` and `0.60`, and optionally for **Cache read** and **Cache write**.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+1. Open {{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}} and click **Add custom cost**.
+2. Select the **Provider** and the **Model**, such as `openai` and `gpt-4o-mini`. Select the exact model name from the list.
+3. In the **Token pricing** table, enter the **Custom rate** in USD per 1M tokens for **Input** and **Output**, such as `0.15` and `0.60`, and optionally for **Cache read** and **Cache write**.
+{{% /version %}}
 
    {{< reuse-image src="img/ui-llm-costs-custom.png" srcDark="img/ui-llm-costs-custom-dark.png" alt="LLM Costs page with Custom costs in edit mode and an openai gpt-4o-mini row with input cost 0.15 and output cost 0.60" >}}
 
-4. Click **Save**.
+4. Click {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Save**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Save custom rates**{{< /version >}}.
 
 The UI writes the custom costs as an `inline` catalog source at the end of `config.modelCatalog`, not as a separate file. Like a later file, the inline source overrides the earlier sources.
 {{% /tab %}}
@@ -176,6 +189,9 @@ When a request matches an entry in the catalog, agentgateway populates these CEL
 
 - `llm.cost`: The realized USD cost of the request. Includes `total` plus per-token-type components such as `input`, `output`, `cacheRead`, `cacheWrite`, `reasoning`, `inputAudio`, and `outputAudio`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}} The components also include `pages`, `cacheWriteDetails`, and `audioDuration`.{{< /version >}} Unset when the model cannot be priced.
 - `llm.costRates`: The effective USD-per-1,000,000-token rates that were applied. Includes the same per-token-type fields when available. Unset when the model cannot be priced.
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+- `llm.costStatus`: The cost catalog lookup status. Possible values are `exact`, `unpriced`, `missing`, and `noCatalog`. Unset when no catalog lookup ran.
+{{< /version >}}
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 - `llm.model`: The resolved model's catalog metadata, including `id`, `tags`, `limits`, `modalities`, `capabilities`, and `reasoning`. Unset when no catalog entry matches the request provider and model.
 {{< /version >}}
@@ -336,6 +352,10 @@ A rising `Missing` or `Unpriced` count means requests are flowing through models
 
 > [!NOTE]
 > In traces, the corresponding cost-resolution `status` attribute uses lowercase values: `exact`, `unpriced`, `missing`, and `noCatalog`.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+CEL expressions can also read the lookup status with `llm.costStatus`. Check `has(llm.costStatus)` before reading the field. For example, `has(llm.costStatus) && llm.costStatus == "exact"` matches priced requests. The expression `has(llm.costStatus) && llm.costStatus in ["unpriced", "missing", "noCatalog"]` matches lookups that did not produce a price.
+{{< /version >}}
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 ## Check priced traffic with agctl {#agctl}

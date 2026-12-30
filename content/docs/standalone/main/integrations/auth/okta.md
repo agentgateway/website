@@ -120,7 +120,6 @@ Create an authorization server and the app integrations that your clients use, t
 
    ```
    info  state_manager  loaded config from File("config.yaml")
-   info  app            serving UI at http://localhost:15000/ui
    info  proxy::gateway started bind  bind="bind/3000"
    ```
 

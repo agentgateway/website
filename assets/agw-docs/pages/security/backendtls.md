@@ -1082,6 +1082,10 @@ The longest matching prefix wins, and if two prefixes are the same length, `deny
 
 Agentgateway supports post-quantum key exchange with the hybrid `X25519MLKEM768` group, which combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). `X25519MLKEM768` is the TLS group name that clients such as OpenSSL use. In the `keyExchangeGroups` field, set the group as `X25519_MLKEM768`. When the gateway proxy connects to a backend, the proxy is the TLS client. The backend picks the group, but the proxy decides which key shares to send first.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+To opt in to ML-KEM-1024, include `MLKEM1024` in the `keyExchangeGroups` list.
+{{< /version >}}
+
 {{< version include-if="1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" >}}
 By default, the proxy sends an X25519 key share first. A backend that follows the client's order settles on X25519, and a backend that prefers the hybrid needs an extra round trip to ask for it. To lead with the hybrid, list `X25519_MLKEM768` first in the `keyExchangeGroups` field of an {{< reuse "agw-docs/snippets/policy.md" >}}. Keep `X25519` in the list so that backends without ML-KEM still connect in the same handshake.
 
@@ -1110,10 +1114,115 @@ spec:
 The hybrid requires the `aws-lc-rs` crypto provider that the official agentgateway builds use. For a step-by-step walkthrough, including how to verify the negotiated group, see the [Post-quantum TLS on agentgateway](https://agentgateway.dev/blog/2026-12-03-post-quantum-tls-agentgateway/) blog post.
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,2.2.x" >}}
+{{< version include-if="1.5.x,1.6.x,1.7.x,1.8.x" >}}
 Builds that use the SymCrypt crypto provider do not support ML-KEM. In these builds, the proxy silently replaces `X25519_MLKEM768` with X25519 and does not report an error, so `keyExchangeGroups` cannot enforce post-quantum key exchange.
+{{< /version >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+Builds that use the SymCrypt crypto provider do not support ML-KEM. In these builds, the proxy rejects `X25519_MLKEM768` and `MLKEM1024` as unsupported key exchange groups.
+{{< /version >}}
 
 You cannot combine `keyExchangeGroups` with `certificateSource: SPIFFE` in the same policy.
 {{< /version >}}
+{{< /version >}}
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+## SPIFFE identities {#spiffe}
+
+The gateway proxy can get its client certificate and trusted certificate authorities (CAs) from the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api). The proxy refreshes both automatically.
+
+### Connect the gateway proxy to the SPIFFE Workload API {#spiffe-setup}
+
+1. Install [SPIRE](https://spiffe.io/docs/latest/spire-about/) and the [SPIFFE CSI driver](https://github.com/spiffe/spiffe-csi). Make sure SPIRE issues an identity to the proxy's service account. By default, the service account has the same name as the Gateway.
+
+   Check the service account name for your proxy.
+
+   ```sh
+   kubectl get deployment agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o jsonpath='{.spec.template.spec.serviceAccountName}{"\n"}'
+   ```
+
+2. Create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource. The empty `spiffe` section mounts the Workload API socket through the CSI driver.
+
+   If your Gateway already references a parameters resource, add `spiffe: {}` to that resource and skip step 3. The patch in step 3 replaces the existing reference.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/gatewayparameters.md" >}}
+   metadata:
+     name: spiffe
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     spiffe: {}
+   EOF
+   ```
+
+   To change how the proxy finds the socket, set the following fields in the `spiffe` section.
+
+   | Field | Description |
+   | -- | -- |
+   | `enabled` | Set to `false` on the {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} of a Gateway to turn off SPIFFE when the GatewayClass turns it on. |
+   | `source.csi.driver` | Name of the CSI driver. Defaults to `csi.spiffe.io`. |
+   | `source.hostPath.path` | Directory on the node that holds the socket. Use this field instead of `source.csi` when you do not run the CSI driver. |
+   | `source.mountPath` | Directory in the proxy container where the socket is mounted. Defaults to `/spiffe-workload-api`. |
+   | `source.socketName` | File name of the socket. Defaults to `spire-agent.sock`. |
+
+3. Attach the parameters to the Gateway. The proxy pods restart to mount the socket.
+
+   ```sh
+   kubectl patch gateway agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} --type=merge \
+     -p '{"spec":{"infrastructure":{"parametersRef":{"group":"{{< reuse "agw-docs/snippets/group.md" >}}","kind":"{{< reuse "agw-docs/snippets/gatewayparameters.md" >}}","name":"spiffe"}}}}'
+   ```
+
+4. Wait for the new proxy pods to become ready.
+
+   ```sh
+   kubectl rollout status deploy/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+   ```
+
+   Example output:
+
+   ```console
+   deployment "agentgateway-proxy" successfully rolled out
+   ```
+
+5. Check that the proxy connected to the Workload API. Look for `Connected to Workload API X509 context stream`. If the logs keep showing `No identity issued yet`, check the SPIRE registration for the proxy service account.
+
+   ```sh
+   kubectl logs deploy/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} | grep -i spiffe
+   ```
+
+### Use a SPIFFE identity for backend TLS {#spiffe-backend}
+
+Set `certificateSource: SPIFFE` to present the proxy's identity to a backend. The backend must already serve mutual TLS with its own SPIFFE identity and trust the proxy.
+
+Replace the namespace, Service name, and SPIFFE ID with your backend's values. Then apply the policy.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+metadata:
+  name: spiffe-backend
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: ""
+    kind: Service
+    name: backend
+  backend:
+    tls:
+      certificateSource: SPIFFE
+      verifySubjectAltNames:
+      - spiffe://example.org/ns/{{< reuse "agw-docs/snippets/namespace.md" >}}/sa/backend
+EOF
+```
+
+Send a request through the gateway to the backend. If the backend identity does not match `verifySubjectAltNames`, the proxy returns `503` and logs `invalid peer certificate`. If you omit the field, the proxy accepts any SPIFFE identity in its own trust domain.
+
+For a federated backend, add its full SPIFFE ID to `verifySubjectAltNames`, such as `spiffe://partner.example/ns/backend/sa/app`. The Workload API must provide the trust bundle for that domain. A DNS name alone does not select a federated bundle.
+
+For incoming connections, see [SPIFFE identities for listeners]({{< link-hextra path="/documentation/setup/listeners/mtls/#spiffe" >}}).
 {{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}

@@ -445,7 +445,7 @@
       "dark": "assets/img/ui-llm-model-prefixed-dark.png"
     },
     "ui-llm-model-alias.png": {
-      "$note": "llm/about.md (model-exposure-patterns.md snippet), \"Custom model name\" UI tab: Add model drawer for fast, Explicit outgoing model gpt-5-mini; never saved. Captured by tests/ui-tabs-b.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-b.yaml.",
+      "$note": "llm/about.md (model-exposure-patterns.md snippet), \"Custom model name\" UI tab: Add model drawer for fast, Explicit outgoing model gpt-5.4-nano; never saved. Captured by tests/ui-tabs-b.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-b.yaml.",
       "light": "assets/img/ui-llm-model-alias.png",
       "dark": "assets/img/ui-llm-model-alias-dark.png"
     },
@@ -803,6 +803,36 @@
       "$note": "content/docs/standalone/main/documentation/observability/access-logs/database.md, \"Add custom fields to database logs\" UI tab: the Database section with the user_id database field. Never saved. Captured by tests/ui-tabs-f.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-f.yaml.",
       "light": "assets/img/ui-access-logs-database-fields.png",
       "dark": "assets/img/ui-access-logs-database-fields-dark.png"
+    },
+    "ui-sso-issuer.png": {
+      "$note": "Secure the UI, 1.9 and later. SSO provider settings with the ISSUER_URL reference and discovery selected. Captured by tests/ui-tabs-f.spec.ts.",
+      "light": "assets/img/ui-sso-issuer.png",
+      "dark": "assets/img/ui-sso-issuer-dark.png"
+    },
+    "ui-sso-client.png": {
+      "$note": "Secure the UI, 1.9 and later. SSO client settings with the client ID, masked secret, and redirect URI. Captured by tests/ui-tabs-f.spec.ts.",
+      "light": "assets/img/ui-sso-client.png",
+      "dark": "assets/img/ui-sso-client-dark.png"
+    },
+    "ui-sso-scopes.png": {
+      "$note": "Secure the UI, 1.9 and later. SSO scopes with profile and email added. Captured by tests/ui-tabs-f.spec.ts.",
+      "light": "assets/img/ui-sso-scopes.png",
+      "dark": "assets/img/ui-sso-scopes-dark.png"
+    },
+    "ui-sso-accepted.png": {
+      "$note": "Secure the UI, 1.9 and later. Authentication page with UI selected under Accepted by for SSO. Captured by tests/ui-tabs-f.spec.ts.",
+      "light": "assets/img/ui-sso-accepted.png",
+      "dark": "assets/img/ui-sso-accepted-dark.png"
+    },
+    "ui-sso-confirm.png": {
+      "$note": "Secure the UI, 1.9 and later. Confirmation dialog for requiring users to sign in to the UI. Captured by tests/ui-tabs-f.spec.ts.",
+      "light": "assets/img/ui-sso-confirm.png",
+      "dark": "assets/img/ui-sso-confirm-dark.png"
+    },
+    "ui-auth-accepted-by.png": {
+      "$note": "Shared sign-in, 1.9 and later. Authentication page with SSO accepted by the UI and API keys accepted by LLM. Captured by tests/ui-tabs-i.spec.ts.",
+      "light": "assets/img/ui-auth-accepted-by.png",
+      "dark": "assets/img/ui-auth-accepted-by-dark.png"
     },
     "ui-settings-oidc.png": {
       "$note": "assets/agw-docs/standalone/setup/ui/secure.md (setup/ui/secure-ui.md), \"Binary and Docker\" UI tab, step 4: the Settings > UI OIDC drawer with the ${ISSUER_URL} issuer (top of the drawer). Never saved, so the discovery document is never fetched. Captured by tests/ui-tabs-f.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-f.yaml.",

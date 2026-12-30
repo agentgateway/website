@@ -9,8 +9,11 @@ You can try out CEL expressions directly in the built-in CEL playground in the a
 To open the playground:
 
 1. Run agentgateway.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 2. Open the [CEL playground](http://localhost:15000/ui/cel/).

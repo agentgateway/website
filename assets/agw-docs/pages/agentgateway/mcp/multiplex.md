@@ -37,7 +37,7 @@ Deploy multiple Model Context Protocol (MCP) servers that you want agentgateway 
            - name: mcp-server-everything
              image: node:26-alpine
              command: ["npx"]
-             args: ["-y", "@modelcontextprotocol/server-everything@2.4.0", "streamableHttp"]
+             args: ["-y", "@modelcontextprotocol/server-everything@2.5.1", "streamableHttp"]
              env:
                - name: HOST
                  value: "0.0.0.0"
@@ -165,6 +165,58 @@ If two or more targets resolve to the same MCP target name, only one target is k
 {{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+### Optional: Cache list responses {#list-response-caching}
+
+Set `listCache` on a target to cache list responses from that target. The cache applies to `tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, and `skills/list` responses. The cache stores each page before MCP authorization and guardrails run. MCP authorization and guardrails still run on every request that uses the cached response.
+
+A list response with a positive `ttlMs` is cached without `listCache`, and the cached response is shared by all callers, unless the upstream server sets `cacheScope` to `private`. To cache other responses, such as responses with a private cache scope, `ttlMs: 0`, or no `ttlMs`, set `listCache` on the target. If the upstream sends a positive `ttlMs` with a private cache scope, the shorter of the upstream TTL and `listCache.ttl` applies.
+
+Set a 5-minute fallback TTL for `mcp-server-everything`. Include both targets because applying the updated `mcp` backend replaces the target list.
+
+The constant key `'all'` shares cached responses across callers. Use it only if every caller receives the same list.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/backend.md" >}}
+metadata:
+  name: mcp
+spec:
+  mcp:
+    targets:
+    - name: mcp-server-everything
+      selector:
+        services:
+          matchLabels:
+            app: mcp-server-everything
+      listCache:
+        ttl: 5m
+        key: "'all'"
+    - name: mcp-website-fetcher
+      static:
+        host: mcp-website-fetcher.default.svc.cluster.local
+        port: 80
+        protocol: SSE
+EOF
+```
+
+{{< reuse "agw-docs/snippets/review-table.md" >}}
+
+| Setting | Description |
+|---------|-------------|
+| `spec.mcp.targets[].listCache` | Optional cache settings for list responses from this target. With `selector`, the cache applies to each selected target. |
+| `spec.mcp.targets[].listCache.ttl` | Required duration for entries that use this target cache. The duration must be greater than `0s`. |
+| `spec.mcp.targets[].listCache.key` | Required CEL expression that identifies who can share a cached response. Use a verified identity value, such as `jwt.sub`, for user-specific lists. |
+
+Keep these behaviors in mind:
+
+* Use a client-controlled value, such as `request.headers["x-user"]`, only when the client is trusted to assert that value. Otherwise, a client can read another client's cached list by sending the same value.
+* A `notifications/tools/list_changed`, `notifications/prompts/list_changed`, or `notifications/resources/list_changed` notification from the target clears the cached lists of that type. The resources notification also clears cached resource templates. The gateway receives these notifications only while a client has a stream open to the target. Otherwise, cached entries expire by TTL. Cached `skills/list` responses always expire by TTL.
+* Responses with `resultType: "input_required"` are not cached.
+* Requests for a target with backend `authorization` or `extAuthz` policies bypass the cache, because those policies decide per request whether to call the upstream.
+{{< /version >}}
+
 ### Optional: Limit the wait for a slow target {#target-timeout}
 
 With `failureMode: FailOpen`, the gateway skips a target only after the call to that target fails. A target that accepts the call but is slow to respond has not failed yet, so the fanout waits for that target. By default, the gateway ends the call to a target after 10 seconds, counts the target as failed, and returns the tools from the healthy targets. To change how long the gateway waits, set a backend request timeout in an {{< reuse "agw-docs/snippets/policy.md" >}} that targets the {{< reuse "agw-docs/snippets/backend.md" >}}.

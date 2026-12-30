@@ -18,6 +18,11 @@ export INGRESS_GW_ADDRESS=localhost:8080
 
 ## Set the base URL
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+> [!TIP]
+> **Using Python or Node.js?** Use [Client Setup]({{< link-hextra path="/documentation/observability/ui/#client-setup" >}}) to generate example code for your gateway, or follow the manual steps below. For Go, use the manual steps.
+{{< /version >}}
+
 End the SDK base URL with `/v1`, such as `http://$INGRESS_GW_ADDRESS/v1`. The SDK appends the API path, such as `/chat/completions`, to the base URL.
 
 If your HTTPRoute matches a path prefix, such as `/openai`, put the prefix before `/v1`: `http://$INGRESS_GW_ADDRESS/openai/v1`.
@@ -145,7 +150,7 @@ Create an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} for each provid
          kinds:
          - group: gateway.networking.k8s.io
            kind: HTTPRoute
-         - group: agentgateway.dev
+         - group: {{< reuse "agw-docs/snippets/group.md" >}}
            kind: {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}
    EOF
    ```

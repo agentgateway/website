@@ -39,19 +39,20 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
-4. From the **Provider** dropdown, select **Azure**.
-5. In the **Incoming model match** field, replace the default `azure/*` with the model name to match, such as `*` or `gpt-4.1`.
-6. For the **Azure credentials**, select one of the following options.
+4. Under **Provider**, click **Azure**.
+5. Under **Connect**, select one of the following options for the **Azure credentials**.
    * **Default**: Uses implicit Entra ID authentication.
-   * **Managed**: Uses a managed identity. Optionally, enter the client ID of a user-assigned identity.
-   * **API key**: Select **Env var**, and enter `AZURE_API_KEY`.
-7. Enter the **Azure resource name**, such as `your-resource-name`.
-8. For the **Azure resource type**, select **Foundry** or **OpenAI**. For **Foundry**, you can also enter the **Azure project name**, such as `your-project-name`. If you leave it empty, agentgateway uses the resource name.
-9. Optional: Enter an **Azure API version**. Leave the field empty to use the default.
+   * **Managed identity**: Uses a managed identity. Keep **System-assigned**, or select **Client ID** and enter the client ID of a user-assigned identity.
+   * **API key**: Select **Read from an environment variable** for the key, and enter `AZURE_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
+6. Enter the **Azure resource name**, such as `your-resource-name`.
+7. For the **Azure resource type**, select **Foundry** or **OpenAI**. For **Foundry**, you can also enter the **Azure project name**, such as `your-project-name`. If you leave it empty, agentgateway uses the resource name.
+8. Optional: Enter an **Azure API version**. Leave the field empty to use the default.
+9. Click **Continue**.
+10. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `azure/*` with the model name to match, such as `*` or `gpt-4.1`.
 
-   {{< reuse-image src="img/ui-llm-add-model-azure-foundry.png" srcDark="img/ui-llm-add-model-azure-foundry-dark.png" alt="Add model drawer with Azure selected as the provider, Default as the Azure credentials, your-resource-name as the Azure resource name, Foundry as the Azure resource type, and your-project-name as the Azure project name" >}}
+    {{< reuse-image src="img/ui-llm-add-model-azure-foundry.png" srcDark="img/ui-llm-add-model-azure-foundry-dark.png" alt="Add model drawer with Azure selected as the provider, Default as the Azure credentials, your-resource-name as the Azure resource name, Foundry as the Azure resource type, and your-project-name as the Azure project name" >}}
 
-10. Click **Save model**.
+11. Click **Save model**.
 
 The **API key** option saves the key in `params.apiKey`. The **Foundry (API key)** example in the **Config file** tab uses an `auth.key` block instead, which sends the key in the `api-key` header. To write that block, click the **Raw** icon (`<>`) in the drawer header, or use the **Config file** tab.
 

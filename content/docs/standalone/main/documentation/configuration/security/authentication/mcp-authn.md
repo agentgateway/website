@@ -19,6 +19,8 @@ MCP authentication uses a connect-time model, sometimes called *eager auth*: the
 > [!NOTE]
 > {{< reuse "agw-docs/snippets/mcp-policy-note.md" >}}
 
+To also accept API keys or other credentials for MCP requests, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/#mcp-routes" >}}).
+
 There are three deployment scenarios.
 
 ## Authorization Server Proxy
@@ -38,19 +40,19 @@ In this mode, agentgateway:
 
 The `provider` field takes a map with a single provider key, such as `provider: {keycloak: {}}`. Each provider adapts agentgateway to the behavior of that authorization server, including where it publishes signing keys and how it handles Dynamic Client Registration (DCR).
 
-Other identity providers that fully comply with the OAuth 2.0 specifications might also work, but are not tested. For an end-to-end setup guide for each tested provider, see the [Authentication & Identity]({{< link-hextra path="/integrations/auth/" >}}) section.
+Identity providers that follow the OAuth 2.0 specifications also work without a `provider`, as described in the **Not set** row of the following table. For an end-to-end setup guide for each tested identity provider, see the [Authentication & Identity]({{< link-hextra path="/integrations/auth/" >}}) section.
 
 For derived JWKS URLs, normalization removes trailing slashes from `issuer` before appending the provider-specific path. This normalization keeps issuer values that must end in `/`, such as Auth0 and authentik, from producing URLs with `//` before `.well-known` or `jwks`.
 
 | `provider` | Derived JWKS URL | Metadata source | Notable behavior |
 |------------|------------------|-----------------|------------------|
-| [`auth0`]({{< link-hextra path="/integrations/auth/auth0" >}})  | {issuer}/.well-known/jwks.json | RFC 8414 | Appends the first audience to the authorization endpoint, because Auth0 does not support RFC 8707. |
+| [`auth0`]({{< link-hextra path="/integrations/auth/auth0" >}})  | {issuer}/.well-known/jwks.json | RFC 8414, then OIDC discovery if that request returns an error | Appends the first audience to the authorization endpoint, because Auth0 does not support RFC 8707. |
 | [`authentik`]({{< link-hextra path="/integrations/auth/authentik" >}}) | {issuer}/jwks/ | OIDC discovery | Injects a DCR endpoint, because open source authentik does not implement RFC 7591. Requires `clientId`. |
 | [`descope`]({{< link-hextra path="/integrations/auth/descope" >}}) | https://api.descope.com/{project-id}/.well-known/jwks.json | OIDC discovery | Rewrites agentic issuers to the project-level JWKS URL. `clientId` recommended, because DCR requires a management key. |
 | [`entra`]({{< link-hextra path="/integrations/auth/entra" >}}) | Derived from the tenant's v2.0 discovery document | Entra v2.0 discovery | Strips the RFC 8707 `resource` parameter and proxies `authorize` and `token`. Requires `clientId`. |
 | [`keycloak`]({{< link-hextra path="/integrations/auth/keycloak" >}}) | {issuer}/protocol/openid-connect/certs | OIDC discovery | Proxies DCR, because Keycloak sends CORS headers on its registration endpoint only for origins that you allow in a realm policy. |
 | [`okta`]({{< link-hextra path="/integrations/auth/okta" >}}) `*` | {issuer}/.well-known/jwks.json | OIDC discovery | Appends the first audience to the authorization endpoint and proxies DCR to the org-level endpoint. Set `jwks` explicitly. |
-| Not set | {issuer}/.well-known/jwks.json | RFC 8414 | Standards-compliant behavior with no provider-specific adaptations. |
+| Not set | {issuer}/.well-known/jwks.json | RFC 8414, then OIDC discovery if that request returns an error | Standards-compliant behavior with no provider-specific adaptations. Set `clientId` when DCR is turned off in your identity provider. For an example, see [PingFederate]({{< link-hextra path="/integrations/auth/pingfederate" >}}). |
 
 `*` Okta publishes keys at `{issuer}/v1/keys`, not at the `{issuer}/.well-known/jwks.json` URL that agentgateway derives, so always set `jwks` explicitly. For more information, see the [Okta guide]({{< link-hextra path="/integrations/auth/okta" >}}).
 
@@ -74,10 +76,17 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
          args: ["@modelcontextprotocol/server-everything"]
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click the **MCP authentication** tile.
-4. In the **Enforcement** section, keep **Strict** for the **Validation mode**.
-5. In the **Signing keys** section, select **Remote URL** for the **JWKS source**. Then, enter `http://localhost:7080/realms/mcp/protocol/openid-connect/certs` for the **JWKS URL**.
-6. In the **Token validation** section, enter `http://localhost:7080/realms/mcp` for the **Issuer**. In **Audiences**, enter `http://localhost:3000/mcp`, and click **Add**.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+4. Keep **Strict** for the **Validation mode**.
+5. In the **Issuer and audiences** section, enter `http://localhost:7080/realms/mcp` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
+6. In the **Signing keys** section, keep **Remote URL** for the **JWKS source**. Then, enter `http://localhost:7080/realms/mcp/protocol/openid-connect/certs` for the **JWKS URL**, and click **Continue**.
 
    {{< reuse-image src="img/ui-mcp-policy-authn-keycloak.png" srcDark="img/ui-mcp-policy-authn-keycloak-dark.png" alt="MCP authentication drawer with the Keycloak JWKS URL, issuer, and audience" >}}
 
@@ -195,9 +204,9 @@ routes:
 | resourceMetadata.authorizationServers | By default, agentgateway builds the `issuer` of the metadata that it serves, and the endpoints that it proxies such as client registration, from the request URL. If clients reach the gateway through an external URL that differs from the request URL that the gateway sees, set this field to that one external URL, such as `https://mcp.example.com/mcp`. When the field holds exactly one URL, agentgateway uses it as the `issuer` and builds the proxied endpoints from it. |
 | authorizationLocation | Where agentgateway reads the JWT from. By default, agentgateway reads the `Authorization` header and removes the `Bearer ` prefix. Set one of `header` (with `name` and an optional `prefix`), `queryParameter` (with `name`), `cookie` (with `name`), or `expression` (a CEL expression that returns the token string). For an example, see [Read the token from another location](#authorization-location). |
 | jwks | Set `jwks` to override that URL with a different endpoint, a local file, or an inline key set. If you omit `jwks`, agentgateway fetches keys from the derived URL for your provider.  |
-| clientId | Setting `clientId` short-circuits DCR for every provider: agentgateway answers registration requests with that pre-registered client instead of proxying them to the authorization server. For `authentik` and `entra` this is the only way registration can succeed, because Entra has no registration endpoint and open source authentik does not implement RFC 7591. |
+| clientId | Set `clientId` to a client that you pre-register in your identity provider. Agentgateway then answers registration requests with that client instead of proxying them, whether or not you set `provider`. In the metadata that MCP clients discover, agentgateway lists itself as the authorization server, so that clients register at the gateway. The authorization and token endpoints stay those of your identity provider, unless the provider proxies them, such as `entra`. For `authentik` and `entra`, `clientId` is the only way that registration can succeed, because Entra has no registration endpoint and open source authentik does not implement RFC 7591. |
 | clientSecret | Set `clientSecret` when your pre-registered client is a confidential client that the authorization server requires to authenticate at the token endpoint, such as an Entra app registration under the **Web** platform. Omit it for public, PKCE-only clients. Agentgateway injects the secret server-side into proxied token requests; MCP clients never supply it.
-| matches | In routing-based configuration, the route must also match the `/.well-known/oauth-authorization-server/<path>` prefix so that agentgateway can serve the proxied metadata and the `authorize` and `token` endpoints. The simplified `mcp` form sets up those routes for you. |
+| matches | In routing-based configuration, keep the well-known OAuth paths as separate matches. The route must match `/.well-known/oauth-protected-resource/<path>` for protected resource metadata. The route must match `/.well-known/oauth-authorization-server/<path>` for authorization server metadata, the `authorize` and `token` endpoints, and client registration. Do not rewrite these paths to the MCP endpoint. Rewritten requests return a `404` response and do not reach the MCP server. The simplified `mcp` form sets up these routes for you. |
 
 If an MCP client runs in a browser, such as the MCP Inspector, add a `cors` policy to the route. A browser sends a CORS preflight request before the browser registers a client or calls `/mcp`. Without a `cors` policy, those preflight requests fail. The `cors` policy answers only the preflight requests. Requests without a valid token are still rejected.
 
@@ -295,10 +304,17 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
          args: ["@modelcontextprotocol/server-everything"]
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click the **MCP authentication** tile.
-4. In the **Enforcement** section, keep **Strict** for the **Validation mode**.
-5. In the **Signing keys** section, select **Remote URL** for the **JWKS source**. Then, enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**.
-6. In the **Token validation** section, enter `http://localhost:9000` for the **Issuer**. In **Audiences**, enter `http://localhost:3000/mcp`, and click **Add**.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+4. Keep **Strict** for the **Validation mode**.
+5. In the **Issuer and audiences** section, enter `http://localhost:9000` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
+6. In the **Signing keys** section, keep **Remote URL** for the **JWKS source**. Then, enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**, and click **Continue**.
 
    {{< reuse-image src="img/ui-mcp-policy-authn-resource-server.png" srcDark="img/ui-mcp-policy-authn-resource-server-dark.png" alt="MCP authentication drawer with the localhost:9000 JWKS URL, issuer, and audience" >}}
 

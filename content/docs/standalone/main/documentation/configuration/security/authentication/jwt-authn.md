@@ -12,6 +12,8 @@ Attaches to: {{< badge content="Listener" path="/documentation/configuration/lis
 
 {{< gloss "JWT (JSON Web Token)" >}}JWT tokens{{< /gloss >}} from incoming requests can be verified.
 
+To accept JWTs on one feature and other credentials on another, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}).
+
 JWT authentication requires a few parameters:
 
 * The **issuer** verifies that tokens come from the specified issuer (`iss`). Agentgateway rejects a token from another issuer, and it also rejects a token that has no `iss` claim.
@@ -19,6 +21,8 @@ JWT authentication requires a few parameters:
 * The **jwks** defines the list of public keys to verify against. Set `jwks.file` for a local file or `jwks.url` to fetch the keys from a URL.
 
 When a `jwtAuth` policy lists more than one entry under `providers`, agentgateway tries each provider whose `issuer` matches the token's `iss` claim and whose JWKS contains the token's `kid`, in the listed order. The first provider that validates the signature and claims accepts the token. As a result, multiple issuers can publish the same `kid` value, and several providers can share one issuer, such as providers with different `audiences`.
+
+When a JWKS contains both usable and unusable keys, agentgateway uses the usable keys to validate tokens and skips the unusable keys. Skipped keys include keys that have a `use` value other than `sig`, because those keys are not published for signature verification. If a non-empty JWKS contains no usable keys, agentgateway rejects that JWKS.
 
 If a token includes a not-before claim (`nbf`), agentgateway rejects the token when the `nbf` value is more than 60 seconds in the future. The `nbf` claim is optional by default. To require it, add `nbf` to `requiredClaims`.
 
@@ -57,17 +61,23 @@ The following steps add the same `jwtAuth` policy as the **Simplified (LLM)** ex
          apiKey: "$OPENAI_API_KEY"
    ```
 3. Start agentgateway with this configuration.
-4. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **JWT auth** tile.
-5. In the **Enforcement** section, select **Strict** for the **Validation mode**.
-6. In the **Signing keys** section, select **Local file** for the **JWKS source**. Then, enter `./manifests/jwt/pub-key` for the **JWKS file**. A relative path is resolved from the folder that agentgateway runs from.
-7. In the **Token validation** section, fill out the following fields.
-   1. Enter `agentgateway.dev` for the **Issuer**.
-   2. In **Audiences**, enter `test.agentgateway.dev`, and click **Add**.
-   3. Keep the default **Required claims** selection, `exp`.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+4. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **JWT auth**.
+5. Select **Strict** for the **Validation mode**. The default mode, **Optional**, allows requests that have no token.
+6. In the **Issuer and audiences** section, enter `agentgateway.dev` for the **Issuer** and `test.agentgateway.dev` for the **Audiences**. Click **Continue**.
+7. In the **Signing keys** section, select **Local file** for the **JWKS source**. Then, enter `./manifests/jwt/pub-key` for the **JWKS file**. A relative path is resolved from the folder that agentgateway runs from.
 
    {{< reuse-image src="img/ui-llm-policy-jwt-auth.png" srcDark="img/ui-llm-policy-jwt-auth-dark.png" alt="JWT authentication drawer with a local JWKS file, the agentgateway.dev issuer, and the test.agentgateway.dev audience" >}}
 
 8. Click **Save policy**.
+
+To change which claims a token must have, expand **Advanced**, and select the **Required claims**. The default is `exp`.
 
 The UI also writes an empty `jwtValidationOptions` field, which keeps the default required claims. The form supports one issuer. To configure more than one entry under `providers`, use the **Raw** icon (`<>`) in the drawer header or the **Config file** tab.
 
@@ -143,9 +153,9 @@ For example:
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-The following steps add the `authorization` policy from the **Simplified (LLM)** example in the **Config file** tab. First, add the `jwtAuth` policy with the **JWT auth** tile. For the steps, see the **UI** tab that adds the `jwtAuth` policy on this page.
+The following steps add the `authorization` policy from the **Simplified (LLM)** example in the **Config file** tab. First, add the `jwtAuth` policy with **JWT auth**. For the steps, see the **UI** tab that adds the `jwtAuth` policy on this page.
 
-1. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Authorization** tile.
+1. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Authorization**.
 2. Click **Add rule**. Keep the **Allow** effect.
 3. Replace the example expression with `request.path == "/admin" && jwt.groups.contains("admins")`.
 

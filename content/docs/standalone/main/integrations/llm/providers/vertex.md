@@ -26,11 +26,11 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 1. Set up GCP Application Default Credentials (ADC) in the terminal where you run agentgateway.
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
-4. From the **Provider** dropdown, select **Gemini Enterprise (GCP Vertex)**.
-5. In the **Incoming model match** field, replace the default `vertex/*` with `gemini-2.5-flash`.
-6. Keep **ADC** for the **Google credentials**. To use a service account key file instead, select **File**, and enter the path to the file.
-7. Enter `my-project-id` for the **Vertex project**.
-8. For the **Vertex region**, enter or select `us-west2`. If you leave the field empty, Vertex uses `global`.
+4. Under **Provider**, click **Gemini Enterprise (GCP Vertex)**.
+5. Under **Connect**, keep **Application Default Credentials** for the **Google credentials**. To use a service account key file instead, select **File**, and enter the path to the file.
+6. Enter `my-project-id` for the **Vertex project**.
+7. For the **Vertex region**, enter or select `us-west2`. If you leave the field empty, Vertex uses `global`. Click **Continue**.
+8. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `vertex/*` with `gemini-2.5-flash`.
 9. For the **Outgoing model**, select **Explicit**, and enter `google/gemini-2.5-flash-lite-preview-06-17`.
 
    {{< reuse-image src="img/ui-llm-add-model-vertex-explicit.png" srcDark="img/ui-llm-add-model-vertex-explicit-dark.png" alt="Add model drawer with Gemini Enterprise (GCP Vertex) selected as the provider, gemini-2.5-flash as the incoming model match, ADC as the Google credentials, my-project-id as the Vertex project, us-west2 as the Vertex region, and google/gemini-2.5-flash-lite-preview-06-17 as the explicit outgoing model" >}}
@@ -68,6 +68,10 @@ llm:
 {{< /tabs >}}
 
 {{< reuse "agw-docs/snippets/gemini-reasoning-effort.md" >}}
+
+## Send embedding batches {#embedding-batches}
+
+{{< reuse "agw-docs/snippets/vertex-embedding-batches.md" >}}
 
 ## Send file content by URI {#send-file-content-by-uri}
 
@@ -110,6 +114,8 @@ For models other than Claude, agentgateway converts an OpenAI Responses request 
 - An `input_file` part must carry the file as a base64 data URL, such as `data:application/pdf;base64,<base64>`, in `file_data` or `file_url`. The `filename` is not sent.
 
 The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message. To send a file by `gs://` or HTTPS URI, use a Chat Completions request instead, as described in [Send file content by URI](#send-file-content-by-uri).
+
+{{< reuse "agw-docs/snippets/gemini-responses-media.md" >}}
 
 ## Use structured outputs {#structured-outputs}
 

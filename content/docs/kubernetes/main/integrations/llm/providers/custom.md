@@ -28,7 +28,7 @@ For first-class providers such as OpenAI, Anthropic, Gemini, Vertex AI, Azure,
 Bedrock, and Ollama, use the dedicated provider page unless you need explicit
 format or backend target control. Some providers expose the standard OpenAI API
 shape but have no first-class {{< reuse "agw-docs/snippets/backend.md" >}} type,
-such as Cohere, CoreWeave Serverless Inference, DeepSeek, Groq, Mistral, Nebius Token Factory, Perplexity,
+such as Cloudflare Workers AI, Cohere, CoreWeave Serverless Inference, DeepSeek, Groq, Mistral, Nebius Token Factory, Perplexity,
 Together AI, and xAI. For these providers, use [OpenAI-compatible providers]({{< link-hextra path="/integrations/llm/providers/openai-compatible/" >}}) before using a custom provider.
 
 For TypeSafe Jev with an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}},
@@ -66,6 +66,17 @@ non-default path for that format.
 | `AnthropicTokenCount` | `/v1/messages/count_tokens` |
 | `Realtime` | `/v1/realtime` |
 | `Rerank` | `/v1/rerank` |
+| `Transcription` | `/v1/audio/transcriptions` |
+| `Speech` | `/v1/audio/speech` |
+| `AudioTranslation` | `/v1/audio/translations` |
+| `ImageGeneration` | `/v1/images/generations` |
+| `ImageEdit` | `/v1/images/edits` |
+| `ImageVariation` | `/v1/images/variations` |
+| `OCR` | `/v1/ocr` |
+
+Audio, image, and OCR requests are forwarded to the provider without conversion,
+even if you do not declare their formats. Declare one of these formats to set a
+custom `path` for it.
 
 Agentgateway chooses from the provider-native formats that you declare. For
 example, if a custom provider supports OpenAI chat completions but not OpenAI
@@ -74,9 +85,9 @@ shapes, declare each supported format and optionally set a per-format path.
 
 | Client request format | Preferred custom provider format |
 |-----------------------|----------------------------------|
-| OpenAI chat completions | `Completions`, then `Messages` |
+| OpenAI chat completions | `Completions`, then `Messages`, then `Responses` |
 | Anthropic messages | `Messages`, then `Responses`, then `Completions` |
-| OpenAI responses | `Responses`, then `Completions` |
+| OpenAI responses | `Responses`, then `Completions`, then `Messages` |
 | OpenAI decisions | `Decisions`, then `SystemOne` |
 | TypeSafe SystemOne | `SystemOne`, then `Decisions` |
 | OpenAI embeddings | `Embeddings` |
@@ -84,7 +95,7 @@ shapes, declare each supported format and optionally set a per-format path.
 | OpenAI realtime | `Realtime` |
 | Rerank | `Rerank` |
 
-If no declared provider format can serve the client request format,
+If no declared provider format can serve a client request format in this table,
 agentgateway rejects the request.
 
 Use `SystemOne` for a TypeSafe SystemOne upstream. With `SystemOne`, OpenAI
@@ -128,11 +139,19 @@ When an Anthropic messages request is converted to the `Responses` or the
   provider signals content filtering as `finish_reason: "content_filter"` in
   Chat Completions, and as a refusal or
   `incomplete_details.reason: "content_filter"` in Responses.
-- A function call with empty arguments becomes a `tool_use` block whose `input`
-  is `{}`. When the reply reaches the output token limit partway through the
-  arguments, `stop_reason` is `max_tokens`, and a buffered reply returns the
-  partial arguments in `input` as a string instead of an object. Check
-  `stop_reason` before you parse `input`.
+- A buffered Chat Completions reply that includes `message.refusal` returns that
+  refusal text as a Messages text block and reports `stop_reason: "refusal"`.
+- A buffered Chat Completions reply that includes `tool_calls` reports
+  `stop_reason: "tool_use"`, even when the provider sets
+  `finish_reason: "stop"`.
+- A buffered Chat Completions reply with empty `message.content`, empty
+  `message.refusal`, and no tool calls returns an empty `content` array, not an
+  empty text block.
+- A function call with object arguments becomes a `tool_use` block whose `input`
+  is that object. Empty or `null` arguments become `{}`. In a buffered reply, a
+  function call is omitted when its arguments are malformed, are a JSON array or
+  scalar, or are truncated by the output token limit. A truncated reply still
+  reports `stop_reason: "max_tokens"`.
 - When the provider rejects a prompt that is longer than the model's context
   window, the converted error message starts with
   `capability_rejected: prompt_too_long`, followed by the original message.
@@ -172,6 +191,11 @@ request without an effort uses `high` as the reasoning effort. Older OpenAI chat
 models whose IDs start with `gpt-3.5`, `gpt-4`, or `chatgpt-4o` also receive no
 reasoning setting, because those models reject reasoning parameters.
 
+A tool result that omits `content` is sent as an empty function output.
+
+A `speed` value of `fast` is sent as `service_tier: "priority"`. Other `speed`
+values are dropped.
+
 When `output_config.effort` is omitted, a `thinking` budget maps to these
 OpenAI effort buckets.
 
@@ -184,7 +208,9 @@ OpenAI effort buckets.
 | `16384` or higher | `max` |
 
 The following Messages features are dropped from the converted request, with no
-error and no warning to the client.
+error and no warning to the client. When debug logging is enabled, the debug log
+records omitted request paths under
+`messages request fields not sent to responses`.
 
 - Thinking and redacted-thinking history, so the model loses its prior
   reasoning on each turn
@@ -196,7 +222,10 @@ error and no warning to the client.
 - Server tools, such as web search, in the `tools` list
 
 In the reply, the reasoning output of the model is dropped, so the reply has no
-`thinking` block. A buffered reply keeps each URL citation as a
+`thinking` block. When debug logging is enabled, debug logs record omitted paths
+for buffered Responses replies under
+`responses reply fields not sent to messages`. A buffered reply keeps each URL
+citation as a
 `web_search_result_location` citation with the source `url` and `title`. The
 `cited_text` and `encrypted_index` fields are empty strings, because the
 Responses format does not return them. File citations and `logprobs` are
@@ -207,6 +236,12 @@ dropped. A streamed reply has no citations.
 When a provider declares `Completions` and omits `Responses`, agentgateway
 converts an OpenAI Responses request to Chat Completions. The conversion sends
 user message media as Chat Completions content parts.
+
+If the Responses request does not have function tools after conversion, including
+when it has an empty `tools` list, the converted request omits `tools`,
+`tool_choice`, and `parallel_tool_calls`.
+
+{{< reuse "agw-docs/snippets/responses-to-completions-request.md" >}}
 
 | Responses input | Chat Completions output |
 |-----------------|-------------------------|
@@ -223,10 +258,35 @@ The conversion rejects the following inputs.
 If the upstream is the OpenAI Chat Completions API, a user message that has both
 a file part and an image with a `prompt_cache_breakpoint` is rejected by OpenAI.
 
-The built-in Gemini and Vertex AI providers also convert Responses requests to
-Chat Completions, with different file rules. For details, see
+The built-in Gemini and Vertex AI providers also convert Responses requests, with
+different file rules. For details, see
 [Gemini]({{< link-hextra path="/integrations/llm/providers/gemini/#responses-images-files" >}})
 and [Vertex AI]({{< link-hextra path="/integrations/llm/providers/vertex/#responses-images-files" >}}).
+
+{{< reuse "agw-docs/snippets/completions-to-responses-reply.md" >}}
+
+### OpenAI stored state {#openai-stored-state}
+
+{{< reuse "agw-docs/snippets/responses-stored-state.md" >}}
+
+A `function_call_output` item without a `call_id` is sent as a user message, not
+as a tool result.
+
+### OpenAI chat completions to the Responses format {#openai-chat-completions-to-responses}
+
+When the selected provider format is `Responses`, the conversion maps an OpenAI
+chat completions request to Responses. A Chat Completions request reaches a
+`Responses` provider only when no higher-priority format in the
+[preferred format table](#supported-formats) is available.
+
+{{< reuse "agw-docs/snippets/completions-to-responses-provider.md" >}}
+
+### OpenAI Responses to the Messages format {#openai-responses-to-messages}
+
+When a provider declares `Messages` and omits `Responses` and `Completions`,
+agentgateway converts an OpenAI Responses request to Messages.
+
+{{< reuse "agw-docs/snippets/responses-to-messages-request.md" >}}
 
 ### Reasoning carryover between formats
 
@@ -259,18 +319,33 @@ The following cases do not round-trip.
 | A `redacted_thinking` block, sent to a `Completions` provider | Dropped, because it holds nothing that an OpenAI-compatible engine can replay. |
 | An Anthropic messages request that takes the Responses conversion instead | The thinking history is dropped from the converted request, with no error and no warning, so the model loses its prior reasoning. See [Anthropic messages to the Responses format](#anthropic-messages-to-the-responses-format). |
 
+### OpenAI chat completions to the Messages format {#openai-chat-completions-to-messages}
+
+When a provider declares `Messages` and omits `Completions`, agentgateway converts
+an OpenAI chat completions request to Messages.
+
+{{< reuse "agw-docs/snippets/completions-to-messages-request.md" >}}
+
 ### Inline file parts {#inline-file-parts}
 
 For an OpenAI chat completions client that reaches a `Messages` provider, an
 inline `file` content part in a user message becomes a Messages `document`
 block. Set `file.file_data` to a base64 `data:` URI, such as
-`data:application/pdf;base64,<base64>`. The document title comes from
+`data:application/pdf;base64,<base64>`. The file can be a PDF or a UTF-8 text file.
+Any other file type returns an error. The document title comes from
 `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an
 ephemeral `cache_control` breakpoint on the document block.
 
 The conversion rejects a `file_id`, raw base64 string, remote URL, or file part
 with no content. Those forms have no inline content to send to the Messages
 provider.
+
+### Tool calls sent to a Messages provider {#tool-calls-to-messages}
+
+When an OpenAI chat completions request is converted to the Messages format, the
+conversion changes tools as follows.
+
+{{< reuse "agw-docs/snippets/completions-to-messages-tools.md" >}}
 
 ### Anthropic messages to the Completions format
 
@@ -282,9 +357,12 @@ preserves reasoning history and handles the following fields.
 |-------|--------------|
 | `output_config.effort` | Sent as `reasoning_effort`, even when the request omits `thinking`. Without `output_config.effort`, the effort comes from the `thinking` budget, using the same OpenAI effort buckets as the Responses conversion. A request that sets `thinking.type` to `disabled` sends no `reasoning_effort`. An adaptive `thinking` request without an effort sends `reasoning_effort: "high"`. Some models get a different reasoning effort, as described after this table. |
 | `tools[].strict` | Kept as set. A tool that omits `strict` is sent without it. |
+| `tool_result.content` | A tool result that omits `content` is sent as an empty tool message. |
+| `tool_choice` | Sent only when the value can require a tool. If no tools remain after conversion, `auto` and `none` are dropped, and `disable_parallel_tool_use` is dropped. A required or named tool choice is still sent, so the provider reports the missing tool. If the choice names only a server tool that Chat Completions cannot send, the request fails before it reaches the provider. |
+| `speed` | `fast` is sent as `service_tier: "priority"`. Other values are dropped. |
 | `stop_sequences` | Sent as `stop`. When the reply has `finish_reason: "stop"` and a string in the vLLM `stop_reason` field or the SGLang `matched_stop` field, the Messages reply has `stop_reason: "stop_sequence"` and that string in `stop_sequence`. A numeric stop-token ID is ignored, so a natural end of turn still returns `stop_reason: "end_turn"`. |
 
-Certain models, such as `gpt-5.3`, reject a Chat Completions request that sets both a reasoning effort and tools. When an Anthropic messages client sends a request with tools to one of these models through a `Completions` provider, the request is sent with `reasoning_effort: "none"`, and any thinking that the client asked for through `thinking` or `output_config.effort` is dropped.
+The OpenAI Chat Completions API rejects function tools with a reasoning effort other than `none` for some reasoning models. When the model name starts with `gpt-` and its version is `5.3` or later, such as `gpt-5.3` or `gpt-6`, a request with tools is sent with `reasoning_effort: "none"`. Any thinking that the client asked for through `thinking` or `output_config.effort` is dropped. If a model does not support the `none` effort, declare the `Responses` format instead.
 
 Older OpenAI chat models whose IDs start with `gpt-3.5`, `gpt-4`, or
 `chatgpt-4o` reject reasoning effort. When an Anthropic messages client sends a

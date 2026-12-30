@@ -2,21 +2,18 @@ Dynamically resolve upstream hosts at request time.
 
 ## About Dynamic Forward Proxy
 
-Dynamic Forward Proxy (DFP) is a filter in Envoy that allows a gateway proxy to act as a generic HTTP(S) forward proxy without the need to preconfigure all possible upstream hosts. Instead, the DFP dynamically resolves the upstream host at request time by using DNS. 
+A Dynamic Forward Proxy (DFP) backend lets agentgateway forward HTTP and HTTPS requests without a predefined list of upstream hosts. Agentgateway determines the destination from the host and port in each request.
 
-DFPs are especially useful in highly dynamic environments where services come up and down frequently. Such churn makes it hard for a service registry to list all available endpoints at a given time. With DFP, you do not need to have pre-defined destinations. This approach gives you more flexibility to resolve endpoints as the request comes in. 
-	
-Another common use case for DFPs is to control and monitor all egress traffic. For example, you can apply policies, such as rate limiting, authentication, authorization, and access logging. You can also easily access metrics for the egress traffic that is routed through the forward proxy. 
+Use a DFP when upstream hosts change frequently or when you want to control and monitor egress traffic. You can apply rate limiting, authentication, and authorization policies, and use access logs and metrics to monitor requests.
 
-DFPs are configured in a Backend resource and an HTTPRoute that routes traffic to the DFP Backend. If a request reaches the gateway proxy, the proxy extracts the host header value from the request and uses DNS to resolve the host to an IP address. Then, the request is forwarded to the resolved IP address.
+To configure a DFP, set `spec.dynamicForwardProxy` on an {{< reuse "agw-docs/snippets/backend.md" >}} and reference it in an HTTPRoute. In this guide, agentgateway reads the hostname from the HTTP `Host` header and uses DNS to resolve it to an IP address. Agentgateway then forwards the request to that address.
 
 ### Considerations
 
 DFPs offer great flexibility for defining routing patterns for your upstream hosts. However, consider the following downsides when using a DFP:
 
 * You cannot configure failover or client-side load balancing policies for DFP-configured routes because no pre-defined upstream hosts exist that determine the desired upstream service.
-* DNS resolution is done at runtime, which can have performance implications. If Envoy detects a new domain name, Envoy pauses the request and synchronously resolves this domain to get the IP address of the endpoint. Then, Envoy caches the IP address locally. 
-
+* Agentgateway resolves hostnames asynchronously. A request for an uncached hostname must wait for the DNS lookup to finish, which can add latency. By default, agentgateway caches the resolved addresses and refreshes them in the background while the hostname is in use.
 
 ## Before you begin
 
@@ -24,7 +21,7 @@ DFPs offer great flexibility for defining routing patterns for your upstream hos
 
 ## Set up a Dynamic Forward Proxy
 
-1. Create a Backend for the Dynamic Forward Proxy.
+1. Create an {{< reuse "agw-docs/snippets/backend.md" >}} with `spec.dynamicForwardProxy` set to `{}`.
    ```yaml
    kubectl apply -f- <<EOF
    apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
@@ -37,7 +34,7 @@ DFPs offer great flexibility for defining routing patterns for your upstream hos
    EOF
    ```
 
-2. Create an HTTPRoute that routes incoming traffic to the DFP Backend.
+2. Create an HTTPRoute that routes incoming traffic to the `dfp-backend` {{< reuse "agw-docs/snippets/backend.md" >}}.
    ```yaml
    kubectl apply -f- <<EOF
    apiVersion: gateway.networking.k8s.io/v1
@@ -57,7 +54,7 @@ DFPs offer great flexibility for defining routing patterns for your upstream hos
    EOF
    ```
 
-3. Send a request to a hostname of your choice, such as `httpbin.org`. The Dynamic Forward Proxy resolves the host at request time and forwards the request to it, so the host's welcome page is returned. Because no upstream hosts are pre-defined in the Backend, you can send a request to any reachable host without changing the configuration. For example, for quick testing, you might send a request with the host header set to an in-cluster service, such as `httpbin.httpbin.svc.cluster.local:8000`.
+3. Send a request to the gateway with the `Host` header set to `httpbin.org`. Agentgateway forwards the request to `httpbin.org`, which returns its welcome page. To test a different destination without changing the configuration, set the `Host` header to an in-cluster service such as `httpbin.httpbin.svc.cluster.local:8000`.
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
@@ -102,13 +99,23 @@ A Dynamic Forward Proxy uses the destination named in each request. Without rest
 
 Examples include the admin interface on `localhost:15000` and the cloud metadata server at `169.254.169.254`, which can issue cloud credentials. This is called server-side request forgery (SSRF).
 
-To prevent this attack, a Dynamic Forward Proxy refuses to connect to the following addresses.
+To prevent this attack, a Dynamic Forward Proxy refuses to connect to the following addresses by default.
 
+{{< version include-if="1.7.x" >}}
 | Address type | IPv4 | IPv6 |
 | -- | -- | -- |
 | Loopback | `127.0.0.0/8` | `::1` |
 | Link-local, including the cloud metadata server | `169.254.0.0/16` | `fe80::/10` |
 | Unspecified, which connects to the local host | `0.0.0.0` | `::` |
+{{< /version >}}
+{{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| Address type | IPv4 | IPv6 |
+| -- | -- | -- |
+| Loopback | `127.0.0.0/8` | `::1/128` |
+| Link-local, including the cloud metadata server | `169.254.0.0/16` | `fe80::/10` |
+| Unspecified, which connects to the local host | `0.0.0.0/8` | `::/128` |
+| Cloud metadata endpoints on IPv6 | Not applicable | `fd20:ce::254/128`, `fd00:ec2::254/128`, `fd00:ec2::23/128` |
+{{< /version >}}
 
 The check has the following scope:
 
@@ -116,7 +123,29 @@ The check has the following scope:
 * **Pod and Service addresses remain reachable.** For example, requests to `httpbin.httpbin.svc.cluster.local:8000` still work.
 * **Only the Dynamic Forward Proxy is checked.** Other backends, such as a Service or a static {{< reuse "agw-docs/snippets/backend.md" >}}, are not affected.
 
-A refused request fails with a `503` response and the body `backend not allowed`.
+A refused request fails with a {{< version include-if="1.7.x" >}}`503`{{< /version >}}{{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`403`{{< /version >}} response and the body `backend not allowed`.
+
+{{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+### Block more destinations {#blocked-cidrs}
+
+To block more ranges, such as an internal network, set the `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS` environment variable on the proxy to a comma-separated list of CIDR ranges. The proxy adds these ranges to the default list.
+
+```yaml
+apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+kind: {{< reuse "agw-docs/snippets/gatewayparameters.md" >}}
+metadata:
+  name: dfp-blocked-cidrs
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+spec:
+  env:
+  - name: AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS
+    value: "10.20.0.0/16,fd42::/16"
+```
+
+Reference the resource from the Gateway, as shown in [Allow loopback destinations](#allow-dynamic-loopback). If a value is not a valid CIDR range, the proxy does not start.
+
+If you set `allowDynamicLoopback`, the proxy skips the whole check, so it also ignores the ranges in this variable.
+{{< /version >}}
 
 ### Allow loopback destinations {#allow-dynamic-loopback}
 
@@ -142,6 +171,7 @@ These steps first verify the default behavior using the proxy's readiness endpoi
    {{< /tabs >}}
 
    Example output:
+   {{< version include-if="1.7.x" >}}
    ```console
    HTTP/1.1 503 Service Unavailable
    content-type: text/plain
@@ -149,8 +179,19 @@ These steps first verify the default behavior using the proxy's readiness endpoi
 
    backend not allowed
    ```
+   {{< /version >}}
+   {{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+   ```console
+   HTTP/1.1 403 Forbidden
+   content-type: text/plain
+   content-length: 19
+
+   backend not allowed
+   ```
+   {{< /version >}}
 
 2. Check the proxy logs for the reason.
+   {{< version include-if="1.7.x" >}}
    ```sh
    kubectl logs deployment/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} | grep loopback
    ```
@@ -159,6 +200,17 @@ These steps first verify the default behavior using the proxy's readiness endpoi
    ```console
    error	request gateway={{< reuse "agw-docs/snippets/namespace.md" >}}/agentgateway-proxy listener=http route=httpbin/dfp-httproute endpoint=localhost:15021 ... http.status=503 protocol=http error="dynamic backend resolved to a loopback or link-local address" reason=NoHealthyBackend
    ```
+   {{< /version >}}
+   {{< version exclude-if="1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+   ```sh
+   kubectl logs deployment/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} | grep 'prohibited address'
+   ```
+
+   Example output:
+   ```console
+   error	request gateway={{< reuse "agw-docs/snippets/namespace.md" >}}/agentgateway-proxy listener=http route=httpbin/dfp-httproute endpoint=localhost:15021 ... http.status=403 protocol=http error="dynamic backend resolved to a prohibited address" reason=Authorization
+   ```
+   {{< /version >}}
 
 3. Create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource that allows loopback destinations.
    ```yaml

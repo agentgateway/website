@@ -51,7 +51,9 @@ Run the OTel Collector as a Docker container on the same host as agentgateway.
    {{% tab name="UI" %}}
    Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
-   1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Access logs** card.
+   {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
+
+   1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click **Access logs**.
    2. In the **OTLP export** section, select **Export logs over OTLP**.
    3. Keep `localhost:4317` for the **Collector host** and **gRPC** for the **Protocol**.
 
@@ -165,7 +167,7 @@ The following example sends only error responses to the OTLP collector while log
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **OTLP export** section, select **Export logs over OTLP**, and keep `localhost:4317` for the **Collector host**.
 3. Enter `response.code >= 400` in the **OTLP filter** field. To set the top-level filter instead, use the **Filter** field in the **Log fields** section.
 
@@ -229,3 +231,53 @@ frontendPolicies:
           - server.address
 ```
 
+### Tune export and retries {#tune-export}
+
+Use `otlp.export` to set batch sizes, queue limits, and concurrency. A smaller queue limits memory use during collector outages but can cause the gateway to drop records sooner. Configure retries in `otlp.policies.retry`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+frontendPolicies:
+  accessLog:
+    otlp:
+      host: localhost:4317
+      policies:
+        retry:
+          attempts: 5
+          backoff: 1s
+          codes: [429, 503]
+      export:
+        batch:
+          maxRecords: 256
+          maxBytes: 2097152
+          interval: 2s
+        queue:
+          maxRecords: 10000
+          maxBytes: 33554432
+        concurrency: 2
+```
+
+| Field | Description |
+|-------|-------------|
+| `export.batch.maxRecords` | Maximum number of records in one export request. Defaults to `512`. |
+| `export.batch.maxBytes` | Maximum encoded size of one export request, in bytes. Defaults to `4194304` (4 MiB). A single larger record is sent alone. |
+| `export.batch.interval` | Maximum time that a record waits before a partial batch is sent. Defaults to `1s` for access logs and `5s` for traces. |
+| `export.queue.maxRecords` | Maximum number of records that are waiting or being exported. Defaults to `65536`. Agentgateway drops records over the limit. |
+| `export.queue.maxBytes` | Maximum encoded size of the records that are waiting or being exported, in bytes. Defaults to `67108864` (64 MiB). Agentgateway drops records over the limit. |
+| `export.concurrency` | Maximum number of export requests in flight. Defaults to `1`. |
+| `policies.retry.attempts` | Maximum number of retries for a failed export request. If you omit the `retry` section, agentgateway retries up to 3 times. |
+| `policies.retry.backoff` | Time to wait between attempts. If you omit the `retry` section, agentgateway waits `1s`. |
+| `policies.retry.codes` | HTTP status codes to retry. Replaces the default codes `408`, `429`, `502`, `503`, and `504`. The retry limit also applies to connection errors and timeouts. |
+
+To see whether records are exported or dropped, check the export metrics.
+
+```sh
+curl -s localhost:15020/metrics | grep agentgateway_telemetry_export_records_total
+```
+
+The `outcome` label shows whether the gateway exported records or dropped them. For example, `queue_full` indicates a full queue and `retries_exhausted` indicates that all retries failed.
+
+```console
+agentgateway_telemetry_export_records_total{signal="logs",outcome="exported"} 12
+agentgateway_telemetry_export_records_total{signal="logs",outcome="retries_exhausted"} 1
+```

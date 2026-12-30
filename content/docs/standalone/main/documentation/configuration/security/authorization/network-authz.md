@@ -14,7 +14,9 @@ Network authorization uses [CEL expressions]({{< link-hextra path="/reference/ce
 
 ## Configuration
 
-Configure network authorization as a frontend policy under `frontendPolicies.networkAuthorization`.
+Configure network authorization as a frontend policy under `frontendPolicies.networkAuthorization`. To apply rules to the connections of one gateway only, set `networkAuthorization` under `gateways.<name>.frontendPolicies` instead, as in the [Require TLS SNI](#require-tls-sni) example.
+
+Rules on a gateway combine with the top-level rules. They do not replace them. Any `deny` rule rejects the connection, every `require` rule must match, and when any `allow` rules exist, the connection must match an `allow` rule from either place. A gateway therefore cannot relax a top-level rule.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -69,10 +71,10 @@ The following CEL variables are available in network authorization rules. For ev
 | `source.subject`, `source.subjectCn`, `source.issuer` | `string` | Subject, subject common name (CN), and issuer of the client certificate. |
 | `destination.address` | `string` | IP address on agentgateway that the downstream connection was made to. This is the local address of the listener, not the address of the backend that the connection is routed to. |
 | `destination.port` | `uint` | Port on agentgateway that the downstream connection was made to. |
-| `destination.hostname` | `string` | Server Name Indication (SNI) hostname that agentgateway read from the TLS handshake. Set only on listeners with the `TLS` protocol. Unset on HTTP and HTTPS listeners, even when the client sends SNI, and when the client sends no SNI. See the warning that follows. |
+| `destination.hostname` | `string` | The Server Name Indication (SNI) hostname that the client sends during the TLS handshake on a `TLS` or `HTTPS` listener. |
 
 > [!WARNING]
-> `destination.hostname` is set only on listeners with the `TLS` protocol. It is unset on HTTP and HTTPS listeners, even when the client sends SNI, and for clients that send no SNI. A `require` rule that references an unset variable never matches, so the rule denies every such connection. Verify it against the traffic you expect before you rely on it.
+> On HTTP listeners or when the client omits SNI, `destination.hostname` is unset. A `require` rule that compares it to a hostname rejects these connections.
 
 > [!WARNING]
 > `source.port` and `destination.port` are unsigned integers. Comparisons with a plain integer, such as `source.port > 1024`, work. Arithmetic with a plain integer, such as `source.port % 2 == 0`, fails to evaluate, so the rule never matches. Convert the port with `int(source.port)`, or write the number as an unsigned integer, such as `2u`.
@@ -119,13 +121,25 @@ Do not compare `source.identity` with a SPIFFE ID string. `source.identity` is a
 
 ### Require TLS SNI
 
-For TLS connections, use `destination.hostname` to require a specific SNI hostname before the connection proceeds. Because this is a `require` rule, a connection that carries no SNI does not match it and is rejected. Apply the policy only to listeners with the `TLS` protocol.
+This HTTPS gateway accepts only connections that specify `db.internal.example.com` as the SNI hostname.
+
+Set the rule under `gateways.default.frontendPolicies`. A top-level `frontendPolicies` rule applies to every gateway and would block all HTTP listeners. Rules on a gateway are added to any top-level rules instead of replacing them, so a top-level rule that blocks this gateway's traffic still applies.
 
 ```yaml
-frontendPolicies:
-  networkAuthorization:
-    rules:
-    - require: 'destination.hostname == "db.internal.example.com"'
+gateways:
+  default:
+    port: 3443
+    protocol: HTTPS
+    tls:
+      cert: certs/cert.pem
+      key: certs/key.pem
+    frontendPolicies:
+      networkAuthorization:
+        rules:
+        - require: 'destination.hostname == "db.internal.example.com"'
+routes:
+- backends:
+  - host: localhost:8080
 ```
 
 ### Layered L4+L7 controls

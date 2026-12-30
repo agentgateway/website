@@ -49,7 +49,7 @@ You can configure the keys and budgets in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Start agentgateway with a database, the catalog, and a model, but no API key authentication. You add the authentication, the keys, and the budgets in the UI. The UI cannot add the `config.database` or `config.modelCatalog` settings.
+1. Create a configuration with a database, the catalog, a gateway, and a model, but no API key authentication. You add the authentication, the keys, and the budgets in the UI. The UI cannot add the `config.database` or `config.modelCatalog` settings. The UI sets up authentication on a gateway, so the `gateways` section is required.
 
    ```sh
    cat <<'EOF' > config.yaml
@@ -59,6 +59,9 @@ You can configure the keys and budgets in the UI or in your configuration file.
        url: sqlite://budgets.db
      modelCatalog:
      - file: ./catalog.json
+   gateways:
+     default:
+       port: 4000
    llm:
      models:
      - name: "*"
@@ -66,11 +69,17 @@ You can configure the keys and budgets in the UI or in your configuration file.
        params:
          apiKey: "$OPENAI_API_KEY"
    EOF
-   agentgateway -f config.yaml
    ```
 
-2. Open **LLM** > **Virtual API Keys** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/keys](http://localhost:15000/ui/llm/keys).
-3. Click **Enable API key auth**. From the **Validation mode** dropdown, select **Strict**, and click **Enable API key auth** again.
+2. Start agentgateway.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open **Access** > **API Keys** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/access/api-keys](http://localhost:15000/ui/access/api-keys).
 4. Click **New key**, and create the `team-a` key.
    1. Enter `team-a` for the **Name**. The UI writes the name to `metadata.name`.
    2. From the **Key value** dropdown, select **Use custom key**, and enter `sk-team-a-abc123def456`.
@@ -86,7 +95,29 @@ You can configure the keys and budgets in the UI or in your configuration file.
    * **Key value**: `sk-team-b-xyz789uvw012`
    * **Budget**: `daily-tokens`, `24h`, `250`, **Tokens**, **Audit only**
 
-The UI writes the same `apiKey` policy as the **Config file** tab, with two differences. It saves a hash of each key (`keyHash`) instead of the raw value, unless you select **Store raw key**. It also adds `agentgateway.dev/` entries to each key's metadata, such as a key hint and a creation time. If the configuration has no `config.database`, the **Budgets** section shows a **Database required** warning.
+7. Require a key for LLM requests. Until you finish this step, agentgateway still accepts requests that have no key.
+   1. Open **Access** > **Authentication**.
+   2. For **API keys**, click **Set up**. In the drawer, click **Save policy**.
+   3. For **API keys**, find **Accepted by**, and select **LLM**.
+   4. Click **Save**. The **Access summary** shows **Needs API keys** for LLM.
+
+8. Verify that agentgateway rejects a request that has no key.
+
+   ```sh
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4000/v1/chat/completions \
+     -H "Content-Type: application/json" \
+     -d '{"model": "gpt-5", "messages": [{"role": "user", "content": "Hello!"}]}'
+   ```
+
+   Example output:
+
+   ```txt
+   401
+   ```
+
+The UI and the **Config file** tab store keys in different places. The UI creates shared keys in the top-level `apiKeys` section, which LLM, MCP, and the UI can all accept. The **Config file** tab creates keys in `llm.policies.apiKey` that work only for LLM requests. Budgets work the same way for both.
+
+The UI saves a hash of each key (`keyHash`) instead of the raw value, unless you select **Store raw key**. It also adds `agentgateway.dev/` entries to each key's metadata, such as an ID and a creation time. If the configuration has no `config.database`, the **Budgets** section shows a **Database required** warning.
 
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 {{% /tab %}}
@@ -146,14 +177,14 @@ The `team-a` key has a dollar budget that blocks requests when the budget is exh
 | `config.modelCatalog` | Catalog sources that price each request. A `USD` budget requires a catalog entry for every model that the key uses. A `Tokens` budget does not. |
 | `key` | The API key value. Give every entry in `apiKey.keys` a different value. When two entries have the same value, agentgateway keeps only the last entry, with its metadata and budgets. The configuration still loads without an error or a log message. |
 | `metadata.name` | Identifies the key in budget counts, logs, and the admin API. A key that has a budget requires this field. |
-| `budgets` | List of budgets that are charged independently. A key can have several budgets, such as an hourly dollar cap and a monthly dollar cap. |
+| `budgets` | List of budgets that are charged independently. A key can have several budgets, such as an hourly dollar cap and a monthly dollar cap. Budgets apply only to LLM requests that reach an AI backend. If the same API key protects non-LLM traffic, agentgateway authenticates that traffic but does not check, charge, or block it with the key's budgets. |
 | `budgets[].name` | Names the budget within its key. The name must be unique among that key's budgets. |
 | `budgets[].limit.unit` | `USD` to cap realized cost, or `Tokens` to cap token usage. |
 | `budgets[].limit.amount` | The maximum usage for the budget. A `Tokens` amount must be a whole number. A `USD` amount takes up to nine decimal places. |
 | `budgets[].window` | Optional rolling-window block. Omit this block when the budget must keep accumulating usage and never reset. |
 | `budgets[].window.rolling` | Length of the fixed usage window, such as `1h`, `24h`, or `30d`. Windows are aligned to the Unix epoch rather than to the key's first request. Changing the length of an existing budget resets its usage to zero. For more information, see [How budget windows work]({{< link-hextra path="/documentation/llm/cost-controls/budget-limits/#how-budget-windows-work" >}}). |
 | `budgets[].onBudgetExceeded` | `Block` to reject requests with a `429` after the limit is passed, or `Audit` to record the overage and allow the request. |
-| `allowedModels` | Model name patterns that can match the request's top-level model. Omit the field to leave the key unconstrained. For more information, see [Limit model access per key](#limit-model-access-per-key). |
+| `allowedModels` | Model name patterns that can match the model requested from the `llm` model router. Omit the field to leave the key unconstrained. Routes with an `ai` backend do not check this field. For more information, see [Limit model access per key](#limit-model-access-per-key). |
 
 > [!WARNING]
 > A `USD` budget charges nothing unless the catalog prices the models that the key uses. Agentgateway does not report an error in this case. The budget stays at zero usage and never rejects a request. Before you rely on a `USD` budget, confirm that the access log records `agw.ai.usage.cost.total` for the traffic that the budget covers.
@@ -316,7 +347,7 @@ agentgateway -f config.yaml
    }
    ```
 
-The `agctl standalone budgets` command and the API report usage only. To change a budget, [update the key with agctl]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#agctl-update" >}}), edit your configuration file, or use the built-in [UI]({{< link-hextra path="/documentation/setup/ui/" >}}) on the same **LLM > Virtual API Keys** page that lists your keys.
+The `agctl standalone budgets` command and the API report usage only. To change a budget of an LLM-only key, [update the key with agctl]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#agctl-update" >}}). You can also edit your configuration file, or use the built-in [UI]({{< link-hextra path="/documentation/setup/ui/" >}}) on the **Access** > **API Keys** page.
 
 ### Step 7: Try a token budget
 
@@ -356,11 +387,11 @@ The `team-b` key that you configured in Step 2 caps tokens rather than dollars. 
 
 ## Limit model access per key
 
-The `allowedModels` field limits the top-level model that an API key can request. Provider server-side tools, such as the Anthropic advisor tool, can use models outside the list. The field is independent of budgets, so it needs no database and no catalog, and you can use it on its own.
+The `allowedModels` field limits the model that an API key can request from the `llm` model router. Routes with an `ai` backend do not check this field. Provider server-side tools, such as the Anthropic advisor tool, can use models outside the list. The field is independent of budgets, so it needs no database and no catalog, and you can use it on its own.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open **LLM** > **Virtual API Keys**, and click the **Edit key** icon for the `team-a` key. To create a key instead, click **New key**.
+1. Open **Access** > **API Keys**, and click the **Edit key** icon for the `team-a` key. To create a key instead, click **New key**.
 2. Expand **Model access**, and select **Selected models**.
 3. In the **Allowed model patterns** field, enter `gpt-5*`, and click **Add**. Then add `claude-sonnet-5` in the same way.
 
@@ -389,6 +420,8 @@ llm:
 
 Each entry is an exact model name or a pattern with one `*` wildcard, such as a `gpt-5*` prefix or a `*-mini` suffix. When the top-level model does not match the list, agentgateway rejects the request before it reaches a provider. The response has a `403` status code and the `model_not_allowed` code.
 
+For a virtual model, `allowedModels` checks the requested virtual model name, not the concrete target model that the virtual model selects.
+
 To create a key with model restrictions and a budget from the command line, see [Set up virtual keys (agctl)]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#agctl-create" >}}).
 
 | Value | Effect |
@@ -404,13 +437,13 @@ llm:
   models:
   - name: gpt-5
     # ...
-  - name: gpt-5-mini
+  - name: {{< reuse "agw-docs/snippets/openai-model.md" >}}
     # ...
   - name: claude-sonnet-5
     # ...
 ```
 
-A key with `allowedModels: ["gpt-5*"]` sees `gpt-5` and `gpt-5-mini`. A key with no `allowedModels` sees all three. A key with an empty list sees none.
+A key with `allowedModels: ["gpt-5*"]` sees `gpt-5` and `{{< reuse "agw-docs/snippets/openai-model.md" >}}`. A key with no `allowedModels` sees all three. A key with an empty list sees none.
 
 For wildcard names such as `"*"`, agentgateway lists matching model IDs from the catalog. It checks each ID against `allowedModels`. With `llm.discovery: disabled`, agentgateway lists the pattern itself. For more information, see [Wildcard expansion]({{< link-hextra path="/documentation/llm/api-types/models/#wildcard-expansion" >}}).
 

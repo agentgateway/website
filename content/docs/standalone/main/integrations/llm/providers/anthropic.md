@@ -30,10 +30,12 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
-4. From the **Provider** dropdown, select **Anthropic**.
-5. Keep the default `anthropic/*` in the **Incoming model match** field.
-6. For the **Provider API key**, select **Env var**, and enter `ANTHROPIC_API_KEY`.
-7. For **Outgoing model**, keep **Strip anthropic/**. This option removes the `anthropic/` prefix before the request is forwarded. To send every request to one model instead, select **Explicit**, and enter the model name. This option sets `params.model`.
+4. Under **Provider**, click **Anthropic**.
+5. Under **Connect**, select **Read from an environment variable** for the key, and enter `ANTHROPIC_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
+6. Click **Continue**.
+7. Under **Models**, keep **All models**, which matches `anthropic/*`.
+
+   {{< reuse "agw-docs/standalone/llm/providers/ui-models-all.md" >}}
 
    {{< reuse-image src="img/ui-llm-add-model-anthropic-prefix.png" srcDark="img/ui-llm-add-model-anthropic-prefix-dark.png" alt="Add model drawer with Anthropic selected as the provider, anthropic/* as the incoming model match, and ANTHROPIC_API_KEY as the environment variable for the provider API key" >}}
 
@@ -115,6 +117,8 @@ Example response:
 ## Send inline files through Chat Completions {#send-inline-files-through-chat-completions}
 
 In a `/v1/chat/completions` request to Anthropic, agentgateway converts an inline `file` content part to an Anthropic `document` block. For the required `file.file_data` format and the file parts that the conversion rejects, see [File parts on a converted route]({{< link-hextra path="/documentation/llm/api-types/completions/#file-parts-on-a-converted-route" >}}).
+
+For a streaming request, agentgateway converts the Anthropic Messages stream back to Chat Completions chunks. For the finish reasons and error behavior, see [Streamed replies from Messages providers]({{< link-hextra path="/documentation/llm/api-types/completions/#streamed-replies-from-messages-providers" >}}).
 
 ## Token counting
 

@@ -6,8 +6,6 @@ Agentgateway exposes an OpenAI-compatible API. Point the SDK's base URL at agent
 
 {{< reuse "agw-docs/snippets/prereq-agentgateway.md" >}}
 
-{{< reuse "agw-docs/snippets/llm-client-setup-callout.md" >}}
-
 ## Example agentgateway configuration
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
@@ -25,6 +23,9 @@ You can configure agentgateway in the UI or in your configuration file.
 {{% version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 {{< reuse "agw-docs/pages/agentgateway/integrations/llm-clients/openai-sdk-config.md" >}}
 {{% /version %}}
+
+> [!TIP]
+> **Using Python or Node.js?** Use [Client Setup]({{< link-hextra path="/documentation/setup/ui/launch-ui/#client-setup" >}}) to generate example code for your gateway, or follow the manual steps below. For Go, use the manual steps.
 
 ## Python
 

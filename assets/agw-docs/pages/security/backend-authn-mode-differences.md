@@ -16,7 +16,10 @@ Which methods each mode supports:
 | GitHub Copilot | `backendAuth: copilot` | {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x" >}}`ai.provider.copilot` with `policies.auth.secretRef`{{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x" >}}Not available{{< /version >}} |
 | Signed JWT | `jwtSign`, in 1.5.x and later | `jwtSign`, in 1.5.x and later |
 | OAuth token exchange | `oauthTokenExchange` | `oauthTokenExchange` |
-| Cross App Access | `crossAppAccess` | `crossAppAccess` |
+| Cross App Access | `crossAppAccess` | `crossAppAccess` |{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| Identity chaining | `crossAppAccess.profile: identityChaining` | Not available |
+| Workload authorization grant | `workloadAuthorizationGrant` | Not available |
+| OAuth client credentials | `oauthClientCredentials` | `oauthClientCredentials` |{{< /version >}}
 | Extra credentials | `credentials` | `credentials` |
 
 Where the two differ in shape:

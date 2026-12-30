@@ -139,12 +139,12 @@ Use this pattern when only known clients may use the proxy. Route mode sends the
    frontendPolicies:
      connect:
        mode: route
-   binds:
-   - port: 3000
-     listeners:
-     - name: connect
-       protocol: HTTP
-       policies:
+   gateways:
+     default:
+       port: 3000
+       listeners:
+       - name: connect
+         protocol: HTTP
          basicAuth:
            htpasswd:
              file: htpasswd.txt
@@ -154,13 +154,14 @@ Use this pattern when only known clients may use the proxy. Route mode sends the
              header:
                name: proxy-authorization
                prefix: "Basic "
-       routes:
-       - name: egress-allowlist
-         hostnames:
-         - pypi.org
-         - files.pythonhosted.org
-         backends:
-         - dynamic: {}
+   routes:
+   - name: egress-allowlist
+     gateways: default/connect
+     hostnames:
+     - pypi.org
+     - files.pythonhosted.org
+     backends:
+     - dynamic: {}
    EOF
    ```
 
@@ -409,22 +410,34 @@ A dynamic backend uses the destination named in each request. Without restrictio
 
 Examples include the admin interface on `localhost:15000` and the cloud metadata server at `169.254.169.254`, which can issue cloud credentials. This is called server-side request forgery (SSRF).
 
-To prevent this attack, a dynamic backend refuses to connect to the following addresses.
+To prevent this attack, a dynamic backend refuses to connect to the following addresses by default.
 
 | Address type | IPv4 | IPv6 |
 | -- | -- | -- |
-| Loopback | `127.0.0.0/8` | `::1` |
+| Loopback | `127.0.0.0/8` | `::1/128` |
 | Link-local, including the cloud metadata server | `169.254.0.0/16` | `fe80::/10` |
-| Unspecified, which connects to the local host | `0.0.0.0` | `::` |
+| Unspecified, which connects to the local host | `0.0.0.0/8` | `::/128` |
+| Cloud metadata endpoints on IPv6 | Not applicable | `fd20:ce::254/128`, `fd00:ec2::254/128`, `fd00:ec2::23/128` |
 
 The check has the following scope:
 
 * **Checks run after DNS resolution.** Hostnames resolving to blocked addresses, such as `localhost`, are also blocked. The check covers IPv4-mapped forms of blocked addresses, such as `::ffff:127.0.0.1`.
-* **Private networks remain reachable.** To restrict destinations in ranges such as `10.0.0.0/8` and `192.168.0.0/16`, use route `hostnames` allowlists.
+* **Private networks remain reachable.** To restrict destinations in ranges such as `10.0.0.0/8` and `192.168.0.0/16`, use route `hostnames` allowlists, or [block more destinations](#blocked-cidrs).
 * **Only dynamic backends are checked.** A backend with a fixed address, such as `host: localhost:8080`, still connects to loopback.
 * **CONNECT requests are checked.** In both tunnel mode and route mode, a CONNECT request that a route sends to a dynamic backend is checked before agentgateway connects to the destination.
 
 A refused request fails with a `403` response and the body `backend not allowed`. The request log records the reason as `dynamic backend resolved to a prohibited address`.
+
+### Block more destinations {#blocked-cidrs}
+
+To block more ranges, set the `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS` environment variable to a comma-separated list of CIDR ranges. Agentgateway adds these ranges to the default list.
+
+```sh
+export AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS=10.0.0.0/8,192.168.0.0/16
+agentgateway -f egress.yaml
+```
+
+If a value is not a valid CIDR range, agentgateway does not start. If you set `allowDynamicLoopback`, agentgateway skips the whole check, so it also ignores the ranges in this variable.
 
 ### Allow loopback destinations {#allow-dynamic-loopback}
 
@@ -439,17 +452,19 @@ These steps first verify the default behavior using agentgateway's readiness end
    ```yaml
    cat <<EOF > egress-loopback.yaml
    # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
-   binds:
-   - port: 3000
-     listeners:
-     - name: forward
-       protocol: HTTP
-       routes:
-       - name: local-services
-         hostnames:
-         - localhost
-         backends:
-         - dynamic: {}
+   gateways:
+     default:
+       port: 3000
+       listeners:
+       - name: forward
+         protocol: HTTP
+   routes:
+   - name: local-services
+     gateways: default/forward
+     hostnames:
+     - localhost
+     backends:
+     - dynamic: {}
    EOF
    ```
 
@@ -474,7 +489,7 @@ These steps first verify the default behavior using agentgateway's readiness end
 
    The agentgateway log records the reason.
    ```console
-   error	request gateway=default/default listener=forward route=default/local-services endpoint=localhost:15021 ... http.status=403 protocol=http error="dynamic backend resolved to a prohibited address" reason=Authorization
+   error	request gateway=default/default listener=default/forward route=default/local-services endpoint=localhost:15021 ... http.status=403 protocol=http error="dynamic backend resolved to a prohibited address" reason=Authorization
    ```
 
 4. Stop agentgateway. Then add the `config.backend.allowDynamicLoopback` setting to the top of the configuration file.
