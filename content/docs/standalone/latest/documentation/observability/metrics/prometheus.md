@@ -125,9 +125,10 @@ The Prometheus Operator that this chart installs discovers scrape targets throug
 
    {{< reuse-image src="img/prometheus-query.png" srcDark="img/prometheus-query-dark.png"  >}}
 
-9. When you are done, remove the stack and the namespace.
+9. When you are done, remove the stack and the namespace. Delete the Prometheus resource first, while the Prometheus Operator still runs. The resource carries a finalizer that only the operator removes, so if the operator is uninstalled first, the `monitoring` namespace can stay in `Terminating`.
 
    ```sh
+   kubectl delete prometheus kube-prometheus-stack-prometheus -n monitoring
    helm uninstall kube-prometheus-stack -n monitoring
    kubectl delete namespace monitoring
    ```

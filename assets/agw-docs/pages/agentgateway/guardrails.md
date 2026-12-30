@@ -303,6 +303,15 @@ EOF
 
 By default, agentgateway calls `POST /request` and `POST /response` on the webhook target.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+
+#### Optional: Retry failed webhook calls {#webhook-retry}
+
+To retry a failed call, add `policies.retry` alongside `webhook` in the request guard, response guard, or both. These policies apply in addition to the webhook backend's policies. Regex guards do not support `policies`.
+
+For an example and details about timeouts and `failureMode`, see [Retry provider calls]({{< link-hextra path="/documentation/llm/guardrails/overview/#retry" >}}).
+{{< /version >}}
+
 {{< version exclude-if="1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 #### Optional: Configure the webhook timeout {#webhook-timeout}
 

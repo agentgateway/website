@@ -77,7 +77,7 @@ The gateway reads the private key from the `signingKey` entry of a Secret in the
    | Field | Description |
    | -- | -- |
    | `signingKeyRef` | Required Secret in the policy's namespace that holds the PEM-encoded RSA or EC private key under the `signingKey` data key. |
-   | `alg` | JWS signing algorithm: `RS256` (default), `RS384`, `RS512`, `PS256`, `ES256`, or `ES384`. The algorithm must match the key family. The `RS` and `PS` algorithms need an RSA key, and the `ES` algorithms need an EC key. |
+   | `alg` | JWS signing algorithm: `RS256` (default), `RS384`, `RS512`, `PS256`, `ES256`, or `ES384`. The algorithm must match the key family. The `RS` and `PS` algorithms need an RSA key, and the `ES` algorithms need an EC key. The API server rejects any other value, such as `HS256` or `none`. |
    | `kid` | Optional `kid` header that the gateway stamps on every token. Omit the field and the gateway writes no `kid` header. |
    | `claims` | Optional static claims that the gateway copies into every token, such as `iss`, `sub`, and `aud`. A value can be any JSON value, including a number or an array. The `iat`, `exp`, and `nbf` claims are reserved for the signer, and the controller rejects them. |
    | `ttl` | Optional token lifetime that the gateway uses for `exp`. Defaults to `300s`. |
@@ -115,6 +115,84 @@ The gateway reads the private key from the `signingKey` entry of a Secret in the
    curl -s "http://$INGRESS_GW_ADDRESS:80/headers" -H "host: www.example.com" | python3 -c 'import sys,json; print(json.load(sys.stdin)["headers"]["Authorization"][0])'
    ```
 
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+## Add per-request claims {#add-per-request-claims}
+
+Use Common Expression Language (CEL) expressions in `claimExpressions` to compute JWT claims from each request. The result can be a string, number, boolean, list, or map.
+
+1. Update the sample policy to require a subject and optionally include groups. Use these headers only for testing.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: jwt-sign-backend-auth
+     namespace: httpbin
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: HTTPRoute
+       name: httpbin
+     backend:
+       auth:
+         jwtSign:
+           signingKeyRef:
+             name: jwt-signing-key
+           alg: ES256
+           kid: my-signing-key
+           claims:
+             iss: my-gateway
+             aud: https://myaccount.snowflakecomputing.com
+           claimExpressions:
+             sub: request.headers["x-user-id"]
+             groups: 'request.headers["x-user-groups"].split(",")'
+           requiredClaims:
+           - sub
+           ttl: 60s
+   EOF
+   ```
+
+   {{< reuse "agw-docs/snippets/review-table.md" >}}
+
+   | Field | Description |
+   | -- | -- |
+   | `claimExpressions` | Maps claim names to CEL expressions. Use nonempty names that differ from the static `claims` keys. The signer reserves `iat`, `exp`, and `nbf`. |
+   | `requiredClaims` | Lists required names from `claims` or `claimExpressions`. If an expression fails or returns null, the gateway omits optional claims and returns `500` for required claims. |
+
+   > [!WARNING]
+   > Clients can forge headers. In production, use headers only if a trusted proxy overwrites them. Otherwise, use verified claims such as `jwt.sub` from [JWT authentication]({{< link-hextra path="/documentation/security/extauth/jwt/setup/" >}}) or [OIDC browser authentication]({{< link-hextra path="/documentation/security/extauth/oidc/" >}}).
+
+2. Send a request with both headers, and decode the payload of the token that the backend received.
+
+   ```sh
+   curl -s "http://$INGRESS_GW_ADDRESS:80/headers" -H "host: www.example.com" \
+     -H "x-user-id: alice" -H "x-user-groups: dev,ops" | python3 -c '
+   import sys,json,base64
+   tok=json.load(sys.stdin)["headers"]["Authorization"][0].split()[1]
+   print(json.dumps(json.loads(base64.urlsafe_b64decode(tok.split(".")[1]+"=="))))'
+   ```
+
+   Example output:
+
+   ```
+   {"aud": "https://myaccount.snowflakecomputing.com", "iss": "my-gateway", "groups": ["dev", "ops"], "sub": "alice", "iat": 1798583035, "exp": 1798583105}
+   ```
+
+3. Send a request without the headers. The `sub` claim is required, so the gateway rejects the request and does not forward it to the backend.
+
+   ```sh
+   curl -s -w "\n%{http_code}\n" "http://$INGRESS_GW_ADDRESS:80/headers" -H "host: www.example.com"
+   ```
+
+   Example output:
+
+   ```
+   backend authentication failed
+   500
+   ```
+{{% /version %}}
+
 ## Troubleshoot
 
 A `jwtSign` policy that the gateway cannot use fails closed. The gateway rejects every request on the route instead of forwarding an unsigned one. Requests return a `500` with a general message, which deliberately does not name the credential that the gateway could not resolve.
@@ -145,11 +223,7 @@ kubectl get {{< reuse "agw-docs/snippets/policy.md" >}} jwt-sign-backend-auth -n
 | `secret <namespace>/<name> missing signingKey value` | The Secret exists, but it has no `signingKey` data key. A key that is stored under any other name, such as `privateKey`, produces this message. |
 | `jwtSign claim "iat" is reserved for the signer and cannot be configured` | A reserved claim (`iat`, `exp`, or `nbf`) is set under `claims`. The API server accepts the policy, because the `claims` map is opaque to CRD validation, and the controller rejects it afterwards. |
 
-<!-- TODO troubleshooting
-
-> [!WARNING]
-> One failure does not appear in the policy status at all. The controller passes the private key to the gateway without parsing it, so the controller cannot detect an `alg` that disagrees with the key family. A policy that asks for `RS256` while it points at an EC key reports itself completely healthy, with the reason `Valid` and the message `Policy accepted`, while every request on the route returns the `500` that is shown earlier. If `jwtSign` fails on a policy that reads as valid, check `alg` against the key type before anything else.
--->
+A problem with the private key itself does not appear in the policy status. The controller passes the key to the gateway without parsing the key. If the `signingKey` entry does not hold a PEM-encoded private key or if the key family does not match `alg`, the policy still reports `Valid`. Every request on the route then fails with the `500` that is shown earlier. For example, a policy that sets `RS256` and points at an EC key fails this way. If `jwtSign` fails on a policy that reports `Valid`, check the key and the `alg` value first.{{< version include-if="1.5.x,1.6.x" >}} The Gateway also gets an `AgentGatewayNackError` event with a message that contains `jwtSign configuration is invalid`. For more information about the event, see [xDS NACK metrics and events]({{< link-hextra path="/documentation/observability/metrics/nacks/" >}}).{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}} The Gateway also gets an `AgentGatewayConfigWarning` event with a message that contains `jwtSign configuration is invalid`. For more information about the event, see [View configuration warnings]({{< link-hextra path="/documentation/observability/metrics/nacks/#config-warnings" >}}).{{< /version >}}
 
 ## Cleanup
 

@@ -219,6 +219,35 @@ To send a request with a client certificate, pass the certificate and its key to
 curl --cacert ./certs/ca.pem --cert ./certs/client.pem --key ./certs/client.key https://localhost:3443/
 ```
 
+### Use SPIFFE identities {#spiffe}
+
+Use the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api) to get the server certificate and trusted CAs. Register the gateway with a provider such as SPIRE and set `config.spiffe.endpoint` to its socket address.
+
+Set `tls.spiffe` instead of `cert`, `key`, and `root`. Each client must present a SPIFFE certificate (X.509-SVID).
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+config:
+  spiffe:
+    endpoint: unix:///tmp/spire-agent/public/api.sock
+gateways:
+  https:
+    port: 3443
+    protocol: HTTPS
+    tls:
+      spiffe:
+        additionalTrustDomains:
+        - partner.example
+routes:
+- gateways: [https]
+  backends:
+  - host: httpbin:8080
+```
+
+Replace `httpbin:8080` with your backend address. By default, the gateway trusts clients only from its own domain. For each domain in `additionalTrustDomains`, the Workload API must supply a trust bundle.
+
+To allow only specific clients, check the `source.spiffeId` variable in an [authorization policy]({{< link-hextra path="/documentation/configuration/security/authorization/http-authz/" >}}).
+
 ### Restrict TLS versions and cipher suites {#tls-versions}
 
 By default, an HTTPS listener accepts TLS 1.2 and TLS 1.3 connections with any of the default cipher suites. To narrow these settings for one listener, set the `minTLSVersion`, `maxTLSVersion`, and `cipherSuites` fields in the listener's `tls` section. The following example accepts only TLS 1.3 connections that use the `TLS_AES_256_GCM_SHA384` cipher suite.

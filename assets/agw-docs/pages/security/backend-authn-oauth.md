@@ -284,7 +284,7 @@ EOF
    | `actorToken` | Optional RFC 8693 delegation actor token (`TokenExchange` grant only). Takes the same `tokenType` values as `subjectToken`. |
    | `requestedTokenType` | Optional token type to request, limited to `AccessToken`, `Jwt`, or `IdToken`, and valid only with the `TokenExchange` grant type. The response must return the type that you request. See [Request a token type](#requested-token-type). |
    | `location` | Where to place the exchanged token in the backend request. Defaults to the `Authorization` header. |
-   | `additionalParams` | Extra form parameters appended to the token request. Values are CEL expressions. |
+   | `additionalParams` | Extra form parameters appended to the token request. Values are CEL expressions. You cannot set a parameter that has its own field or that the gateway sets itself: `grant_type`, `subject_token`, `subject_token_type`, `actor_token`, `actor_token_type`, `assertion`, `audience`, `resource`, `scope`, `requested_token_type`, `client_id`, `client_secret`, `client_assertion`, or `client_assertion_type`. |
    | `cache` | In-memory token cache. Defaults to 8192 entries. Set `inMemory.maxEntries: 0` to disable. |
 
 ## Verify the exchange
