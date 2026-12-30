@@ -18,13 +18,13 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
 
 1. Run agentgateway with your LLM configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-existing.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-2. Open the [LLM playground](http://localhost:15000/ui/llm/playground/).
+2. Open the [LLM playground](http://localhost:4000/ui/llm/playground/).
 
 3. If you see a **Browser access is not allowed** notice, click **Apply CORS** so the playground can call the LLM listener from the UI.
 

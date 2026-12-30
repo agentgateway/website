@@ -52,6 +52,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { lineAtLeast } from './resolve-image.mjs';
+
 const MODES = [
   'test:standalone',
   'test:welcome',
@@ -79,7 +81,19 @@ const MODES = [
   'test:ui-tabs-g',
   'test:ui-tabs-h',
   'test:ui-tabs-i',
+  'test:ui-tabs-j',
 ];
+
+// The first docs line of a mode whose every capture needs that line. On an older line, such as
+// `latest` before the release, the mode does not run. Its committed baselines stay, and it gets no
+// inputs record, which would wrongly say that they were captured from the current spec.
+const MODE_SINCE = {
+  'test:ui-tabs-b': '1.9',
+  'test:ui-tabs-c': '1.9',
+  'test:ui-tabs-d': '1.9',
+  'test:ui-tabs-e-listeners': '1.9',
+  'test:ui-tabs-j': '1.9',
+};
 
 const extra = process.argv.slice(2);
 const npm = (args) => spawnSync('npm', args, { stdio: 'inherit' }).status ?? 1;
@@ -194,6 +208,13 @@ const skipped = [];
 const timings = [];
 const recaptured = [];
 for (const mode of MODES) {
+  // Not for this docs line: its committed baselines are this line's real captures, so it is not
+  // added to `skipped`, and sync-docs still publishes and compares against them.
+  const since = MODE_SINCE[mode];
+  if (since && !lineAtLeast(VERSION || 'latest', since)) {
+    timings.push(`${mode.padEnd(28)}     -   skipped, needs docs ${since} or later`);
+    continue;
+  }
   if (deadline && Date.now() / 1000 >= deadline) {
     skipped.push(mode);
     timings.push(`${mode.padEnd(28)}     -   SKIPPED (past CAPTURE_DEADLINE)`);

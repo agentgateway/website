@@ -43,8 +43,8 @@ test.describe('Traffic add drawers', () => {
     await page.goto('/ui/traffic/routes');
     await page.waitForLoadState('networkidle');
     await dismissWelcome(page);
-    await expect(page.getByRole('heading', { name: /traffic routes/i })).toBeVisible();
-    await page.getByRole('button', { name: /add route/i }).click();
+    await expect(page.getByRole('heading', { name: 'Traffic Routes', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /add route/i }).first().click();
     const drawer = page.getByRole('dialog');
     // http-proxy is the only gateway, so the drawer selects it by default.
     await expect(dropdownValue(drawer.getByRole('combobox', { name: 'Gateway' }))).toHaveText(/http-proxy/);

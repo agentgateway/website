@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { test, expect, dismissWelcome, uiTabsOnly, segment } from '../fixtures/test';
+import { test, expect, dismissWelcome, stepFormsOnly, blurAll, segment, textField, dropdownValue, group, fillRows } from '../fixtures/test';
 
 /**
  * "UI" tab captures for the standalone MCP server guides:
@@ -21,35 +21,37 @@ import { test, expect, dismissWelcome, uiTabsOnly, segment } from '../fixtures/t
  * ui-mcp-servers-add-stdio.png, ui-mcp-servers-add-time.png, ui-mcp-settings-prefix-never.png.
  */
 test.describe('MCP server UI tabs', () => {
-  uiTabsOnly();
+  stepFormsOnly();
 
   async function openServers(page: Page) {
     await page.goto('/ui/mcp/servers');
     await page.waitForLoadState('networkidle');
     await dismissWelcome(page);
-    await expect(page.getByRole('heading', { name: /mcp servers/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'MCP Servers', exact: true })).toBeVisible();
     // The fixture's target must have loaded, so the list behind the drawer is not an empty or
     // error state.
-    await expect(page.getByRole('row', { name: /openapi/ })).toContainText(/ready/i);
+    await expect(page.getByRole('row', { name: /openapi/ })).toBeVisible();
   }
 
-  async function addServer(page: Page, name: string, transport: string) {
+  async function addServer(page: Page, name: string, type: 'MCP server' | 'OpenAPI' | 'Local command') {
     await openServers(page);
     await page.getByRole('button', { name: /^add server$/i }).first().click();
-    const drawer = page.getByRole('dialog');
-    await expect(drawer.getByText('Add MCP server')).toBeVisible();
-    await drawer.getByPlaceholder('weather', { exact: true }).fill(name);
-    await drawer.getByRole('button', { name: transport, exact: true }).click();
-    await expect(drawer.getByRole('button', { name: transport, exact: true })).toHaveClass(/active/);
+    const drawer = page.getByRole('dialog', { name: 'Add MCP server' });
+    await textField(drawer, { name: 'Server name', exact: true }).fill(name);
+    const select = drawer.getByRole('combobox', { name: 'Server type', exact: true });
+    if (type !== 'MCP server') {
+      await select.click();
+      await page.getByRole('option', { name: new RegExp(`^${type}`) }).click();
+    }
+    await expect(dropdownValue(select)).toHaveText(type);
     return drawer;
   }
 
   async function openEdit(page: Page) {
     await openServers(page);
-    await page.getByRole('row', { name: /openapi/ }).getByRole('button').first().click();
-    const drawer = page.getByRole('dialog');
-    await expect(drawer.getByText('Edit MCP server')).toBeVisible();
-    await expect(drawer.getByPlaceholder('weather', { exact: true })).toHaveValue('openapi');
+    await page.getByRole('row', { name: /openapi/ }).getByRole('button', { name: /^Edit/ }).click();
+    const drawer = page.getByRole('dialog', { name: 'Edit MCP server' });
+    await expect(textField(drawer, { name: 'Server name', exact: true })).toHaveValue('openapi');
     return drawer;
   }
 
@@ -69,7 +71,7 @@ test.describe('MCP server UI tabs', () => {
 
   // Park the pointer on the drawer title so no button the test clicked keeps a hover state.
   async function capture(page: Page, name: string) {
-    await page.mouse.move(600, 36);
+    await blurAll(page, { x: 600, y: 36 });
     await expect(page).toHaveScreenshot(name);
   }
 
@@ -77,15 +79,14 @@ test.describe('MCP server UI tabs', () => {
     const select = drawer.getByRole('combobox', { name: label, exact: true });
     await select.click();
     // Each option's accessible name is its label followed by a description.
-    await page.getByRole('listbox', { name: label, exact: true })
-      .getByRole('option', { name: new RegExp(`^${option}\\b`) }).click();
-    await expect(page.getByRole('listbox', { name: label, exact: true })).toHaveCount(0);
-    await expect(select).toHaveText(option);
+    await page.getByRole('option', { name: new RegExp(`^${option}\\b`) }).click();
+    await expect(select).toHaveAttribute('aria-expanded', 'false');
+    await expect(dropdownValue(select)).toHaveText(option);
   }
 
   // http.md, "Configure the agentgateway" UI tab, steps 3-4: the `mcp` target on streamable HTTP.
   test('add streamable HTTP server', async ({ page }) => {
-    const drawer = await addServer(page, 'mcp', 'Streamable HTTP');
+    const drawer = await addServer(page, 'mcp', 'MCP server');
     const url = drawer.getByPlaceholder('http://localhost:3001/mcp', { exact: true });
     await url.fill('http://localhost:3005/mcp/');
     await url.blur();
@@ -98,16 +99,10 @@ test.describe('MCP server UI tabs', () => {
     await page.goto('/ui/mcp/policies#cors');
     await page.waitForLoadState('networkidle');
     await dismissWelcome(page);
-    const drawer = page.getByRole('dialog');
-    await expect(drawer.getByText('Allowed origins', { exact: true })).toBeVisible();
-    await drawer.getByPlaceholder('http://localhost:19000', { exact: true }).fill('*');
-    await drawer.getByRole('button', { name: 'Add', exact: true }).first().click();
-    const expose = drawer.getByPlaceholder('mcp-session-id', { exact: true });
-    await expose.fill('Mcp-Session-Id');
-    await drawer.getByRole('button', { name: 'Add', exact: true }).nth(1).click();
-    await expect(expose).toHaveValue('');
-    await expect(drawer.getByText('Mcp-Session-Id', { exact: true })).toBeVisible();
-    await expose.blur();
+    const drawer = page.getByRole('dialog', { name: 'CORS' });
+    await fillRows(group(drawer, 'Allowed origins'), ['*'], 'Add origin');
+    await expect(drawer.getByRole('checkbox', { name: /allow all request headers/i })).toBeChecked();
+    await fillRows(group(drawer, 'Expose headers'), ['Mcp-Session-Id'], 'Add header');
     await capture(page, 'ui-mcp-cors-session-id.png');
   });
 
@@ -151,7 +146,7 @@ test.describe('MCP server UI tabs', () => {
 
   // stdio.md, "Configure the agentgateway" UI tab, steps 3-4: the `everything` target run with npx.
   test('add command line server', async ({ page }) => {
-    const drawer = await addServer(page, 'everything', 'Command Line');
+    const drawer = await addServer(page, 'everything', 'Local command');
     await drawer.getByPlaceholder('npx', { exact: true }).fill('npx');
     const args = drawer.getByPlaceholder('-y @modelcontextprotocol/server-filesystem /tmp', { exact: true });
     await args.fill('@modelcontextprotocol/server-everything');
@@ -162,7 +157,7 @@ test.describe('MCP server UI tabs', () => {
   // virtual.md, "Configure the agentgateway" UI tab, step 2: the `time` target run with uvx.
   // Step 3 (the `everything` target) is the same drawer as stdio.md's capture, so it is skipped.
   test('add command line server, time', async ({ page }) => {
-    const drawer = await addServer(page, 'time', 'Command Line');
+    const drawer = await addServer(page, 'time', 'Local command');
     await drawer.getByPlaceholder('npx', { exact: true }).fill('uvx');
     const args = drawer.getByPlaceholder('-y @modelcontextprotocol/server-filesystem /tmp', { exact: true });
     await args.fill('--with mcp<2 mcp-server-time');

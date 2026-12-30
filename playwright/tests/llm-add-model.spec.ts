@@ -1,5 +1,8 @@
 import { type Page } from '@playwright/test';
-import { test, expect, dismissWelcome, pickFromDropdown, segment, textField } from '../fixtures/test';
+import {
+  test, expect, dismissWelcome, hasStepForms, pickFromDropdown, segment, textField, blurAll, envKey,
+  openAddModel as openWizard,
+} from '../fixtures/test';
 
 /**
  * "Add model" form captures, one per provider, for the standalone LLM quickstart
@@ -10,6 +13,11 @@ import { test, expect, dismissWelcome, pickFromDropdown, segment, textField } fr
  * image geometries in one tab group and no dark variants at all. This spec replaces every
  * one of them: the harness pins the viewport, so all provider captures come out identical in size,
  * and the light/dark projects give the dark set for free.
+ *
+ * Since 1.9, Add model is a wizard and the quickstart describes its steps without an image per
+ * provider. Only the OpenAI image is still in use (integrations/llm/providers/), so the 1.9 run
+ * captures that one, at the wizard's Connect step, and skips the rest. ui-tabs-c.spec.ts captures
+ * the wizard for the provider pages.
  *
  * Reuses CAPTURE_MODE=llm rather than adding a launcher, the same way logs.spec.ts reuses
  * CAPTURE_MODE=costs. serve-llm-ui.sh already boots a gateway with an LLM config, which is
@@ -317,6 +325,14 @@ async function applyCredential(page: Page, credential: Credential): Promise<void
 
 for (const provider of PROVIDERS) {
   test(`Add model form for ${provider.label}`, async ({ page }) => {
+    if (hasStepForms()) {
+      test.skip(provider.label !== 'OpenAI', 'the 1.9 quickstart has no image per provider');
+      const drawer = await openWizard(page, provider.label);
+      await envKey(drawer, 'OPENAI_API_KEY');
+      await blurAll(page, { x: 5, y: 700 });
+      await expect(page).toHaveScreenshot(provider.image, { animations: 'disabled' });
+      return;
+    }
     await openAddModel(page);
 
     // Provider first, then the model match. The guide numbers them the other way round, and

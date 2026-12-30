@@ -420,7 +420,7 @@ Deploy PostgreSQL in the namespace of your agentgateway release. For production,
    ```
    {{% /tab %}}
    {{% tab name="Storage settings and UI sections" %}}
-   Switch the release to database mode and add empty `llm` and `mcp` sections so that the UI can manage models, providers, and MCP servers. Agentgateway stores the resources that you add to these sections in the database, so the sections stay empty in your Helm values.
+   Switch the release to database mode and add empty `llm` and `mcp` sections so that the UI can manage models, providers, and MCP servers. Agentgateway stores the resources that you add to these sections in the database, so the sections stay empty in your Helm values.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} The `ui` section serves the UI on a separate gateway, port `4001`.{{< /version >}}
 
    ```yaml
    cat <<'EOF' > values.yaml
@@ -437,7 +437,11 @@ Deploy PostgreSQL in the namespace of your agentgateway release. For production,
    config:
      gateways:
        default:
-         port: 4000
+         port: 4000{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+       ui-gateway:
+         port: 4001
+     ui:
+       gateways: [ui-gateway]{{< /version >}}
      llm:
        providers: []
        models: []
@@ -491,17 +495,20 @@ Deploy PostgreSQL in the namespace of your agentgateway release. For production,
 Now that storage is writable, add an MCP server. The UI and the config resource API write to the same place, so use whichever you prefer.
 
 > [!NOTE]
-> The UI steps require the `mcp` section from the **Storage settings and UI sections** tab in the previous step. For more information, see [Sections must exist in the file](#sections-must-exist). The API steps work with either set of values, because the API creates the section for you when it stores the first MCP target.
+> The UI steps require the `mcp` {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}section{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}and `ui` sections{{< /version >}} from the **Storage settings and UI sections** tab in the previous step. For more information, see [Sections must exist in the file](#sections-must-exist). The API steps work with either set of values, because the API creates the section for you when it stores the first MCP target.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
 {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
-{{% reuse "agw-docs/snippets/admin-ui-env-helm.md" %}}
+The Service that the chart creates does not send traffic to the UI gateway, so port-forward its port. This configuration has no sign-in. Before you allow remote access, [secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}), and then [expose it]({{< link-hextra path="/documentation/setup/ui/expose-ui/" >}}).
 
-The upgrade replaces the pod, so run the `kubectl port-forward` command again.
+```sh
+kubectl port-forward -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
+  deploy/{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} 4001:4001
+```
 {{% /version %}}
 
-1. Open the [UI](http://localhost:15000/ui) in your browser.
+1. Open the [UI](http://localhost:{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}15000{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}4001{{< /version >}}/ui) in your browser.
 
 2. In the navigation, click **MCP** > **Servers**, then click **Add server**.
 

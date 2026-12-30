@@ -38,7 +38,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
    ```
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
-3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+3. Open **LLM** > **Models**, such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models), and click **Add model**.
 4. Under **Provider**, click **Azure**.
 5. Under **Connect**, select one of the following options for the **Azure credentials**.
    * **Default**: Uses implicit Entra ID authentication.

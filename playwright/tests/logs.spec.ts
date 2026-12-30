@@ -42,9 +42,9 @@ import type { Page } from '@playwright/test';
 async function openLogs(page: Page) {
   await page.goto('/ui/llm/logs', { waitUntil: 'domcontentloaded' });
   await dismissWelcome(page);
-  await expect(page.getByRole('heading', { name: 'Logs' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Logs', exact: true })).toBeVisible();
   // Seeded rows have arrived once the table has rendered its body.
-  await expect(page.locator('.log-table tbody tr').first()).toBeVisible();
+  await expect(page.locator('.log-table tbody tr.log-row').first()).toBeVisible();
 }
 
 // Step "View access logs in the UI": the Logs list, with the filter bar and recent LLM calls.
@@ -59,14 +59,14 @@ test('logs list', async ({ page }) => {
 test('log detail — trajectory and conversation', async ({ page }) => {
   await openLogs(page);
   // The newest seeded row is the `chat-support-escalation` conversation, which has a payload.
-  await page.locator('.log-table tbody tr').first().click();
+  await page.locator('.log-table tbody tr.log-row').first().click();
   await expect(page.locator('#log-trajectory-title')).toBeVisible();
 
   // The Conversation section is a <details> that renders collapsed; the guide describes what
   // is inside it, so open it before capturing.
-  const conversation = page.locator('.log-row-detail details').first();
+  const conversation = page.locator('.log-detail-view details.log-conversation');
   await conversation.locator('summary').click();
   await expect(conversation).toHaveAttribute('open', '');
 
-  await expect(page.locator('.log-row-detail')).toHaveScreenshot('agentgateway-ui-log-detail.png');
+  await expect(page.locator('.log-detail-view')).toHaveScreenshot('agentgateway-ui-log-detail.png');
 });

@@ -16,7 +16,7 @@ The proxy encrypts each session ID with a session key. The controller stores the
 When a client closes a stateful session with an HTTP `DELETE` request, the proxy decodes the session ID before it sends close requests to the upstream targets. Because all replicas of the Gateway share the session key, any replica can close the upstream sessions. If you set `SESSION_KEY` yourself, use the same value for every replica. Deletion is best effort. Upstream close failures still return `HTTP 202`, and those upstream sessions stay open until the target's idle timeout. If the proxy cannot rebuild a target connection from the session ID, the client receives an error response instead of `HTTP 202`.
 {{< /version >}}
 
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 A `GET` request that opens the notification stream of a stateful session also decodes the session ID. Any replica that shares the session key resumes the session instead of returning `HTTP 404`.
 {{< /version >}}
 

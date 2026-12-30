@@ -40,6 +40,15 @@ assignees: ''
   - Run `python3 scripts/check_generated_asset_pins.py`.
   - Run `python3 scripts/normalize_doc_links.py --version <version> assets/agw-docs/pages/reference/helm/<version>/*.md` so that the frozen Helm reference links to its own docs.
 - [ ] Pin the new `latest` trees to the agentgateway release tag, so that their example files, schema tables, and links stop following the agentgateway `main` branch: `python3 scripts/pin_agentgateway_git_refs.py --tag <tag> content/docs/kubernetes/latest content/docs/standalone/latest`. The script rewrites a URL only when its path exists at the tag, and lists the rest. The frozen `<version>` trees need nothing, because they were pinned when they were `latest`. Shared assets in `assets/agw-docs` serve every version, so the script leaves them on `main`. One shared page pins its tables by version instead: in `assets/agw-docs/pages/traffic-management/transformations/templating-language.md`, add a block for the frozen `<version>` with its tag to both tables, add `<version>` to the `exclude-if` list, and change the tag in the `exclude-if` block to the new release.
+- [ ] Freeze the UI screenshots of the old `latest`, before you promote the `main` screenshots and before the screenshot workflow runs against the new release. Both steps overwrite the shared images in `assets/img/`. From the repo root, copy the images in the screenshot map to `assets/img/<version>/`, such as `assets/img/1.8.x/`:
+  ```sh
+  VERSION=<version>
+  mkdir -p "assets/img/$VERSION"
+  jq -r '.images[] | .light, .dark | strings' playwright/docs-image-map.json | sort -u | while read -r f; do
+    if [ -f "$f" ]; then cp "$f" "assets/img/$VERSION/"; fi
+  done
+  ```
+  The published site does not use these copies. They are for downstream docs that read the frozen trees as source. Those docs must be set up to look in `assets/img/<version>/`. Otherwise, they show the new UI.
 - [ ] Promote the `main` UI screenshots: move `assets/img/main/*` over the shared `assets/img/` images, and remove `assets/img/main`. Check that no content references `img/main/` explicitly, because `reuse-image` renders nothing for a missing image.
 - [ ] Restore retired URLs. Compare the `aliases` of the old `latest` trees with the new ones, and list the old `latest` pages that no longer exist. Add each missing URL as an alias, in both `latest` and `main` with that tree's own version segment.
 - [ ] Build the site, and compare the old `latest` and `main` URLs and the broken internal links with a build of the commit before the release. Also compare each old `main` page with its new `latest` copy: count table rows and tab panels in the rendered page, without the `<script>` blocks. A difference means that a version gate behaves differently in `latest`.
