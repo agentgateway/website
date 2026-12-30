@@ -1,0 +1,1 @@
+To find this option, open the list at the start of the key field. If the variable was set when you started agentgateway, the UI might already select it for you.

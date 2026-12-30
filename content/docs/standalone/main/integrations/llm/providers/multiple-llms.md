@@ -22,23 +22,22 @@ To create the shared provider and the two models in the [UI]({{< link-hextra pat
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Create the shared provider.
-   1. Open **LLM** > **Providers**, such as [http://localhost:15000/ui/llm/providers](http://localhost:15000/ui/llm/providers), and click **Add provider**.
-   2. Enter `openai-prod` for the **Provider name**.
-   3. Keep **OpenAI** as the **Provider**.
-   4. For the **Provider API key**, select **Env var**, and enter `OPENAI_API_KEY`.
+   1. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add provider**.
+   2. Under **Provider**, click **OpenAI**.
+   3. Under **Connect**, enter `openai-prod` for the **Provider name**.
+   4. For the **Credentials**, select **Read from an environment variable** for the key, and enter `OPENAI_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
 
       {{< reuse-image src="img/ui-llm-add-provider.png" srcDark="img/ui-llm-add-provider-dark.png" alt="Add provider drawer with openai-prod as the provider name, OpenAI selected as the provider, and OPENAI_API_KEY as the environment variable for the provider API key" >}}
 
    5. Click **Save provider**.
 4. Create the `fast` model.
-   1. Open **LLM** > **Models**, and click **Add model**.
-   2. From the **Provider** dropdown, select **openai-prod**, which is marked **configured**.
-   3. In the **Incoming model match** field, replace the default `openai-prod/*` with `fast`.
-   4. For the **Outgoing model**, select **Explicit**, and enter `gpt-4o-mini`.
-   5. Click **Save model**.
+   1. In the `openai-prod` row, click **Add model**. The model uses the credentials of the shared provider.
+   2. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `openai-prod/*` with `fast`.
+   3. For the **Outgoing model**, select **Explicit**, and enter `gpt-4o-mini`.
+   4. Click **Save model**.
 5. Repeat the previous step for the `smart` model, with the outgoing model `gpt-4o`.
 
-The **Used by** column on the **LLM** > **Providers** page lists the models that reference each provider. The UI writes the provider as `openai` instead of `openAI`. Agentgateway accepts both values.
+The **LLM** > **Models** page groups the models under the provider that they reference. The UI writes the provider as `openai` instead of `openAI`. Agentgateway accepts both values.
 
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 {{% /tab %}}

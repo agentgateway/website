@@ -25,6 +25,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 4. From the **Provider** dropdown, select **Meta**.
 5. Keep the default `meta/*` in the **Incoming model match** field.
 6. For the **Provider API key**, select **Env var**, and enter `META_API_KEY`.
@@ -33,6 +34,19 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
    {{< reuse-image src="img/ui-llm-add-model-meta-prefix.png" srcDark="img/ui-llm-add-model-meta-prefix-dark.png" alt="Add model drawer with Meta selected as the provider, meta/* as the incoming model match, and META_API_KEY as the environment variable for the provider API key" >}}
 
 8. Click **Save model**.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+4. Under **Provider**, click **Meta**.
+5. Under **Connect**, select **Read from an environment variable** for the key, and enter `META_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
+6. Click **Continue**.
+7. Under **Models**, keep **All models**, which matches `meta/*`.
+
+   {{< reuse "agw-docs/standalone/llm/providers/ui-models-all.md" >}}
+
+   {{< reuse-image src="img/ui-llm-add-model-meta-prefix.png" srcDark="img/ui-llm-add-model-meta-prefix-dark.png" alt="Add model drawer with Meta selected as the provider, meta/* as the incoming model match, and META_API_KEY as the environment variable for the provider API key" >}}
+
+8. Click **Save model**.
+{{% /version %}}
 
 {{< reuse "agw-docs/standalone/llm/providers/ui-add-model-notes.md" >}}
 {{% /tab %}}
