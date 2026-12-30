@@ -80,11 +80,23 @@ When you set `"stream": true`, agentgateway calls the provider’s native `strea
 
 {{< reuse "agw-docs/snippets/gemini-chat-completions-streaming.md" >}}
 
+## Tool calls on a converted route {#tool-calls-on-a-converted-route}
+
+When a Chat Completions request is converted to the Anthropic Messages format, the conversion changes tools as follows.
+
+{{< reuse "agw-docs/snippets/completions-to-messages-tools.md" >}}
+
 ## File parts on a converted route {#file-parts-on-a-converted-route}
 
-When a Chat Completions user message reaches a provider that takes the Messages format, an inline `file` content part becomes a Messages `document` block. Set `file.file_data` to a base64 `data:` URI, such as `data:application/pdf;base64,<base64>`. The document title comes from `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an ephemeral `cache_control` breakpoint on the document block.
+When a Chat Completions user message reaches a provider that takes the Messages format, an inline `file` content part becomes a Messages `document` block. Set `file.file_data` to a base64 `data:` URI, such as `data:application/pdf;base64,<base64>`. The file can be a PDF or a UTF-8 text file. Any other file type returns an error. The document title comes from `file.filename`. A `prompt_cache_breakpoint` on the file part becomes an ephemeral `cache_control` breakpoint on the document block.
 
 The conversion rejects file parts that it cannot send inline to the Messages provider. A `file_id`, raw base64 string, remote URL, or file part with no content returns an unsupported conversion error.
+
+## Requests converted to the Messages format {#requests-converted-to-messages}
+
+When a provider takes the Messages format and does not take Chat Completions, agentgateway converts the request to Messages.
+
+{{< reuse "agw-docs/snippets/completions-to-messages-request.md" >}}
 
 ## Usage in converted replies
 
@@ -105,8 +117,11 @@ When a Chat Completions request reaches a provider that answers in the Anthropic
 | `stop_reason: "stop_sequence"` | The final chunk has `finish_reason: "stop"`. |
 | `stop_reason: "max_tokens"` or `stop_reason: "model_context_window_exceeded"` | The final chunk has `finish_reason: "length"`. |
 | `stop_reason: "refusal"` | The final chunk has `finish_reason: "content_filter"`. |
+| `stop_reason: "schema_enforcement_failed"` | The stream sends an error event with code `schema_enforcement_failed`. If output already reached the client, the stream omits `[DONE]`. Otherwise, `[DONE]` follows the error event. |
 | Provider error before client output | The stream sends an error event and then `[DONE]`. |
 | Provider error, invalid SSE, or an upstream failure after client output | The stream sends an error event and omits `[DONE]`. The missing `[DONE]` marker lets the client detect the incomplete reply. |
+
+For nonstreaming requests, a `schema_enforcement_failed` stop reason returns HTTP `400` with the same code.
 
 Anthropic server tool calls are not sent to Chat Completions clients, because the provider runs those tools itself. Client tool calls still stream as Chat Completions `tool_calls` deltas.
 
