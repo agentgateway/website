@@ -146,8 +146,8 @@ Because you add the MCP server from the UI, you can start agentgateway without a
    3. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Keep the **Streamable HTTP** transport.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Keep **MCP server** for the **Server type**.{{< /version >}} For the **URL**, enter `http://localhost:3005/mcp`.
    4. Click **Save server**.
 
-   {{< reuse-image-light src="img/ui-mcp-add-server.png" alt="Add MCP server drawer with the server name server-everything, the Streamable HTTP transport, and the URL http://localhost:3005/mcp" >}}
-   {{< reuse-image-dark srcDark="img/ui-mcp-add-server-dark.png" alt="Add MCP server drawer with the server name server-everything, the Streamable HTTP transport, and the URL http://localhost:3005/mcp" >}}
+   {{< reuse-image-light src="img/ui-mcp-add-server.png" alt="Add MCP server drawer with the server name server-everything and the URL http://localhost:3005/mcp" >}}
+   {{< reuse-image-dark srcDark="img/ui-mcp-add-server-dark.png" alt="Add MCP server drawer with the server name server-everything and the URL http://localhost:3005/mcp" >}}
 {{% /tab %}}
 {{% tab name="Config file" %}}
 1. Create a configuration file with the MCP server as a target. The configuration also serves the UI on the same gateway, so that you can use the playground in the next step.

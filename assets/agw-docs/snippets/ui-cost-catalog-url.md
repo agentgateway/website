@@ -1,1 +1,1 @@
-http&#58;//localhost:15000/ui/llm/costs
+http&#58;//localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/costs

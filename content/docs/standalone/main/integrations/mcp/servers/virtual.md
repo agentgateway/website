@@ -67,18 +67,22 @@ The UI adds both targets to the top-level `mcp` section, as in the [example mult
 
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP servers in the UI.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets: []
    EOF
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
-2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and add the `time` server.
+2. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**), and add the `time` server.
    1. Click **Add server**.
    2. Enter `time` for the **Server name**, and select **Local command** for the **Server type**. Target names cannot include underscores (`_`).
    3. Enter `uvx` for the **Command** and `--with mcp<2 mcp-server-time` for the **Arguments**.
@@ -116,13 +120,17 @@ Whether the UI can save depends on your storage mode. For more information, see 
    * **Listener**: An HTTP listener is configured and bound on port 3000. It includes a basic route that matches all traffic to an MCP backend.
    * **Backend**: The MCP backend defines two **targets**: `time` and `everything`. Note that the target names cannot include underscores (`_`). These targets are multiplexed together and exposed as a single unified MCP server to clients. All tools from both targets are available, prefixed with their target name.
 
-3. Optional: To use the agentgateway UI playground later, add a `cors` policy to the route. Replace the contents of your `config.yaml` file with the following complete example, which keeps both targets and adds the policy. The config automatically reloads when you save the file.
+3. To use the agentgateway UI and its playground later, replace the contents of your `config.yaml` file with the following complete example. The example keeps both targets, adds a `cors` policy to the route, and serves the UI on its own gateway. The config automatically reloads when you save the file.
 
       ```yaml
       # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
       gateways:
         default:
           port: 3000
+        ui-gateway:
+          port: 4000
+      ui:
+        gateways: [ui-gateway]
       routes:
       - policies:
           cors:
@@ -145,17 +153,17 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 4. Run the agentgateway. 
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 {{% /tab %}}
 {{< /tabs >}}
 
 ## Verify access to tools
 
-1. Open the [agentgateway UI](http://localhost:15000/ui/) to view your listener and target configuration.
+1. Open the [agentgateway UI](http://localhost:4000/ui/) to view your listener and target configuration.
 
 2. From the navigation menu under **MCP**, click **MCP Playground**.
 
@@ -202,7 +210,7 @@ You can set the prefix mode in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
 2. For **Prefix mode**, select **Never**.
 
    {{< reuse-image src="img/ui-mcp-settings-prefix-never.png" srcDark="img/ui-mcp-settings-prefix-never-dark.png" alt="MCP servers settings drawer with the prefix mode set to Never and the state mode set to Stateful" >}}
@@ -294,7 +302,7 @@ You can set the failure mode in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
 2. For **Failure mode**, select **Fail open**.
 3. Click **Save settings**.
 
@@ -371,7 +379,7 @@ When you multiplex multiple targets, the client receives the gateway MCP `server
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **Server info**.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **Server info**.
 2. For **Name** and **Version**, enter `company-mcp-gateway` and `2026.09`. Set both fields or leave both empty.
 3. For **Title**, enter `Company MCP Gateway`.
 4. For **Instructions**, enter `Use this gateway to access approved internal MCP tools.`

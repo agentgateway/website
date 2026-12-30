@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome, maskSession } from '../fixtures/test';
+import { test, expect, dismissWelcome, maskSession, expectToolsListed, hasStepForms, savedMessageGone } from '../fixtures/test';
 
 /**
  * Capture for the observability JWT walkthrough — content/docs/standalone/main/reference/
@@ -37,7 +37,12 @@ test('JWT supplied in the playground, tools discovered', async ({ page }) => {
   // Expand the collapsible "Authorization header" section and supply the Bearer token.
   // The field is type=password (renders dots), so the literal token never shows — no mask
   // needed for it. Target by its stable name attribute rather than the password role.
-  await page.locator('.mcp-auth-details summary').click();
+  if (hasStepForms()) {
+    await page.getByRole('combobox', { name: 'Authentication', exact: true }).click();
+    await page.getByRole('option', { name: 'Bearer token', exact: true }).click();
+  } else {
+    await page.locator('.mcp-auth-details summary').click();
+  }
   await page.locator('input[name="agw-mcp-playground-bearer-token"]').fill(JWT);
 
   await expect(async () => {
@@ -45,7 +50,8 @@ test('JWT supplied in the playground, tools discovered', async ({ page }) => {
     await expect(page.getByRole('button', { name: /^reset$/i })).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 30_000 });
 
-  await expect(page.getByText(/tools discovered/i)).toBeVisible();
+  await expectToolsListed(page);
+  await savedMessageGone(page);
   await expect(page).toHaveScreenshot('agentgateway-ui-tools-jwt.png', {
     fullPage: true,
     ...maskSession(page),

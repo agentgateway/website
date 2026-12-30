@@ -188,9 +188,9 @@ Set the duration for the keep-alive where you configure the backend: `mcp.sseKee
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
+{{% reuse "agw-docs/snippets/ui-gateway-existing.md" %}}
 
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Settings**. Expand **MCP behavior**.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**), and click **Settings**. Expand **MCP behavior**.
 2. For **SSE keep-alive**, enter `10s`.
 3. Click **Save settings**.
 

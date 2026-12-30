@@ -1,0 +1,1 @@
+The `ui` section serves the UI on the gateway, at the `/ui` path. This configuration has no sign-in, so anyone who can reach the port can open the UI. Before you allow remote access, [secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}), and then [expose it]({{< link-hextra path="/documentation/setup/ui/expose-ui/" >}}).

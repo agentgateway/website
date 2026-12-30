@@ -12,7 +12,7 @@ Bearer access tokens are also accepted when the issuer signs the token and its `
 {{< /version >}}
 
 > [!NOTE]
-> A policy in `ui.policies` applies only to the gateways that the `ui` section lists. It does not apply to the copy of the UI on the admin interface, which stays unauthenticated. That is safe by default, because the admin address is loopback-only, but it is a reason not to move it. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
+> A policy in `ui.policies` applies only to the gateways that the `ui` section lists. It does not apply to the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}copy of the UI on the admin interface, which stays{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}API on the admin interface, which is always{{< /version >}} unauthenticated. That is safe by default, because the admin address is loopback-only, but it is a reason not to move it. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
 
 ## Before you begin
 
@@ -41,7 +41,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
    export REDIRECT_URI=http://localhost:4001/oauth/callback
    ```
 
-2. Restart agentgateway from the same shell.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} Include `ADMIN_UI_ENABLED=true` in the environment.{{< /version >}} In `hybrid` mode, set only `OIDC_COOKIE_SECRET` from step 1. You enter the other values in the UI. In Docker, add `{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}-e ADMIN_UI_ENABLED=true {{< /version >}}-e OIDC_COOKIE_SECRET -e ISSUER_URL -e UI_CLIENT_ID -e UI_CLIENT_SECRET -e REDIRECT_URI` to your `docker run` command. For the full command, see the **Docker** tab in the **Config file** tab.
+2. Restart agentgateway from the same shell. In `hybrid` mode, set only `OIDC_COOKIE_SECRET` from step 1. You enter the other values in the UI. In Docker, add `-e OIDC_COOKIE_SECRET -e ISSUER_URL -e UI_CLIENT_ID -e UI_CLIENT_SECRET -e REDIRECT_URI` to your `docker run` command. For the full command, see the **Docker** tab in the **Config file** tab.
 {{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 3. Open the **Settings** > **UI** page on the admin interface, such as [http://localhost:15000/ui/settings/ui](http://localhost:15000/ui/settings/ui). The policies do not apply to the admin interface, so you keep access while you edit them. Confirm that the **Public gateway** dropdown shows `ui-gateway`.
 
@@ -67,7 +67,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 7. Open the UI at the gateway's address, such as [http://localhost:4001/ui/](http://localhost:4001/ui/). Instead of loading the UI, agentgateway shows a **Sign in** page. Click **Sign in with SSO** to log in with your OIDC provider. After you authenticate, you are returned to the UI.
 {{% /version %}}
 {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
-3. On the local admin interface, open [**Access** > **Authentication**](http://localhost:15000/ui/access/authentication). You can still use this interface if sign-in fails on the gateway.
+3. Open [**Access** > **Authentication**](http://localhost:4001/ui/access/authentication) on the UI gateway.
 
 4. Under `ui-gateway`, find **SSO** and click **Set up**.
 
@@ -97,11 +97,11 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
       {{< reuse-image src="img/ui-sso-confirm.png" srcDark="img/ui-sso-confirm-dark.png" alt="Confirmation dialog for requiring users to sign in to the UI" >}}
 
-7. Optional: Restrict access to users whose email address ends in `@example.com`.
+7. On the sign-in page that opens, click **Sign in with SSO**, and sign in with your OIDC provider. Verify that you return to the **Authentication** page.
+8. Optional: Restrict access to users whose email address ends in `@example.com`. The rule applies to you as soon as you save it, so make sure that it matches your own email address.
    1. Open **Settings** > **UI**, click the **Authorization** card, and click **Add rule**.
    2. Keep **Allow** as the effect, and replace the example expression with `jwt.email.endsWith("@example.com")`.
    3. Click **Save policy**.
-8. Open the [gateway UI](http://localhost:4001/ui/). Click **Sign in with SSO** and sign in with your OIDC provider. Verify that you return to the UI.
 9. Verify that the UI API rejects a request that has no session.
 
    ```sh
@@ -116,6 +116,8 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 The UI saves these settings in two places. The SSO settings are in the `oidc` policy of the `ui-gateway`, and `ui.policies.requireAuthentication` lists `oidc`. The **Config file** tab sets `ui.policies.oidc` instead, which also requires sign-in. To use the same SSO client for LLM, MCP, or your routes, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}).
 
+<span id="recover-access"></span>
+
 If you cannot sign in, first restrict network access to the UI gateway. The following steps disable the sign-in requirement.
 
 * In `file` mode, remove `ui.policies.requireAuthentication` from your configuration file.
@@ -124,6 +126,12 @@ If you cannot sign in, first restrict network access to the UI gateway. The foll
   ```sh
   curl -X DELETE http://localhost:15000/api/config/resources/ui.policy/requireAuthentication
   ```
+
+If an authorization rule blocks you after you sign in, remove `ui.policies.authorization` from your configuration file. In `hybrid` mode, run the following command.
+
+```sh
+curl -X DELETE http://localhost:15000/api/config/resources/ui.policy/authorization
+```
 {{% /version %}}
 {{% /tab %}}
 {{% tab name="Config file" %}}
@@ -268,6 +276,7 @@ The example uses the following rules.
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 {{< tabs >}}
 {{% tab name="UI" %}}
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 1. In a Helm installation, port-forward the admin port.
 
    ```sh
@@ -276,8 +285,17 @@ The example uses the following rules.
    ```
 
 2. Open the **Settings** > **UI** page on the admin interface, such as [http://localhost:15000/ui/settings/ui](http://localhost:15000/ui/settings/ui).
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+1. Make sure that you are a member of the admin group. The rules apply to you as soon as you save them, and only members can change them in the UI.
 
-   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+2. Open the **Settings** > **UI** page on the UI gateway, such as [http://localhost:4001/ui/settings/ui](http://localhost:4001/ui/settings/ui), and sign in. In a Helm installation that you did not expose yet, port-forward port `4001` first. The redirect URI in your OIDC policy must match the address that you open.
+
+   ```sh
+   kubectl port-forward -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     deploy/{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} 4001:4001
+   ```
+{{% /version %}}
 
 3. In the **UI access policies** section, click the **Authorization** card.
 4. For each rule in the table, click **Add rule**, keep **Allow** as the effect, and enter the expression.

@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome } from '../fixtures/test';
+import { test, expect, dismissWelcome, savedMessageGone, blurAll } from '../fixtures/test';
 
 /**
  * Writable (database-backed) UI — the Helm "Store config in a database" guide.
@@ -29,6 +29,8 @@ test('add an MCP server in the UI and persist it to the database', async ({ page
   await url.fill(SERVER_URL);
 
   // The filled form, before saving: what the guide's UI tab asks the reader to enter.
+  await blurAll(page, { x: 5, y: 700 });
+  await savedMessageGone(page);
   await expect(page).toHaveScreenshot('agentgateway-ui-storage-add-server.png', { fullPage: true });
 
   await page.getByRole('button', { name: /^save server$/i }).click();
@@ -36,6 +38,8 @@ test('add an MCP server in the UI and persist it to the database', async ({ page
 
   // The server now appears in the list, which is only possible because storage is writable.
   await expect(page.getByText(SERVER_NAME).first()).toBeVisible();
+  await blurAll(page, { x: 5, y: 700 });
+  await savedMessageGone(page);
   await expect(page).toHaveScreenshot('agentgateway-ui-storage-server-saved.png', { fullPage: true });
 
   // Confirm it reached PostgreSQL, not just the rendered page.

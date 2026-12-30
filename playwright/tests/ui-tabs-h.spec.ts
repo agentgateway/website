@@ -1,5 +1,8 @@
 import { type Locator, type Page } from '@playwright/test';
-import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo, textField } from '../fixtures/test';
+import {
+  test, expect, dismissWelcome, uiTabsOnly, hasStepForms, stepFormsOnly, blurAll, scrollDrawerTo, textField, segment, group,
+  savedMessageGone,
+} from '../fixtures/test';
 import { lineAtLeast } from '../scripts/resolve-image.mjs';
 
 /**
@@ -170,8 +173,10 @@ async function fillSsnGuard(page: Page): Promise<Locator> {
   return drawer;
 }
 
-test.describe('UI tabs: guardrails', () => {
+// The 1.8 forms. The 1.9 forms are in the next describe, under the same image names.
+test.describe('UI tabs: guardrails (1.8)', () => {
   uiTabsOnly();
+  test.skip(hasStepForms(), 'the 1.9 forms have their own captures');
   test.skip(
     !lineAtLeast(process.env.DOC_VERSION || 'latest', GUARDRAILS_SINCE),
     `guardrail UI-tab capture: docs ${GUARDRAILS_SINCE} and later only`,
@@ -274,6 +279,170 @@ test.describe('UI tabs: guardrails', () => {
     const email = drawer.getByRole('button', { name: 'Email', exact: true });
     await phone.click();
     await email.click();
+    await expect(phone).toHaveAttribute('aria-pressed', 'true');
+    await expect(email).toHaveAttribute('aria-pressed', 'false');
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-llm-guardrails-mask-phone.png');
+  });
+});
+
+// --- 1.9 and later --------------------------------------------------------------------------
+
+type CelProcessor = {
+  condition: string;
+  /** The Reject message, or the Transform expression. */
+  reject?: string;
+  transform?: string;
+  phase?: 'Request' | 'Response';
+};
+
+/**
+ * Add the CEL processors, in order. The drawer starts with one empty processor, and shows the fields
+ * of the open processor only; with two or more, each has a header that names it.
+ */
+async function addCelProcessors(page: Page, drawer: Locator, processors: CelProcessor[]): Promise<void> {
+  for (const [i, processor] of processors.entries()) {
+    if (i > 0) await drawer.getByRole('button', { name: 'Add processor', exact: true }).click();
+    const fields = drawer.locator('.mcp-processor-fields:not([hidden])');
+    await expect(fields).toHaveCount(1);
+    await segment(fields, 'CEL expression').click();
+    if (processor.phase === 'Response') {
+      await fields.getByRole('combobox', { name: 'Phase', exact: true }).click();
+      await page.getByRole('option', { name: /^Response/ }).click();
+    }
+    await fields.getByRole('textbox', { name: 'Condition', exact: true }).fill(processor.condition);
+    if (processor.reject) {
+      await fields.getByRole('textbox', { name: 'Reject message', exact: true }).fill(processor.reject);
+    } else {
+      await segment(fields, 'Transform').click();
+      const transform = fields.getByRole('textbox', { name: 'Transform', exact: true });
+      await transform.fill(processor.transform!);
+      // Show the expression from its first line. fill() leaves the textarea scrolled to the end.
+      await transform.evaluate((el) => (el.scrollTop = 0));
+    }
+  }
+}
+
+/** Click Add request guard or Add response guard, and pick the guard type. */
+async function addGuardStep(page: Page, side: 'request' | 'response', type: string): Promise<Locator> {
+  await page.getByRole('main').getByRole('button', { name: `Add ${side} guard`, exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: `Add ${side} guard` });
+  await drawer.getByRole('button', { name: type, exact: true }).click();
+  await expect(group(drawer, 'Action')).toBeVisible();
+  return drawer;
+}
+
+async function rejectWith(drawer: Locator, body: string): Promise<void> {
+  await expect(segment(drawer, 'Reject')).toBeChecked();
+  await drawer.getByRole('button', { name: 'Rejection response', exact: true }).click();
+  await textField(drawer, { name: 'Rejection status' }).fill('400');
+  const field = textField(drawer, { name: 'Rejection body' });
+  await field.fill(body);
+  // Show the body from its first line. fill() leaves the textarea scrolled to the end.
+  await field.evaluate((el) => (el.scrollTop = 0));
+}
+
+async function ssnGuard(page: Page): Promise<Locator> {
+  const drawer = await addGuardStep(page, 'request', 'Custom regex');
+  const patterns = drawer.getByRole('textbox', { name: 'Pattern', exact: true });
+  await patterns.first().fill('SSN');
+  await drawer.getByRole('button', { name: 'Add pattern', exact: true }).click();
+  await patterns.nth(1).fill('Social Security');
+  return drawer;
+}
+
+/** Remove the saved guards, so each theme starts from the fixture's empty Guardrails page. */
+async function clearGuards(page: Page): Promise<void> {
+  await page.request.delete('/api/config/resources/llm.policy/guardrails');
+  await expect
+    .poll(async () => {
+      const response = await page.request.get('/api/config/resources/llm.policy');
+      return (await response.json()).resources.some((item: { id: string }) => item.id === 'guardrails');
+    })
+    .toBe(false);
+}
+
+const REJECT: CelProcessor = {
+  condition: REJECT_CONDITION,
+  reject: 'Messages containing DO_NOT_SEND may not be sent upstream',
+};
+
+test.describe('UI tabs: guardrails', () => {
+  stepFormsOnly();
+
+  // cel.md, UI tab step 4: processor 1, the CEL processor that rejects DO_NOT_SEND.
+  test('mcp cel reject', async ({ page }) => {
+    const drawer = await openMcpGuardrails(page);
+    await addCelProcessors(page, drawer, [REJECT]);
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-mcp-guardrails-cel-reject.png');
+  });
+
+  // cel.md, UI tab steps 4-6: all three processors. The open one is processor 3, the response-phase
+  // Transform that masks demo secrets.
+  test('mcp cel response', async ({ page }) => {
+    const drawer = await openMcpGuardrails(page);
+    await addCelProcessors(page, drawer, [
+      REJECT,
+      { condition: MASK_CONDITION, transform: MASK_TRANSFORM },
+      { condition: 'has(mcp.result.content)', transform: SECRET_TRANSFORM, phase: 'Response' },
+    ]);
+    await blurAll(page, PARK);
+    await scrollDrawerTo(drawer, drawer.getByRole('button', { name: /^3\. Transform with CEL/ }));
+    await expect(page).toHaveScreenshot('ui-mcp-guardrails-cel-response.png');
+  });
+
+  // regex.md, "PII detection": the Action choices, Reject, Mask, and Audit, on a Custom regex guard.
+  test('llm guard action choices', async ({ page }) => {
+    await openGuardrails(page);
+    const drawer = await ssnGuard(page);
+    await expect(group(drawer, 'Action').getByRole('radio')).toHaveCount(3);
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-llm-guardrails-action.png');
+  });
+
+  // regex.md, "PII detection": the SSN guard filled in, before Save guard.
+  test('llm regex ssn guard', async ({ page }) => {
+    await openGuardrails(page);
+    const drawer = await ssnGuard(page);
+    await rejectWith(drawer, SSN_BODY);
+    await blurAll(page, PARK);
+    await scrollDrawerTo(drawer, group(drawer, 'Patterns'));
+    await expect(page).toHaveScreenshot('ui-llm-guardrails-regex-ssn.png');
+  });
+
+  // regex.md, "PII detection": both request guards saved. Saving a guard writes the fixture's
+  // runtime config, so remove the guards before and after.
+  test('llm request guards', async ({ page }) => {
+    await clearGuards(page);
+    await openGuardrails(page);
+    const ssn = await ssnGuard(page);
+    await rejectWith(ssn, SSN_BODY);
+    await ssn.getByRole('button', { name: 'Save guard', exact: true }).click();
+    await expect(ssn).toBeHidden();
+
+    const email = await addGuardStep(page, 'request', 'Built-in detectors');
+    await expect(email.getByRole('button', { name: 'Email', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await rejectWith(email, EMAIL_BODY);
+    await email.getByRole('button', { name: 'Save guard', exact: true }).click();
+    await expect(email).toBeHidden();
+
+    await expect(page.getByRole('button', { name: /^Edit .* request guard \d$/ })).toHaveCount(2);
+    await savedMessageGone(page);
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-llm-guardrails-request.png');
+    await clearGuards(page);
+  });
+
+  // regex.md, "Mask PII in responses": a response guard that masks phone numbers.
+  test('llm mask phone guard', async ({ page }) => {
+    await openGuardrails(page);
+    const drawer = await addGuardStep(page, 'response', 'Built-in detectors');
+    const phone = drawer.getByRole('button', { name: 'Phone', exact: true });
+    const email = drawer.getByRole('button', { name: 'Email', exact: true });
+    await phone.click();
+    await email.click();
+    await segment(drawer, 'Mask').click();
     await expect(phone).toHaveAttribute('aria-pressed', 'true');
     await expect(email).toHaveAttribute('aria-pressed', 'false');
     await blurAll(page, PARK);

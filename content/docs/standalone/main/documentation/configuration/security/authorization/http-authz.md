@@ -39,6 +39,10 @@ The following steps add the same `authorization` policy as the **Simplified (LLM
 1. Create a configuration with an LLM model, but no authorization policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -48,13 +52,13 @@ The following steps add the same `authorization` policy as the **Simplified (LLM
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Authorization**.
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **Authorization**.
 4. Add each of the following rules. For each rule, click **Add rule**, select the effect from the rule's dropdown, and replace the example expression in the editor.
 
    | Effect | Expression |
@@ -211,6 +215,10 @@ The following steps add the model-level rules from the **Config file** tab to th
 1. Create a configuration with the `gpt-4` model, but no authorization rules.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: gpt-4
@@ -222,13 +230,13 @@ The following steps add the model-level rules from the **Config file** tab to th
 
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models) (**LLM** > **Models**), and click the **Edit model** icon for the `gpt-4` model.
+3. Open [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models) (**LLM** > **Models**), and click the **Edit model** icon for the `gpt-4` model.
 4. Expand **Advanced** > **Authorization**.
 5. Add each of the following rules. For each rule, click **Add rule**, select the effect from the rule's dropdown, and replace the example expression in the editor.
 
@@ -238,7 +246,7 @@ The following steps add the model-level rules from the **Config file** tab to th
    | **Deny** | `request.headers["x-org"] == "blocked"` |
    | **Allow** | `request.headers["x-org"] == "engineering"` |
 
-   {{< reuse-image src="img/ui-llm-model-authorization.png" srcDark="img/ui-llm-model-authorization-dark.png" alt="Edit model drawer for gpt-4 with the Authorization model policy and its require, deny, and allow rules" >}}
+   {{< reuse-image src="img/ui-llm-model-authorization.png" srcDark="img/ui-llm-model-authorization-dark.png" alt="Edit model drawer for gpt-4 with the Authorization section and its require, deny, and allow rules" >}}
 
 6. Click **Save model**.
 

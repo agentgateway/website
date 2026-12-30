@@ -35,6 +35,10 @@ The following steps add the same `extAuthz` policy as the **Simplified (LLM)** e
 1. Create a configuration with an LLM model, but no external authorization policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -44,13 +48,13 @@ The following steps add the same `extAuthz` policy as the **Simplified (LLM)** e
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **External authz**.
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **External authz**.
 4. In the **Target** section, replace the default **Host** with `localhost:9000`.
 5. Keep **gRPC** for the **Protocol** and **Deny** for the **Failure mode**.
 6. Optional: Expand the **gRPC settings** section, and add the metadata to send to the authorization service. In **Metadata**, enter `dev.agentgateway.jwt` as the key and `{"claims": jwt}` as the CEL expression.
