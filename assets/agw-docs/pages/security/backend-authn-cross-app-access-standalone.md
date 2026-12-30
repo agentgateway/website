@@ -211,7 +211,9 @@ The following table describes the most common `crossAppAccess` fields. For the f
 | -- | -- |
 | `identityProvider` | The user's IdP authorization server token endpoint. Agentgateway sends the authenticated ID token as the RFC 8693 `subject_token`. Set the endpoint as a `host` in `host:port` form, or in `https://host` form to automatically enable TLS, and set the token endpoint `path`, which defaults to `/`.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} You can include the endpoint path in `host`. If `host` includes the endpoint path, omit `path`.{{< /version >}} Optional connection `policies` such as `backendTLS` can be attached. |
 | `resourceAuthorizationServer` | The resource authorization server token endpoint, in the same shape as `identityProvider`. This leg uses the RFC 7523 JWT-bearer grant, with the ID-JAG from the IdP leg sent as the assertion. This is a separate client registration from the IdP one. |
-| `clientAuth` | Client authentication for each token endpoint. Supported methods are `clientSecretBasic`, `clientSecretPost`, and `privateKeyJwt`. |
+| `clientAuth` | Client authentication for each token endpoint. Supported methods are `clientSecretBasic`, `clientSecretPost`, and `privateKeyJwt`. |{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| `additionalParams` | Optional, on each endpoint. Extra form parameters for the token request. Each value is a CEL expression that is evaluated against the incoming request. |
+| `profile` | Optional. The type of grant to request, either `idJag` (default) or `identityChaining`. For more information, see [Identity chaining](#identity-chaining). |{{< /version >}}
 | `subjectToken` | Optional. `source` sets where agentgateway reads the subject credential. The default is the `Authorization` header with the `Bearer` prefix. A `jwtAuth` policy on the same route removes the `Authorization` header after the policy validates the token. To read the validated token instead, set `source.expression` to `jwt.rawToken.unredacted()`. `tokenType` is the RFC 8693 token type URI of the credential, such as `urn:ietf:params:oauth:token-type:access_token`. The default is an OpenID Connect ID token. |
 | `audience` | Required identifier of the resource authorization server. The issued ID-JAG is bound to this value. |
 | `resources` | Optional protected resource or API identifiers ([RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707)), sent on the token exchange leg. Configure these explicitly when the authorization server expects them. |
@@ -242,6 +244,69 @@ crossAppAccess:
 ```
 
 The ID-JAG is granted only the scopes that the IdP approved from `scopes`, and that set is the ceiling for the redemption leg. Asking for more is likely to fail with `invalid_scope`. Agentgateway logs a warning at startup when `accessTokenScopes` names a scope that is absent from `scopes`, but it does not reject the configuration, because the IdP is free to grant more than was requested.
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+## Identity chaining {#identity-chaining}
+
+By default, `crossAppAccess` requests an ID-JAG, which requires an identity provider that issues ID-JAGs. Some authorization servers instead follow the broader [OAuth Identity and Authorization Chaining Across Domains](https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-chaining/) draft, and return a plain JWT grant. For these servers, set `profile: identityChaining`.
+
+Use identity chaining when the caller has an access token from domain A, and calls an API in domain B. The authorization server in domain B must trust grants from the authorization server in domain A.
+
+Both profiles run the same two exchanges, but the requests and responses differ as follows.
+
+| | `idJag` (default) | `identityChaining` |
+| -- | -- | -- |
+| `requested_token_type` in the first exchange | `urn:ietf:params:oauth:token-type:id-jag` | Not sent |
+| `issued_token_type` that the first response must have | `urn:ietf:params:oauth:token-type:id-jag` | `urn:ietf:params:oauth:token-type:jwt` |
+| `token_type` that the first response must have | `N_A`, or none | `N_A` |
+| Exchange that sends `resources` | First, to `identityProvider` | Second, to `resourceAuthorizationServer` |
+
+In the following example, the gateway verifies the caller's access token from domain A. Then, the gateway exchanges the token for an access token from domain B.
+
+```yaml
+policies:
+  jwtAuth:
+    mode: strict
+    issuer: https://as-a.example.com
+    audiences: [gateway]
+    jwks:
+      url: https://as-a.example.com/jwks
+  backendAuth:
+    crossAppAccess:
+      profile: identityChaining
+      subjectToken:
+        source:
+          expression: jwt.rawToken.unredacted()
+        tokenType: urn:ietf:params:oauth:token-type:access_token
+      identityProvider:
+        host: https://as-a.example.com/token
+        clientAuth:
+          method: clientSecretPost
+          clientId: gateway-at-a
+          clientSecret: $AS_A_CLIENT_SECRET
+      resourceAuthorizationServer:
+        host: https://as-b.example.com/token
+        clientAuth:
+          method: clientSecretPost
+          clientId: gateway-at-b
+          clientSecret: $AS_B_CLIENT_SECRET
+      audience: https://as-b.example.com
+      resources:
+      - https://api.example.com
+      scopes:
+      - tickets.read
+```
+
+| Field | Description |
+| -- | -- |
+| `subjectToken.source.expression` | Reads the token that `jwtAuth` verified. The `jwtAuth` policy removes the `Authorization` header, so the default source finds no token. |
+| `subjectToken.tokenType` | Set to the access token type. The default is an ID token, which authorization servers usually reject for identity chaining. Agentgateway logs a warning at startup if you keep the default. |
+| `identityProvider` | Token endpoint of the authorization server in domain A, which issues the grant. |
+| `resourceAuthorizationServer` | Token endpoint of the authorization server in domain B, which exchanges the grant for an access token. |
+| `audience` | Issuer of the authorization server in domain B. The grant is bound to this value. |
+
+If domain A returns another token type, or domain B rejects the grant, the gateway returns a `502` response and does not call the API.
+{{< /version >}}
 
 ## Private key JWT client authentication
 

@@ -114,7 +114,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
    401
    ```
 
-The UI saves these settings in two places. The SSO settings are in the `oidc` policy of the `ui-gateway`, and `ui.policies.requireAuthentication` lists `oidc`. The **Config file** tab sets `ui.policies.oidc` instead, which also requires sign-in.
+The UI saves these settings in two places. The SSO settings are in the `oidc` policy of the `ui-gateway`, and `ui.policies.requireAuthentication` lists `oidc`. The **Config file** tab sets `ui.policies.oidc` instead, which also requires sign-in. To use the same SSO client for LLM, MCP, or your routes, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}).
 
 If you cannot sign in, first restrict network access to the UI gateway. The following steps disable the sign-in requirement.
 

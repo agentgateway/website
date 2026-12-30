@@ -19,6 +19,8 @@ MCP authentication uses a connect-time model, sometimes called *eager auth*: the
 > [!NOTE]
 > {{< reuse "agw-docs/snippets/mcp-policy-note.md" >}}
 
+To also accept API keys or other credentials for MCP requests, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/#mcp-routes" >}}).
+
 There are three deployment scenarios.
 
 ## Authorization Server Proxy

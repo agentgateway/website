@@ -120,7 +120,7 @@ The UI writes the same `apiKey` policy as the **Config file** tab{{< version exc
    {{< reuse-image-light src="img/ui-virtual-keys-list.png" alt="UI API Keys page listing configured keys and metadata" >}}
    {{< reuse-image-dark srcDark="img/ui-virtual-keys-list-dark.png" alt="UI API Keys page listing configured keys and metadata" >}}
 
-7. Require a key for LLM requests. Until you finish this step, agentgateway still accepts requests that have no key.
+7. Require a key for LLM requests. Until you finish this step, agentgateway still accepts requests that have no key. For more information, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}).
    1. Open **Access** > **Authentication**.
    2. For **API keys**, click **Set up**. In the drawer, click **Save policy**.
    3. For **API keys**, find **Accepted by**, and select **LLM**.

@@ -12,6 +12,8 @@ Attaches to: {{< badge content="Listener" path="/documentation/configuration/lis
 
 {{< gloss "JWT (JSON Web Token)" >}}JWT tokens{{< /gloss >}} from incoming requests can be verified.
 
+To accept JWTs on one feature and other credentials on another, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}).
+
 JWT authentication requires a few parameters:
 
 * The **issuer** verifies that tokens come from the specified issuer (`iss`). Agentgateway rejects a token from another issuer, and it also rejects a token that has no `iss` claim.

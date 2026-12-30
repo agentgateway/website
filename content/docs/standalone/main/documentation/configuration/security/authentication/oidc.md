@@ -253,6 +253,7 @@ By default, an OIDC policy accepts only the browser session that its login flow 
 |-------|----------|
 | `session` | Default, except for `ui.policies.oidc`. The policy accepts only browser sessions. An `Authorization` header is ignored. |
 | `sessionOrBearer` | Default for `ui.policies.oidc`. The policy also accepts a bearer JWT from its own identity provider in the `Authorization: Bearer <token>` header. An invalid bearer token is rejected with `401 Unauthorized`. |
+| `passive` | The policy accepts the same credentials as `sessionOrBearer`, but never rejects or redirects a request. Login starts only at `login.path`. Use this value on a gateway, and choose which features and routes need a login with `requireAuthentication`. For more information, see [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}). |
 | `permissive` | Like `sessionOrBearer`, but requests that the OIDC policy cannot authenticate continue to the next policies, unless they are browser navigations. Use this value when API clients authenticate with another policy, such as `jwtAuth` or `mcpAuthentication`. |
 
 ### Accept bearer JWTs from the OIDC provider {#accept-id-tokens}
@@ -359,7 +360,8 @@ All `login` and `logout` endpoint and redirect values must be safe local paths. 
 | `tokenEndpoint` | No | Explicit token endpoint. Overrides the value from discovery. |
 | `tokenEndpointAuth` | No | Client authentication method for the token endpoint. Discovery mode derives this from provider metadata. Explicit mode defaults to `clientSecretBasic`. |
 | `jwks` | No | JWKS source for ID token validation. If omitted, uses the `jwks_uri` from discovery. |
-| `credentials` | No | Credentials that the policy accepts: `session`, `sessionOrBearer`, or `permissive`. Defaults to `session`, or to `sessionOrBearer` for `ui.policies.oidc`. For the behavior of each value, see [Bearer tokens for API clients](#bearer-id-tokens). |
+| `credentials` | No | Credentials that the policy accepts: `session`, `sessionOrBearer`, `permissive`, or `passive`. Defaults to `session`, or to `sessionOrBearer` for `ui.policies.oidc`. For the behavior of each value, see [Bearer tokens for API clients](#bearer-id-tokens). |
+| `bearer.audiences` | No | Accepted `aud` values for bearer JWTs. Applies to every `credentials` value except `session`. Defaults to the `clientId`. If you set the list, include the `clientId` to keep accepting its tokens. |
 | `sessionTtl` | No | Lifetime of the browser session cookie, as a duration such as `12h`. Defaults to 7 days. The effective expiry is capped at the `exp` claim of the ID token. |
 | `login` | No | Optional explicit login endpoint and pre-login redirect block. Omit to keep automatic redirects to the identity provider. |
 | `login.path` | Yes, when `login` is set | Endpoint that starts the OIDC flow, handled by the policy without forwarding to your application. The configured path must have no query string and differ from `logout.path` and the callback path. Requests can include `returnTo` to select the destination after login; missing or unsafe values default to `/`. |
@@ -422,6 +424,7 @@ frontendPolicies:
 
 ## Learn more
 
+- [Shared sign-in]({{< link-hextra path="/documentation/configuration/security/authentication/shared-sign-in/" >}}) to use one OIDC client for the UI, LLM, MCP, and routes
 - [Keycloak integration]({{< link-hextra path="/integrations/auth/keycloak" >}})
 - [Auth0 integration]({{< link-hextra path="/integrations/auth/auth0" >}})
 - [PingFederate integration]({{< link-hextra path="/integrations/auth/pingfederate/#oidc" >}})
