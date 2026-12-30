@@ -14,7 +14,7 @@
 # Put files under static/ (for example static/videos/homepage/llm-gateway.mp4)
 # and reference them from the site root ("/videos/homepage/llm-gateway.mp4").
 #
-# Images under /img/homepage/ui/ are captures of the embedded live UI (agentgateway 1.8.0 with
+# Images under /img/homepage/ui/ are captures of the embedded live UI (agentgateway 1.9.0 with
 # scripts/live-ui/mock-api.js), at 1440x900 CSS px and 2000px wide.
 
 tabs:
@@ -42,8 +42,8 @@ tabs:
         href: /docs/standalone/latest/documentation/llm/playground/
       - title: Client setup in seconds
         card: route
-        body: Copy-ready snippets for curl, the OpenAI SDKs, and coding agents, pre-filled with your gateway URL, model, and virtual key.
-        example: 'Point Claude Code, Codex, or the OpenAI SDK at `https://gateway.acme.dev/v1` with a virtual key. No provider key ends up on a laptop.'
+        body: Copy-ready setup for coding agents, curl, and the OpenAI SDKs, pre-filled with your gateway URL and model. Developers sign in through the browser or use a virtual key.
+        example: 'Point Claude Code or Codex at `https://gateway.acme.dev` and sign in with your work account. No provider key ends up on a laptop.'
         image: /img/homepage/ui/llm-client-setup.webp
         href: /docs/standalone/latest/documentation/llm/
 
