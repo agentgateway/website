@@ -70,7 +70,8 @@ test('kube cel playground', async ({ page }) => {
 // Per-guide route detail drawers. The Routes view opens a read-only drawer (route + backend
 // YAML) when you click a row's view icon. Each guide embeds the drawer for its own route, so
 // the screenshot is unique per guide. Requires the mcp, openai, and httpbin routes to exist.
-// `name` is the exact route name shown in the first column; the drawer is `aside.drawer`.
+// `name` is the exact route name shown in the first column. Before v1.8.1 the drawer is
+// `aside.drawer`; from v1.8.1 it is an antd Drawer, a `dialog` named after the route.
 for (const { route, image } of [
   { route: 'mcp', image: 'agentgateway-ui-kube-route-mcp.png' },
   { route: 'openai', image: 'agentgateway-ui-kube-route-llm.png' },
@@ -82,7 +83,9 @@ for (const { route, image } of [
     await dismissWelcome(page);
     const row = page.locator('table tbody tr', { hasText: route }).first();
     await row.getByRole('button').last().click();
-    const drawer = page.locator('aside.drawer');
+    const drawer = page
+      .locator('aside.drawer')
+      .or(page.getByRole('dialog', { name: route, exact: true }));
     await expect(drawer).toBeVisible();
     await expect(drawer.getByText('ROUTE YAML')).toBeVisible();
     await expect(drawer).toHaveScreenshot(image);
