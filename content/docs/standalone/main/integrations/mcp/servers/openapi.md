@@ -97,18 +97,22 @@ Then, connect agentgateway to the Petstore server. You can use the UI or a confi
 {{% tab name="UI" %}}
 1. From the directory with the `openapi.json` file, create a configuration with an empty `mcp` section, and start agentgateway. You add the OpenAPI server in the UI.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets: []
    EOF
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
-2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
+2. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
 3. Enter `openapi` for the **Server name**, and select **OpenAPI** for the **Server type**.
 4. Replace the **URL** with `localhost:8080`, the address of the Petstore server.
 5. For **Schema source**, select **File**. Then, enter `openapi.json` for the **Schema**. A relative path resolves from the directory where you run agentgateway.
@@ -127,6 +131,10 @@ Whether the UI can save depends on your storage mode. For more information, see 
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      policies:
@@ -151,17 +159,17 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 2. Run the agentgateway. 
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 {{% /tab %}}
 {{< /tabs >}}
 
 ## Verify access to the Petstore APIs
 
-1. Open the [agentgateway UI](http://localhost:15000/ui/) to view your listener and backend configuration.
+1. Open the [agentgateway UI](http://localhost:4000/ui/) to view your listener and backend configuration.
 
 2. From the navigation menu under **MCP**, click **MCP Playground**.
 
@@ -376,7 +384,7 @@ Fetch the OpenAPI schema from a remote URL. Agentgateway retrieves the schema at
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**). For the `openapi` server that you added in [Configure the agentgateway](#agentgateway), click the **Edit server** icon.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**). For the `openapi` server that you added in [Configure the agentgateway](#agentgateway), click the **Edit server** icon.
 2. For **Schema source**, select **URL**.
 3. Replace the **Schema** value with the schema URL, such as `http://localhost:8080/api/v3/openapi.json`.
 
@@ -411,7 +419,7 @@ Embed the OpenAPI schema directly as an inline string.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**). For the `openapi` server that you added in [Configure the agentgateway](#agentgateway), click the **Edit server** icon.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**). For the `openapi` server that you added in [Configure the agentgateway](#agentgateway), click the **Edit server** icon.
 2. For **Schema source**, select **Inline**.
 3. In the **Schema** editor, replace any existing value with your OpenAPI document, such as the JSON in the **Config file** tab. The editor keeps the previous schema path or URL until you replace it.
 
@@ -489,7 +497,7 @@ OpenAPI backends are inherently stateless because they translate standard REST e
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Settings**. Expand **MCP behavior**.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**), and click **Settings**. Expand **MCP behavior**.
 2. For **State mode**, select **Stateless**.
 
    {{< reuse-image src="img/ui-mcp-settings-stateless.png" srcDark="img/ui-mcp-settings-stateless-dark.png" alt="MCP servers settings drawer with the state mode set to Stateless" >}}

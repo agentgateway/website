@@ -1,1 +1,0 @@
-Set `ADMIN_UI_ENABLED=true` to open the UI on the local admin port (15000). This UI requires no sign-in. For remote access, [secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}) and then [expose it]({{< link-hextra path="/documentation/setup/ui/expose-ui/" >}}) on a gateway.

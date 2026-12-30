@@ -22,19 +22,19 @@ The UI must be able to save changes, which depends on your storage mode. For mor
 
 In Docker or Helm, publish port `4001` before you start. The UI cannot publish a port, and the request in step 5 fails without it. For the steps, see the **Docker** or **Helm** tab in the **Config file** tab.
 
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/ui-gateway-existing.md" %}}{{% /version %}}
+
 1. Add a gateway for the UI.
    1. Open **Traffic** > **Gateways**, and click **Add gateway**.
    2. Enter `ui-gateway` for the **Name** and `4001` for the **Port**, and click **Save gateway**.
-2. Open the **Settings** > **UI** page, such as [http://localhost:15000/ui/settings/ui](http://localhost:15000/ui/settings/ui).
-3. From the **Public gateway** dropdown, select `ui-gateway`. To serve the UI only on the admin interface, select **None** instead.
-
-   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+2. Open the **Settings** > **UI** page, such as [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/settings/ui](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/settings/ui).
+3. From the **Public gateway** dropdown, select `ui-gateway`. To {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}serve the UI only on the admin interface{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}stop serving the UI{{< /version >}}, select **None** instead.
 
    {{< reuse-image src="img/ui-settings-public-gateway.png" srcDark="img/ui-settings-public-gateway-dark.png" alt="Settings UI page with the Public gateway dropdown set to ui-gateway, the Save UI gateway button, and the UI access policy cards" >}}
 
 4. Click **Save UI gateway**. If the UI is already served on a gateway, confirm the change in the **Change UI gateway?** dialog.
 
-   If you opened the UI through the gateway that you changed or removed, the page stops loading. Open the UI on the new gateway or on the admin interface. If you chose **None**, the UI also removes the `ui` section from your configuration, including any `ui.policies`.
+   If you opened the UI through the gateway that you changed or removed, the page stops loading. Open the UI on the new gateway{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} or on the admin interface{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}, such as [http://localhost:4001/ui](http://localhost:4001/ui){{< /version >}}. If you chose **None**, the UI also removes the `ui` section from your configuration, including any `ui.policies`.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} To serve the UI again, add the section back to your configuration file.{{< /version >}}
 
 5. Confirm that the UI answers on its own port.
 
@@ -59,7 +59,7 @@ In Docker or Helm, publish port `4001` before you start. The UI cannot publish a
 {{% /version %}}
 
 > [!NOTE]
-> The UI gateway is an addition, not a replacement. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Agentgateway still serves a copy of the UI on the admin interface, which is loopback-only and which you do not need to change.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Set `ADMIN_UI_ENABLED=true` to also serve the UI on the local admin interface.{{< /version >}} Adding this gateway does not put the admin interface's debugging endpoints on it. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
+> {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The UI gateway is an addition, not a replacement. Agentgateway still serves a copy of the UI on the admin interface, which is loopback-only and which you do not need to change. {{< /version >}}Adding this gateway does not put the admin interface's debugging endpoints on it. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
 
 ## Next steps
 

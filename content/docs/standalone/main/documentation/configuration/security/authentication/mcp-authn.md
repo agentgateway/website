@@ -67,6 +67,10 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
 1. Create a configuration with an MCP target, but no authentication policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets:
@@ -77,13 +81,13 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+3. Open [http://localhost:4000/ui/mcp/policies](http://localhost:4000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
 4. Keep **Strict** for the **Validation mode**.
 5. In the **Issuer and audiences** section, enter `http://localhost:7080/realms/mcp` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
 6. In the **Signing keys** section, keep **Remote URL** for the **JWKS source**. Then, enter `http://localhost:7080/realms/mcp/protocol/openid-connect/certs` for the **JWKS URL**, and click **Continue**.
@@ -295,6 +299,10 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
 1. Create a configuration with an MCP target, but no authentication policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets:
@@ -305,13 +313,13 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+3. Open [http://localhost:4000/ui/mcp/policies](http://localhost:4000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
 4. Keep **Strict** for the **Validation mode**.
 5. In the **Issuer and audiences** section, enter `http://localhost:9000` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
 6. In the **Signing keys** section, keep **Remote URL** for the **JWKS source**. Then, enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**, and click **Continue**.

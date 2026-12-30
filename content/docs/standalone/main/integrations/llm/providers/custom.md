@@ -69,7 +69,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
    ```
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
-3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+3. Open **LLM** > **Models**, such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models), and click **Add model**.
 4. Under **Provider**, click **Custom**.
 5. Under **Connect**, select **Read from an environment variable** for the key, and enter `PERPLEXITY_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
 6. In the **Custom provider** section, enter `https://api.perplexity.ai` for the **Base URL**.
