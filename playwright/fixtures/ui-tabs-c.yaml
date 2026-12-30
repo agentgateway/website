@@ -14,5 +14,5 @@
 # anywhere in this file.
 llm:
   models:
-  - name: "*"
+  - name: gpt-4o
     provider: openAI

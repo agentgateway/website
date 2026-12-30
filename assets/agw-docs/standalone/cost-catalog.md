@@ -40,7 +40,7 @@ You can load a catalog in the UI or in your configuration file.
 1. Open {{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}} in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [{{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}]({{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}).
 2. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Click **Refresh base costs**.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Click **Catalog sources**, and then click **Refresh base costs**.{{< /version >}} The UI downloads the agentgateway model catalog to a `base-costs.json` file in the same directory as your configuration file, and adds the file to `config.modelCatalog`. The **Catalog sources** {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}table{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}drawer{{< /version >}} lists the file.
 
-   {{< reuse-image src="img/ui-cost-catalog.png" srcDark="img/ui-cost-catalog-dark.png" alt="LLM Costs page with the cost catalog sources and custom cost overrides" >}}
+   {{< reuse-image src="img/ui-cost-catalog.png" srcDark="img/ui-cost-catalog-dark.png" alt="LLM Costs page, where you manage the cost catalog sources and custom costs" >}}
 
    > [!CAUTION]
    > If `config.modelCatalog` already lists a file, the refresh writes the downloaded catalog to the first listed file instead, and replaces its contents. Keep your own rates in a later file or in {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Custom costs**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}[custom rates that you add in the UI](#override-catalog-entries){{< /version >}}, not in the first file.
@@ -119,8 +119,8 @@ You can also manage the model cost catalog from the built-in [UI]({{< link-hextr
 
 1. Open the [UI cost page]({{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}) ({{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}}). {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page lists your configured **Catalog sources** (files and ConfigMaps, merged in order) and any inline **Custom costs** overrides.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page lists the price of each model in the catalog. To see where the prices come from, click **Catalog sources**.{{< /version >}}
 
-   {{< reuse-image-light src="img/ui-cost-catalog.png" alt="UI LLM Costs page showing catalog sources and custom cost overrides" >}}
-   {{< reuse-image-dark srcDark="img/ui-cost-catalog-dark.png" alt="UI LLM Costs page showing catalog sources and custom cost overrides" >}}
+   {{< reuse-image-light src="img/ui-cost-catalog.png" alt="LLM Costs page, where you manage the cost catalog sources and custom costs" >}}
+   {{< reuse-image-dark srcDark="img/ui-cost-catalog-dark.png" alt="LLM Costs page, where you manage the cost catalog sources and custom costs" >}}
 
 2. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Press **Refresh base costs**.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}In the **Catalog sources** drawer, click **Refresh base costs**.{{< /version >}} {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}The UI downloads the public models.dev catalog and configures `modelCatalog`.{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}The UI downloads the agentgateway model catalog, which tracks the `main` branch of the agentgateway repository, and configures `modelCatalog`. The catalog on `main` can gain fields after your release. So that a refresh keeps working, agentgateway ignores catalog fields that it does not recognize, and drops any pricing tier with a condition that it cannot apply.{{< /version >}}
 
@@ -150,7 +150,7 @@ If your provider pricing differs from the imported public catalog, add another c
 3. In the **Token pricing** table, enter the **Custom rate** in USD per 1M tokens for **Input** and **Output**, such as `0.15` and `0.60`, and optionally for **Cache read** and **Cache write**.
 {{% /version %}}
 
-   {{< reuse-image src="img/ui-llm-costs-custom.png" srcDark="img/ui-llm-costs-custom-dark.png" alt="LLM Costs page with Custom costs in edit mode and an openai gpt-4o-mini row with input cost 0.15 and output cost 0.60" >}}
+   {{< reuse-image src="img/ui-llm-costs-custom.png" srcDark="img/ui-llm-costs-custom-dark.png" alt="Custom cost for the openai gpt-4o-mini model on the LLM Costs page, with an input cost of 0.15 and an output cost of 0.60" >}}
 
 4. Click {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Save**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Save custom rates**{{< /version >}}.
 

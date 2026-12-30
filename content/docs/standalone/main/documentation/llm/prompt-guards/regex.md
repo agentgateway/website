@@ -101,8 +101,8 @@ The UI saves the guards in `llm.policies.guardrails`, which applies to all LLM m
       * **Mask**: Replace the matched content and continue. This choice sets `action: mask`.
       * **Audit**: Record the match and forward the content unchanged. This choice sets `action: audit`. For more information, see [Audit mode](../overview/#audit).
 
-      {{< reuse-image-light src="img/ui-llm-guardrails-action.png" alt="Add request guard drawer for a Custom regex guard with the Action list open, showing Reject request, Mask matched text, and Audit" >}}
-      {{< reuse-image-dark srcDark="img/ui-llm-guardrails-action-dark.png" alt="Add request guard drawer for a Custom regex guard with the Action list open, showing Reject request, Mask matched text, and Audit" >}}
+      {{< reuse-image-light src="img/ui-llm-guardrails-action.png" alt="Add request guard drawer for a Custom regex guard with the SSN and Social Security patterns, and Reject selected from the Reject, Mask, and Audit actions" >}}
+      {{< reuse-image-dark srcDark="img/ui-llm-guardrails-action-dark.png" alt="Add request guard drawer for a Custom regex guard with the SSN and Social Security patterns, and Reject selected from the Reject, Mask, and Audit actions" >}}
 
    4. Expand **Rejection response**. In **Rejection status**, enter `400`.
    5. In **Rejection body**, enter the following JSON.
@@ -116,8 +116,8 @@ The UI saves the guards in `llm.policies.guardrails`, which applies to all LLM m
       }
       ```
 
-      {{< reuse-image-light src="img/ui-llm-guardrails-regex-ssn.png" alt="Add request guard drawer with the SSN and Social Security patterns, the Reject request action, the 400 rejection status, and the rejection body" >}}
-      {{< reuse-image-dark srcDark="img/ui-llm-guardrails-regex-ssn-dark.png" alt="Add request guard drawer with the SSN and Social Security patterns, the Reject request action, the 400 rejection status, and the rejection body" >}}
+      {{< reuse-image-light src="img/ui-llm-guardrails-regex-ssn.png" alt="Add request guard drawer with the SSN and Social Security patterns, the Reject action, the 400 rejection status, and the rejection body" >}}
+      {{< reuse-image-dark srcDark="img/ui-llm-guardrails-regex-ssn-dark.png" alt="Add request guard drawer with the SSN and Social Security patterns, the Reject action, the 400 rejection status, and the rejection body" >}}
 
    6. Click **Save guard**. The UI saves the guard right away.
 
@@ -322,8 +322,8 @@ The UI saves the guard in `llm.policies.guardrails`, which applies to all LLM mo
    2. In **Detect**, select **Phone**, and clear **Email**.
    3. For the **Action**, select **Mask**.
 
-      {{< reuse-image-light src="img/ui-llm-guardrails-mask-phone.png" alt="Add response guard drawer with Built-in detectors, the Mask matched text action, and only the Phone detector selected" >}}
-      {{< reuse-image-dark srcDark="img/ui-llm-guardrails-mask-phone-dark.png" alt="Add response guard drawer with Built-in detectors, the Mask matched text action, and only the Phone detector selected" >}}
+      {{< reuse-image-light src="img/ui-llm-guardrails-mask-phone.png" alt="Add response guard drawer with Built-in detectors, the Mask action, and only the Phone detector selected" >}}
+      {{< reuse-image-dark srcDark="img/ui-llm-guardrails-mask-phone-dark.png" alt="Add response guard drawer with Built-in detectors, the Mask action, and only the Phone detector selected" >}}
 
    4. Click **Save guard**. The UI saves the guard right away.
 

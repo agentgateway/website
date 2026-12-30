@@ -33,6 +33,8 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'no
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { lineAtLeast } from './resolve-image.mjs';
+
 const MODES = [
   'test:standalone',
   'test:welcome',
@@ -60,7 +62,19 @@ const MODES = [
   'test:ui-tabs-g',
   'test:ui-tabs-h',
   'test:ui-tabs-i',
+  'test:ui-tabs-j',
 ];
+
+// The first docs line of a mode whose every capture needs that line. On an older line, such as
+// `latest` before the release, the mode does not run. Its committed baselines stay, and it gets no
+// inputs record, which would wrongly say that they were captured from the current spec.
+const MODE_SINCE = {
+  'test:ui-tabs-b': '1.9',
+  'test:ui-tabs-c': '1.9',
+  'test:ui-tabs-d': '1.9',
+  'test:ui-tabs-e-listeners': '1.9',
+  'test:ui-tabs-j': '1.9',
+};
 
 const extra = process.argv.slice(2);
 const npm = (args) => spawnSync('npm', args, { stdio: 'inherit' }).status ?? 1;
@@ -149,6 +163,11 @@ const failed = [];
 const timings = [];
 const recaptured = [];
 for (const mode of MODES) {
+  const since = MODE_SINCE[mode];
+  if (since && !lineAtLeast(VERSION || 'latest', since)) {
+    timings.push(`${mode.padEnd(28)}     -   skipped, needs docs ${since} or later`);
+    continue;
+  }
   npm(['run', 'clean:ui']);
   const args = argsFor(mode);
   if (args !== extra) recaptured.push(mode);
