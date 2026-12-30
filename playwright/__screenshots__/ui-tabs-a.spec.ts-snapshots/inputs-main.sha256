@@ -1,0 +1,3 @@
+# Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+17757998bdc0068c95d1c41676c936164fe66949ffce7df2c180497dd4f07d5b  tests/ui-tabs-a.spec.ts
+8fa5ada9a281e9cee71f88c5b8b819de6eeb89f3f47a941a764f1847687356ba  fixtures/ui-tabs-a.yaml
