@@ -95,13 +95,13 @@ Use `file` mode when you want the UI to save your changes into the same configur
 
    {{< tabs >}}
    {{% tab name="UI" %}}
-   1. Open the [UI](http://localhost:15000/ui) in your browser.
+   1. Open the [UI](http://localhost:4000/ui) in your browser. The example configuration serves the UI on the `default` gateway.
 
    2. In the navigation, click **MCP**. If your configuration file has no `mcp` section yet, the entry is **Get started**. Click it, then click **Enable** to have agentgateway add the section to your file. If the file already has an `mcp` section, the entry is **Servers** instead and you can skip this step.
 
    3. On the **MCP Servers** page, click **Add server**.
 
-   4. Enter a **Server name**, such as `my-target`, keep the **Streamable HTTP** transport, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
+   4. Enter a **Server name**, such as `my-target`, {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep the **Streamable HTTP** transport{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep **MCP server** for the **Server type**{{< /version >}}, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
 
       {{< reuse-image src="img/agentgateway-ui-storage-file-add-server.png" srcDark="img/agentgateway-ui-storage-file-add-server-dark.png" >}}
 
@@ -209,11 +209,11 @@ Use `hybrid` mode when you want the configuration file to stay exactly as you wr
 
    {{< tabs >}}
    {{% tab name="UI" %}}
-   1. Open the [UI](http://localhost:15000/ui) in your browser.
+   1. Open the [UI](http://localhost:4000/ui) in your browser. The example configuration serves the UI on the `default` gateway.
 
    2. In the navigation, click **MCP** > **Servers**, then click **Add server**.
 
-   3. Enter a **Server name**, such as `persisted-target`, keep the **Streamable HTTP** transport, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
+   3. Enter a **Server name**, such as `persisted-target`, {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep the **Streamable HTTP** transport{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep **MCP server** for the **Server type**{{< /version >}}, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
 
       {{< reuse-image src="img/agentgateway-ui-storage-add-server.png" srcDark="img/agentgateway-ui-storage-add-server-dark.png" >}}
 
@@ -495,11 +495,17 @@ Now that storage is writable, add an MCP server. The UI and the config resource 
 
 {{< tabs >}}
 {{% tab name="UI" %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+{{% reuse "agw-docs/snippets/admin-ui-env-helm.md" %}}
+
+The upgrade replaces the pod, so run the `kubectl port-forward` command again.
+{{% /version %}}
+
 1. Open the [UI](http://localhost:15000/ui) in your browser.
 
 2. In the navigation, click **MCP** > **Servers**, then click **Add server**.
 
-3. Enter a **Server name**, such as `persisted-target`, keep the **Streamable HTTP** transport, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
+3. Enter a **Server name**, such as `persisted-target`, {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep the **Streamable HTTP** transport{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}keep **MCP server** for the **Server type**{{< /version >}}, and enter the **URL** of your MCP server, such as `http://example.com/mcp`.
 
    {{< reuse-image src="img/agentgateway-ui-storage-add-server.png" srcDark="img/agentgateway-ui-storage-add-server-dark.png" >}}
 

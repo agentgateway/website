@@ -44,20 +44,29 @@ The following steps add the same `oidc` policy as the **Simplified (LLM)** examp
        params:
          apiKey: "$OPENAI_API_KEY"
    ```
-2. Start agentgateway with this configuration, in a shell where `OIDC_COOKIE_SECRET` is set. Otherwise, the save fails with the following error.
+2. Start agentgateway with this configuration, in a shell where `OIDC_COOKIE_SECRET` is set.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+   If `OIDC_COOKIE_SECRET` is not set, the save fails with the following error.
 
    ```txt
    OIDC_COOKIE_SECRET, config.oidc.cookieSecret or /var/run/secrets/agentgateway/oidc-cookie-key/key is required when oidc is configured
    ```
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **OIDC** tile.
-4. In the **Provider** section, fill out the following fields.
+
+3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **OIDC**.
+4. In the **Provider** section, fill out the following fields, and click **Continue**.
    1. In the **Issuer** suggestions, click **Keycloak**. The UI fills in `http://localhost:7080/realms/{realm}`. Replace `{realm}` with `agentgateway`.
-   2. Keep **Discovery** for the **Provider metadata**, and keep the default **Discovery override** of **None**.
-5. In the **Client** section, enter the following values.
+   2. Keep **Discovery** for the **Provider metadata**. Agentgateway then reads the endpoints from the issuer URL.
+5. In the **Client** section, enter the following values, and click **Continue**. Keep **Client secret** for the **Client authentication**.
    1. **Client ID**: `agentgateway-browser`
    2. **Client secret**: `agentgateway-secret`
    3. **Redirect URI**: `http://localhost:3000/oauth/callback`
-6. In the **Scopes** section, click the `profile` and `email` suggestions.
+6. In the **Scopes** section, click the `profile` and `email` suggestions for the **Additional scopes**.
 
    {{< reuse-image src="img/ui-llm-policy-oidc.png" srcDark="img/ui-llm-policy-oidc-dark.png" alt="OIDC policy drawer scrolled to the client ID, client secret, redirect URI, and the profile and email scopes" >}}
 

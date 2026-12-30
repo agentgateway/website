@@ -24,15 +24,29 @@ Match names with a provider prefix, such as `openai/{{< reuse "agw-docs/snippets
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 {{< tabs >}}
 {{% tab name="UI" %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+
 1. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 2. From the **Provider** dropdown, select **OpenAI**. The UI fills in `openai/*` for the **Incoming model match**.
 3. For the **Provider API key**, select **Env var**, and enter `OPENAI_API_KEY`. The variable must be set in the environment that agentgateway runs in, or the save fails.
 4. For the **Outgoing model**, make sure that **Strip openai/** is selected. This option writes the `stripPrefix("openai/")` transformation.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+2. Under **Provider**, click **OpenAI**.
+3. Under **Connect**, select **Read from an environment variable** for the key, and enter `OPENAI_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}} The save fails if the variable is not set in the environment that agentgateway runs in. Click **Continue**.
+4. Under **Models**, keep **All models**. This option matches `openai/*`, and writes the `stripPrefix("openai/")` transformation.
+{{% /version %}}
 
    {{< reuse-image src="img/ui-llm-model-prefixed.png" srcDark="img/ui-llm-model-prefixed-dark.png" alt="Add model drawer with the OpenAI provider, the default openai/* match, the OPENAI_API_KEY environment variable, and Strip openai/ as the outgoing model" >}}
 
 5. Click **Save model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 6. Repeat the previous steps with the **Anthropic** provider and the `ANTHROPIC_API_KEY` environment variable. The UI fills in `anthropic/*` and selects **Strip anthropic/**.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+6. Repeat the previous steps with the **Anthropic** provider and the `ANTHROPIC_API_KEY` environment variable. **All models** then matches `anthropic/*`.
+{{% /version %}}
 
 The UI writes the providers as `openai` and `anthropic`. Agentgateway accepts both spellings.
 
@@ -88,15 +102,28 @@ Match a single model name and forward it unchanged. Add an entry for each model 
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. Open **LLM** > **Models**, and click **Add model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 2. From the **Provider** dropdown, select **OpenAI**.
 3. Replace the **Incoming model match** with `gpt-5.6-luna`.
 4. For the **Provider API key**, select **Env var**, and enter `OPENAI_API_KEY`.
 5. For the **Outgoing model**, make sure that **Incoming model** is selected.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+2. Under **Provider**, click **OpenAI**.
+3. Under **Connect**, select **Read from an environment variable** for the key, and enter `OPENAI_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
+4. Click **Continue**.
+5. Under **Models**, select **One model**, and enter `gpt-5.6-luna` for the **Model name**.
+{{% /version %}}
 
    {{< reuse-image src="img/ui-llm-model-exact.png" srcDark="img/ui-llm-model-exact-dark.png" alt="Add model drawer with the OpenAI provider, the gpt-5.6-luna match, the OPENAI_API_KEY environment variable, and Incoming model as the outgoing model" >}}
 
 6. Click **Save model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 7. Repeat the previous steps with the **Anthropic** provider, the `claude-sonnet-4-5` match, and the `ANTHROPIC_API_KEY` environment variable.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+7. Repeat the previous steps with the **Anthropic** provider, the `ANTHROPIC_API_KEY` environment variable, and the `claude-sonnet-4-5` model.
+{{% /version %}}
 {{% /tab %}}
 {{% tab name="Config file" %}}
 {{< reuse "agw-docs/standalone/llm/model-patterns/exact-model-name-config.md" >}}
@@ -145,10 +172,18 @@ This pattern has the following limits.
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. Open **LLM** > **Models**, and click **Add model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 2. From the **Provider** dropdown, select **OpenAI**.
 3. Replace the **Incoming model match** with `gpt-*`.
 4. For the **Provider API key**, select **Env var**, and enter `OPENAI_API_KEY`.
 5. For the **Outgoing model**, select **Incoming model**.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+2. Under **Provider**, click **OpenAI**.
+3. Under **Connect**, select **Read from an environment variable** for the key, and enter `OPENAI_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
+4. Click **Continue**.
+5. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `openai/*` with `gpt-*`. For the **Outgoing model**, make sure that **Same as requested** is selected.
+{{% /version %}}
 6. Click **Save model**.
 7. Repeat the previous steps with the **Anthropic** provider, the `claude-*` match, and the `ANTHROPIC_API_KEY` environment variable.
 {{% /tab %}}
@@ -194,10 +229,18 @@ Match any model name with `*` and forward it unchanged. Use this pattern to expo
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. Open **LLM** > **Models**, and click **Add model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 2. From the **Provider** dropdown, select **OpenAI**.
 3. Replace the **Incoming model match** with `*`.
 4. For the **Provider API key**, select **Env var**, and enter `OPENAI_API_KEY`.
 5. For the **Outgoing model**, make sure that **Incoming model** is selected.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+2. Under **Provider**, click **OpenAI**.
+3. Under **Connect**, select **Read from an environment variable** for the key, and enter `OPENAI_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
+4. Click **Continue**.
+5. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `openai/*` with `*`. For the **Outgoing model**, make sure that **Same as requested** is selected.
+{{% /version %}}
 
    {{< reuse-image src="img/ui-llm-model-passthrough.png" srcDark="img/ui-llm-model-passthrough-dark.png" alt="Add model drawer with the OpenAI provider, the * match, the OPENAI_API_KEY environment variable, and Incoming model as the outgoing model" >}}
 
@@ -249,10 +292,18 @@ Publish a custom name, such as `fast` or `support-bot`, and map it to a provider
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. Open **LLM** > **Models**, and click **Add model**.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 2. From the **Provider** dropdown, select **OpenAI**.
 3. Replace the **Incoming model match** with `fast`.
 4. For the **Provider API key**, select **Env var**, and enter `OPENAI_API_KEY`.
 5. For the **Outgoing model**, select **Explicit**. In the **Explicit outgoing model** field, enter or select `{{< reuse "agw-docs/snippets/openai-model.md" >}}`.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+2. Under **Provider**, click **OpenAI**.
+3. Under **Connect**, select **Read from an environment variable** for the key, and enter `OPENAI_API_KEY`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
+4. Click **Continue**.
+5. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `openai/*` with `fast`. For the **Outgoing model**, select **Explicit**, and enter or select `{{< reuse "agw-docs/snippets/openai-model.md" >}}`.
+{{% /version %}}
 
    {{< reuse-image src="img/ui-llm-model-alias.png" srcDark="img/ui-llm-model-alias-dark.png" alt="Add model drawer for the fast model, with the explicit outgoing model gpt-5.4-nano" >}}
 

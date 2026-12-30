@@ -16,8 +16,10 @@ You can enable tracing in the UI or in your configuration file.
 {{% tab name="UI" %}}
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
+{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
+
 1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability).
-2. Click the **Tracing** card.
+2. Click **Tracing**.
 3. In the **Tracing** drawer, configure the following fields.
    1. **Host**: Enter the hostname and port of the OTLP receiver, such as `localhost:4317`.
    2. **Protocol**: Keep **gRPC**. The UI does not write the default `protocol: grpc` value to your configuration.
@@ -25,7 +27,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
    {{< reuse-image src="img/ui-tracing-enable.png" srcDark="img/ui-tracing-enable-dark.png" alt="Tracing drawer with the gRPC protocol in the Export section and random sampling set to true in the Sampling section" >}}
 
-4. Click **Save policy**. The **Tracing** card shows **enabled**.
+4. Click **Save policy**. The **Tracing** policy shows **Enabled**.
 
 The UI saves the policy under `frontendPolicies.tracing` in your configuration.
 {{% /tab %}}
@@ -53,16 +55,14 @@ When connecting to an OTLP backend that requires authentication, such as a SaaS 
 {{% tab name="UI" %}}
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
-1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Tracing** card.
+1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click **Tracing**.
 2. In the **Tracing** drawer, configure the following fields.
    1. **Host**: Enter the hostname and port of your OTLP backend, such as `<your-otlp-endpoint>.com:443`.
-   2. **Backend policies**: Enter the following YAML to enable TLS and set the authentication header.
-      ```yaml
-      backendTLS: {}
-      requestHeaderModifier:
-        set:
-          Authorization: "Basic <api-key>"
-      ```
+   2. Click **Backend policies**, and add the following policies.
+      * **Backend TLS**: Keep the fields empty to use the system CA certificates, and click **Save**.
+      * **Request headers**: Keep the **Set** operation. Enter `Authorization` for the header name and `Basic <api-key>` for the header value, and click **Save**.
+
+      Then, click the **Back** icon to return to the **Tracing** drawer.
    3. **Protocol**: Select **HTTP**. If your backend uses a path other than the default, enter it in the **Path** field.
    4. **Random sampling**: Enter `true`.
 3. Click **Save policy**.
@@ -109,7 +109,7 @@ In the following example, you want to sample 10% of requests.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Tracing** card.
+1. Open the **Settings** > **Observability** page, and click **Tracing**.
 2. In the **Sampling** section, enter `0.1` for **Random sampling**.
 3. Optional: Enter a value for **Client sampling** or **Parent not sampled**. Each field accepts `true`, `false`, or a sampling fraction.
 4. Click **Save policy**.
@@ -133,7 +133,7 @@ The following example exports only spans for requests with an HTTP response code
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Tracing** card.
+1. Open the **Settings** > **Observability** page, and click **Tracing**.
 2. In the **Sampling** section, enter `response.code >= 400` in the **Filter** field.
 
    {{< reuse-image src="img/ui-tracing-filter.png" srcDark="img/ui-tracing-filter-dark.png" alt="Tracing drawer with random sampling set to true and the filter response.code >= 400" >}}
@@ -173,7 +173,7 @@ The following example sets a custom service name and deployment environment in `
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Tracing** card.
+1. Open the **Settings** > **Observability** page, and click **Tracing**.
 2. In the **Attributes** section, add the resource attributes.
    1. Under **Resource attributes**, click **service.name**, enter `"my-agentgateway"` as the value, and click **Add**. Keep the double quotes, because the value is a CEL string.
    2. Click **deployment.environment**, enter `"production"` as the value, and click **Add**.
@@ -210,7 +210,7 @@ The following example removes the HTTP protocol version and client address from 
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Tracing** card.
+1. Open the **Settings** > **Observability** page, and click **Tracing**.
 2. In the **Attributes** section, add each attribute to **Remove attributes**.
    1. Enter `client.address`, and click **Add**.
    2. Enter `network.protocol.version`, and click **Add**.

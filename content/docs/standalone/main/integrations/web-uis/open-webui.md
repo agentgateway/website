@@ -60,16 +60,17 @@ For other providers, see the [LLM providers guide]({{< link-hextra path="/integr
 
 ### Step 2: Start agentgateway
 
+{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
 ```sh
 export OPENAI_API_KEY='<your-api-key>'
-agentgateway -f config.yaml
+ADMIN_UI_ENABLED=true agentgateway -f config.yaml
 ```
 
 Example output:
 
 ```
 info  state_manager  loaded config from File("config.yaml")
-info  app            serving UI at http://localhost:15000/ui
 info  proxy::gateway started bind  bind="bind/3000"
 ```
 
@@ -120,7 +121,6 @@ services:
     image: {{< reuse "agw-docs/standalone/image-ref.md" >}}:{{< reuse "agw-docs/standalone/image-tag-default.md" >}}
     ports:
       - "3000:3000"
-      - "15000:15000"
     volumes:
       - ./config.yaml:/config.yaml:ro
     command: ["-f", "/config.yaml"]

@@ -49,8 +49,11 @@ Create an agentgateway that proxies requests to the ADK agent that you create la
    ```
 
 2. Create the agentgateway.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 ## Set up an ADK agent {#hello-world-agent}

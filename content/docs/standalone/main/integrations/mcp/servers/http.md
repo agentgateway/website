@@ -106,10 +106,7 @@ These steps assume an MCP server that you already added, as described in [Config
 
 3. Click **Save settings**.
 
-The UI sets `statefulMode` to `stateless`, as in the **Config file** tab. It also sets `failureMode` to `failClosed` and writes an empty `gateways` list.
-
-> [!NOTE]
-> When `statefulMode` is not set, the **State mode** list still shows **Stateless**, although the default is stateful. If you save the **Settings** drawer to change another field, select **Stateful** first to keep the default session behavior.
+The UI sets `statefulMode` to `stateless`, as in the **Config file** tab.
 
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 {{% /tab %}}
@@ -183,6 +180,9 @@ Then, connect agentgateway to your MCP server. You can use the UI or a configura
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP server and the CORS policy in the UI.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -190,18 +190,18 @@ Then, connect agentgateway to your MCP server. You can use the UI or a configura
      port: 3000
      targets: []
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
-3. Enter `mcp` for the **Server name**, and keep the **Streamable HTTP** transport.
+3. Enter `mcp` for the **Server name**, and keep **MCP server** for the **Server type**.
 4. Enter `http://localhost:3005/mcp/` for the **URL**, and click **Save server**.
 
    {{< reuse-image src="img/ui-mcp-servers-add-http.png" srcDark="img/ui-mcp-servers-add-http-dark.png" alt="Add MCP server drawer for the mcp target with the Streamable HTTP transport and the http://localhost:3005/mcp/ URL" >}}
 
 5. Open **MCP** > **Policies**, and click **CORS**. Expose the `Mcp-Session-Id` header so that clients keep their session.
-   1. In **Allowed origins**, enter `*`, and click **Add**.
+   1. In **Allowed origins**, enter `*`.
    2. Keep **Allow all request headers** selected.
-   3. In **Expose headers**, enter `Mcp-Session-Id`, and click **Add**.
+   3. In **Expose headers**, enter `Mcp-Session-Id`.
 
       {{< reuse-image src="img/ui-mcp-cors-session-id.png" srcDark="img/ui-mcp-cors-session-id-dark.png" alt="MCP CORS policy drawer with the * allowed origin and the Mcp-Session-Id expose header" >}}
 
@@ -209,7 +209,7 @@ Then, connect agentgateway to your MCP server. You can use the UI or a configura
 
 The UI writes the same `mcp` section as the **Config file** tab, with two additions. The CORS policy also lists the selected **Allowed methods**, `GET` and `POST`. The first save also adds a generated session key, `config.session.key`.
 
-Instead of step 5, you can click **Apply CORS** in the **Tool Playground**. That shortcut allows the origin of the UI instead of `*`.
+Instead of step 5, you can click **Apply CORS** in the **MCP Playground**. That shortcut allows the origin of the UI instead of `*`.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 1. Create a configuration for your agentgateway to connect to your MCP server. Make sure to expose the `Mcp-Session-Id` header in the CORS configuration for session persistence.
@@ -234,8 +234,11 @@ Instead of step 5, you can click **Apply CORS** in the **Tool Playground**. That
    ```
 
 2. Run the agentgateway. 
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 {{% /tab %}}
 {{< /tabs >}}
@@ -246,7 +249,7 @@ Instead of step 5, you can click **Apply CORS** in the **Tool Playground**. That
 
 2. Connect to the MCP test server with the agentgateway UI playground.
 
-   1. From the navigation menu under **MCP**, click **Tool Playground**.
+   1. From the navigation menu under **MCP**, click **MCP Playground**.
    2. If you see a **Browser access is not allowed** notice, click **Apply CORS** so the playground can call the MCP listener from the UI.
    3. Click **Initialize** to open an MCP session. The agentgateway UI connects to the target that you configured and lists the tools that are exposed on the target.
 
