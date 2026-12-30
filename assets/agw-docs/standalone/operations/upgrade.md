@@ -12,21 +12,19 @@ Every method requires a restart of the agentgateway process, because a new binar
 {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 ## Before you upgrade to 1.9 {#upgrade-19}
 
-Some 1.9 changes can weaken access control without an error, or stop agentgateway from starting. If you upgrade from 1.8 or earlier, check your configuration for the following items first.
-
 | If you use | Do this before you upgrade |
 | -- | -- |
-| Unnamed listeners under `binds`, or policies that target `listener0` | Give each listener a unique `name`, and use that name in your policies. Otherwise, [the policies no longer apply]({{< link-hextra path="/release-notes/release-notes/#v19-default-listener-names" >}}). |
-| htpasswd files | Remove duplicate lines for each user, because [the first line now wins]({{< link-hextra path="/release-notes/release-notes/#v19-htpasswd-first-entry" >}}). Delete lines that you commented out to revoke a user. |
-| MCP servers that return different lists per user | Set `cacheScope: private` in the server's list responses. Otherwise, [users can see each other's lists]({{< link-hextra path="/release-notes/release-notes/#v19-mcp-shared-lists" >}}). |
-| `isGlobalUnicast()` in CEL rules | [Check the private IPv6 range]({{< link-hextra path="/release-notes/release-notes/#v19-isglobalunicast-returns-true-for-private-ipv6-addresses" >}}) instead. |
-| `authorization` on models | Add every allowed caller to the most specific model, because [a denied request no longer falls through]({{< link-hextra path="/release-notes/release-notes/#v19-model-authorization-final" >}}) to a wildcard model. |
+| Unnamed listeners under `binds` | Give each listener a unique `name`, and use that name in your policies. Otherwise, [the policies no longer apply]({{< link-hextra path="/release-notes/release-notes/#v19-default-listener-names" >}}). |
+| htpasswd files | Keep only the current password hash for each user. [The first entry now takes precedence]({{< link-hextra path="/release-notes/release-notes/#v19-htpasswd-first-entry" >}}). Delete entries for revoked users. |
+| Per-user MCP lists with a positive `ttlMs` | Set `cacheScope: private` in the server's list responses. Otherwise, [agentgateway shares cached lists across users]({{< link-hextra path="/release-notes/release-notes/#v19-mcp-shared-lists" >}}). |
+| `isGlobalUnicast()` to block private IPv6 addresses | [Check for `fc00::/7` explicitly]({{< link-hextra path="/release-notes/release-notes/#v19-isglobalunicast-returns-true-for-private-ipv6-addresses" >}}) instead. |
+| `authorization` on models | Review who can access the most specific model. [Denied requests no longer fall back]({{< link-hextra path="/release-notes/release-notes/#v19-model-authorization-final" >}}) to a wildcard model. |
 | Azure Content Safety guards | Set [at least one supported check]({{< link-hextra path="/release-notes/release-notes/#v19-azure-content-safety-validation" >}}) on each guard. Otherwise, the configuration does not load. |
 | USD budgets on older models | Check whether [the cost catalog still has a price]({{< link-hextra path="/release-notes/release-notes/#v19-behavior-changes" >}}) for each model. Without a price, the budget does not block requests. |
 | The UI on the admin port | [Serve the UI on a gateway, or turn on the admin port UI]({{< link-hextra path="/release-notes/release-notes/#v19-admin-port-ui" >}}). |
-| Scripts that call `/api/config/effective` or `agctl standalone keys create --budget` | Update the scripts, because [both were removed]({{< link-hextra path="/release-notes/release-notes/#v19-removed" >}}). |
+| Scripts that call `/api/config/effective` or `agctl standalone keys create --budget` | Update the scripts to use the [replacement commands and endpoints]({{< link-hextra path="/release-notes/release-notes/#v19-removed" >}}). |
 
-For all changes, see the [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}).
+Review the remaining [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}).
 {{% /version %}}
 
 ## Before you begin
