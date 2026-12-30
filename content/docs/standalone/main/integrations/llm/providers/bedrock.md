@@ -58,7 +58,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
    * To expose a single Bedrock model by its model ID, select **One model**, and enter the model ID.
    * To choose the name that clients request, select **Custom**. For **Outgoing model**, select **Explicit**, and enter the Bedrock model ID.
 
-   {{< reuse-image src="img/ui-llm-add-model-bedrock-runtime.png" srcDark="img/ui-llm-add-model-bedrock-runtime-dark.png" alt="Add model drawer with Amazon Bedrock selected as the provider, Ambient as the AWS credentials, us-west-2 as the AWS region, Prefer Runtime as the Bedrock endpoint, and All models selected" >}}
+   {{< reuse-image src="img/ui-llm-add-model-bedrock-runtime.png" srcDark="img/ui-llm-add-model-bedrock-runtime-dark.png" alt="Connect step of the Add model drawer for Amazon Bedrock, with Ambient as the AWS credentials, us-west-2 as the AWS region, and Prefer Runtime as the Bedrock endpoint" >}}
 
 10. Click **Save model**.
 

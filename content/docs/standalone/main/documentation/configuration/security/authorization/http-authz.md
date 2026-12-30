@@ -238,7 +238,7 @@ The following steps add the model-level rules from the **Config file** tab to th
    | **Deny** | `request.headers["x-org"] == "blocked"` |
    | **Allow** | `request.headers["x-org"] == "engineering"` |
 
-   {{< reuse-image src="img/ui-llm-model-authorization.png" srcDark="img/ui-llm-model-authorization-dark.png" alt="Edit model drawer for gpt-4 with the Authorization model policy and its require, deny, and allow rules" >}}
+   {{< reuse-image src="img/ui-llm-model-authorization.png" srcDark="img/ui-llm-model-authorization-dark.png" alt="Edit model drawer for gpt-4 with the Authorization section and its require, deny, and allow rules" >}}
 
 6. Click **Save model**.
 

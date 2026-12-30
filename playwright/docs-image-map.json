@@ -920,27 +920,27 @@
       "dark": "assets/img/ui-llm-guardrails-mask-phone-dark.png"
     },
     "ui-tour-api-keys.png": {
-      "$note": "Access > API Keys, 1.9 and later: two shared keys, one with a model list and a daily-spend budget, accepted by LLM and MCP. For the \"Access\" tour in assets/agw-docs/standalone/setup/ui/launch.md; no page embeds it yet. Captured by tests/ui-tabs-j.spec.ts.",
+      "$note": "Access > API Keys, 1.9 and later: two shared keys, one with a model list and a daily-spend budget, accepted by LLM and MCP. Embedded in the \"Access\" tour in assets/agw-docs/standalone/setup/ui/launch.md. Captured by tests/ui-tabs-j.spec.ts.",
       "light": "assets/img/ui-tour-api-keys.png",
       "dark": "assets/img/ui-tour-api-keys-dark.png"
     },
     "ui-tour-authentication.png": {
-      "$note": "Access > Authentication, 1.9 and later: the API keys method turned on and accepted by LLM and MCP, with the Access summary. For the \"Access\" tour in assets/agw-docs/standalone/setup/ui/launch.md; no page embeds it yet. Captured by tests/ui-tabs-j.spec.ts.",
+      "$note": "Access > Authentication, 1.9 and later: the API keys method turned on and accepted by LLM and MCP, with the Access summary. Embedded in the \"Access\" tour in assets/agw-docs/standalone/setup/ui/launch.md. Captured by tests/ui-tabs-j.spec.ts.",
       "light": "assets/img/ui-tour-authentication.png",
       "dark": "assets/img/ui-tour-authentication-dark.png"
     },
     "ui-llm-add-model-step-provider.png": {
-      "$note": "Add model wizard, 1.9 and later: the Provider step. No page embeds it yet. Captured by tests/ui-tabs-c.spec.ts.",
+      "$note": "Add model wizard, 1.9 and later: the Provider step. Embedded in assets/agw-docs/standalone/quickstart/llm-ui-providers.md. Captured by tests/ui-tabs-c.spec.ts.",
       "light": "assets/img/ui-llm-add-model-step-provider.png",
       "dark": "assets/img/ui-llm-add-model-step-provider-dark.png"
     },
     "ui-llm-add-model-step-connect.png": {
-      "$note": "Add model wizard, 1.9 and later: the Connect step for OpenAI, with OPENAI_API_KEY read from the environment. No page embeds it yet. Captured by tests/ui-tabs-c.spec.ts.",
+      "$note": "Add model wizard, 1.9 and later: the Connect step for OpenAI, with OPENAI_API_KEY read from the environment. Embedded in assets/agw-docs/standalone/quickstart/llm-ui-providers.md. Captured by tests/ui-tabs-c.spec.ts.",
       "light": "assets/img/ui-llm-add-model-step-connect.png",
       "dark": "assets/img/ui-llm-add-model-step-connect-dark.png"
     },
     "ui-llm-add-model-step-models.png": {
-      "$note": "Add model wizard, 1.9 and later: the Models step for OpenAI on All models. No page embeds it yet. Captured by tests/ui-tabs-c.spec.ts.",
+      "$note": "Add model wizard, 1.9 and later: the Models step for OpenAI on All models. Embedded in assets/agw-docs/standalone/setup/ui/launch.md. Captured by tests/ui-tabs-c.spec.ts.",
       "light": "assets/img/ui-llm-add-model-step-models.png",
       "dark": "assets/img/ui-llm-add-model-step-models-dark.png"
     }

@@ -371,8 +371,8 @@ Replace one client's key, such as after a suspected leak. The key keeps its name
    * If the key starts with `agw_sk_`, such as a key that the UI generated, click **Regenerate**. The UI generates a new `agw_sk_` value.
    * For a custom key, such as `vk-alice-4f9c2a`, click **Edit**. Replace the value in the **Key value** field with the new value, such as `vk-alice-7c2e5b`.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} For the **Key value**, click **Edit**, and enter the new value, such as `vk-alice-7c2e5b`. To cancel the change, click **Keep existing**.{{< /version >}}
 
-   {{< reuse-image-light src="img/ui-llm-key-rotate.png" alt="Edit virtual key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
-   {{< reuse-image-dark srcDark="img/ui-llm-key-rotate-dark.png" alt="Edit virtual key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
+   {{< reuse-image-light src="img/ui-llm-key-rotate.png" alt="Edit key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
+   {{< reuse-image-dark srcDark="img/ui-llm-key-rotate-dark.png" alt="Edit key drawer for alice with a new value in the Key value field, a Keep existing button, and the Store raw key option" >}}
 
 3. Optional: Select **Store raw key** to save the key value instead of a hash. If you keep the default, the UI saves only a hash of the key (`keyHash`). The UI can hash the key only when you open it over HTTPS or from `localhost`. If you open the UI over plain HTTP from another host, such as `http://192.168.1.10:15000/ui`, the UI selects **Store raw key** and you cannot clear it.
 4. Click **Save key**. If the UI saved a hash, the **Copy your new API key** dialog shows the new key. Click **Copy**, and click **Done**. The UI does not show the key again.

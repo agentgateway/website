@@ -196,7 +196,7 @@ Then, connect agentgateway to your MCP server. You can use the UI or a configura
 3. Enter `mcp` for the **Server name**, and keep **MCP server** for the **Server type**.
 4. Enter `http://localhost:3005/mcp/` for the **URL**, and click **Save server**.
 
-   {{< reuse-image src="img/ui-mcp-servers-add-http.png" srcDark="img/ui-mcp-servers-add-http-dark.png" alt="Add MCP server drawer for the mcp target with the Streamable HTTP transport and the http://localhost:3005/mcp/ URL" >}}
+   {{< reuse-image src="img/ui-mcp-servers-add-http.png" srcDark="img/ui-mcp-servers-add-http-dark.png" alt="Add MCP server drawer with the server name mcp, the MCP server type, and the http://localhost:3005/mcp/ URL" >}}
 
 5. Open **MCP** > **Policies**, and click **CORS**. Expose the `Mcp-Session-Id` header so that clients keep their session.
    1. In **Allowed origins**, enter `*`.

@@ -77,7 +77,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 8. Click **Continue**.
 9. Under **Models**, select **Custom**, and keep `custom/*` for the **Incoming model match**. For the **Outgoing model**, select **Explicit**, and enter `llama-3.1-sonar-large-128k-online`.
 
-   {{< reuse-image src="img/ui-llm-add-model-custom-perplexity.png" srcDark="img/ui-llm-add-model-custom-perplexity-dark.png" alt="Add model drawer with Custom selected as the provider, custom/* as the incoming model match, PERPLEXITY_API_KEY as the environment variable for the provider API key, and https://api.perplexity.ai as the base URL" >}}
+   {{< reuse-image src="img/ui-llm-add-model-custom-perplexity.png" srcDark="img/ui-llm-add-model-custom-perplexity-dark.png" alt="Connect step of the Add model drawer for a custom provider, with PERPLEXITY_API_KEY as the environment variable for the API key, https://api.perplexity.ai as the base URL, and the Chat completions route format selected" >}}
 
 10. Click **Save model**.
 

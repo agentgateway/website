@@ -33,7 +33,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 8. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `vertex/*` with `gemini-2.5-flash`.
 9. For the **Outgoing model**, select **Explicit**, and enter `google/gemini-2.5-flash-lite-preview-06-17`.
 
-   {{< reuse-image src="img/ui-llm-add-model-vertex-explicit.png" srcDark="img/ui-llm-add-model-vertex-explicit-dark.png" alt="Add model drawer with Gemini Enterprise (GCP Vertex) selected as the provider, gemini-2.5-flash as the incoming model match, ADC as the Google credentials, my-project-id as the Vertex project, us-west2 as the Vertex region, and google/gemini-2.5-flash-lite-preview-06-17 as the explicit outgoing model" >}}
+   {{< reuse-image src="img/ui-llm-add-model-vertex-explicit.png" srcDark="img/ui-llm-add-model-vertex-explicit-dark.png" alt="Models step of the Add model drawer for Gemini Enterprise (GCP Vertex), with gemini-2.5-flash as the incoming model match and google/gemini-2.5-flash-lite-preview-06-17 as the explicit outgoing model" >}}
 
 10. Click **Save model**.
 
