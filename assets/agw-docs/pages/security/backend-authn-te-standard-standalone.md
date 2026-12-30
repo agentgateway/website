@@ -87,6 +87,61 @@ In this example, a user authenticates to Keycloak as one client, and the gateway
 
 The [`traffic-token-exchange` examples](https://github.com/agentgateway/agentgateway/tree/main/examples/traffic-token-exchange) in the agentgateway repository also include an `extauthz` example that performs a token exchange by building the token request by hand with {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[external authorization]({{< link-hextra path="/documentation/configuration/security/authorization/external-authz/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x,2026.7.1,2.3.x" >}}[external authorization]({{< link-hextra path="/documentation/configuration/security/external-authz/" >}}){{< /version >}} and CEL, as an alternative to the built-in `oauthTokenExchange` method.
 
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+### Client credentials grant {#client-credentials}
+
+Use `oauthClientCredentials` when the backend needs a token for the gateway itself, not for the user. The gateway sends `grant_type=client_credentials` to the token endpoint and adds the issued token to the backend request. The client does not need to send a token.
+
+The example configuration from the previous section includes a route for this grant.
+
+```yaml
+- name: client-credentials
+  matches:
+  - path:
+      pathPrefix: /client-credentials
+  backends:
+  - host: localhost:18080
+    policies:
+      backendAuth:
+        oauthClientCredentials:
+          host: localhost:7080
+          path: /realms/backend-oauth/protocol/openid-connect/token
+          clientAuth:
+            method: clientSecretBasic
+            clientId: requester-client
+            clientSecret: requester-secret
+          audiences:
+          - target-client
+```
+
+{{< reuse "agw-docs/snippets/review-table.md" >}}
+
+| Field | Description |
+| -- | -- |
+| `host` | The token endpoint. Use `host:port`, or a full URL such as `https://idp.example.com/oauth/token`. |
+| `path` | The path of the token endpoint. The value must start with `/`. Do not set `path` when `host` is a full URL. |
+| `clientAuth` | Required. The gateway's own OAuth client. For `clientSecretBasic` and `clientSecretPost`, set `clientSecret`. For `privateKeyJwt`, see [Authenticate the gateway to the token endpoint](#authenticate-the-gateway-to-the-token-endpoint). |
+| `audiences`, `scopes`, `resources` | Optional. The `audience`, `scope`, and `resource` parameters of the token request. |
+| `location` | Optional. Where to put the issued token in the backend request. By default, the gateway uses the `Authorization` header with a `Bearer ` prefix. |
+| `cache` | Optional. By default, the gateway caches issued tokens in memory. To turn off the cache, set `cache.maxEntries` to `0`. |
+
+Send a request without a token.
+
+```sh
+curl -s http://localhost:3000/client-credentials
+```
+
+In the response, the upstream received a token that Keycloak issued to `requester-client`.
+
+```console
+...
+URL=/client-credentials
+Method=GET
+RequestHeader=Authorization:Bearer eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUI...
+...
+```
+{{% /version %}}
+
 ### Custom headers
 
 To read the incoming token from a custom location and place the exchanged token somewhere other than the `Authorization` header, update the source header.
