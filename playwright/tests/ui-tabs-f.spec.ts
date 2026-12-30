@@ -1,3 +1,4 @@
+import { lineAtLeast } from '../scripts/resolve-image.mjs';
 import { test, expect, dismissWelcome, uiTabsOnly, blurAll, scrollDrawerTo, dropdownValue, textField } from '../fixtures/test';
 
 // Park the pointer on the drawer's backdrop so the last clicked button keeps no hover shade.
@@ -15,7 +16,7 @@ import type { Locator, Page } from '@playwright/test';
  *     integrations/llm/observability/phoenix.md, which fill the Tracing drawer with the same values)
  *   - integrations/llm/observability/langfuse.md and langsmith.md
  *   - documentation/observability/access-logs/view.md, export.md, and database.md
- *   - assets/agw-docs/standalone/setup/ui/secure.md (Settings > UI > OIDC)
+ *   - assets/agw-docs/standalone/setup/ui/secure.md (Access > Authentication, formerly Settings > UI > OIDC)
  *   - assets/agw-docs/standalone/setup/ui/expose.md (Edit gateway > HTTPS + TLS)
  * Runs under CAPTURE_MODE=fixture FIXTURE=ui-tabs-f.yaml.
  *
@@ -267,10 +268,61 @@ test.describe('Access logs drawer', () => {
 test.describe('UI settings and gateway TLS', () => {
   uiTabsOnly();
 
+  const unifiedAuth = lineAtLeast(process.env.DOC_VERSION || 'latest', '1.9');
+
+  // Secure the UI, 1.9 and later. Keep the shared fixture unchanged between themes.
+  test('SSO setup and sign-in requirement', async ({ page }) => {
+    test.skip(!unifiedAuth, 'Access > Authentication starts in 1.9');
+    await page.goto('/ui/access/authentication');
+    await page.waitForLoadState('networkidle');
+    await dismissWelcome(page);
+    await page.getByRole('button', { name: 'Set up', exact: true }).first().click();
+    const drawer = page.getByRole('dialog', { name: 'SSO on ui-gateway' });
+    await drawer.getByRole('textbox', { name: 'Issuer' }).fill('${ISSUER_URL}');
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-issuer.png');
+
+    await drawer.getByRole('button', { name: 'Continue' }).click();
+    await drawer.getByPlaceholder('agentgateway-browser').fill('${UI_CLIENT_ID}');
+    await drawer.getByPlaceholder('OAuth2 client secret').fill('${UI_CLIENT_SECRET}');
+    await drawer.getByPlaceholder('http://localhost:4000/oauth/callback').fill('${REDIRECT_URI}');
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-client.png');
+
+    await drawer.getByRole('button', { name: 'Continue' }).click();
+    for (const scope of ['profile', 'email']) {
+      await drawer.getByRole('button', { name: scope, exact: true }).click();
+    }
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-scopes.png');
+
+    // Supply the saved gateway policy without requiring a live OIDC discovery endpoint.
+    await page.route('**/api/config/resources/traffic.gateway', async route => {
+      const response = await route.fetch();
+      const json = await response.json();
+      const gateway = json.resources.find((item: { id: string }) => item.id === 'ui-gateway');
+      gateway.value.oidc = {
+        credentials: 'passive',
+        issuer: '${ISSUER_URL}', clientId: '${UI_CLIENT_ID}', clientSecret: '${UI_CLIENT_SECRET}',
+        redirectUri: '${REDIRECT_URI}', scopes: ['profile', 'email'],
+      };
+      await route.fulfill({ response, json });
+    });
+    await page.reload();
+    await page.getByRole('checkbox', { name: 'UI', exact: true }).check();
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-accepted.png');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Require sign-in for the UI?', { exact: true })).toBeVisible();
+    await blurAll(page, PARK);
+    await expect(page).toHaveScreenshot('ui-sso-confirm.png');
+  });
+
   // setup/ui/secure.md, "Binary and Docker" > UI tab, step 4: the OIDC card with env var
   // references. Two captures because the drawer is taller than the viewport: the issuer, then
   // the client and scopes. Never saved, so the issuer's discovery document is never fetched.
   test('oidc policy', async ({ page }) => {
+    test.skip(unifiedAuth, 'Replaced by Access > Authentication in 1.9');
     const drawer = await openDrawer(page, '/ui/settings/ui', /OIDC/);
     await drawer.getByPlaceholder('https://issuer.example.com', { exact: true }).fill('${ISSUER_URL}');
     await drawer.getByPlaceholder('agentgateway-browser', { exact: true }).fill('${UI_CLIENT_ID}');

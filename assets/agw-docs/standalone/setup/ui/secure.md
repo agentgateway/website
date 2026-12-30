@@ -41,10 +41,9 @@ Whether the UI can save depends on your storage mode. For more information, see 
    export REDIRECT_URI=http://localhost:4001/oauth/callback
    ```
 
-2. Restart agentgateway from the same shell, so that agentgateway has these variables in its environment. In `hybrid` storage mode, agentgateway needs only `OIDC_COOKIE_SECRET`, because you enter the other values in the UI as literals in a later step. In Docker, add `-e OIDC_COOKIE_SECRET -e ISSUER_URL -e UI_CLIENT_ID -e UI_CLIENT_SECRET -e REDIRECT_URI` to your `docker run` command. For the full command, see the **Docker** tab in the **Config file** tab.
+2. Restart agentgateway from the same shell.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} Include `ADMIN_UI_ENABLED=true` in the environment.{{< /version >}} In `hybrid` mode, set only `OIDC_COOKIE_SECRET` from step 1. You enter the other values in the UI. In Docker, add `{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}-e ADMIN_UI_ENABLED=true {{< /version >}}-e OIDC_COOKIE_SECRET -e ISSUER_URL -e UI_CLIENT_ID -e UI_CLIENT_SECRET -e REDIRECT_URI` to your `docker run` command. For the full command, see the **Docker** tab in the **Config file** tab.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 3. Open the **Settings** > **UI** page on the admin interface, such as [http://localhost:15000/ui/settings/ui](http://localhost:15000/ui/settings/ui). The policies do not apply to the admin interface, so you keep access while you edit them. Confirm that the **Public gateway** dropdown shows `ui-gateway`.
-
-   {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
 
 4. In the **UI access policies** section, click the **OIDC** card, and configure the following fields. In `file` storage mode, you can enter environment variable references, which agentgateway expands when it loads the configuration. This way, the client secret is not written into the file.
 
@@ -66,6 +65,66 @@ Whether the UI can save depends on your storage mode. For more information, see 
    2. Keep **Allow** as the effect, and replace the example expression with `jwt.email.endsWith("@example.com")`.
    3. Click **Save policy**.
 7. Open the UI at the gateway's address, such as [http://localhost:4001/ui/](http://localhost:4001/ui/). Instead of loading the UI, agentgateway shows a **Sign in** page. Click **Sign in with SSO** to log in with your OIDC provider. After you authenticate, you are returned to the UI.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+3. On the local admin interface, open [**Access** > **Authentication**](http://localhost:15000/ui/access/authentication). You can still use this interface if sign-in fails on the gateway.
+
+4. Under `ui-gateway`, find **SSO** and click **Set up**.
+
+   In `file` mode, use the following environment variable references to keep the secret out of the file. In [`hybrid` mode]({{< link-hextra path="/documentation/setup/storage/#binary-hybrid" >}}), enter the actual values. Agentgateway stores them in the database without expanding references. To keep the secret out of the database, follow the **Config file** tab instead.
+
+   1. **Issuer**: `${ISSUER_URL}`. Then, click **Continue**.
+
+      {{< reuse-image src="img/ui-sso-issuer.png" srcDark="img/ui-sso-issuer-dark.png" alt="SSO provider settings with the ISSUER_URL reference and discovery selected" >}}
+
+   2. **Client ID**: `${UI_CLIENT_ID}`
+   3. **Client secret**: `${UI_CLIENT_SECRET}`
+   4. **Redirect URI**: `${REDIRECT_URI}`. Then, click **Continue**.
+
+      {{< reuse-image src="img/ui-sso-client.png" srcDark="img/ui-sso-client-dark.png" alt="SSO client settings with the client ID, masked secret, and redirect URI" >}}
+
+   5. **Additional scopes**: Click the `profile` and `email` suggestions.
+
+      {{< reuse-image src="img/ui-sso-scopes.png" srcDark="img/ui-sso-scopes-dark.png" alt="SSO scopes with profile and email added" >}}
+
+5. Click **Save policy**. The save fails if agentgateway cannot fetch the OIDC discovery document from the issuer. In `file` storage mode, the save also fails if a referenced environment variable is not set.
+6. Require sign-in for the UI. Until you finish this step, the UI stays open to anyone who can reach the gateway.
+   1. For **SSO**, find **Accepted by**, and select **UI**.
+
+      {{< reuse-image src="img/ui-sso-accepted.png" srcDark="img/ui-sso-accepted-dark.png" alt="Authentication page with UI selected under Accepted by for SSO" >}}
+
+   2. Click **Save**. In the **Require sign-in for the UI?** dialog, click **Save** again.
+
+      {{< reuse-image src="img/ui-sso-confirm.png" srcDark="img/ui-sso-confirm-dark.png" alt="Confirmation dialog for requiring users to sign in to the UI" >}}
+
+7. Optional: Restrict access to users whose email address ends in `@example.com`.
+   1. Open **Settings** > **UI**, click the **Authorization** card, and click **Add rule**.
+   2. Keep **Allow** as the effect, and replace the example expression with `jwt.email.endsWith("@example.com")`.
+   3. Click **Save policy**.
+8. Open the [gateway UI](http://localhost:4001/ui/). Click **Sign in with SSO** and sign in with your OIDC provider. Verify that you return to the UI.
+9. Verify that the UI API rejects a request that has no session.
+
+   ```sh
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4001/api/runtime
+   ```
+
+   Example output:
+
+   ```txt
+   401
+   ```
+
+The UI saves these settings in two places. The SSO settings are in the `oidc` policy of the `ui-gateway`, and `ui.policies.requireAuthentication` lists `oidc`. The **Config file** tab sets `ui.policies.oidc` instead, which also requires sign-in.
+
+If you cannot sign in, first restrict network access to the UI gateway. The following steps disable the sign-in requirement.
+
+* In `file` mode, remove `ui.policies.requireAuthentication` from your configuration file.
+* In `hybrid` mode, run the following command on the agentgateway host.
+
+  ```sh
+  curl -X DELETE http://localhost:15000/api/config/resources/ui.policy/requireAuthentication
+  ```
+{{% /version %}}
 {{% /tab %}}
 {{% tab name="Config file" %}}
 {{< reuse "agw-docs/standalone/setup/ui/secure-config.md" >}}
@@ -218,7 +277,7 @@ The example uses the following rules.
 
 2. Open the **Settings** > **UI** page on the admin interface, such as [http://localhost:15000/ui/settings/ui](http://localhost:15000/ui/settings/ui).
 
-   {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x,2026.7.1,2.3.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
 
 3. In the **UI access policies** section, click the **Authorization** card.
 4. For each rule in the table, click **Add rule**, keep **Allow** as the effect, and enter the expression.

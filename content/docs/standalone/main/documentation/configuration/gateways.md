@@ -325,7 +325,7 @@ mcp:
 ui: {}
 ```
 
-With no `ui` section, the UI is served only on the admin interface on `localhost:15000`, which is loopback-only. Setting the `ui` section serves it on a gateway, which is how you reach it from anywhere else. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
+With no `ui` section, no gateway serves the UI. Setting the `ui` section serves it on a gateway, which is how you reach it from other machines. The admin interface on `localhost:15000` can also serve the UI for local use, if you start agentgateway with `ADMIN_UI_ENABLED=true`. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
 
 > [!WARNING]
 > Serving the UI on a gateway exposes it to anyone who can reach that port. Protect it with authentication, typically [OIDC]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/" >}}), before you expose it outside of localhost. The gateway serves the UI and its API only. The admin interface's debugging endpoints, such as `/config_dump`, are not served on it.
