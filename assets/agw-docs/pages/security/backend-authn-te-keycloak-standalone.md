@@ -120,7 +120,7 @@ The exchange does not validate the incoming token itself; Keycloak does. To reje
 
 ## Troubleshooting {#troubleshooting}
 
-When Keycloak rejects the exchange, the gateway returns `400` with the body `invalid request`. The response from Keycloak is logged at debug level. To see it, run agentgateway with the `RUST_LOG=info,agentgateway::http::auth::oauth=debug` environment variable, and look for `oauth token exchange rejected by authorization server` or `oauth token exchange rejected gateway credentials` in the output.
+When Keycloak rejects the exchange, the gateway returns `400` with the body `invalid request`. The response from Keycloak is logged at debug level. To see it, run agentgateway with the `RUST_LOG=info,agentgateway::http::auth::oauth=debug` environment variable, and look for `oauth token exchange rejected by authorization server` or {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`oauth token endpoint rejected gateway credentials`{{< /version >}}{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`oauth token exchange rejected gateway credentials`{{< /version >}} in the output.
 
 {{< reuse "agw-docs/snippets/te-keycloak-errors.md" >}}
 

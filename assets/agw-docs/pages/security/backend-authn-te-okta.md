@@ -157,10 +157,10 @@ When Okta rejects the exchange, the gateway returns `400` with the body `invalid
 ```sh
 kubectl port-forward deployment/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} 15000 &
 curl -X POST "http://localhost:15000/logging?level=info,agentgateway::http::auth::oauth=debug"
-kubectl logs deployment/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} | grep "oauth token exchange"
+kubectl logs deployment/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} | grep -E "oauth token (exchange|endpoint)"
 ```
 
-The change lasts until the proxy restarts. Look for a message such as `oauth token exchange rejected by authorization server` or `oauth token exchange rejected gateway credentials`, which includes the error from Okta.
+The change lasts until the proxy restarts. Look for a message such as `oauth token exchange rejected by authorization server` or {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`oauth token endpoint rejected gateway credentials`{{< /version >}}{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`oauth token exchange rejected gateway credentials`{{< /version >}}, which includes the error from Okta.
 
 | Error from Okta | Cause |
 | -- | -- |

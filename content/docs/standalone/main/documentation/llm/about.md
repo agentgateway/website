@@ -24,6 +24,8 @@ Many providers now have dedicated integrations with preconfigured base URLs and 
 - [Baseten]({{< link-hextra path="/integrations/llm/providers/baseten/" >}})
 - [Cerebras]({{< link-hextra path="/integrations/llm/providers/cerebras/" >}})
 - [GitHub Copilot]({{< link-hextra path="/integrations/llm/providers/copilot/" >}})
+- [Cloudflare Workers AI]({{< link-hextra path="/integrations/llm/providers/workersai/" >}})
+- [Databricks]({{< link-hextra path="/integrations/llm/providers/databricks/" >}})
 - [DeepInfra]({{< link-hextra path="/integrations/llm/providers/deepinfra/" >}})
 - [xAI (Grok)]({{< link-hextra path="/integrations/llm/providers/xai/" >}})
 - [Cohere]({{< link-hextra path="/integrations/llm/providers/cohere/" >}})
