@@ -26,6 +26,13 @@ A client can reuse a session ID on a different route to the same MCP backend. Th
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
 If a stateful session is pinned to an upstream endpoint that leaves the Service, the proxy returns `HTTP 404`. This response tells the MCP client to start a new session.
+
+Send each of the following headers at most once per request. If a client or intermediary duplicates a header, the proxy returns HTTP `400`.
+
+| Duplicate header | Error message |
+| --- | --- |
+| `Mcp-Session-Id` | `invalid session ID header` |
+| `MCP-Protocol-Version` | `invalid MCP protocol version header` |
 {{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}

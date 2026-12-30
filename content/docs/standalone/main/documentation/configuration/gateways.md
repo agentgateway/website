@@ -392,6 +392,39 @@ routes:
 
 To scope a policy more narrowly, attach it to a listener or to a route instead. For more information, see [Attachment points]({{< link-hextra path="/documentation/configuration/policies/attachment/" >}}).
 
+### Set frontend policies for one gateway {#frontend-policies}
+
+Top-level `frontendPolicies` apply to all gateways. To customize how one gateway handles client connections, set `frontendPolicies` on that gateway.
+
+The following example accepts connections to the `internal` gateway only from the `10.0.0.0/8` range, and sets a smaller buffer limit for that gateway.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+frontendPolicies:
+  http:
+    maxBufferSize: 2097152
+gateways:
+  default:
+    port: 3000
+  internal:
+    port: 3001
+    frontendPolicies:
+      http:
+        maxBufferSize: 1048576
+      networkAuthorization:
+        rules:
+        - allow: 'cidr("10.0.0.0/8").containsIP(source.address)'
+routes:
+- gateways: [default, internal]
+  backends:
+  - host: localhost:8000
+```
+
+* A gateway policy replaces the entire top-level policy of the same name. For example, `internal` uses only its own `http` settings.
+* For `networkAuthorization`, rules from both levels apply.
+* If a gateway does not set a policy, the gateway uses the top-level policy.
+* The settings apply to the whole port, so you cannot set `frontendPolicies` on a listener.
+
 ## Migrate from binds {#migrate-from-binds}
 
 The `binds` field nests listeners and routes inside each port, which means a route belongs to exactly one listener. Gateways invert that relationship: routes are top level and reference gateways by name.
