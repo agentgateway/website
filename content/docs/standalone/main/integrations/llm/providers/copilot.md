@@ -117,7 +117,7 @@ Copilot models do not all accept the same API format. Agentgateway chooses the f
 |------------|---------------------------------|
 | `claude-*` | Messages, which is sent unchanged to `/v1/messages`, and Chat Completions. |
 | `gpt-3*`, `gpt-4*`, `gemini-*` | Chat Completions. |
-| `gpt-5`, `gpt-5.4`, `gpt-5-mini` | Chat Completions and Responses. |
+| `gpt-5.4`, `gpt-5-mini` | Chat Completions and Responses. |
 | Other `gpt-*`, `grok-*`, `mai-*` | Responses. |
 | `microsoft-decision-*` | SystemOne, which is sent to `/v1/systemone`. |
 | `text-embedding-*` | Embeddings, which is sent to `/embeddings`. |

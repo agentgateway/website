@@ -23,7 +23,7 @@ A generated configuration includes a `ui` section, so the UI is served on the ga
 > [!WARNING]
 > A gateway serves the UI without authentication until you add a policy. A gateway listener is as reachable as your other proxy traffic, so attach an authentication policy before you put the UI on a network that you do not control. For more information, see [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}).
 
-The UI calls an API of its own for the data that it displays and the changes that it saves. This UI API is served on the `/api` path wherever the UI is served, so a gateway that serves the UI also serves `/api/config/effective` and the other UI endpoints. The policies in `ui.policies` cover both.
+The UI calls an API of its own for the data that it displays and the changes that it saves. This UI API is served on the `/api` path wherever the UI is served, so a gateway that serves the UI also serves {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/api/config/effective`{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/api/config`{{< /version >}} and the other UI endpoints. The policies in `ui.policies` cover both.
 
 ## The UI and the admin interface are not the same thing {#admin-interface}
 
