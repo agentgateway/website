@@ -18,7 +18,7 @@
 */ -}}
 {{- $tours := slice
   (dict "id" "general" "name" "General overview" "steps" 8 "desc" "Models, keys, guardrails, logs, analytics, and MCP." "icon" "M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z")
-  (dict "id" "build" "name" "Build an LLM gateway" "steps" 8 "desc" "Add models, failover, keys, and guardrails, then send a request." "icon" "M4 7h16M4 12h16M4 17h10")
+  (dict "id" "build" "name" "Build an LLM gateway" "steps" 9 "desc" "Add and test models, set up keys and sign-in, then send a request." "icon" "M4 7h16M4 12h16M4 17h10")
   (dict "id" "cost" "name" "Cost & analytics" "steps" 7 "desc" "See spend by model, user, and harness, and set budgets." "icon" "M4 20V10M10 20V4M16 20v-7M22 20H2")
   (dict "id" "mcp" "name" "MCP gateway" "steps" 8 "desc" "Put every MCP server behind one endpoint, guard the tools with CEL, and call one." "icon" "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0V8zM12 18v4")
 -}}
@@ -30,7 +30,7 @@
     <div class="flex items-center gap-3 border-b border-black/[0.07] bg-neutral-100 px-4 py-2.5 dark:border-white/[0.07] dark:bg-[#0b0d12]">
       <div class="flex gap-1.5" aria-hidden="true"><span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span></div>
       <div class="ml-2 hidden min-w-0 flex-1 justify-center sm:flex">
-        <span class="truncate rounded-md bg-black/[0.05] px-3 py-1 font-geist-mono text-[11px] text-neutral-600 dark:bg-white/[0.05] dark:text-neutral-400">localhost:15000<span data-lu-path>/ui/</span></span>
+        <span class="truncate rounded-md bg-black/[0.05] px-3 py-1 font-geist-mono text-[11px] text-neutral-600 dark:bg-white/[0.05] dark:text-neutral-400">gateway.acme.dev<span data-lu-path>/ui/</span></span>
       </div>
       <div class="ml-auto flex items-center gap-2 sm:ml-0">
         <span class="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300 md:inline-flex"><span class="relative flex h-1.5 w-1.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span><span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span></span>Live sample traffic</span>

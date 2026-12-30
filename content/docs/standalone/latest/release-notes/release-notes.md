@@ -101,6 +101,14 @@ Standalone configurations with unknown or misspelled fields under `backendAuth` 
 - **Stdio MCP request timeout**: Requests to a `stdio` MCP target now time out after 10 seconds by default, and the client receives a `504` response. In 1.7, `stdio` requests had no deadline. To give long-running tools more time, set `mcp.policies.timeout.backendRequestTimeout`. In a routing-based configuration, set `routes[].policies.timeout.backendRequestTimeout` instead. For more information, see [stdio]({{< link-hextra path="/integrations/mcp/servers/stdio/" >}}).
 - **Bcrypt cost above `14` is ignored**: Basic authentication ignores htpasswd entries whose bcrypt cost is greater than `14` when it loads credentials, so requests with the credentials of those users now get a `401` response. To restore access, rehash the affected passwords with a cost of `14` or lower.
 
+### Client-supplied metric labels are bounded {#v18-client-supplied-metric-labels-are-bounded}
+
+<!-- ref: https://github.com/agentgateway/agentgateway/pull/4530 -->
+
+Metric labels for LLM models and the MCP `method` and `resource` are now bounded. Unrecognized or rejected values are recorded as `_OTHER`. So are new model and resource values after a label reaches 1,000 distinct values.
+
+**Actions to take**: To raise the limit, set the `METRICS_LABEL_VALUE_LIMIT` environment variable. For more information, see [MCP observability]({{< link-hextra path="/documentation/mcp/mcp-observability/" >}}).
+
 ## 🔒 Security {#v18-security-advisories}
 
 This release fixes the following security advisories:
@@ -227,6 +235,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
         decompress: {}
   ```
 
+- **Blocked destinations for dynamic backends**: Set `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS` to block more CIDR ranges for `dynamic` backends, in addition to the default loopback and link-local ranges. Blocked requests now return `403` instead of `503`. For more information, see [Loopback and link-local destinations]({{< link-hextra path="/documentation/configuration/egress-proxy/#loopback-destinations" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4505 -->
 - **Path normalization**: `frontendPolicies.http.normalize` normalizes request paths before routing, with `mergeSlash`, `dotSegment`, `decodeUnreserved`, `rejectEscapedSlash`, and `unescapeSlash`. For more information, see [Normalize paths before matching]({{< link-hextra path="/documentation/configuration/traffic-management/matching/#normalize-paths" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4253 -->
 - **DNS refresh interval**: `config.dns.maxTtl` caps how long a resolved address is used, for upstreams whose addresses change faster than their advertised TTL. For more information, see [Cap the DNS cache time]({{< link-hextra path="/documentation/configuration/static-configuration/#dns-max-ttl" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4304 -->
 
@@ -305,10 +314,12 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - Requests to the GitHub Copilot provider now include the `copilot-integration-id` header, which Copilot requires for some models, such as Gemini. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4499 -->
 - Streaming LLM response transformations can read request-side CEL fields such as `llm.provider`, `llm.requestModel`, and `llm.streaming`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4241 -->
 - Streaming response guards continue to evaluate later server-sent events after an oversized event, and split CRLF, LF, and CR line endings no longer prevent those events from being checked. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4502 -->
+- In 1.8.1, webhook guardrails use the LLM buffer limit for masked responses. A response that exceeds only the generic limit no longer triggers `failureMode`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4593 -->
 - When you change a per-key budget's rolling window, late usage writes from older non-overlapping windows do not replace the stored budget window. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4503 -->
 
 **Operations**
 
+- JWKS errors and resource refresh logs now include the hostname and cause of DNS failures. Clients still receive HTTP `503` or gRPC `Unavailable`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4591 -->
 - File-backed config resource list responses now include `llm.settings` and `mcp.settings` entries for the fields set in the configuration file. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4487 -->
 - Helm installs that leave native histogram scraping disabled no longer render `scrapeNativeHistograms`, so installs can succeed with Prometheus Operator versions older than v0.88.0. Previously, the install could fail only when the PodMonitor was enabled. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4370 -->
 - In `hybrid` storage mode with PostgreSQL, a write to the resource API no longer hangs for about 30 seconds and then fails with a `500` pool timeout error after LLM traffic. The request-log database worker no longer blocks the database runtime while it waits for new records, and request-log schema migrations ignore a role-level `statement_timeout`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4398 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4448 -->
@@ -316,6 +327,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - PostgreSQL request-log storage now replaces NUL characters in text and JSON fields with `U+FFFD`, so a prompt, completion, or custom attribute no longer rolls back the batch. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4274 -->
 - The generated API reference now describes request log fields and budget status fields, including filters, analytics totals, and budget usage windows. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4444 -->
 - The LLM Settings drawer in the UI now saves in hybrid mode. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4374 -->
+- In 1.8.1, updating a missing non-policy config resource returns a not-found error with the collection `PUT` endpoint to create it. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4560 -->
 
 **MCP**
 
