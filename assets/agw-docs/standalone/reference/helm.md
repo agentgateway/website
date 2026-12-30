@@ -3,7 +3,7 @@ Review the Helm values that you can set for the `{{< reuse "agw-docs/standalone/
 To install the chart, see [Install with Helm]({{< link-hextra path="/documentation/setup/install/helm/" >}}).
 
 > [!NOTE]
-> This chart deploys the standalone agentgateway proxy only. For the Helm values of the charts that deploy the agentgateway control plane and CRDs for Kubernetes mode, see the [Kubernetes mode Helm reference](https://agentgateway.dev/docs/kubernetes/main/reference/helm/).
+> This chart deploys the standalone agentgateway proxy only. For the Helm values of the charts that deploy the agentgateway control plane and CRDs for Kubernetes mode, see the [Kubernetes mode Helm reference](https://agentgateway.dev/docs/kubernetes/latest/reference/helm/).
 
 ## Download the Helm chart {#download}
 

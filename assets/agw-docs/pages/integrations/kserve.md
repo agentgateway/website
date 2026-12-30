@@ -32,7 +32,7 @@ This guide is tested with the following versions.
 | --- | --- |
 | Kubernetes Gateway API | v1.7.1 |
 | Gateway API Inference Extension | v1.6.2 |
-| agentgateway | v1.8.1 |
+| agentgateway | v1.9.0 |
 | KServe | v0.21.0 |
 
 You need a Kubernetes cluster, Helm, and `kubectl`.
@@ -114,12 +114,12 @@ You need a Kubernetes cluster, Helm, and `kubectl`.
      oci://cr.agentgateway.dev/charts/agentgateway-crds \
      --create-namespace \
      --namespace agentgateway-system \
-     --version v1.8.1
+     --version v1.9.0
 
    helm upgrade -i agentgateway \
      oci://cr.agentgateway.dev/charts/agentgateway \
      --namespace agentgateway-system \
-     --version v1.8.1 \
+     --version v1.9.0 \
      --set inferenceExtension.enabled=true
    ```
 
