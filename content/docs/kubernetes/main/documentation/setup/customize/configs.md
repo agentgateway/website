@@ -40,7 +40,7 @@ For example, if `istio.revision` is `1-30` and the Istio namespace is omitted, t
 
 By default, the proxy requests 24-hour workload certificates from the Istio CA. Set `SECRET_TTL` on the proxy to request a different lifetime. The CA can issue shorter certificates.
 
-This example requests a 12-hour certificate.
+This example requests a 12-hour certificate. It applies the same `agentgateway-config` {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} as the [xDS header example](#xds-headers). Server-side apply replaces the `spec.env` list that you applied before, so if you also set `XDS_HEADER_*` variables, list all of the variables in one manifest.
 
 ```yaml
 kubectl apply --server-side -f- <<'EOF'

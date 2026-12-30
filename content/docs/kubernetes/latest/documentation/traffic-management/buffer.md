@@ -17,10 +17,8 @@ You can configure request buffering, response buffering, or both.
 | -- | -- | -- |
 | `traffic.buffer.request.maxBytes` | Maximum number of request body bytes to buffer. | Uses the global proxy buffer setting, which defaults to `2Mi`. |
 | `traffic.buffer.response.maxBytes` | Maximum number of response body bytes to buffer. | Uses the global proxy buffer setting, which defaults to `2Mi`. |
-| `traffic.buffer.request.failureMode` | If the request exceeds `maxBytes`, `FailClosed` returns HTTP `413`. | `FailClosed` |
-| `traffic.buffer.response.failureMode` | If the response exceeds `maxBytes`, `FailClosed` returns HTTP `502`. | `FailClosed` |
-
-With `FailOpen`, agentgateway buffers up to `maxBytes` and streams the rest of the body.
+| `traffic.buffer.request.failureMode` | What happens when the request exceeds `maxBytes`. `FailClosed` returns HTTP `413`. `FailOpen` buffers up to `maxBytes` and streams the rest of the body. | `FailClosed` |
+| `traffic.buffer.response.failureMode` | What happens when the response exceeds `maxBytes`. `FailClosed` returns HTTP `502`. `FailOpen` buffers up to `maxBytes` and streams the rest of the body. | `FailClosed` |
 
 The `maxBytes` value accepts byte-size strings such as `32Ki`, `2Mi`, or `10M`. Large buffered bodies can increase proxy memory usage, so set strict limits for routes that receive untrusted or large payloads.
 

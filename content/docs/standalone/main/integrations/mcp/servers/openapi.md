@@ -185,7 +185,7 @@ When an operation omits `operationId`, the tool name comes from the HTTP method 
 
 Set a unique `operationId` for each operation to avoid duplicate tool names. For example, `GET /pet/petId` and `GET /pet/{petId}` both generate `getPetPetId`. Agentgateway lists both tools, but calls always reach the same operation.
 
-Tool generation happens when the configuration loads or reloads. If an operation cannot become a tool, the configuration fails to load. For example, an operation-level cookie parameter prevents the operation from becoming a tool. The OpenAPI target ignores cookie parameters defined for a whole path. To keep tool names stable for clients, define explicit, unique `operationId` values in the OpenAPI document.
+Tool generation happens when the configuration loads or reloads. If an operation cannot become a tool, the configuration fails to load. For example, an operation-level cookie parameter prevents the operation from becoming a tool. The OpenAPI target ignores cookie parameters defined for a whole path.
 
 ## Tool response content {#tool-response-content}
 

@@ -236,9 +236,7 @@ With your MCP backend configured, create an {{< reuse "agw-docs/snippets/policy.
    The gateway serves the discovery documents and the bridged `authorize`, `token`, and `client-registration` endpoints before it validates JWTs, even with the `Strict` policy on the route, because MCP clients need them to learn how to authenticate. You do not need a separate route or policy to exempt them. However, the gateway serves these paths only when the HTTPRoute matches them. If you leave out a discovery path, the `WWW-Authenticate` challenge still points clients to it, and the client fails when the path returns a 404 HTTP response code.
 
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-## Use a confidential client {#confidential-client}
-
-If you selected **Mobile and desktop applications**, skip to [Verify MCP discovery](#verify-mcp-discovery).
+## Optional: Use a confidential client {#confidential-client}
 
 For **Web** clients, configure the gateway to add the client secret to token requests. The gateway adds the secret only for authorization code exchanges and token refreshes that match `mcp.clientId`. It preserves any secret the client supplies.
 
@@ -409,7 +407,7 @@ Review the following common errors and what to check for each.
 | `Dynamic Client Registration rejected (HTTP 404)` | The HTTPRoute does not match the `/.well-known/oauth-authorization-server/mcp` path. Add the path as a `PathPrefix` match, as shown in [Configure MCP auth](#configure-mcp-auth). |
 | `Incompatible auth server: does not support dynamic client registration` | The client is contacting Entra directly instead of the gateway. Remove `authorizationServers` from `mcp.resourceMetadata`, and check that the HTTPRoute matches both discovery paths.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}} If you need `authorizationServers`, set it to the external URL of the gateway's MCP route, not to Entra.{{< /version >}} |
 | `AADSTS9010010: The resource parameter provided in the request doesn't match with the requested scopes` | Same cause as the previous error. The client reached Entra without going through the gateway, which strips the `resource` parameter. |
-| `AADSTS50011: The redirect URI ... does not match the redirect URIs configured for the application` | The redirect URI in the app registration is missing the client's callback path, or is registered under the **Web** platform instead of **Mobile and desktop applications**. |
+| `AADSTS50011: The redirect URI ... does not match the redirect URIs configured for the application` | The redirect URI in the app registration is missing the client's callback path{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}, or is registered under the **Web** platform instead of **Mobile and desktop applications**{{< /version >}}. |
 | `AADSTS7000218: The request body must contain the following parameter: 'client_assertion' or 'client_secret'` | Entra requires a client secret. Move the redirect URI to the **Mobile and desktop applications** platform{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}, or [set `clientSecretRef`](#confidential-client). If you already set `clientSecretRef`, check the Secret and the client ID{{< /version >}}. |
 | A 401 HTTP response code without a `WWW-Authenticate` header | The `mcp` section is missing from the `jwtAuthentication` policy. |
 | Sign-in succeeds, but MCP requests return a 401 HTTP response code | Decode the access token and compare its `iss` and `aud` claims with `providers[].issuer` and `providers[].audiences`. An issuer of `https://sts.windows.net/<tenant-id>/` means that the app registration issues v1 tokens. Set the access token version to `2` in the manifest, as described in [Set up Entra ID](#set-up-entra-id). |
