@@ -13,7 +13,7 @@ Azure supports two endpoint types:
 
 You can authenticate to Azure with an API key or with implicit Entra ID authentication through `DefaultAzureCredential`. On Kubernetes, implicit authentication can obtain a token from managed identity or workload identity. It does not require a Kubernetes secret or `policies.auth`.
 
-{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.1.x,2.2.x,2.3.x" >}}
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.2.x" >}}
 You can also configure explicit managed identity or workload identity authentication in the {{< reuse "agw-docs/snippets/backend.md" >}}. Managed identity requires access to an Azure managed identity endpoint. Workload identity exchanges the projected ServiceAccount token with Microsoft Entra ID.
 
 Workload identity is not limited to AKS. Microsoft Entra ID can trust the ServiceAccount tokens of any Kubernetes cluster whose token issuer is publicly discoverable, such as a Google Kubernetes Engine (GKE) cluster. To set up the trust, you create a federated credential for the token issuer of the cluster. On AKS, the Azure workload identity webhook adds the token and the Azure settings to the proxy pod. On other clusters, you can install the [open source webhook](https://azure.github.io/azure-workload-identity/docs/installation/mutating-admission-webhook.html), or add the token and the settings yourself. To set up workload identity, follow the steps for your cluster:
@@ -281,7 +281,7 @@ Before you begin, install `jq` and the Azure CLI, and set your `kubectl` context
    {{% /tab %}}
    {{< /tabs >}}
 
-   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.1.x,2.2.x,2.3.x" >}}
+   {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.2.x" >}}
 
    To use explicit managed identity or workload identity authentication instead of an API key, apply one of the following {{< reuse "agw-docs/snippets/backend.md" >}} configurations.
 
@@ -405,7 +405,7 @@ Before you begin, install `jq` and the Azure CLI, and set your `kubectl` context
    | `azure.resourceType` | The endpoint type: `OpenAI` for Azure OpenAI Service, or `Foundry` for Azure AI Foundry. |
    | `azure.model` | The model to use for requests, such as `gpt-4.1-mini`. |
    | `azure.projectName` | The Foundry project name. Required when `resourceType` is `Foundry`. |
-   | `azure.apiVersion` | Optional API version override. Defaults to `v1`. For legacy deployments, use a dated version like `2025-01-01-preview`. |{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.1.x,2.2.x,2.3.x" >}}
+   | `azure.apiVersion` | Optional API version override. Defaults to `v1`. For legacy deployments, use a dated version like `2025-01-01-preview`. |{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.2.x" >}}
    | `policies.auth.azure.workloadIdentity` | Use Azure workload identity. Leave the object empty. The proxy uses the federated token and the Azure environment variables in the proxy pod. On AKS, the Azure workload identity webhook adds them. On other clusters, the {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource adds them. |
    | `policies.auth.azure.managedIdentity` | Use an Azure managed identity.{{< version include-if="1.4.x" >}} Set `clientId`, `objectId`, and `resourceId` of a user-assigned identity. All three are required in this version.{{< /version >}}{{< version exclude-if="1.4.x" >}} Leave the object empty to use the system-assigned identity. To use a user-assigned identity, set exactly one of `clientId`, `objectId`, or `resourceId`.{{< /version >}} |{{< /version >}}
 

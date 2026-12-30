@@ -5,7 +5,7 @@ By default, the {{< reuse "/agw-docs/snippets/kgateway.md" >}} control plane exp
 1. {{< reuse "agw-docs/snippets/agentgateway-prereq.md" >}}
 2. Set up Prometheus so that you can export and run queries against these metrics in the Prometheus explorer. Install the recommended [OTel stack]({{< link path="/documentation/observability/otel-stack/" >}}) that includes several tools to visualize metrics, traces, and access logs. 
 
-{{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x,2.3.x" >}}
+{{< version exclude-if="1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 ## Enable monitoring with Helm {#enable-monitoring}
 
 The {{< reuse "/agw-docs/snippets/helm-agentgateway.md" >}} Helm chart can create the Prometheus and Grafana resources that collect and visualize these metrics. The chart does not create these resources by default.
