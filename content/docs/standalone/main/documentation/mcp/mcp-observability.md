@@ -71,7 +71,7 @@ You can access the agentgateway metrics endpoint to view MCP-specific metrics, s
    ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
-4. Open the [agentgateway UI](http://localhost:15000/ui/), and go to **MCP** > **Tool Playground**. Click **Initialize**. Then, select a tool, such as `echo`, from the **Tool** list, enter any message, and click **Call tool**. 
+4. Open the [agentgateway UI](http://localhost:15000/ui/), and go to **MCP** > **MCP Playground**. Click **Initialize**. Then, select a tool, such as `echo`, from the **Tool** list, enter any message, and click **Call tool**. 
 
 5. Open the [Jaeger UI](http://localhost:16686/search) and select the `tools/call everything_echo` operation. Then, verify that you can see traces for your MCP tool call. Operation names use the `<method> <target>_<tool>` format.
    

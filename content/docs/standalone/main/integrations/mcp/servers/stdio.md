@@ -30,7 +30,7 @@ You can add the MCP server in the UI or in a configuration file.
    ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
-3. Enter `everything` for the **Server name**, and select the **Command Line** transport.
+3. Enter `everything` for the **Server name**, and select **Local command** for the **Server type**.
 4. Enter `npx` for the **Command** and `@modelcontextprotocol/server-everything` for the **Arguments**.
 
    {{< reuse-image src="img/ui-mcp-servers-add-stdio.png" srcDark="img/ui-mcp-servers-add-stdio-dark.png" alt="Add MCP server drawer for the everything target with the npx command and the @modelcontextprotocol/server-everything argument" >}}
@@ -78,7 +78,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 2. Connect to the MCP test server with the agentgateway UI playground.
 
-   1. From the navigation menu under **MCP**, click **Tool Playground**.
+   1. From the navigation menu under **MCP**, click **MCP Playground**.
    2. If you see a **Browser access is not allowed** notice, click **Apply CORS** so the playground can call the MCP listener from the UI.
    3. Click **Initialize** to open an MCP session. The agentgateway UI connects to the target that you configured and lists the tools that are exposed on the target.
 

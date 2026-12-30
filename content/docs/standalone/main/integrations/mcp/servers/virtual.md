@@ -80,7 +80,7 @@ The UI adds both targets to the top-level `mcp` section, as in the [example mult
    ```
 2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and add the `time` server.
    1. Click **Add server**.
-   2. Enter `time` for the **Server name**, and select the **Command Line** transport. Target names cannot include underscores (`_`).
+   2. Enter `time` for the **Server name**, and select **Local command** for the **Server type**. Target names cannot include underscores (`_`).
    3. Enter `uvx` for the **Command** and `--with mcp<2 mcp-server-time` for the **Arguments**.
 
       {{< reuse-image src="img/ui-mcp-servers-add-time.png" srcDark="img/ui-mcp-servers-add-time-dark.png" alt="Add MCP server drawer for the time target with the uvx command and the mcp-server-time arguments" >}}
@@ -88,7 +88,7 @@ The UI adds both targets to the top-level `mcp` section, as in the [example mult
    4. Click **Save server**.
 3. Add the `everything` server.
    1. Click **Add server**.
-   2. Enter `everything` for the **Server name**, and select the **Command Line** transport.
+   2. Enter `everything` for the **Server name**, and select **Local command** for the **Server type**.
    3. Enter `npx` for the **Command** and `@modelcontextprotocol/server-everything` for the **Arguments**.
    4. Click **Save server**.
 
@@ -157,7 +157,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 1. Open the [agentgateway UI](http://localhost:15000/ui/) to view your listener and target configuration.
 
-2. From the navigation menu under **MCP**, click **Tool Playground**.
+2. From the navigation menu under **MCP**, click **MCP Playground**.
 
 3. If you see a banner prompting you to allow browser access, click **Apply CORS**. This adds the UI's origin to the MCP CORS policy so the playground can open a session, and the configuration reloads automatically.
 
@@ -204,13 +204,12 @@ You can set the prefix mode in the UI or in your configuration file.
 {{% tab name="UI" %}}
 1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
 2. For **Prefix mode**, select **Never**.
-3. Check **State mode**. When `statefulMode` is not set in your configuration, the drawer shows **Stateless** and saves that value. To keep the default session behavior, select **Stateful**.
 
    {{< reuse-image src="img/ui-mcp-settings-prefix-never.png" srcDark="img/ui-mcp-settings-prefix-never-dark.png" alt="MCP servers settings drawer with the prefix mode set to Never and the state mode set to Stateful" >}}
 
-4. Click **Save settings**.
+3. Click **Save settings**.
 
-The UI sets `prefixMode` to `never`, as in the **Config file** tab. It also writes the selected state mode, sets `failureMode` to `failClosed`, and writes an empty `gateways` list. The **None** option removes `prefixMode`, so the default `conditional` behavior applies, and names are still prefixed when the backend has more than one target.
+The UI sets `prefixMode` to `never`, as in the **Config file** tab. To return to the default behavior, select **Conditional**. Names are then prefixed only when the backend has more than one target.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
@@ -297,10 +296,9 @@ You can set the failure mode in the UI or in your configuration file.
 {{% tab name="UI" %}}
 1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
 2. For **Failure mode**, select **Fail open**.
-3. Check **State mode**. When `statefulMode` is not set in your configuration, the drawer shows **Stateless** and saves that value. To keep the default session behavior, select **Stateful**.
-4. Click **Save settings**.
+3. Click **Save settings**.
 
-The UI sets `failureMode` to `failOpen`, as in the **Config file** tab. The UI also writes the other drawer values, such as the selected state mode. To set the deadline for each target call, edit the configuration file.
+The UI sets `failureMode` to `failOpen`, as in the **Config file** tab. To set the deadline for each target call, edit the configuration file.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
@@ -377,10 +375,9 @@ When you multiplex multiple targets, the client receives the gateway MCP `server
 2. For **Name** and **Version**, enter `company-mcp-gateway` and `2026.09`. Set both fields or leave both empty.
 3. For **Title**, enter `Company MCP Gateway`.
 4. For **Instructions**, enter `Use this gateway to access approved internal MCP tools.`
-5. Expand **MCP behavior**. Check **State mode**. If `statefulMode` is not set in your configuration, the drawer still shows **Stateless** and saves it, so select **Stateful** to keep the default session behavior.
-6. Click **Save settings**.
+5. Click **Save settings**.
 
-The UI sets the `server` block, as in the **Config file** tab. The UI also writes the other drawer values: the selected state mode, `failureMode` (`failClosed` if it was not set), and an empty `gateways` list with the port if no gateway is bound. To remove the overrides, clear all four fields and save.
+The UI sets the `server` block, as in the **Config file** tab. To remove the overrides, clear all four fields and save.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml

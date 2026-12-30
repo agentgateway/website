@@ -109,7 +109,7 @@ Then, connect agentgateway to the Petstore server. You can use the UI or a confi
    ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
-3. Enter `openapi` for the **Server name**, and select the **OpenAPI** transport.
+3. Enter `openapi` for the **Server name**, and select **OpenAPI** for the **Server type**.
 4. Replace the **URL** with `localhost:8080`, the address of the Petstore server.
 5. For **Schema source**, select **File**. Then, enter `openapi.json` for the **Schema**. A relative path resolves from the directory where you run agentgateway.
 
@@ -163,7 +163,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 1. Open the [agentgateway UI](http://localhost:15000/ui/) to view your listener and backend configuration.
 
-2. From the navigation menu under **MCP**, click **Tool Playground**.
+2. From the navigation menu under **MCP**, click **MCP Playground**.
 
 3. If you see a banner prompting you to allow browser access, click **Apply CORS**. This adds the UI's origin to the MCP CORS policy so the playground can open a session, and the configuration reloads automatically.
 
@@ -496,7 +496,7 @@ OpenAPI backends are inherently stateless because they translate standard REST e
 
 3. Click **Save settings**.
 
-The UI sets `statefulMode` to `stateless`, as in the **Config file** tab. It also sets `failureMode` to `failClosed` and writes an empty `gateways` list.
+The UI sets `statefulMode` to `stateless`, as in the **Config file** tab.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
