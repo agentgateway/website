@@ -10,7 +10,7 @@ In this guide, you configure the agentgateway proxy to protect a static MCP serv
 {{< /version >}}
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 > [!NOTE]
-> The main steps configure an Entra app registration that is a **public client** and uses PKCE, such as for local MCP clients. If your app registration uses the Entra **Web** platform, the app is a **confidential client**, and Entra requires a client secret. Follow the same steps, and then add the secret as described in [Use a confidential client](#confidential-client).
+> This guide uses a public client with PKCE. For a confidential client, register the redirect URI under **Web** and [configure the client secret](#confidential-client) before you test sign-in.
 {{< /version >}}
 
 For more information about MCP auth, see the [About MCP auth]({{< link-hextra path="/documentation/mcp/auth/about/" >}}) page.
@@ -37,7 +37,7 @@ Register an application in Microsoft Entra ID, and collect the values that agent
 
       Entra ignores the port of a loopback redirect URI, so one entry matches whatever port the client picks at runtime. However, Entra matches the path exactly. If you register `http://localhost` without the client's callback path, sign-in fails with an `AADSTS50011` redirect URI mismatch error.
 
-      Do not register the redirect URI under the **Web** platform. Web redirect URIs make the app registration a confidential client, and Entra then requires a client secret that MCP clients do not have.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} If you must use the **Web** platform, let the gateway add the secret instead. For the steps, see [Use a confidential client](#confidential-client).{{< /version >}}
+      {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Do not register the redirect URI under **Web**. Entra requires a client secret for Web clients.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}For a confidential client, select **Web** instead of **Mobile and desktop applications**.{{< /version >}}
 
 3. From the app's **Overview** page, note the **Directory (tenant) ID** and the **Application (client) ID**, and save them as environment variables.
       
@@ -235,6 +235,52 @@ With your MCP backend configured, create an {{< reuse "agw-docs/snippets/policy.
 
    The gateway serves the discovery documents and the bridged `authorize`, `token`, and `client-registration` endpoints before it validates JWTs, even with the `Strict` policy on the route, because MCP clients need them to learn how to authenticate. You do not need a separate route or policy to exempt them. However, the gateway serves these paths only when the HTTPRoute matches them. If you leave out a discovery path, the `WWW-Authenticate` challenge still points clients to it, and the client fails when the path returns a 404 HTTP response code.
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+## Use a confidential client {#confidential-client}
+
+If you selected **Mobile and desktop applications**, skip to [Verify MCP discovery](#verify-mcp-discovery).
+
+For **Web** clients, configure the gateway to add the client secret to token requests. The gateway adds the secret only for authorization code exchanges and token refreshes that match `mcp.clientId`. It preserves any secret the client supplies.
+
+1. In your Entra app registration, select **Certificates & secrets**. Create a client secret and save its value.
+
+   ```sh
+   export ENTRA_CLIENT_SECRET='<your-client-secret-value>'
+   ```
+
+2. Create a Secret in the same namespace as the policy. The gateway reads the `clientSecret` key by default.
+
+   ```sh
+   kubectl create secret generic entra-client-secret --from-literal=clientSecret="${ENTRA_CLIENT_SECRET}"
+   ```
+
+   Example output:
+
+   ```console
+   secret/entra-client-secret created
+   ```
+
+3. Reference the Secret in the `mcp-entra-authn` policy.
+
+   ```sh
+   kubectl patch {{< reuse "agw-docs/snippets/policy.md" >}} mcp-entra-authn --type merge \
+     -p '{"spec":{"traffic":{"jwtAuthentication":{"mcp":{"clientSecretRef":{"name":"entra-client-secret"}}}}}}'
+   ```
+
+4. Check the policy status. If the Secret is missing, the reason is `PartiallyValid`. The status message identifies the missing Secret.
+
+   ```sh
+   kubectl get {{< reuse "agw-docs/snippets/policy.md" >}} mcp-entra-authn -o jsonpath='{.status.ancestors[0].conditions[?(@.type=="Accepted")].reason}{"\n"}'
+   ```
+
+   Example output:
+
+   ```console
+   Valid
+   ```
+
+{{< /version >}}
+
 ## Verify MCP discovery
 
 Before you sign in, check that the gateway serves the discovery documents that MCP clients need. These checks do not require a browser, so they are a quick way to rule out routing and policy problems.
@@ -346,69 +392,6 @@ Verify the sign-in flow with the [MCP inspector](https://github.com/modelcontext
 
 Configure your MCP client with the gateway's MCP endpoint URL only, such as `http://localhost:8080/mcp`. Do not configure a client ID, client secret, or authorization server URL in the client. The client discovers the gateway as its authorization server, registers against your pre-registered application (client) ID, and redirects the user to Microsoft to sign in. Make sure that the client's callback path is registered as a redirect URI in your Entra app registration, as described in [Set up Entra ID](#set-up-entra-id).
 
-{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-## Use a confidential client {#confidential-client}
-
-If your Entra app registration uses the **Web** platform, Entra requires a client secret when a client exchanges the authorization code for a token. MCP clients do not have this secret, so the gateway adds the secret to the token request.
-
-1. In the Microsoft Entra admin center, open your app registration. Under **Redirect URI**, make sure that the callback URL of your MCP client is registered for the **Web** platform.
-
-2. Select **Certificates & secrets**, and create a client secret. Save the secret value as an environment variable.
-
-   ```sh
-   export ENTRA_CLIENT_SECRET=<your-client-secret-value>
-   ```
-
-3. Store the client secret in a Kubernetes Secret, in the same namespace as the {{< reuse "agw-docs/snippets/policy.md" >}}. By default, the gateway reads the `clientSecret` key.
-
-   ```sh
-   kubectl create secret generic entra-client-secret --from-literal=clientSecret="${ENTRA_CLIENT_SECRET}"
-   ```
-
-   Example output:
-
-   ```console
-   secret/entra-client-secret created
-   ```
-
-4. Add the `clientSecretRef` field to the policy that you created earlier.
-
-   ```sh
-   kubectl patch {{< reuse "agw-docs/snippets/policy.md" >}} mcp-entra-authn --type merge \
-     -p '{"spec":{"traffic":{"jwtAuthentication":{"mcp":{"clientSecretRef":{"name":"entra-client-secret"}}}}}}'
-   ```
-
-   The `mcp` section of the policy now looks like the following example.
-
-   ```yaml
-   mcp:
-     provider: Entra
-     clientId: "${ENTRA_CLIENT_ID}"
-     clientSecretRef:
-       name: entra-client-secret
-     resourceMetadata:
-       scopesSupported:
-       - "api://${ENTRA_CLIENT_ID}/mcp_access"
-       bearerMethodsSupported:
-       - header
-   ```
-
-5. Verify that the policy is accepted. If the Secret does not exist, the reason is `PartiallyValid`, and the message names the missing Secret.
-
-   ```sh
-   kubectl get {{< reuse "agw-docs/snippets/policy.md" >}} mcp-entra-authn -o jsonpath='{.status.ancestors[0].conditions[?(@.type=="Accepted")].reason}{"\n"}'
-   ```
-
-   Example output:
-
-   ```console
-   Valid
-   ```
-
-The gateway adds the secret only to requests that exchange an authorization code or refresh a token, and only if the client ID in the request matches `mcp.clientId`. If a client sends its own secret, the gateway keeps that secret. Client credentials requests never get the secret, so a caller cannot use the gateway to get an app-only token.
-
-{{< /version >}}
-
 ## Role-based authorization
 
 The policy that you created gates the MCP endpoint on the `mcp.admin` app role, which Entra puts in the `roles` claim of tokens that it issues to the users and groups that you assigned the role to. Authentication alone is not enough: any caller that Entra issues a token to for your app registration passes JWT validation, including daemon apps that use the client credentials flow to authorize themselves rather than a user. The authorization rule denies those tokens with a 403 HTTP response code.
@@ -427,7 +410,7 @@ Review the following common errors and what to check for each.
 | `Incompatible auth server: does not support dynamic client registration` | The client is contacting Entra directly instead of the gateway. Remove `authorizationServers` from `mcp.resourceMetadata`, and check that the HTTPRoute matches both discovery paths.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}} If you need `authorizationServers`, set it to the external URL of the gateway's MCP route, not to Entra.{{< /version >}} |
 | `AADSTS9010010: The resource parameter provided in the request doesn't match with the requested scopes` | Same cause as the previous error. The client reached Entra without going through the gateway, which strips the `resource` parameter. |
 | `AADSTS50011: The redirect URI ... does not match the redirect URIs configured for the application` | The redirect URI in the app registration is missing the client's callback path, or is registered under the **Web** platform instead of **Mobile and desktop applications**. |
-| `AADSTS7000218: The request body must contain the following parameter: 'client_assertion' or 'client_secret'` | The app registration is treated as a confidential client. Move the redirect URI to the **Mobile and desktop applications** platform{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}, or [set `clientSecretRef`](#confidential-client). If `clientSecretRef` is set, check that the Secret exists and that the MCP client uses the same client ID as `mcp.clientId`{{< /version >}}. |
+| `AADSTS7000218: The request body must contain the following parameter: 'client_assertion' or 'client_secret'` | Entra requires a client secret. Move the redirect URI to the **Mobile and desktop applications** platform{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}, or [set `clientSecretRef`](#confidential-client). If you already set `clientSecretRef`, check the Secret and the client ID{{< /version >}}. |
 | A 401 HTTP response code without a `WWW-Authenticate` header | The `mcp` section is missing from the `jwtAuthentication` policy. |
 | Sign-in succeeds, but MCP requests return a 401 HTTP response code | Decode the access token and compare its `iss` and `aud` claims with `providers[].issuer` and `providers[].audiences`. An issuer of `https://sts.windows.net/<tenant-id>/` means that the app registration issues v1 tokens. Set the access token version to `2` in the manifest, as described in [Set up Entra ID](#set-up-entra-id). |
 | Sign-in succeeds, but MCP requests return a 403 HTTP response code | The token is valid but does not carry the `mcp.admin` app role. Assign the role to the user or group, then sign in again to get a new token. |

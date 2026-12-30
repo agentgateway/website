@@ -33,10 +33,10 @@ With one upstream target, the client gets the upstream server's cursor unchanged
 
 ## Response caching
 
-The `2026-07-28` revision adds caching controls to responses such as `server/discover` and `tools/list`. Because agentgateway can apply policies (such as authorization, external authentication, or external processing) that make a response specific to an individual request, it cannot safely tell clients that a proxied response is cacheable. To guarantee correct behavior, agentgateway disables caching on the responses that it proxies.
+The `2026-07-28` revision adds caching controls for responses such as `server/discover` and `tools/list`. Policies can change the response for each request, so agentgateway tells clients not to cache proxied responses.
 
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-This setting applies only to clients. Agentgateway itself can cache list responses from your MCP servers, and still runs your authorization rules on every request. For more information, see {{< conditional-text include-if="standalone" >}}[List response caching]({{< link-hextra path="/integrations/mcp/servers/virtual#list-response-caching" >}}){{< /conditional-text >}}{{< conditional-text include-if="kubernetes" >}}[List response caching]({{< link-hextra path="/documentation/mcp/virtual#list-response-caching" >}}){{< /conditional-text >}}.
+Agentgateway can cache list responses from MCP servers. It still checks authorization on every request. For more information, see {{< conditional-text include-if="standalone" >}}[List response caching]({{< link-hextra path="/integrations/mcp/servers/virtual#list-response-caching" >}}){{< /conditional-text >}}{{< conditional-text include-if="kubernetes" >}}[List response caching]({{< link-hextra path="/documentation/mcp/virtual#list-response-caching" >}}){{< /conditional-text >}}.
 {{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x" >}}

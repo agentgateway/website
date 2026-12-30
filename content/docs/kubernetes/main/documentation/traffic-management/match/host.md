@@ -3,7 +3,9 @@ title: Host
 weight: 10
 description: Match requests by hostname.
 ---
-Expose a route on multiple hosts. Hostnames are matched without regard to case, so a request with `Host: HOST1.example` matches the `host1.example` hostname. A trailing dot in the host is also ignored, so `Host: host1.example.` matches the same hostname. The request is forwarded with its original `Host` header casing. For more information, see the [{{< reuse "agw-docs/snippets/k8s-gateway-api-name.md" >}} documentation](https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#matches).
+Expose a route on multiple hosts. Agentgateway ignores case and a trailing dot when matching hostnames. Both `HOST1.example` and `host1.example.` match `host1.example`. The gateway preserves the original case of the `Host` header.
+
+For more information, see the [{{< reuse "agw-docs/snippets/k8s-gateway-api-name.md" >}} documentation](https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#matches).
 
 {{< reuse "agw-docs/snippets/agentgateway/prereq.md" >}}
 

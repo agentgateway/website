@@ -394,7 +394,7 @@ To scope a policy more narrowly, attach it to a listener or to a route instead. 
 
 ### Set frontend policies for one gateway {#frontend-policies}
 
-Frontend policies control how agentgateway handles client connections, such as HTTP limits, TLS, access logs, and network authorization. The top-level `frontendPolicies` section applies to every gateway. To use different settings for one gateway, set `frontendPolicies` on that gateway.
+Top-level `frontendPolicies` apply to all gateways. To customize how one gateway handles client connections, set `frontendPolicies` on that gateway.
 
 The following example accepts connections to the `internal` gateway only from the `10.0.0.0/8` range, and sets a smaller buffer limit for that gateway.
 
@@ -420,8 +420,8 @@ routes:
   - host: localhost:8000
 ```
 
-* A policy on the gateway replaces the whole top-level policy with the same name. In this example, the `internal` gateway uses only the `http` settings under `gateways.internal`, not a mix of both `http` sections.
-* The `networkAuthorization` policy is the exception. The rules from both levels apply.
+* A gateway policy replaces the entire top-level policy of the same name. For example, `internal` uses only its own `http` settings.
+* For `networkAuthorization`, rules from both levels apply.
 * If a gateway does not set a policy, the gateway uses the top-level policy.
 * The settings apply to the whole port, so you cannot set `frontendPolicies` on a listener.
 

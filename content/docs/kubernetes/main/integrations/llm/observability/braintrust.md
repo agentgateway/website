@@ -179,6 +179,6 @@ Braintrust's Logs view shows root spans. Export the root span for each request; 
 - Set `randomSampling: "true"` while testing. The default is to start no new traces when the request has no incoming trace context.
 - Check the backend and policy `Accepted` and `Attached` conditions, then inspect proxy logs for OpenTelemetry exporter errors.
 - Keep prompt and response attributes disabled when the request body contains data that should not leave the proxy.
-- Braintrust limits a single OTLP trace request to 10 MB. By default, agentgateway sends a batch when it reaches 4 MiB, but sends a single larger span on its own. If the exporter reports HTTP `413`, lower the limit, such as `spec.frontend.tracing.export.batch.maxBytes: 1Mi`, or drop the message content attributes so that each span is smaller.
+- Braintrust limits each OTLP trace request to 10 MB. Agentgateway batches up to 4 MiB by default and sends larger spans individually. If you get HTTP `413`, reduce the batch size. For example, set `spec.frontend.tracing.export.batch.maxBytes: 1Mi`. If a single span exceeds the limit, omit message content attributes.
 
 For more information, see the [Braintrust OpenTelemetry integration](https://docs.braintrust.dev/integrations/sdk-integrations/opentelemetry/send-traces-and-logs) and [Kubernetes tracing]({{< link-hextra path="/documentation/observability/traces/setup/" >}}).

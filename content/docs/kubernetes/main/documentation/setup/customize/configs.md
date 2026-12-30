@@ -38,7 +38,9 @@ For example, if `istio.revision` is `1-30` and the Istio namespace is omitted, t
 
 ## Istio certificate lifetime {#istio-secret-ttl}
 
-When Istio integration is enabled, the proxy requests workload certificates from the Istio CA with a lifetime of 24 hours. To request a different lifetime, set the `SECRET_TTL` environment variable on the proxy. The Istio CA can still issue a certificate with a shorter lifetime, based on its own maximum.
+By default, the proxy requests 24-hour workload certificates from the Istio CA. Set `SECRET_TTL` on the proxy to request a different lifetime. The CA can issue shorter certificates.
+
+This example requests a 12-hour certificate.
 
 ```yaml
 kubectl apply --server-side -f- <<'EOF'

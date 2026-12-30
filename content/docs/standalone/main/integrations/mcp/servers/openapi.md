@@ -183,7 +183,7 @@ Each operation in the OpenAPI spec becomes one MCP tool. An operation that sets 
 
 When an operation omits `operationId`, the tool name comes from the HTTP method and path. The derived name starts with the lowercase method. Each path segment follows with its first letter capitalized, without path parameter braces. For example, `GET /v1/products/{productId}` becomes `getV1ProductsProductId`, and `GET /files/{name}.json` becomes `getFilesName_json`. Characters outside letters, numbers, `_`, and `-` become `_`. The maximum tool-name length is 128 characters.
 
-Two paths can produce the same tool name. For example, `GET /pet/petId` and `GET /pet/{petId}` both become `getPetPetId`. The configuration still loads, and the tool list shows the name twice. Tool calls with that name always go to the same one of the two operations, so clients cannot reach the other one. To avoid this problem, set a unique `operationId` for each operation.
+Set a unique `operationId` for each operation to avoid duplicate tool names. For example, `GET /pet/petId` and `GET /pet/{petId}` both generate `getPetPetId`. Agentgateway lists both tools, but calls always reach the same operation.
 
 Tool generation happens when the configuration loads or reloads. If an operation cannot become a tool, the configuration fails to load. For example, an operation-level cookie parameter prevents the operation from becoming a tool. The OpenAPI target ignores cookie parameters defined for a whole path. To keep tool names stable for clients, define explicit, unique `operationId` values in the OpenAPI document.
 
