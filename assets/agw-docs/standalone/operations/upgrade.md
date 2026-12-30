@@ -9,6 +9,24 @@ Every method requires a restart of the agentgateway process, because a new binar
 > If you upgrade from an earlier version, agentgateway generates an MCP session key at the first start, unless you set `SESSION_KEY` or `config.session.key`. MCP sessions that clients established before the upgrade are rejected, so clients must start new sessions. Where agentgateway saves the key depends on the storage mode. In `file` mode, agentgateway writes the key into your configuration file, which is a change to the file that you might keep in version control. In `hybrid` mode, agentgateway stores the key in the database. To prevent the write, set your own key in `SESSION_KEY` before you upgrade, or set `SESSION_KEY` or `config.session.key` to `disabled` to keep session IDs unencrypted. For more information, see [Session key]({{< link-hextra path="/integrations/mcp/servers/http/#session-key" >}}).
 {{% /version %}}
 
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+## Before you upgrade to 1.9 {#upgrade-19}
+
+Some 1.9 changes can weaken access control without an error, or stop agentgateway from starting. If you upgrade from 1.8 or earlier, check your configuration for the following items first.
+
+| If you use | Do this before you upgrade |
+| -- | -- |
+| Unnamed listeners under `binds`, or policies that target `listener0` | Give each listener a unique `name`, and use that name in your policies. Otherwise, [the policies no longer apply]({{< link-hextra path="/release-notes/release-notes/#v19-default-listener-names" >}}). |
+| htpasswd files | Remove duplicate lines for each user, because [the first line now wins]({{< link-hextra path="/release-notes/release-notes/#v19-htpasswd-first-entry" >}}). Delete lines that you commented out to revoke a user. |
+| `isGlobalUnicast()` in CEL rules | [Check the private IPv6 range]({{< link-hextra path="/release-notes/release-notes/#v19-isglobalunicast-returns-true-for-private-ipv6-addresses" >}}) instead. |
+| `authorization` on models | Add every allowed caller to the most specific model, because [a denied request no longer falls through]({{< link-hextra path="/release-notes/release-notes/#v19-model-authorization-final" >}}) to a wildcard model. |
+| Azure Content Safety guards | Set [at least one supported check]({{< link-hextra path="/release-notes/release-notes/#v19-azure-content-safety-validation" >}}) on each guard. Otherwise, the configuration does not load. |
+| The UI on the admin port | [Serve the UI on a gateway, or turn on the admin port UI]({{< link-hextra path="/release-notes/release-notes/#v19-admin-port-ui" >}}). |
+| Scripts that call `/api/config/effective` or `agctl standalone keys create --budget` | Update the scripts, because [both were removed]({{< link-hextra path="/release-notes/release-notes/#v19-removed" >}}). |
+
+For all changes, see the [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}).
+{{% /version %}}
+
 ## Before you begin
 
 1. {{< reuse "agw-docs/standalone/operations/upgrade-release-notes.md" >}}

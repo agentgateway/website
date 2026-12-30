@@ -4,7 +4,31 @@ You can use this guide to upgrade the {{< reuse "/agw-docs/snippets/kgateway.md"
 
 Review the [release notes]({{< link-hextra path="/release-notes/release-notes/" >}}) for any breaking changes or new configuration that you want to use.
 
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+### Before you upgrade to 1.9 {#upgrade-19}
+
+If you upgrade from 1.8 or earlier, check your setup for the following items first.
+
+| If you use | Do this before you upgrade |
+| -- | -- |
+| htpasswd data for basic authentication | Remove duplicate lines for each user, because [the first line now wins]({{< link-hextra path="/release-notes/release-notes/#v19-htpasswd-first-entry" >}}). Delete lines that you commented out to revoke a user. |
+| `rbac.create: false` | [Add access to `udproutes`]({{< link-hextra path="/release-notes/release-notes/#v19-udproute-rbac" >}}) to your roles. Otherwise, the controller never becomes ready. |
+| A pinned proxy image in {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} | [Update the image]({{< link-hextra path="/release-notes/release-notes/#v19-pinned-proxy-image" >}}) together with the controller. |
+| MCP targets that select Services in other namespaces | [Add a `ReferenceGrant`]({{< link-hextra path="/release-notes/release-notes/#v19-mcp-selector-targets-require-referencegrant-for-cross-namespace-services" >}}) in each Service namespace. |
+| Routes with the `IncompatibleFilters` reason in their status | Fix the filters, because [matching requests now get a `500` response]({{< link-hextra path="/release-notes/release-notes/#v19-incompatible-filters" >}}). |
+| `isGlobalUnicast()` in CEL rules | [Check the private IPv6 range]({{< link-hextra path="/release-notes/release-notes/#v19-isglobalunicast-returns-true-for-private-ipv6-addresses" >}}) instead. |
+| Authorization on models | Add every allowed caller to the most specific model, because [a denied request no longer falls through]({{< link-hextra path="/release-notes/release-notes/#v19-model-authorization-final" >}}) to a wildcard model. |
+| `KGW_DEBOUNCE_AFTER` or `KGW_DEBOUNCE_MAX` | [Rename the variables]({{< link-hextra path="/release-notes/release-notes/#v19-removed" >}}) to `AGW_DEBOUNCE_AFTER` and `AGW_DEBOUNCE_MAX`. |
+
+For all changes, see the [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}).
+{{% /version %}}
+
 ## Upgrade {#upgrade-steps}
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+When you upgrade the controller, it also restarts every Gateway proxy. To avoid an interruption in traffic, run more than one replica of each proxy.
+{{< /version >}}
+
 
 1. Set the version you want to upgrade to in an environment variable, such as the latest patch version (`{{< reuse "agw-docs/versions/n-patch.md" >}}`) .
    
@@ -95,3 +119,19 @@ Review the [release notes]({{< link-hextra path="/release-notes/release-notes/" 
    ```sh
    kubectl get pods -n {{< reuse "agw-docs/snippets/namespace.md" >}}
    ```
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+3. Verify that each Gateway proxy restarted with the upgraded image. A proxy that pins its image keeps the pinned version.
+
+   ```sh
+   kubectl get pods -A -l app.kubernetes.io/managed-by=agentgateway,gateway.networking.k8s.io/gateway-name \
+     -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,IMAGE:.spec.containers[0].image'
+   ```
+
+   Example output:
+
+   ```txt
+   NAMESPACE             NAME                                   IMAGE
+   agentgateway-system   agentgateway-proxy-5d8f7c9b6d-x2k4q    cr.agentgateway.dev/agentgateway:{{< reuse "agw-docs/versions/image-tag.md" >}}
+   ```
+{{< /version >}}
