@@ -42,26 +42,26 @@ Example output (truncated):
 backends:
 - backend:
     host:
-      name: default/default/bind/3000/listener0/default/httpbin/backend0
+      name: gateway/default/default/httpbin/backend0
       namespace: ""
       target: 127.0.0.1:8000
 binds:
 - address: '[::]:3000'
   key: bind/3000
   listeners:
-    default/default/bind/3000/listener0:
+    gateway/default:
       gatewayName: default
       gatewayNamespace: default
-      hostname: ""
-      key: default/default/bind/3000/listener0
-      listenerName: listener0
+      hostname: '*'
+      key: gateway/default
+      listenerName: default
       protocol: HTTP
       routes:
-        default/default/bind/3000/listener0/default/httpbin:
+        gateway/default/default/httpbin:
           backends:
-          - backend: /default/default/bind/3000/listener0/default/httpbin/backend0
+          - backend: /gateway/default/default/httpbin/backend0
             weight: 1
-          key: default/default/bind/3000/listener0/default/httpbin
+          key: gateway/default/default/httpbin
           matches:
           - path:
               pathPrefix: /

@@ -95,7 +95,7 @@ To pass content unchanged, return an empty `action` object (`{"action": {}}`) or
 
 ### Reject content from a webhook {#reject}
 
-To reject a request or a response, the webhook replies with an `action` object that sets `status_code` and `body`. Agentgateway returns that status code and body to the client instead of the request or response. The guard's `rejection` setting does not apply to a webhook guard.
+To reject a request or a response, the webhook replies with an `action` object that sets `status_code` and `body`. Agentgateway returns that status code and body to the client instead of the request or response. The guard's `rejection.body` and `rejection.status` settings do not apply to a webhook guard. To replace the body, set `rejection.bodyExpression`. For more information, see [Build the body with CEL]({{< link-hextra path="/documentation/llm/prompt-guards/overview/#body-expression" >}}).
 
 For example, the following webhook reply rejects the content with a `451` status code.
 
@@ -168,7 +168,9 @@ A mask reply does not apply to a streamed response. For more information, see [S
 
 ## Configure webhook backend policies
 
-Connect to a webhook target over TLS by authenticating or by tuning the connection with backend policies in the `target.policies` field. The following policies are supported: `backendTLS`, `backendAuth`, `backendTunnel`, `http` (such as `requestTimeout`), `tcp` (such as `connectTimeout`), `requestHeaderModifier`, and `transformations`. For every field, see the [configuration schema]({{< link-hextra path="/reference/configuration/schema/" >}}).
+Set `target.policies` to configure TLS, authentication, timeouts, or [retries]({{< link-hextra path="/documentation/llm/prompt-guards/overview/#retry" >}}) for webhook calls.
+
+Supported policies include `backendTLS`, `backendAuth`, `backendTunnel`, `http`, `tcp`, `requestHeaderModifier`, `transformations`, and `retry`. For details, see the [configuration schema]({{< link-hextra path="/reference/configuration/schema/" >}}).
 
 A `host` value that starts with `https://` enables backend TLS with the system trust bundle on port 443, unless the URL sets another port. Set `target.policies.backendTLS` when the webhook target needs a custom trust bundle, mutual TLS, a server name override, or relaxed certificate checks.
 
@@ -289,7 +291,7 @@ Use the `headers` field to set headers on the outgoing webhook request from [CEL
 
 Keys are either regular header names or the `:path`, `:method`, and `:authority` pseudo-headers. Setting `:path` overrides the default `/request` or `/response` path.
 
-Expressions are evaluated against the original client request, not against the webhook request, so `request.*`, `jwt.*`, and `llmRequest.*` all refer to the request that the client sent to the gateway.
+Expressions are evaluated against the original client request, not against the webhook request, so `request.*`, `jwt.*`, and `llmRequest.*` all refer to the request that the client sent to the gateway. Response webhook header expressions can also read request-side LLM fields. Use `llm.requestModel` to send the current model name. Use `llm.originalModel` to send the model that the client requested before rewrites. The `llmRequest.*` variables are available only on request-phase webhooks.
 
 ```yaml
 cat <<EOF > config.yaml
@@ -320,4 +322,4 @@ EOF
 | `:path` | Replaces the default `/request` or `/response` path that agentgateway sends to the webhook target. Your webhook service must serve the path that you set. The value is a CEL expression, so a literal path is a quoted string within single quotes, such as `'"/api/guardrails/request"'`. |
 
 > [!NOTE]
-> An expression that cannot be evaluated, such as `jwt.sub` on a request with no JWT, omits that header instead of failing the request. A `:path` expression that cannot be evaluated leaves the default `/request` or `/response` path in place. The `llmRequest.*` variables are available on request-phase webhooks only.
+> An expression that cannot be evaluated, such as `jwt.sub` on a request with no JWT, omits that header instead of failing the request. A `:path` expression that cannot be evaluated leaves the default `/request` or `/response` path in place.

@@ -247,6 +247,79 @@ The exchange presents the incoming token to the authorization server exactly as 
    The proxy logs record the reason, such as `authentication failure: no bearer token found`.
    {{< /version >}}
 
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+## Use client credentials without an incoming token {#client-credentials}
+
+Use `oauthClientCredentials` when the backend needs a token for the gateway itself, not for the user. The gateway sends `grant_type=client_credentials` to the token endpoint and adds the issued token to the backend request. The client does not need to send a token.
+
+The following example uses the same Keycloak, token endpoint backend, and Secret as the token exchange example.
+
+1. If you followed the token exchange steps, delete that policy. A backend can use only one of the two methods, and both policies target the `httpbin` Service. If you also enabled edge validation, delete the `jwt-edge` policy so that requests without a token are allowed.
+
+   ```sh
+   kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} backend-token-exchange jwt-edge -n httpbin --ignore-not-found
+   ```
+
+2. Create a policy with the `oauthClientCredentials` method.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: backend-client-credentials
+     namespace: httpbin
+   spec:
+     targetRefs:
+     - group: ""
+       kind: Service
+       name: httpbin
+     backend:
+       auth:
+         oauthClientCredentials:
+           backendRef:
+             group: {{< reuse "agw-docs/snippets/group.md" >}}
+             kind: {{< reuse "agw-docs/snippets/backend.md" >}}
+             name: keycloak-token-endpoint
+           path: /realms/backend-oauth/protocol/openid-connect/token
+           clientAuth:
+             clientId: requester-client
+             method: ClientSecretBasic
+             secretRef:
+               name: oauth-client
+           audiences:
+           - target-client
+   EOF
+   ```
+
+   {{< reuse "agw-docs/snippets/review-table.md" >}} For more information about these fields, see the [API docs]({{< link-hextra path="/reference/api/#oauthclientcredentials" >}}).
+
+   | Field | Description |
+   | -- | -- |
+   | `backendRef` | The {{< reuse "agw-docs/snippets/backend.md" >}} for the token endpoint. Set either `backendRef` or `url`. |
+   | `url` | The full address of the token endpoint, including the path. Do not set `path` when you use `url`. |
+   | `path` | The path of the token endpoint. The value must start with `/`. Defaults to `/`. |
+   | `clientAuth` | Required. The gateway's own OAuth client. Set `clientId`, and use `secretRef` or `privateKeyJwt` for the client credential. |
+   | `audiences`, `scopes`, `resources` | Optional. The `audience`, `scope`, and `resource` parameters of the token request. |
+   | `additionalParams` | Optional. Extra form parameters for the token request. Values are CEL expressions. You cannot override OAuth parameters that the gateway sets, such as `grant_type`, `client_id`, or `audience`. |
+   | `location` | Optional. Where to put the issued token in the backend request. By default, the gateway uses the `Authorization` header with a `Bearer ` prefix. |
+   | `cache` | Optional. By default, the gateway caches up to 8192 tokens in memory. A token is cached for 300 seconds if the response has no `expires_in`. To turn off the cache, set `maxEntries` to `0`. |
+
+3. Send a request without a token, and review the `Authorization` header that httpbin received.
+
+   ```sh
+   curl -s http://$INGRESS_GW_ADDRESS:80/headers -H "host: www.example.com" | jq '.headers.Authorization'
+   ```
+
+   Example output:
+
+   ```json
+   [
+     "Bearer eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUI..."
+   ]
+   ```
+{{% /version %}}
+
 ## Token types {#token-types}
 
 The `subjectToken.tokenType` and `actorToken.tokenType` fields accept a built-in name (`AccessToken`, `Jwt`, or `IdToken`), or any absolute URI without a fragment for an authorization server that defines its own token exchange profile. The gateway expands a built-in name to its `urn:ietf:params:oauth:token-type:*` form, and passes a custom URI through unchanged.
@@ -286,7 +359,7 @@ Unlike the subject and actor token types, `requestedTokenType` is a closed set. 
 | `IdJag` | `requestedTokenType IdJag is only supported by crossAppAccess`. The value appears in the list because the type list is shared with [Cross App Access]({{< link-hextra path="/documentation/security/backend-authn/token-exchange/cross-app-access/" >}}). |
 | Any value, with the `JwtBearer` grant type | `requestedTokenType is only valid with TokenExchange grantType` |
 
-When you set `requestedTokenType`, the gateway sends `requested_token_type` on the token request, then compares the `issued_token_type` of the response against it. A mismatch fails the exchange with {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`502`{{< /version >}}{{< version include-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`500`{{< /version >}}, and the request never reaches the backend.
+When you set `requestedTokenType`, the gateway sends `requested_token_type` on the token request, then compares the `issued_token_type` of the response against it. A mismatch fails the exchange with {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`502`{{< /version >}}{{< version include-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`500`{{< /version >}}. The request never reaches the backend.
 
 {{< version include-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 ```
@@ -304,6 +377,33 @@ The proxy logs record the cause, such as `token exchange returned issued_token_t
 > [!NOTE]
 > When you omit `requestedTokenType`, the gateway sends no `requested_token_type` parameter, and it does not check `issued_token_type` at all. The authorization server chooses the type, and the gateway accepts whatever the response returns. Set the field when the type of the issued token matters to the backend.
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,2.2.x" >}}
+### Require the subject to authorize the actor {#may-act}
+
+In a delegation exchange, the request carries an actor token next to the subject token. By default, the gateway sends any actor token to the token endpoint. To exchange only for an actor that the subject token authorizes, set `actorToken.mayAct` to `Required`.
+
+```yaml
+actorToken:
+  source:
+    header:
+      name: x-actor-token
+  tokenType: Jwt
+  mayAct: Required
+```
+
+With `mayAct: Required`, the gateway compares the `may_act` claim of the subject token with the claims of the actor token. Each member of `may_act` must match the claim of the same name in the actor token. For example, `"may_act": {"sub": "my-agent"}` authorizes only an actor token whose `sub` claim is `my-agent`. A member with an array value matches any of the listed values.
+
+The gateway rejects the request with a `403` and does not call the token endpoint in the following cases.
+
+* The subject token has no `may_act` claim or has a `may_act` claim that is not a JSON object.
+* The `may_act` claim is an empty object.
+* A member of the `may_act` claim does not match the actor token.
+
+The gateway decodes the actor token to read the token claims but does not verify the signature. The token endpoint still validates both tokens.
+
+The API server rejects `mayAct: Required` without `tokenType: Jwt`, with the message `mayAct Required requires tokenType Jwt`.
+{{< /version >}}
+
 ### Support for non-compliant providers {#oauth-warnings}
 
 The gateway accepts the following three settings for compatibility with providers that do not accept the standards-compliant forms. Each one logs a warning in the proxy and still forwards traffic. A future release might reject them, so prefer [RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707) resource URIs, valid scope tokens, and header or cookie placement where your provider allows it.
@@ -314,10 +414,16 @@ The gateway accepts the following three settings for compatibility with provider
 | A `scopes` entry with characters outside the [RFC 6749](https://datatracker.ietf.org/doc/html/rfc6749) scope-token grammar, such as a space, a quotation mark, a backslash, a control character, or a non-ASCII character | `oauth token exchange scopes contains an invalid OAuth scope-token` |
 | `location.queryParameter`, which carries the exchanged token in a URI query parameter | `oauth token exchange is configured to forward the exchanged bearer token in a URI query parameter` |
 
+{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}}
+The gateway also accepts a token endpoint response that sends `expires_in` as a numeric string, such as `"3599"`, instead of a JSON number. This form does not log a warning. A non-numeric string fails the exchange.
+{{< /version >}}
+
 ## Troubleshooting
 
 {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 Failures contacting the token endpoint or processing its response return `502`. Gateway-local configuration or credential insertion failures return `500`. Caller-caused OAuth errors retain their existing `4xx` status codes. A `502` does not automatically make the authentication flow retryable.
+
+A token response whose `token_type` is not `Bearer`, such as `N_A`, is one of the failures that return `502`. The gateway does not forward the exchanged token to the backend.
 {{< /version >}}
 
 ### subject_token validation failure
@@ -345,7 +451,7 @@ This guide uses a demo Keycloak and the httpbin sample app. To use token exchang
 ## Cleanup
 
 ```sh
-kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} backend-token-exchange jwt-edge -n httpbin
+kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} backend-token-exchange{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} backend-client-credentials{{< /version >}} jwt-edge -n httpbin --ignore-not-found
 kubectl delete {{< reuse "agw-docs/snippets/backend.md" >}} keycloak-token-endpoint -n httpbin
 kubectl delete secret oauth-client -n httpbin
 kubectl delete deployment keycloak -n httpbin
