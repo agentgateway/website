@@ -26,7 +26,9 @@ Run the binary with no arguments to start agentgateway with a generated configur
 agentgateway
 ```
 
-Agentgateway creates a `config.yaml` file in your user config directory, which is `$XDG_CONFIG_HOME/agentgateway` if that variable is set and `~/.config/agentgateway` otherwise.{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}} On Windows, `~` is your user profile directory, so the default is `%USERPROFILE%\.config\agentgateway`.{{< /version >}} The generated file configures a `default` gateway on port 4000, {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}accepts connections only from the same machine, {{< /version >}}attaches the UI to that gateway, and points agentgateway at a SQLite database in the same directory. The database powers the **Analytics** and **Logs** pages in the UI, and the other features that record data while agentgateway runs. For more information, see [Database]({{< link-hextra path="/documentation/setup/database/" >}}).
+Agentgateway creates a `config.yaml` file in your user config directory, which is `$XDG_CONFIG_HOME/agentgateway` if that variable is set and `~/.config/agentgateway` otherwise.{{< version exclude-if="1.5.x,1.6.x,1.7.x" >}} On Windows, `~` is your user profile directory, so the default is `%USERPROFILE%\.config\agentgateway`.{{< /version >}}
+
+The generated configuration serves the UI on the `default` gateway at port 4000. Agentgateway stores data for **Analytics**, **Logs**, and other features in a SQLite database alongside `config.yaml`. For more information, see [Database]({{< link-hextra path="/documentation/setup/database/" >}}).
 
 {{< version include-if="1.5.x,1.6.x,1.7.x" >}}
 {{< reuse "agw-docs/standalone/setup/binary-default-config-unix.md" >}}
@@ -45,7 +47,7 @@ Agentgateway creates a `config.yaml` file in your user config directory, which i
 Agentgateway does not overwrite an existing file, so a later run reuses the configuration from the first one.
 
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-The `bindAddress: 127.0.0.1` setting limits the `default` gateway to this machine, for both the UI and your proxy traffic. To accept connections from other machines, follow these steps.
+By default, `bindAddress: 127.0.0.1` limits both UI and proxy traffic to this machine. To accept remote connections, follow these steps.
 
 1. Protect the UI, because it has no authentication by default. Either [secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}), or [serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) that keeps the `bindAddress: 127.0.0.1` setting.
 2. Remove the `bindAddress` field from the `default` gateway.
@@ -67,7 +69,7 @@ The agentgateway UI is a built-in web interface that runs alongside the proxy. U
 Where agentgateway serves the UI depends on which of the two previous commands you ran.
 
 * **Generated configuration**: The generated file attaches the UI to the `default` gateway, so the UI is served at <http://localhost:4000/ui>.
-* **Your own configuration file**: A file that has no `ui` section does not serve the UI on a gateway. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The UI is served only on the admin interface, which defaults to <http://localhost:15000/ui> and is reachable only from this host. {{< /version >}}Add a `ui` section that lists a gateway to serve the UI on a gateway port.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} Alternatively, serve the UI on port 15000.{{< /version >}}
+* **Your own configuration file**: List a gateway in the `ui` section to serve the UI on that gateway. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Without this section, the UI is available only on the admin interface, which defaults to <http://localhost:15000/ui> and is reachable only from this host. {{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}For local access without a gateway, run the following command.{{< /version >}}
 
   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
 

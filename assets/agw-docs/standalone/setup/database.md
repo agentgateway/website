@@ -94,7 +94,7 @@ When you start agentgateway with no configuration file, the generated configurat
    {{% /tab %}}
    {{< /tabs >}}
 
-2. Review the generated configuration. The `config.database.url` field points at a SQLite file next to the configuration file. The following example is the file that a container generates. The binary generates the same file, with the absolute path of your user config directory in the URL.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} The binary also sets `bindAddress: 127.0.0.1` on the `default` gateway, so that only the same machine can connect.{{< /version >}}
+2. Review the generated configuration. The `config.database.url` field points at a SQLite file next to the configuration file. This example shows the container configuration. The binary uses the absolute path to your user config directory in the URL.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} It also sets `bindAddress: 127.0.0.1` to limit the `default` gateway to local connections.{{< /version >}}
 
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
