@@ -12,6 +12,7 @@ If you upgrade from 1.8 or earlier, check your setup for the following items fir
 | If you use | Do this before you upgrade |
 | -- | -- |
 | htpasswd data for basic authentication | Remove duplicate lines for each user, because [the first line now wins]({{< link-hextra path="/release-notes/release-notes/#v19-htpasswd-first-entry" >}}). Delete lines that you commented out to revoke a user. |
+| MCP servers that return different lists per user | Set `cacheScope: private` in the server's list responses. Otherwise, [users can see each other's lists]({{< link-hextra path="/release-notes/release-notes/#v19-mcp-shared-lists" >}}). |
 | `rbac.create: false` | [Add access to `udproutes`]({{< link-hextra path="/release-notes/release-notes/#v19-udproute-rbac" >}}) to your roles. Otherwise, the controller never becomes ready. |
 | A pinned proxy image in {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} | [Update the image]({{< link-hextra path="/release-notes/release-notes/#v19-pinned-proxy-image" >}}) together with the controller. |
 | MCP targets that select Services in other namespaces | [Add a `ReferenceGrant`]({{< link-hextra path="/release-notes/release-notes/#v19-mcp-selector-targets-require-referencegrant-for-cross-namespace-services" >}}) in each Service namespace. |

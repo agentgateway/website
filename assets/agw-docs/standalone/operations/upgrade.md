@@ -18,9 +18,11 @@ Some 1.9 changes can weaken access control without an error, or stop agentgatewa
 | -- | -- |
 | Unnamed listeners under `binds`, or policies that target `listener0` | Give each listener a unique `name`, and use that name in your policies. Otherwise, [the policies no longer apply]({{< link-hextra path="/release-notes/release-notes/#v19-default-listener-names" >}}). |
 | htpasswd files | Remove duplicate lines for each user, because [the first line now wins]({{< link-hextra path="/release-notes/release-notes/#v19-htpasswd-first-entry" >}}). Delete lines that you commented out to revoke a user. |
+| MCP servers that return different lists per user | Set `cacheScope: private` in the server's list responses. Otherwise, [users can see each other's lists]({{< link-hextra path="/release-notes/release-notes/#v19-mcp-shared-lists" >}}). |
 | `isGlobalUnicast()` in CEL rules | [Check the private IPv6 range]({{< link-hextra path="/release-notes/release-notes/#v19-isglobalunicast-returns-true-for-private-ipv6-addresses" >}}) instead. |
 | `authorization` on models | Add every allowed caller to the most specific model, because [a denied request no longer falls through]({{< link-hextra path="/release-notes/release-notes/#v19-model-authorization-final" >}}) to a wildcard model. |
 | Azure Content Safety guards | Set [at least one supported check]({{< link-hextra path="/release-notes/release-notes/#v19-azure-content-safety-validation" >}}) on each guard. Otherwise, the configuration does not load. |
+| USD budgets on older models | Check whether [the cost catalog still has a price]({{< link-hextra path="/release-notes/release-notes/#v19-behavior-changes" >}}) for each model. Without a price, the budget does not block requests. |
 | The UI on the admin port | [Serve the UI on a gateway, or turn on the admin port UI]({{< link-hextra path="/release-notes/release-notes/#v19-admin-port-ui" >}}). |
 | Scripts that call `/api/config/effective` or `agctl standalone keys create --budget` | Update the scripts, because [both were removed]({{< link-hextra path="/release-notes/release-notes/#v19-removed" >}}). |
 
