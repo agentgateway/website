@@ -37,6 +37,10 @@ The following steps add the same `oidc` policy as the **Simplified (LLM)** examp
 1. Create a configuration with an LLM model, but no OIDC policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -46,10 +50,10 @@ The following steps add the same `oidc` policy as the **Simplified (LLM)** examp
    ```
 2. Start agentgateway with this configuration, in a shell where `OIDC_COOKIE_SECRET` is set.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
    If `OIDC_COOKIE_SECRET` is not set, the save fails with the following error.
@@ -58,7 +62,7 @@ The following steps add the same `oidc` policy as the **Simplified (LLM)** examp
    OIDC_COOKIE_SECRET, config.oidc.cookieSecret or /var/run/secrets/agentgateway/oidc-cookie-key/key is required when oidc is configured
    ```
 
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **OIDC**.
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **OIDC**.
 4. In the **Provider** section, fill out the following fields, and click **Continue**.
    1. In the **Issuer** suggestions, click **Keycloak**. The UI fills in `http://localhost:7080/realms/{realm}`. Replace `{realm}` with `agentgateway`.
    2. Keep **Discovery** for the **Provider metadata**. Agentgateway then reads the endpoints from the issuer URL.

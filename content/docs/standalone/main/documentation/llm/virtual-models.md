@@ -44,10 +44,14 @@ Use `routing.weighted.targets` to split traffic between targets with `weight`.
 {{% tab name="UI" %}}
 1. Start agentgateway with the target models. The model drawer has no `visibility` field, so this configuration sets it for you.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
    cat <<'EOF' > config.yaml
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: gpt-4o-public
@@ -69,10 +73,10 @@ Use `routing.weighted.targets` to split traffic between targets with `weight`.
          model: gpt-4o-mini
          apiKey: "$OPENAI_API_KEY"
    EOF
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add virtual model**.
+2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models), and click **Add virtual model**.
 3. Enter `smart` for the **Virtual model name**.
 4. For the **Routing strategy**, keep **Weighted**.
 5. In the **Weighted targets** section, configure the targets.
@@ -157,10 +161,14 @@ Failover is driven by eviction of the active set, not by rewriting a single in-f
 {{% tab name="UI" %}}
 1. Start agentgateway with the target models and their health policies.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
    cat <<'EOF' > config.yaml
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: claude-primary
@@ -194,7 +202,7 @@ Failover is driven by eviction of the active set, not by rewriting a single in-f
            consecutiveFailures: 1
            duration: 60s
    EOF
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
    To edit a health policy in the UI instead, open the model, and expand **Advanced** > **Health**. The section has fields for the **Unhealthy expression**, **Eviction duration**, **Consecutive failures**, **Health threshold**, and **Restore health**.
@@ -274,10 +282,14 @@ Use `routing.conditional.targets` and `when` expressions to select targets by re
 {{% tab name="UI" %}}
 1. Start agentgateway with the target models.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
    cat <<'EOF' > config.yaml
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: openai-public
@@ -299,7 +311,7 @@ Use `routing.conditional.targets` and `when` expressions to select targets by re
          model: gpt-4o
          apiKey: "$OPENAI_API_KEY"
    EOF
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
 2. Open **LLM** > **Models**, and click **Add virtual model**.

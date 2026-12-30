@@ -18,18 +18,22 @@ You can add the MCP server in the UI or in a configuration file.
 {{% tab name="UI" %}}
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP server in the UI.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets: []
    EOF
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
-2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
+2. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
 3. Enter `everything` for the **Server name**, and select **Local command** for the **Server type**.
 4. Enter `npx` for the **Command** and `@modelcontextprotocol/server-everything` for the **Arguments**.
 
@@ -62,19 +66,30 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
    {{< reuse "agw-docs/snippets/example-basic-mcp.md" >}}
 
-3. Run the agentgateway. 
-
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+3. Add the UI to the configuration file.
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   cat <<'EOF' >> config.yaml
+   gateways:
+     default:
+       port: 4000
+   ui: {}
+   EOF
+   ```
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+4. Run the agentgateway.
+
+   ```sh
+   agentgateway -f config.yaml
    ```
 {{% /tab %}}
 {{< /tabs >}}
 
 ## Verify access to tools
 
-1. Open the [agentgateway UI](http://localhost:15000/ui/) to view your listener and backend configuration.
+1. Open the [agentgateway UI](http://localhost:4000/ui/) to view your listener and backend configuration.
 
 2. Connect to the MCP test server with the agentgateway UI playground.
 

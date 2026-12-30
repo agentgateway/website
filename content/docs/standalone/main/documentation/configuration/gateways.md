@@ -325,7 +325,7 @@ mcp:
 ui: {}
 ```
 
-With no `ui` section, no gateway serves the UI. Setting the `ui` section serves it on a gateway, which is how you reach it from other machines. The admin interface on `localhost:15000` can also serve the UI for local use, if you start agentgateway with `ADMIN_UI_ENABLED=true`. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
+With no `ui` section, no gateway serves the UI. Setting the `ui` section serves it on a gateway, which is how you reach it from other machines. The admin interface on `localhost:15000` is a separate debugging endpoint. For more information, see [The UI and the admin interface are not the same thing]({{< link-hextra path="/documentation/setup/ui/#admin-interface" >}}).
 
 > [!WARNING]
 > Serving the UI on a gateway exposes it to anyone who can reach that port. Protect it with authentication, typically [OIDC]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/" >}}), before you expose it outside of localhost. The gateway serves the UI and its API only. The admin interface's debugging endpoints, such as `/config_dump`, are not served on it.
@@ -473,25 +473,8 @@ routes:
   - host: localhost:8000
 ```
 
-You can convert a configuration in the UI or by editing your configuration file.
+The UI needs a gateway. If your configuration has only `binds`, convert it before you add a `ui` section.
 
-{{< tabs >}}
-{{% tab name="UI" %}}
-1. Start agentgateway with your `binds` configuration, and open **Traffic** > **Gateways**. To open the UI on the local admin port, set `ADMIN_UI_ENABLED=true` when you start agentgateway. A **Detected legacy binds config** banner appears when the configuration has `binds` but no `gateways`.
-2. Click **Review migration**. The **Migrate binds to gateways** drawer shows your current configuration next to the converted one.
-
-   {{< reuse-image src="img/ui-gateways-migrate-binds.png" srcDark="img/ui-gateways-migrate-binds-dark.png" alt="Migrate binds to gateways drawer showing the binds configuration next to the converted gateways configuration" >}}
-
-3. Review the diff, and click **Save**.
-
-For the example `binds` configuration in this section, the UI writes the same `gateways` configuration, without the default `protocol: HTTP` field.
-
-The UI leaves the following binds in `binds`. Convert them by editing the configuration file.
-* Binds with a non-default `mode` or `tunnelProtocol`.
-* Binds whose listeners mix HTTP and TCP routes.
-* Binds whose listeners mix TLS and plaintext traffic.
-{{% /tab %}}
-{{% tab name="Config file" %}}
 To convert a configuration:
 
 1. Replace the `binds` list with a `gateways` map. Give each port a name, and name your primary gateway `default` so that routes and endpoints attach to it without an explicit `gateways` field.
@@ -504,8 +487,6 @@ To convert a configuration:
    ```shell
    agentgateway -f config.yaml --validate-only
    ```
-{{% /tab %}}
-{{< /tabs >}}
 
 > [!NOTE]
 > You can keep `binds` and `gateways` in the same file while you migrate, as long as they do not claim the same port.

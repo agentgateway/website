@@ -31,11 +31,23 @@ Whether the UI can save depends on your storage mode. For more information, see 
 1. Put the certificate and key where agentgateway can read them. The UI saves file paths, not the files themselves.
    * **Binary**: The paths are paths on the host that agentgateway runs on, such as `/etc/agentgateway/tls/tls.crt` and `/etc/agentgateway/tls/tls.key`.
    * **Docker**: The paths are paths inside the container. Mount the directory that holds the certificate and key, such as with `-v "$PWD/tls:/etc/agentgateway/tls:ro"`, and publish the UI gateway port with `-p 4001:4001`. The UI cannot add a mount or publish a port, so set both when you start the container. For the full command, see the **Docker** tab in the **Config file** tab.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 2. Open the UI on the admin interface, such as [http://localhost:15000/ui/traffic/gateways](http://localhost:15000/ui/traffic/gateways) (**Traffic** > **Gateways**). If you open the UI through the `ui-gateway` instead, the page stops loading when the gateway switches to HTTPS.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+2. Change the redirect URI from the local address to your HTTPS hostname. Otherwise, sign-in fails after the gateway switches to HTTPS.
+   1. In your IdP, register `https://agentgateway.example.com:4001/oauth/callback` as a redirect URI for the UI client.
+   2. Open [**Access** > **Authentication**](http://localhost:4001/ui/access/authentication) on the UI gateway, and sign in.
+   3. For **SSO**, click **Edit**, and expand **Client**.
+   4. For the **Redirect URI**, enter `https://agentgateway.example.com:4001/oauth/callback`, and click **Save policy**.
+   5. In the **Change SSO for the UI?** dialog, click **Save SSO**. You stay signed in.
 
-   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+   If you set `ui.policies.oidc` in your configuration file instead, change the `redirectURI` field in the file.
 
-3. For the `ui-gateway`, click the **Edit gateway** icon.
+   Finish the remaining steps in the same browser session. New sign-ins fail until the gateway serves HTTPS. If you lose access, see the [recovery steps]({{< link-hextra path="/documentation/setup/ui/secure-ui/#recover-access" >}}).
+{{% /version %}}
+
+3. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}For{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Open **Traffic** > **Gateways**, and for{{< /version >}} the `ui-gateway`, click the **Edit gateway** icon.
 4. In the **Edit gateway** drawer, add the certificate.
    1. From the **Protocol** dropdown, select **HTTPS**.
    2. Expand **TLS**.
@@ -43,8 +55,13 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
       {{< reuse-image src="img/ui-gateway-tls.png" srcDark="img/ui-gateway-tls-dark.png" alt="Edit gateway drawer for the ui-gateway gateway, set to HTTPS with the certificate and key from /etc/agentgateway/tls" >}}
 
-   4. Click **Save gateway**. The gateway shows the **HTTPS** and **TLS** badges. You do not need to restart agentgateway.
+   4. Click **Save gateway**. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The gateway shows the **HTTPS** and **TLS** badges.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page stops loading, because the gateway now serves only HTTPS.{{< /version >}} You do not need to restart agentgateway.
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 5. Open the **Settings** > **UI** page, and confirm that the **Public gateway** dropdown shows `ui-gateway`. If it does not, select `ui-gateway`, and click **Save UI gateway**.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+5. Open the UI on your hostname, such as `https://agentgateway.example.com:4001/ui/`, and sign in.
+{{% /version %}}
 6. Confirm that the gateway serves your certificate.
 
    ```sh
@@ -233,7 +250,7 @@ To save the configuration changes that you make in the UI, see [Configuration st
 
 If a reverse proxy or cloud load balancer serves the UI under a path prefix and removes that prefix before forwarding, set `ui.basePath` to the public prefix. The gateway listener still receives and serves `/ui` and `/api`. The browser receives the `ui.basePath` value in links, bundled assets, API calls, and login redirects.
 
-The `ui.basePath` value applies to the UI that a gateway serves. The copy of the UI on the admin port, such as `http://localhost:15000/ui/`, stays at `/ui/`.
+The `ui.basePath` value applies to the UI that a gateway serves.{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} The copy of the UI on the admin port, such as `http://localhost:15000/ui/`, stays at `/ui/`.{{< /version >}}
 
 For example, if users open `https://agentgateway.example.com/team/agentgateway/ui/` and the proxy forwards the request to the UI gateway as `/ui/`, set `ui.basePath` to `/team/agentgateway`.
 
@@ -295,14 +312,18 @@ After the proxy is in place, open the public UI URL, such as `https://agentgatew
 3. Remove the DNS record that you created for the UI hostname, and remove the UI client from your IdP.
 {{% /tab %}}
 {{% tab name="Helm" %}}
-1. Return the UI to the admin interface only, and remove the extra Service.
+1. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Return the UI to the admin interface only, and remove the extra Service.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Remove the TLS settings, the OIDC policy, and the extra Service. The UI stays on the `ui-gateway`, which you reach by port-forwarding.{{< /version >}}
 
    ```yaml
    cat <<'EOF' > values.yaml
    config:
      gateways:
        default:
-         port: 4000
+         port: 4000{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+       ui-gateway:
+         port: 4001
+     ui:
+       gateways: [ui-gateway]{{< /version >}}
      routes:
      - matches:
        - path:
@@ -312,9 +333,16 @@ After the proxy is in place, open the public UI URL, such as `https://agentgatew
    EOF
    ```
 
-2. Upgrade the release with your values file.
+2. Upgrade the release with your values file. The `--reset-values` flag removes every setting that is not in the file, such as the extra Service. If you still need other settings, such as a database, add them to the file first.
 
-   {{< reuse "agw-docs/standalone/helm-upgrade-command.md" >}}
+   ```sh
+   helm upgrade -i {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} \
+     {{< reuse "agw-docs/standalone/helm-standalone-chart-ref.md" >}} \
+     --namespace {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     --version {{< reuse "agw-docs/versions/helm-version-flag.md" >}} \
+     --reset-values \
+     -f values.yaml
+   ```
 
 3. Delete the Secrets that you created.
 

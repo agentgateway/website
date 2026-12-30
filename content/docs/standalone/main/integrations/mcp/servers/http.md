@@ -99,7 +99,7 @@ You can turn on stateless mode in the UI or in your configuration file.
 {{% tab name="UI" %}}
 These steps assume an MCP server that you already added, as described in [Configure the agentgateway](#configure-the-agentgateway).
 
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Settings**. Expand **MCP behavior**.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**), and click **Settings**. Expand **MCP behavior**.
 2. For **State mode**, select **Stateless**.
 
    {{< reuse-image src="img/ui-mcp-settings-stateless.png" srcDark="img/ui-mcp-settings-stateless-dark.png" alt="MCP servers settings drawer with the state mode set to Stateless" >}}
@@ -181,18 +181,22 @@ Then, connect agentgateway to your MCP server. You can use the UI or a configura
 {{% tab name="UI" %}}
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP server and the CORS policy in the UI.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets: []
    EOF
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
-2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
+2. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
 3. Enter `mcp` for the **Server name**, and keep **MCP server** for the **Server type**.
 4. Enter `http://localhost:3005/mcp/` for the **URL**, and click **Save server**.
 
@@ -216,6 +220,10 @@ Instead of step 5, you can click **Apply CORS** in the **MCP Playground**. That 
    ```yaml
    cat <<EOF > config.yaml
    # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      policies:
@@ -235,17 +243,17 @@ Instead of step 5, you can click **Apply CORS** in the **MCP Playground**. That 
 
 2. Run the agentgateway. 
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 {{% /tab %}}
 {{< /tabs >}}
 
 ## Verify access to tools
 
-1. Open the [agentgateway UI](http://localhost:15000/ui/) to view your listener and backend configuration.
+1. Open the [agentgateway UI](http://localhost:4000/ui/) to view your listener and backend configuration.
 
 2. Connect to the MCP test server with the agentgateway UI playground.
 
