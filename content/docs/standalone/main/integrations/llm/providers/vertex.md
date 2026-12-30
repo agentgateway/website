@@ -25,7 +25,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 
 1. Set up GCP Application Default Credentials (ADC) in the terminal where you run agentgateway.
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
-3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+3. Open **LLM** > **Models**, such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models), and click **Add model**.
 4. Under **Provider**, click **Gemini Enterprise (GCP Vertex)**.
 5. Under **Connect**, keep **Application Default Credentials** for the **Google credentials**. To use a service account key file instead, select **File**, and enter the path to the file.
 6. Enter `my-project-id` for the **Vertex project**.

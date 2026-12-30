@@ -10,13 +10,13 @@ To open the playground:
 
 1. Run agentgateway.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-existing.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-2. Open the [CEL playground](http://localhost:15000/ui/cel/).
+2. Open the [CEL playground](http://localhost:4000/ui/cel/).
 
 3. In the **Expression** box, enter the CEL expression that you want to test.
 4. In the **Request Context YAML** box, edit the sample request context that the CEL expression is evaluated against.

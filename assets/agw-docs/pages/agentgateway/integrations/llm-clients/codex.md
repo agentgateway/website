@@ -33,18 +33,22 @@ To create the same configuration in the [UI]({{< link-hextra path="/documentatio
 
 1. Set your OpenAI API key, create a configuration file with an empty `llm` section, and start agentgateway. The UI checks that the `OPENAI_API_KEY` environment variable exists when you save the model.
 
-   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}{{% /version %}}
 
    ```sh
    export OPENAI_API_KEY='<your-api-key>'
    cat > config.yaml <<'EOF'
-   llm:
+   {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}gateways:
+     default:
+       port: 4000
+   ui: {}
+   {{< /version >}}llm:
      models: []
    EOF
-   {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}ADMIN_UI_ENABLED=true {{< /version >}}agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-2. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+2. Open **LLM** > **Models**, such as [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/models](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/llm/models), and click **Add model**.
 {{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 3. From the **Provider** dropdown, select **OpenAI**.
 4. In the **Incoming model match** field, replace the default `openai/*` with `*`.

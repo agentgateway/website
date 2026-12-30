@@ -48,7 +48,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 
 1. Set up AWS credentials in the terminal where you run agentgateway, such as an AWS profile or environment variables.
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
-3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+3. Open **LLM** > **Models**, such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models), and click **Add model**.
 4. Under **Provider**, click **Amazon Bedrock**.
 5. Under **Connect**, keep **Ambient** for the **AWS credentials**. If agentgateway finds AWS settings in its environment, the UI shows a note. The note does not mean that the credentials can access Bedrock. To enter an access key instead, select **Static**. This option writes the key to an `auth.aws` block.
 6. For the **AWS region**, enter or select `us-west-2`. If agentgateway finds a region in its environment, the UI fills it in for you.

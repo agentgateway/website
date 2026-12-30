@@ -79,18 +79,18 @@ Avoid checking the same key twice. The gateway removes the key after it accepts 
       EOF
       ```
 
-   2. Start agentgateway. {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   2. Start agentgateway. {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
       ```sh
-      ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+      agentgateway -f config.yaml
       ```
 
-   3. Open [**Access** > **API Keys**](http://localhost:15000/ui/access/api-keys), and click **New key**.
+   3. Open [**Access** > **API Keys**](http://localhost:4000/ui/access/api-keys), and click **New key**.
       1. Enter `alice` for the **Name**.
       2. From the **Key value** dropdown, select **Use custom key**, and enter `sk-alice-4f9c2a`.
       3. Click **Save key**. In the **Copy your new API key** dialog, click **Done**.
 
-   4. Open [**Access** > **Authentication**](http://localhost:15000/ui/access/authentication). For **SSO**, click **Set up**, and enter the following values. For screenshots of each step, see [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/#secure-binary-docker" >}}).
+   4. Open [**Access** > **Authentication**](http://localhost:4000/ui/access/authentication). For **SSO**, click **Set up**, and enter the following values. For screenshots of each step, see [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/#secure-binary-docker" >}}).
       1. **Issuer**: `${ISSUER_URL}`. Then, click **Continue**.
       2. **Client ID**: `${CLIENT_ID}`
       3. **Client secret**: `${CLIENT_SECRET}`
@@ -105,7 +105,7 @@ Avoid checking the same key twice. The gateway removes the key after it accepts 
 
          {{< reuse-image src="img/ui-auth-accepted-by.png" srcDark="img/ui-auth-accepted-by-dark.png" alt="Authentication page with UI selected under Accepted by for SSO and LLM selected for API keys" >}}
 
-      3. Click **Save**. In the **Require sign-in for the UI?** dialog, click **Save** again. The **Access summary** shows **Needs API keys** for LLM and **Needs SSO** for the UI.
+      3. Click **Save**. In the **Require sign-in for the UI?** dialog, click **Save** again. The UI now requires sign-in and opens the sign-in page. Click **Sign in with SSO**. After you sign in, the **Access summary** then shows **Needs API keys** for LLM and **Needs SSO** for the UI.
    {{% /tab %}}
    {{% tab name="Config file" %}}
    1. Create the configuration.

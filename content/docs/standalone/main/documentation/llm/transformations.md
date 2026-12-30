@@ -36,11 +36,15 @@ To learn more about CEL, see the following resources:
    {{% tab name="UI" %}}
    1. Start agentgateway with a model that has no transformation.
 
-      {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+      {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
       ```sh
       cat <<'EOF' > config.yaml
       # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+      gateways:
+        default:
+          port: 4000
+      ui: {}
       llm:
         models:
         - name: "*"
@@ -48,10 +52,10 @@ To learn more about CEL, see the following resources:
           params:
             apiKey: "$OPENAI_API_KEY"
       EOF
-      ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+      agentgateway -f config.yaml
       ```
 
-   2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models). Click the **Edit model** icon for the `*` model.
+   2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models). Click the **Edit model** icon for the `*` model.
    3. Expand **Advanced** > **Transformation**.
    4. Add each of the following fields. For each field, enter the field name and the CEL expression. For another row, click **Add field**.
       * `max_tokens`: `min(llmRequest.max_tokens, 10)`
@@ -228,11 +232,15 @@ A `transformation` entry must target `max_tokens`, the name that the client sent
    {{% tab name="UI" %}}
    1. If agentgateway is not running yet, start it with a model that has no transformation.
 
-      {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+      {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
       ```sh
       cat <<'EOF' > config.yaml
       # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+      gateways:
+        default:
+          port: 4000
+      ui: {}
       llm:
         models:
         - name: "*"
@@ -240,7 +248,7 @@ A `transformation` entry must target `max_tokens`, the name that the client sent
           params:
             apiKey: "$OPENAI_API_KEY"
       EOF
-      ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+      agentgateway -f config.yaml
       ```
 
    2. Open **LLM** > **Models**, and click the **Edit model** icon for the `*` model.
