@@ -94,11 +94,13 @@ Use `agctl standalone analytics` to query the same request-log database as the d
    Example output:
 
    ```text
-   REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT
-   5         0       905     $0.004775  -         -      0.0%
+   REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT  TTFT (ms)  SPEED (tok/s)
+   5         0       553     $0.001920  325ms     75     0.0%       250=3      50=3
    ```
 
    The TTFT and tokens-per-second columns are empty for requests that do not stream the response.
+
+   The last two columns are histograms of the TTFT and the output speed. Each entry has the form `lower_bound=count`. For example, `250=3` means that three requests are in the TTFT range that starts at 250 ms. To hide these columns, add `--distributions=false`.
 
 2. Group the results by provider and requested model. The `--since` flag takes durations such as `30m` and `24h`, not days. For seven days, use `168h`.
 
@@ -109,10 +111,10 @@ Use `agctl standalone analytics` to query the same request-log database as the d
    Example output:
 
    ```text
-   PROVIDER  MODEL        REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT
-   openai    gpt-4o       2         0       452     $0.004505  -         -      0.0%
-   openai    gpt-4o-mini  3         0       453     $0.000270  -         -      0.0%
-   TOTAL                  5         0       905     $0.004775  -         -      0.0%
+   PROVIDER  MODEL        REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT  TTFT (ms)  SPEED (tok/s)
+   openai    gpt-4o       2         0       225     $0.001763  462ms     75     0.0%       250=1      50=1
+   openai    gpt-4o-mini  3         0       328     $0.000157  257ms     75     0.0%       250=2      50=2
+   TOTAL                  5         0       553     $0.001920  325ms     75     0.0%       250=3      50=3
    ```
 
 3. Compare the spending of users or groups. These groupings use the stored attributes, including the standard identity mappings of the gateway.
@@ -125,10 +127,10 @@ Use `agctl standalone analytics` to query the same request-log database as the d
    Example output of the first command:
 
    ```text
-   AGENTGATEWAY.USER  REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT
-   alice              3         0       673     $0.003225  -         -      0.0%
-   bob                2         0       232     $0.001551  -         -      0.0%
-   TOTAL              5         0       905     $0.004775  -         -      0.0%
+   AGENTGATEWAY.USER  REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT  TTFT (ms)  SPEED (tok/s)
+   alice              3         0       332     $0.000990  359ms     75     0.0%       250=2      50=2
+   bob                2         0       221     $0.000930  258ms     75     0.0%       250=1      50=1
+   TOTAL              5         0       553     $0.001920  325ms     75     0.0%       250=3      50=3
    ```
 
 4. Split the results into hourly buckets, and filter by provider.
@@ -140,10 +142,10 @@ Use `agctl standalone analytics` to query the same request-log database as the d
    Example output:
 
    ```text
-   TIME              MODEL        REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT
-   2026-10-20 14:58  gpt-4o       2         0       452     $0.004505  -         -      0.0%
-   2026-10-20 14:58  gpt-4o-mini  3         0       453     $0.000270  -         -      0.0%
-   TOTAL                          5         0       905     $0.004775  -         -      0.0%
+   TIME              MODEL        REQUESTS  ERRORS  TOKENS  COST       AVG TTFT  TOK/S  CACHE HIT  TTFT (ms)  SPEED (tok/s)
+   2026-12-30 09:27  gpt-4o       2         0       225     $0.001763  462ms     75     0.0%       250=1      50=1
+   2026-12-30 09:27  gpt-4o-mini  3         0       328     $0.000157  257ms     75     0.0%       250=2      50=2
+   TOTAL                          5         0       553     $0.001920  325ms     75     0.0%       250=3      50=3
    ```
 
 5. Export the summary as JSON for further processing.
@@ -152,7 +154,7 @@ Use `agctl standalone analytics` to query the same request-log database as the d
    agctl standalone analytics --by provider,model --since 24h -o json > analytics.json
    ```
 
-To group by the model in the provider response, use `--by response-model`. For TTFT histogram buckets per requested model, use `--by model,ttft`. You can also group by a custom attribute, such as `--by team`, when you [store that attribute in the database logs]({{< link-hextra path="/documentation/observability/access-logs/database/#add-custom-fields-to-database-logs" >}}).
+To group by the model in the provider response, use `--by response-model`. You can also group by a custom attribute, such as `--by team`, when you [store that attribute in the database logs]({{< link-hextra path="/documentation/observability/access-logs/database/#add-custom-fields-to-database-logs" >}}).
 
 Analytics describes recorded traffic. It does not show budget enforcement or the invoice of a provider. Requests that a log filter excludes do not count, and requests without a price add no cost. For the budget usage of each key, use [`agctl standalone budgets`]({{< link-hextra path="/documentation/llm/cost-controls/budget-limits/per-key/#step-6-check-budget-usage" >}}). For all filters and formats, see the [`analytics` reference]({{< link-hextra path="/reference/agctl/agctl-standalone-analytics/" >}}).
 
