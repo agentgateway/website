@@ -14,13 +14,13 @@ For example, you might want to:
 - Direct certain models to specific backend endpoints based on cost or performance
 - Route different model families to dedicated infrastructure
 
-{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} implements content-based routing by using route-level transformations to extract values from the request body into headers, then using header-based routing rules to select the appropriate backend.
+{{< reuse "agw-docs/snippets/agentgateway-capital.md" >}} implements content-based routing by using a transformation on the Gateway to extract values from the request body into headers, then using header-based routing rules to select the appropriate backend.
 
 ### How it works
 
 Content-based routing works in two steps:
 
-1. **Extract body field to header**: Use a transformation policy on each route to extract a field from the JSON request body (like `model`) into a custom header
+1. **Extract body field to header**: Use a transformation policy on the Gateway, in the `PreRouting` phase, to extract a field from the JSON request body (like `model`) into a custom header
 2. **Match on header**: Use standard header matching in the HTTPRoute to route based on that header value
 
 This pattern lets you route based on any field in the request body while using the standard Gateway API routing capabilities.
