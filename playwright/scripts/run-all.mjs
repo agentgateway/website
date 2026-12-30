@@ -40,15 +40,11 @@
 //                             as skipped and fail the run like a failed mode, and the next
 //                             version and sync-docs still run.
 //
-// Telling sync-docs what was not captured: a failed or skipped mode leaves its committed baselines
-// in place, and sync-docs cannot tell those from fresh ones. For `main` that published stale
-// baselines as img/main/ overrides, because they differ from the fresh `latest` ones. So each run
-// writes `.capture-status/<target>-<DOC_VERSION>.json`, listing the snapshot folders of the modes
-// that did not pass. It is written first with every mode listed and rewritten at the end, so a run
-// killed partway leaves every folder marked incomplete rather than a previous run's list.
+// The standalone workflow gives both versions a fresh CAPTURE_STATUS_DIR. Publish each status
+// file atomically after cleanup so the workflow can distinguish test failures from interruption.
 import { spawnSync, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -191,17 +187,17 @@ const limitArgs =
     ? [`--max-failures=${maxFailures}`]
     : [];
 
-const target = process.env.CAPTURE_TARGET || 'standalone';
-const statusPath = resolve(pwDir, '.capture-status', `${target}-${VERSION}.json`);
-// Record the snapshot folders of the given modes as incomplete, for sync-docs to skip.
 function writeStatus(modes) {
-  if (!VERSION) return;
+  const dir = process.env.CAPTURE_STATUS_DIR;
+  if (!dir || !inCI) return;
+  const target = process.env.CAPTURE_TARGET || 'standalone';
+  const statusPath = resolve(dir, `${target}-${VERSION}.json`);
   const incomplete = [...new Set(modes.flatMap((m) => specsOf(m).map(({ spec }) => snapDirOf(spec))))]
     .map((dir) => dir.replace(/^__screenshots__\//, ''));
-  mkdirSync(dirname(statusPath), { recursive: true });
-  writeFileSync(statusPath, JSON.stringify({ target, version: VERSION, incomplete }, null, 2) + '\n');
+  const temp = statusPath + '.tmp';
+  writeFileSync(temp, JSON.stringify({ target, version: VERSION, incomplete }, null, 2) + '\n');
+  renameSync(temp, statusPath);
 }
-writeStatus(MODES);
 
 const failed = [];
 const skipped = [];

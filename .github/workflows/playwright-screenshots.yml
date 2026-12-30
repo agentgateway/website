@@ -84,6 +84,8 @@ jobs:
           # the standalone images. The Kubernetes images are the kube workflow's to manage via
           # `sync-docs:kube` — before that split, each run acted on the other's images from stale
           # baselines and both nightlies opened byte-identical PRs.
+          CAPTURE_STATUS_DIR=$(mktemp -d)
+          export CAPTURE_STATUS_DIR
           failed=""
           for v in latest main; do
             export DOC_VERSION="$v"
@@ -92,6 +94,11 @@ jobs:
             if ! npm run update:all; then
               echo "::error::Some capture modes failed for $v. See the mode summary in the log."
               failed="$failed $v"
+            fi
+            # The PR stages raw baselines too. Only a completed runner has reset failed modes.
+            if [[ ! -f "$CAPTURE_STATUS_DIR/standalone-$v.json" ]]; then
+              echo "::error::Capture cleanup did not finish for $v. Aborting the refresh PR."
+              exit 1
             fi
             if ! npm run sync-docs; then
               echo "::error::sync-docs failed for $v, so its captures were not copied into assets/img."

@@ -388,13 +388,12 @@ that being a problem:
   after `CAPTURE_DEADLINE`, 95 minutes after the capture step starts, and reports the modes left
   as skipped. To list every failure, run the workflow manually with `max_failures` set to `0`.
   Locally, both env vars are unset unless you set them, so every test runs.
-- **`sync-docs` skips modes that did not capture.** A failed or skipped mode keeps its committed
-  baselines, which differ from fresh `latest` ones, so `sync-docs` once published them as
-  `img/main/` overrides and `main` pages showed the old UI. `run-all.mjs` now writes
-  `.capture-status/<target>-<version>.json` (gitignored), listing the snapshot folders of the
-  modes that did not pass, and `sync-docs` neither publishes nor removes images from them. For
-  `main` it also skips folders listed for `latest`. With no status file, as after running one
-  spec by hand, `sync-docs` treats every baseline as fresh.
+- **The standalone workflow skips images from failed or timed-out modes.** After cleanup,
+  `run-all.mjs` lists their snapshot folders in a temporary status file for each version.
+  `sync-docs` leaves these images untouched. For `main`, it also skips folders that failed on
+  `latest` so stale comparisons cannot create or remove overrides. If capture stops before
+  writing the file, the workflow aborts before opening a PR because raw baselines may be
+  incomplete. Local syncs ignore workflow status, including after a single-spec capture.
 - If the regenerated images differ from `main`, it opens (or updates) a PR titled
   **"[Automated] Refresh product-UI screenshots"** on branch `playwright/screenshot-refresh`.
   If nothing changed, no PR is created. **Review the image diffs in the PR before merging** —

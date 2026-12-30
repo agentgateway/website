@@ -31,14 +31,9 @@ import { PNG } from 'pngjs';
  * (#993 / #994, 2026-08-31). An image no baseline claims for this target is not this run's
  * business and is skipped silently.
  *
- * Modes that did not capture (.capture-status/<target>-<version>.json, written by run-all.mjs):
- * a failed or skipped mode leaves its committed baselines in place. Publishing them is wrong, and
- * for `main` it is harmful: an October main baseline differs from a fresh latest one, so it was
- * published as an img/main/ override, and main pages showed the old UI (2026-12-30, #1896). So an
- * image whose baseline folder is listed there is left alone, neither published nor removed. For
- * `main` that also applies when the folder is listed for `latest`, because the comparison would
- * use a stale latest baseline. With no status file, such as after running one spec by hand,
- * every baseline is treated as fresh, as before.
+ * In the standalone workflow, leave failed or skipped modes untouched. Comparing main with
+ * a stale latest baseline can also create or remove an override incorrectly. Local captures
+ * have no workflow status and sync directly from baselines.
  */
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pwRoot = resolve(__dirname, '..');
@@ -99,8 +94,9 @@ function diverged(aPath, bPath, ratio = DIFF_RATIO) {
 
 // Baseline folders that run-all.mjs recorded as not captured for this target and version.
 function incompleteFor(version) {
-  const p = join(pwRoot, '.capture-status', `${TARGET}-${version}.json`);
-  if (!existsSync(p)) return new Set();
+  const dir = process.env.CAPTURE_STATUS_DIR;
+  if (!dir) return new Set();
+  const p = join(dir, `${TARGET}-${version}.json`);
   return new Set(JSON.parse(readFileSync(p, 'utf8')).incomplete ?? []);
 }
 const incomplete = incompleteFor(VERSION);
@@ -199,7 +195,7 @@ console.log(`\n${dryRun ? 'would copy' : 'copied'} ${copied} image(s) for ${TARG
 
 if (notCaptured.size) {
   console.log('\nLeft alone, because run-all.mjs recorded their mode as failed or skipped ' +
-    `(.capture-status/${TARGET}-${VERSION}.json${VERSION === 'main' ? ' or the latest one' : ''}):`);
+    `(${TARGET}-${VERSION}.json${VERSION === 'main' ? ' or the latest one' : ''}):`);
   for (const n of notCaptured) console.log(`  - ${n}`);
 }
 
