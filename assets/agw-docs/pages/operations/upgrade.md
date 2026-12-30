@@ -4,7 +4,7 @@ You can use this guide to upgrade the {{< reuse "/agw-docs/snippets/kgateway.md"
 
 Review the [release notes]({{< link-hextra path="/release-notes/release-notes/" >}}) for any breaking changes or new configuration that you want to use.
 
-{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+{{% version include-if="1.9.x" %}}
 ### Before you upgrade to 1.9 {#upgrade-19}
 
 | If you use | Do this before you upgrade |
@@ -24,7 +24,7 @@ Review the remaining [1.9 breaking changes]({{< link-hextra path="/release-notes
 
 ## Upgrade {#upgrade-steps}
 
-{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+{{< version include-if="1.9.x" >}}
 The 1.9 controller rolls out new pods for each managed Gateway proxy. To reduce the risk of a traffic interruption, run at least two replicas per proxy before you upgrade.
 {{< /version >}}
 
@@ -118,7 +118,7 @@ The 1.9 controller rolls out new pods for each managed Gateway proxy. To reduce 
    kubectl get pods -n {{< reuse "agw-docs/snippets/namespace.md" >}}
    ```
 
-{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+{{< version include-if="1.9.x" >}}
 3. Check the image of each proxy pod. During the rollout, you might see both versions. Wait for the old pods to terminate, then run the command again. If you use a custom GatewayClass, replace `agentgateway` with its name.
 
    ```sh
