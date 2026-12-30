@@ -372,6 +372,13 @@ that being a problem:
 - **Failed modes add no images.** A mode can rewrite some baselines before a later test fails.
   In CI, `run-all.mjs` resets a failed mode's baselines for that version to their committed
   state, so `sync-docs` and the refresh PR see only images from modes that passed.
+- **The run stays inside the 2-hour job limit.** If GitHub cancels the job, the PR step never
+  runs and the images from the passing modes are lost too. Because a failed mode keeps no images,
+  `run-all.mjs` stops a mode after `CAPTURE_MAX_FAILURES` failed tests (3 in CI; Playwright's
+  `--max-failures`), so only a mode's first failures show in the log. It also starts no mode
+  after `CAPTURE_DEADLINE`, 95 minutes after the capture step starts, and reports the modes left
+  as skipped. To list every failure, run the workflow manually with `max_failures` set to `0`.
+  Locally, both env vars are unset unless you set them, so every test runs.
 - If the regenerated images differ from `main`, it opens (or updates) a PR titled
   **"[Automated] Refresh product-UI screenshots"** on branch `playwright/screenshot-refresh`.
   If nothing changed, no PR is created. **Review the image diffs in the PR before merging** —

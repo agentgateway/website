@@ -27,6 +27,18 @@
 // Failed modes in CI: a mode can rewrite some baselines before a later test fails. So in CI a
 // failed mode's baselines for this DOC_VERSION go back to their committed state, and sync-docs and
 // the refresh PR see only images from modes that passed. Local runs keep them, for inspection.
+//
+// Finishing inside the CI job limit: because a failed mode keeps none of its images, the tests
+// after its first few failures cost time and add nothing. Each failure waits out a timeout of
+// 10 to 30 seconds, and a UI release that breaks many specs pushed the nightly past its 2-hour
+// limit, so GitHub cancelled it before the refresh PR step, and the modes that passed were lost
+// too. Two env vars bound the run:
+//   CAPTURE_MAX_FAILURES=<n>  stop a mode after n failed tests (Playwright `--max-failures`).
+//                             The first n failures still show in the log, for triage.
+//                             Unset or 0 runs every test, to list every failure.
+//   CAPTURE_DEADLINE=<epoch seconds>  start no mode after this time. The modes left are reported
+//                             as skipped and fail the run like a failed mode, and the next
+//                             version and sync-docs still run.
 import { spawnSync, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -145,15 +157,35 @@ function argsFor(mode) {
   return extra.map((a) => (a === '--update-snapshots' ? '--update-snapshots=all' : a));
 }
 
+// A positive whole number from an env var, or 0 when it is unset or not one.
+const envInt = (name) => {
+  const n = Number(process.env[name]);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+};
+const maxFailures = envInt('CAPTURE_MAX_FAILURES');
+const deadline = envInt('CAPTURE_DEADLINE');
+// An explicit `-x` or `--max-failures` on the command line wins over the env var.
+const limitArgs =
+  maxFailures && !extra.some((a) => a === '-x' || a.startsWith('--max-failures'))
+    ? [`--max-failures=${maxFailures}`]
+    : [];
+
 const failed = [];
+const skipped = [];
 const timings = [];
 const recaptured = [];
 for (const mode of MODES) {
+  if (deadline && Date.now() / 1000 >= deadline) {
+    skipped.push(mode);
+    timings.push(`${mode.padEnd(28)}     -   SKIPPED (past CAPTURE_DEADLINE)`);
+    continue;
+  }
   npm(['run', 'clean:ui']);
   const args = argsFor(mode);
   if (args !== extra) recaptured.push(mode);
+  const runArgs = [...args, ...limitArgs];
   const start = Date.now();
-  const status = npm(['run', mode, ...(args.length ? ['--', ...args] : [])]);
+  const status = npm(['run', mode, ...(runArgs.length ? ['--', ...runArgs] : [])]);
   const secs = Math.round((Date.now() - start) / 1000);
   const note = args !== extra ? '  (all baselines rewritten)' : '';
   timings.push(`${mode.padEnd(28)} ${String(secs).padStart(5)}s  ${status === 0 ? 'ok' : 'FAILED'}${note}`);
@@ -179,7 +211,15 @@ if (recaptured.length) {
   console.log(`\nRewrote every baseline for ${recaptured.length} mode(s) whose spec or fixture ` +
     `changed, or that had no inputs record yet: ${recaptured.join(', ')}`);
 }
+if (maxFailures) {
+  console.log(`\nEach mode stopped after ${maxFailures} failed test(s) (CAPTURE_MAX_FAILURES), ` +
+    'so a failed mode lists only its first failures.');
+}
 if (failed.length) {
   console.error(`\n${failed.length} of ${MODES.length} modes failed: ${failed.join(', ')}`);
-  process.exit(1);
 }
+if (skipped.length) {
+  console.error(`\n${skipped.length} of ${MODES.length} modes were skipped because the run ` +
+    `passed CAPTURE_DEADLINE: ${skipped.join(', ')}`);
+}
+if (failed.length || skipped.length) process.exit(1);

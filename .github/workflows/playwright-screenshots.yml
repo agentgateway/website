@@ -5,6 +5,13 @@ on:
     # Nightly at 06:00 UTC: regenerate the product-UI screenshots and open a PR if they drift.
     - cron: '0 6 * * *'
   workflow_dispatch:
+    inputs:
+      max_failures:
+        description: >-
+          Stop each capture mode after this many failed tests. 0 runs every test, to list every
+          failure; the run then stops starting modes at the time budget instead.
+        required: false
+        default: '3'
 
 # Keep nightly and manual runs from overlapping.
 concurrency:
@@ -27,6 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     # The UI-tab modes added about 10 container launches and 190 captures to each pass.
     # run-all.mjs prints each mode's time, so trim this once a few runs show the real total.
+    # If the job hits this limit, GitHub cancels it before the PR step and every capture is lost,
+    # so the capture step below keeps itself inside it with CAPTURE_MAX_FAILURES and
+    # CAPTURE_DEADLINE. Change CAPTURE_DEADLINE with this.
     timeout-minutes: 120
 
     steps:
@@ -57,12 +67,19 @@ jobs:
       # A failed mode doesn't stop the run: run-all.mjs keeps capturing the other modes, and this
       # step keeps going to the next version and to sync-docs, so one broken mode can't skip the
       # whole `main` pass. The failure is recorded here and fails the job after the PR step.
+      # Staying inside the job limit: a failed mode keeps none of its images, so run-all.mjs stops
+      # a mode after CAPTURE_MAX_FAILURES failed tests, and starts no mode after CAPTURE_DEADLINE.
+      # Modes left at the deadline are reported as skipped. The 95 minutes leave about 25 for the
+      # mode in progress, sync-docs, and the PR step. Without these, a UI release that broke many
+      # specs ran every nightly from 2026-11-18 into the 2-hour limit, and no refresh PR opened.
       - name: Regenerate standalone baselines (latest + main)
         id: capture
         working-directory: playwright
         env:
           CI: true
+          CAPTURE_MAX_FAILURES: ${{ inputs.max_failures || '3' }}
         run: |
+          export CAPTURE_DEADLINE=$(( $(date +%s) + 95 * 60 ))
           # `sync-docs` defaults to CAPTURE_TARGET=standalone, so it publishes and prunes only
           # the standalone images. The Kubernetes images are the kube workflow's to manage via
           # `sync-docs:kube` — before that split, each run acted on the other's images from stale
@@ -124,7 +141,7 @@ jobs:
             capture environment. **Review the image diffs visually** before merging: a change
             here means the live UI no longer matches the committed screenshots.
 
-            ${{ steps.capture.outputs.failed != '' && format('**Warning: capture or sync failed for `{0}`.** run-all.mjs reset the baselines of each failed capture mode, so this PR has no images from those modes, and they keep their old screenshots. A failed sync can still leave a partial copy in `assets/img/`. Do not treat this as a complete refresh. See the workflow run log.', steps.capture.outputs.failed) || 'Every capture mode and sync passed.' }}
+            ${{ steps.capture.outputs.failed != '' && format('**Warning: capture or sync failed for `{0}`.** run-all.mjs reset the baselines of each failed capture mode, and skipped any modes left when the run reached its time budget, so this PR has no images from those modes, and they keep their old screenshots. A failed sync can still leave a partial copy in `assets/img/`. Do not treat this as a complete refresh. See the workflow run log.', steps.capture.outputs.failed) || 'Every capture mode and sync passed.' }}
 
             Workflow run: https://github.com/agentgateway/website/actions/runs/${{ github.run_id }}
           token: ${{ secrets.GITHUB_TOKEN }}
