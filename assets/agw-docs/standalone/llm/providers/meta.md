@@ -4,7 +4,7 @@ Configure Meta as an LLM provider in agentgateway. The `meta` preset supports th
 
 {{< reuse "agw-docs/snippets/prereq-agentgateway.md" >}}
 
-You need agentgateway 1.6.0 or later and a Meta Model API key. Create a key in the [Meta Model API dashboard](https://dev.meta.ai/).
+You need a Meta Model API key. Create a key in the [Meta Model API dashboard](https://dev.meta.ai/).
 
 ## Configuration
 
