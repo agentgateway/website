@@ -56,6 +56,8 @@ const MODES = [
   'test:mcp',
   'test:a2a',
   'test:llm',
+  'test:llm-anthropic',
+  'test:quickstart',
   'test:virtual',
   'test:openapi',
   'test:jwt',
@@ -84,6 +86,8 @@ const MODES = [
 // `latest` before the release, the mode does not run. Its committed baselines stay, and it gets no
 // inputs record, which would wrongly say that they were captured from the current spec.
 const MODE_SINCE = {
+  'test:llm-anthropic': '1.9',
+  'test:quickstart': '1.9',
   'test:ui-tabs-b': '1.9',
   'test:ui-tabs-c': '1.9',
   'test:ui-tabs-d': '1.9',

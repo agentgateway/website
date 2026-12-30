@@ -1,0 +1,2 @@
+# Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+2cb0655d5d13c37ddce76935276fc92b4aed952a2c9895f1aedb5ea1f950d079  tests/a2a-traffic.spec.ts

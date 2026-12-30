@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+#
+# LLM config for the Anthropic capture of the LLM playground (tests/llm-playground-anthropic.spec.ts).
+# Like llm-config.yaml, but with the model that the Anthropic tab of the LLM quickstart adds. The
+# mock (scripts/mock-openai.mjs) also answers the Anthropic Messages API, so no real key is needed.
+llm:
+  port: 3030
+  policies:
+    cors:
+      allowOrigins:
+        - "*"
+      allowHeaders:
+        - "*"
+  models:
+    - name: claude-haiku-4-5
+      provider: anthropic
+      params:
+        model: claude-haiku-4-5
+        apiKey: "sk-mock-not-a-real-key"
+        hostOverride: "host.docker.internal:8088"

@@ -1,0 +1,3 @@
+# Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+570c63db8adf6394fbcd4b6100288716df0c838d53556524234819d776eecff2  tests/traffic-add.spec.ts
+b0c93ed82bddeb561585f6cc37544a0ff5731e79c272a4f8488d9cdcb4141b4f  fixtures/traffic-add.yaml

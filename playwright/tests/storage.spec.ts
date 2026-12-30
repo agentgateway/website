@@ -36,6 +36,8 @@ test('add an MCP server in the UI and persist it to the database', async ({ page
   await page.getByRole('button', { name: /^save server$/i }).click();
   await page.waitForLoadState('networkidle');
 
+  // A failed save keeps the drawer open, with the list still showing behind it.
+  await expect(page.getByRole('dialog')).toBeHidden();
   // The server now appears in the list, which is only possible because storage is writable.
   await expect(page.getByText(SERVER_NAME).first()).toBeVisible();
   await blurAll(page, { x: 5, y: 700 });
@@ -47,4 +49,9 @@ test('add an MCP server in the UI and persist it to the database', async ({ page
   expect(stored.status()).toBe(200);
   const body = await stored.json();
   expect(JSON.stringify(body)).toContain(SERVER_NAME);
+
+  // The light and dark projects share one database, and since 1.9 the UI refuses to add a server
+  // that already exists. So delete it, and the next project starts from an empty list.
+  const deleted = await page.request.delete(`/api/config/resources/mcp.target/${SERVER_NAME}`);
+  expect(deleted.ok()).toBeTruthy();
 });

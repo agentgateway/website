@@ -2,9 +2,10 @@
   "$comment": "Maps a Playwright screenshot name (from toHaveScreenshot('NAME.png')) to its doc image destinations under assets/img/. `npm run sync-docs` copies the standalone-light baseline to `light` and standalone-dark to `dark`. `dark` is OPTIONAL — omit it for shots the docs only embed in light mode (most do, via {{< reuse-image >}} / {{< reuse-image-light >}}); the dark baselines are still captured + diffed for visual regression, just not published. Confirm paths against the guides before committing regenerated images.",
   "images": {
     "ui-welcome-wizard.png": {
-      "$note": "Shared by standalone/quickstart/llm and standalone/quickstart/mcp — the first-run \"Welcome to Agentgateway\" wizard, captured untouched before any capability row is enabled.",
+      "$note": "Shared by standalone/quickstart/llm and standalone/quickstart/mcp — the first-run \"Welcome to Agentgateway\" wizard, captured untouched before any capability row is enabled. syncDiffRatio 0: the wizard covers most of the change between two versions, which is the navigation menu behind it, so main always publishes its own copy.",
       "light": "assets/img/ui-welcome-wizard.png",
-      "dark": "assets/img/ui-welcome-wizard-dark.png"
+      "dark": "assets/img/ui-welcome-wizard-dark.png",
+      "syncDiffRatio": 0
     },
     "agentgateway-ui-landing.png": {
       "light": "assets/img/agentgateway-ui-landing.png",
@@ -61,6 +62,20 @@
       "$note": "new-UI LLM playground; captured against a mock OpenAI provider.",
       "light": "assets/img/ui-llm-playground.png",
       "dark": "assets/img/ui-llm-playground-dark.png"
+    },
+    "ui-llm-playground-anthropic.png": {
+      "$note": "quickstart/llm, Anthropic tab of the example playground requests: the guide's prompt and reply. Light only, because the guide has no dark image for this tab. Captured by tests/llm-playground-anthropic.spec.ts under CAPTURE_MODE=llm LLM_CONFIG=llm-anthropic-config.yaml, against a mock of the Anthropic Messages API.",
+      "light": "assets/img/ui-llm-playground-anthropic.png"
+    },
+    "ui-mcp-add-server.png": {
+      "$note": "quickstart/mcp, UI tab: Add MCP server drawer with the server-everything name and the URL http://localhost:3005/mcp. Never saved. Captured by tests/quickstart.spec.ts under CAPTURE_MODE=fixture FIXTURE=quickstart.yaml.",
+      "light": "assets/img/ui-mcp-add-server.png",
+      "dark": "assets/img/ui-mcp-add-server-dark.png"
+    },
+    "ui-traffic-add-route.png": {
+      "$note": "quickstart/non-agentic-http, UI tab: Add route drawer for the httpbin route on the httpbin gateway, with the 127.0.0.1:8000 backend. Never saved. Captured by tests/quickstart.spec.ts under CAPTURE_MODE=fixture FIXTURE=quickstart.yaml.",
+      "light": "assets/img/ui-traffic-add-route.png",
+      "dark": "assets/img/ui-traffic-add-route-dark.png"
     },
     "cel-playground.png": {
       "light": "assets/img/cel-playground.png",
@@ -735,9 +750,10 @@
       "dark": "assets/img/ui-matching-tcp-hostname-dark.png"
     },
     "ui-matching-tcp-weights.png": {
-      "$note": "configuration/traffic-management/matching.md, \"Backend routing\" (TCP routes) UI tab: the Add route drawer for redis-cluster on redis-proxy with three backends weighted 1:2:1, before Save route. Captured at 1280x1100 so all three backends show. Captured by tests/ui-tabs-e.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-e.yaml.",
+      "$note": "configuration/traffic-management/matching.md, \"Backend routing\" (TCP routes) UI tab: the Add route drawer for redis-cluster on redis-proxy with three backends weighted 1:2:1, before Save route. Captured at 1280x1100 so all three backends show. Captured by tests/ui-tabs-e.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-e.yaml. syncDiffRatio 0: the drawer covers most of the change between two versions, so main always publishes its own copy.",
       "light": "assets/img/ui-matching-tcp-weights.png",
-      "dark": "assets/img/ui-matching-tcp-weights-dark.png"
+      "dark": "assets/img/ui-matching-tcp-weights-dark.png",
+      "syncDiffRatio": 0
     },
     "ui-tracing-enable.png": {
       "$note": "content/docs/standalone/main/documentation/observability/traces/setup.md, \"Enable tracing\" UI tab (also used by traces/configs/jaeger.md and content/docs/standalone/main/integrations/llm/observability/phoenix.md, which set the same values): the Tracing drawer scrolled to Export and Sampling, gRPC protocol and Random sampling true, with the default localhost:4317 host. Never saved. Captured by tests/ui-tabs-f.spec.ts under CAPTURE_MODE=fixture FIXTURE=ui-tabs-f.yaml.",

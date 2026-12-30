@@ -1,0 +1,2 @@
+# Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+bb6ec647f71f3f7a082ac76ca675055b483e7d92417cf6f585ec5e97d52765a8  tests/storage-file.spec.ts

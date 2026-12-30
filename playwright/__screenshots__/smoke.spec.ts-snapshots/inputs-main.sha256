@@ -1,0 +1,2 @@
+# Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+31176007afcbe3b0a7f937b8f9f7390ef83cd75464bb524686097e8410c13987  tests/smoke.spec.ts

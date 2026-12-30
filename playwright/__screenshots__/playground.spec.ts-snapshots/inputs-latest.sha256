@@ -1,0 +1,2 @@
+# Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+0bc4c255293e978d4d6dbcfe9202df48cc1d3923bb302a698ae8033134c98007  tests/playground.spec.ts
