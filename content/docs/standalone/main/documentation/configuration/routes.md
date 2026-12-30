@@ -1,7 +1,7 @@
 ---
 title: Routes
 weight: 30
-description: Match HTTP and TCP traffic on a gateway and forward it to backends.
+description: Match HTTP, TCP, and UDP traffic and forward it to backends.
 next: /configuration/traffic-management
 ---
 
@@ -9,7 +9,7 @@ next: /configuration/traffic-management
 
 ## Types of routes
 
-You can configure two types of routes: HTTP routes (`routes`) and TCP routes (`tcpRoutes`).
+You can configure three types of routes: HTTP routes (`routes`), TCP routes (`tcpRoutes`), and UDP routes (`udpRoutes`).
 
 ### HTTP routes
 
@@ -105,6 +105,10 @@ tcpRoutes:
 {{< /tabs >}}
 
 For more information, see [TCP route matching]({{< link-hextra path="/documentation/configuration/traffic-management/matching#tcp-routes" >}}).
+
+### UDP routes
+
+UDP routes forward traffic such as DNS requests. You configure `udpRoutes` on a UDP listener in the `binds` section, not at the top level. For more information, see [UDP routes]({{< link-hextra path="/documentation/configuration/udp-routes/" >}}).
 
 ## Route configuration
 

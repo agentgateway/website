@@ -46,6 +46,8 @@ to verify that the configured Gateway can reach the LLM provider.
 
 ### Codex CLI
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 Point Codex at agentgateway through one of the following methods.
 
 {{< tabs >}}

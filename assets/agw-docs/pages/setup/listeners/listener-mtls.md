@@ -134,6 +134,38 @@ https-8444: Accepted=False (NoValidCACertificate) Conflicted=False (NoConflicts)
 The message of the `ResolvedRefs` condition names the reference that did not resolve.
 {{< /version >}}
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+### SPIFFE identities {#spiffe}
+
+A SPIFFE listener gets its server certificate and trusted CAs from the SPIFFE Workload API. Each client must present a SPIFFE certificate (X.509-SVID).
+
+1. [Connect the gateway proxy to the SPIFFE Workload API]({{< link-hextra path="/documentation/security/backendtls/#spiffe-setup" >}}).
+
+2. Add an HTTPS listener to `spec.listeners` in your Gateway. Include the additional trust domains only if you accept clients from those domains.
+
+   ```yaml
+   listeners:
+   - name: https
+     protocol: HTTPS
+     port: 443
+     tls:
+       mode: Terminate
+       options:
+         agentgateway.dev/tls-certificate-source: SPIFFE
+         agentgateway.dev/spiffe-additional-trust-domains: partner.example,staging.example
+   ```
+
+   | TLS option | Description |
+   | -- | -- |
+   | `agentgateway.dev/tls-certificate-source` | Set to `SPIFFE` to use the SPIFFE Workload API. Do not set `certificateRefs` on the same listener, or `caCertificateRefs` in the FrontendTLS configuration that applies to the listener. |
+   | `agentgateway.dev/spiffe-additional-trust-domains` | Optional comma-separated list of domains to trust in addition to the proxy’s own domain. Requires `SPIFFE` as the certificate source. The proxy skips domains whose trust bundles the Workload API does not provide. |
+
+If the options conflict with other TLS settings, the listener is not programmed. The `ResolvedRefs` condition of the listener has the status `False` and a message that explains the conflict.
+
+By default, any client in a trusted domain can connect. To allow only specific clients, check the `source.spiffeId` variable in an [authorization policy]({{< link-hextra path="/documentation/security/authorization/" >}}).
+{{< /version >}}
+
 ## About this guide
 
 In this guide, you learn how to apply default certificate validation configuration for all HTTPS listeners on a Gateway and how to override this configuration for a specific port. You further explore secure and insecure certificate validation modes, and use TLS annotations to limit connections to clients that present certificates with a specific Subject Alt Name and certificate hash. 

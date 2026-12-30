@@ -10,6 +10,8 @@ Configure [Cursor](https://cursor.com/), the AI code editor, to route requests t
 
 ## Configure Cursor
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 1. Open the Cursor Settings.
    - **macOS**: `Cmd + ,` or **Cursor** → **Settings**
    - **Windows/Linux**: `Ctrl + ,` or **File** → **Preferences** → **Settings**

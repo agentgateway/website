@@ -9,6 +9,59 @@ Agentgateway supports both {{< gloss "HTTP (Hypertext Transfer Protocol)" >}}HTT
 
 You configure a listener as part of a gateway. A gateway with a single listener sets the protocol and TLS settings directly, and a gateway that serves multiple hostnames on one port uses the `listeners` field to define each one. For more information about gateways and how routes attach to them, see [Gateways]({{< link-hextra path="/documentation/configuration/gateways/" >}}).
 
+## Listener names {#listener-names}
+
+Give each listener an explicit `name`, so that policies, routes, and logs refer to it by a name that you control. A gateway without a `listeners` field has one implicit listener that you refer to by the gateway name.
+
+If you still use the deprecated `binds` field, an unnamed listener gets a default name in the format `listener-<port>-<index>`, such as `listener-8080-0` for the first listener on port 8080. For a UDP listener, the format is `listener-<port>-udp-<index>`, such as `listener-53-udp-0`.
+
+> [!WARNING]
+> A policy that targets a listener name that does not exist has no effect. Agentgateway does not log an error, and `agentgateway --validate-only` does not report the problem. If you target a default name such as `listener0`, an authentication or authorization policy can stop protecting the listener without a warning. Set the listener's `name`, and use the same value in the policy's `listenerName`.
+
+The following example names the listener `web`, and targets it with a policy that denies all requests.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+binds:
+- port: 8080
+  listeners:
+  - name: web
+    routes:
+    - backends:
+      - host: localhost:8000
+policies:
+- name:
+    name: deny-all
+    namespace: default
+  target:
+    gateway:
+      gatewayName: default
+      gatewayNamespace: default
+      listenerName: web
+  policy:
+    authorization:
+      rules:
+      - deny: "true"
+```
+
+To verify that the policy applies, send a request to the listener.
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080
+```
+
+Example output:
+
+```console
+403
+```
+
+All listeners under `binds` belong to one shared gateway, so each listener name must be unique across all ports. A listener name also cannot match the name of a gateway in the `gateways` map. Otherwise, the configuration fails to load with an error such as the following.
+
+```console
+listener name web is also the name of a gateway or of another listener
+```
+
 ## HTTP Listeners
 
 An HTTP listener can be configured by setting `protocol: HTTP` on the gateway.
@@ -166,6 +219,35 @@ To send a request with a client certificate, pass the certificate and its key to
 curl --cacert ./certs/ca.pem --cert ./certs/client.pem --key ./certs/client.key https://localhost:3443/
 ```
 
+### Use SPIFFE identities {#spiffe}
+
+Use the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api) to get the server certificate and trusted CAs. Register the gateway with a provider such as SPIRE and set `config.spiffe.endpoint` to its socket address.
+
+Set `tls.spiffe` instead of `cert`, `key`, and `root`. Each client must present a SPIFFE certificate (X.509-SVID).
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+config:
+  spiffe:
+    endpoint: unix:///tmp/spire-agent/public/api.sock
+gateways:
+  https:
+    port: 3443
+    protocol: HTTPS
+    tls:
+      spiffe:
+        additionalTrustDomains:
+        - partner.example
+routes:
+- gateways: [https]
+  backends:
+  - host: httpbin:8080
+```
+
+Replace `httpbin:8080` with your backend address. By default, the gateway trusts clients only from its own domain. For each domain in `additionalTrustDomains`, the Workload API must supply a trust bundle.
+
+To allow only specific clients, check the `source.spiffeId` variable in an [authorization policy]({{< link-hextra path="/documentation/configuration/security/authorization/http-authz/" >}}).
+
 ### Restrict TLS versions and cipher suites {#tls-versions}
 
 By default, an HTTPS listener accepts TLS 1.2 and TLS 1.3 connections with any of the default cipher suites. To narrow these settings for one listener, set the `minTLSVersion`, `maxTLSVersion`, and `cipherSuites` fields in the listener's `tls` section. The following example accepts only TLS 1.3 connections that use the `TLS_AES_256_GCM_SHA384` cipher suite.
@@ -288,6 +370,10 @@ tcpRoutes: []
 {{< /tabs >}}
 
 Additionally, note the use of `tcpRoutes` instead of `routes` (which are HTTP routes) in the example.
+
+## UDP Listeners
+
+A UDP listener forwards UDP traffic, such as DNS requests, to a backend. UDP listeners are available only in the `binds` section, with `protocol: UDP` and `udpRoutes`. For an example, see [UDP routes]({{< link-hextra path="/documentation/configuration/udp-routes/" >}}).
 
 ## TLS Listeners
 

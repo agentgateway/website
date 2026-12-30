@@ -28,7 +28,7 @@ This integration uses Tunnel mode (`connect.mode: Tunnel`) rather than Route mod
 ## Before you begin
 
 - A Kubernetes **1.30+** cluster. Agentgateway `v1.8.x` reconciles `gateway.networking.k8s.io/v1` `TLSRoute`, which requires Kubernetes 1.30 or later. If your cluster runs an earlier version or has no Gateway API CRDs, use [Encrypt the CONNECT hop with outer HTTPS](#encrypt-the-connect-hop-with-outer-https) instead.
-- Gateway API `v{{< reuse "agw-docs/versions/k8s-gw-version.md" >}}` standard CRDs and [agentgateway installed]({{< link-hextra path="/documentation/quickstart/install/" >}}) (`v1.8.0+`, verified with `v1.8.1`), with the `{{< reuse "agw-docs/snippets/gatewayclass.md" >}}` GatewayClass.
+- Gateway API `v{{< reuse "agw-docs/versions/k8s-gw-version.md" >}}` standard CRDs and [agentgateway installed]({{< link-hextra path="/documentation/quickstart/install/" >}}), with the `{{< reuse "agw-docs/snippets/gatewayclass.md" >}}` GatewayClass.
 - OpenSandbox `v{{< reuse "agw-docs/versions/opensandbox.md" >}}` or newer controller (`batchsandbox` or `agent-sandbox` provider) and `opensandbox-server` (`release-{{< reuse "agw-docs/versions/opensandbox.md" >}}`).
 - `kubectl` and Python 3.10+ with the `opensandbox` SDK (`uv pip install opensandbox`).
 - {{< reuse "agw-docs/snippets/prereq-uv.md" >}}
@@ -338,7 +338,7 @@ Run the verification script from the [OpenSandbox agentgateway-egress example](h
 
 ## Encrypt the CONNECT hop with outer HTTPS
 
-Use this optional configuration when you want TLS encryption between the `opensandbox/egress` sidecar and agentgateway (`ca_secret_name`), or when your cluster runs Kubernetes earlier than `1.30` without Gateway API `v1` `TLSRoute` CRDs. Terminating outer TLS on a `tunnelProtocol: connect` bind while routing inner plaintext HTTP on port `80` requires agentgateway `v1.8.0+` ([agentgateway#4546](https://github.com/agentgateway/agentgateway/pull/4546)).
+Use this optional configuration when you want TLS encryption between the `opensandbox/egress` sidecar and agentgateway (`ca_secret_name`), or when your cluster runs Kubernetes earlier than `1.30` without Gateway API `v1` `TLSRoute` CRDs.
 
 1. Generate a demo **Certificate Authority (CA)** and server TLS certificate, then create the `gateway-ca` and `gateway-tls` Secrets in the `opensandbox` namespace.
 
@@ -502,7 +502,7 @@ Use this optional configuration when you want TLS encryption between the `opensa
    | `data["config.yaml"]` | Embeds the standalone agentgateway configuration enforcing `networkAuthorization`, access-log attribution, and internal listeners on ports `443` and `80`. |
    | `binds[].tunnelProtocol` | Sets `connect` on port `3128` alongside an `HTTPS` listener (`outer-tls`) that terminates TLS using the mounted `gateway-tls` Secret. |
    | `binds[].mode` | Sets `internal` on ports `443` and `80` so only tunneled traffic from the `CONNECT` listener reaches those listeners. |
-   | `spec.template.spec.containers[].image` | Runs `cr.agentgateway.dev/agentgateway:{{< reuse "agw-docs/versions/image-tag.md" >}}` (`v1.8.0+` is required for outer-HTTPS `CONNECT` with inner HTTP on port `80`). |
+   | `spec.template.spec.containers[].image` | Runs `cr.agentgateway.dev/agentgateway:{{< reuse "agw-docs/versions/image-tag.md" >}}`. |
 
 3. Replace the entire `[egress.upstream_proxy]` section, including its header, with the following block. Edit `configToml` in your Helm values for an in-cluster server or `server.toml` for a host-side server.
 
@@ -544,7 +544,6 @@ To inspect HTTPS payloads or inject upstream API keys on HTTPS endpoints (such a
 - **Sandbox creation times out when running `opensandbox-server` on the host:** On local `kind` clusters, the Pod CIDR is not routable from the host, so `SANDBOX_USE_SERVER_PROXY=true` cannot reach sandbox Pods. Deploy `opensandbox-server` inside the cluster and connect through `kubectl port-forward`.
 - **Connections fail `networkAuthorization`:** Verify that `[egress.upstream_proxy].authorization` in `server.toml` matches `source.connectHeaders["proxy-authorization"]` and that `[kubernetes].namespace` matches the namespace check in `opensandbox-egress-authz`.
 - **TOML reports a duplicate table or key when switching to outer HTTPS:** Replace the entire `[egress.upstream_proxy]` section, including the header, with the outer HTTPS block. Commenting out only `url` and `authorization` leaves a duplicate header.
-- **Inner HTTP traffic on port `80` dials port `443` under outer HTTPS:** Upgrade agentgateway to `v1.8.0` or newer, which includes the fix in [agentgateway#4546](https://github.com/agentgateway/agentgateway/pull/4546).
 
 ## Clean up
 

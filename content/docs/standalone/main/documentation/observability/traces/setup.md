@@ -154,12 +154,7 @@ frontendPolicies:
 
 You can combine conditions to export specific traffic. The following examples show common filter patterns:
 
-| Goal | CEL expression |
-|------|----------------|
-| Export only errors | `response.code >= 400` |
-| Export only LLM requests | `gen_ai.provider != ""` |
-| Export by user | `request.headers["x-user-id"] == "user-123"` |
-| Export errors or slow requests | `response.code >= 400 \|\| duration > 5000` |
+{{% reuse "agw-docs/snippets/trace-filter-examples.md" %}}
 
 For the full list of available CEL variables, see the [CEL variables reference]({{< link-hextra path="/reference/cel/variables/" >}}).
 
@@ -237,3 +232,27 @@ frontendPolicies:
 ```
 {{% /tab %}}
 {{< /tabs >}}
+
+## Tune trace export {#tune-trace-export}
+
+Set batch and queue limits in `tracing.export`. Configure retries in `tracing.policies.retry`.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+frontendPolicies:
+  tracing:
+    host: localhost:4317
+    randomSampling: true
+    policies:
+      retry:
+        attempts: 5
+        backoff: 1s
+    export:
+      batch:
+        maxRecords: 256
+        interval: 2s
+      queue:
+        maxRecords: 10000
+```
+
+The fields work the same as for access logs. For a description of each field, and for the metrics that show dropped records, see [Tune export and retries]({{< link-hextra path="/documentation/observability/access-logs/export/#tune-export" >}}).
