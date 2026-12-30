@@ -128,6 +128,9 @@ Run agentgateway with the Cross App Access policy.
    {{< version include-if="1.8.x" >}}
    {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.1/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
    {{< /version >}}
+   {{< version include-if="1.9.x" >}}
+   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.9.0/examples/traffic-cross-app-access/keycloak/gateway.yaml" %}}
+   {{< /version >}}
 
 2. Export the client secrets that the configuration reads as environment variables, and start the gateway. The gateway fetches the realm's JWKS at startup, so configure Keycloak before you start the gateway.
 
