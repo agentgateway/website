@@ -197,14 +197,14 @@ Failover is driven by eviction of the active set, not by rewriting a single in-f
    ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
-   To edit a health policy in the UI instead, open the model, and expand **Advanced** > **Model policies** > **Health**. The section has fields for the **Unhealthy expression**, **Eviction duration**, **Consecutive failures**, **Health threshold**, and **Restore health**.
+   To edit a health policy in the UI instead, open the model, and expand **Advanced** > **Health**. The section has fields for the **Unhealthy expression**, **Eviction duration**, **Consecutive failures**, **Health threshold**, and **Restore health**.
 
 2. Open **LLM** > **Models**, and click **Add virtual model**.
 3. Enter `resilient` for the **Virtual model name**.
 4. For the **Routing strategy**, select **Failover**.
-5. In the **First attempt** group, select `claude-primary` from the **Model** dropdown. The UI writes this group as `priority: 0`.
-6. Click **Add fallback group**. In the new group, select `claude-backup-a`.
-7. In the same group, click **Add target**, and select `claude-backup-b`. Both targets in this group get `priority: 1`.
+5. In the **Try first** step, select `claude-primary` from the **Model** dropdown. The UI writes this step as `priority: 0`.
+6. Click **Add fallback**. In the **If that fails, try** step, select `claude-backup-a`.
+7. In the same step, click **Add a model to this step**, and select `claude-backup-b`. Both models in this step get `priority: 1`.
 
    {{< reuse-image src="img/ui-llm-virtual-model-failover.png" srcDark="img/ui-llm-virtual-model-failover-dark.png" alt="Add virtual model drawer for the resilient virtual model with claude-primary as the first attempt and claude-backup-a and claude-backup-b as the fallback group" >}}
 
@@ -304,18 +304,19 @@ Use `routing.conditional.targets` and `when` expressions to select targets by re
 
 2. Open **LLM** > **Models**, and click **Add virtual model**.
 3. Enter `adaptive` for the **Virtual model name**.
-4. For the **Routing strategy**, select **Conditional**. The UI adds a **Rule 1** card and a **Fallback** card, each with a **Condition** and a **Target model**.
-5. In **Rule 1**, replace the **Condition** with `request.headers["x-tier"] == "free"`, and select `openai-fast` as the **Target model**.
+4. For the **Routing strategy**, select **Conditional**.
+5. In the first rule, enter `request.headers["x-tier"] == "free"` for **If**, and select `openai-fast` for **then use**.
 
    {{< reuse-image src="img/ui-llm-virtual-model-conditional.png" srcDark="img/ui-llm-virtual-model-conditional-dark.png" alt="Add virtual model drawer for the adaptive virtual model with rule 1 that sends x-tier free requests to openai-fast" >}}
 
-6. In the **Fallback** card, enter `request.headers["x-tier"] == "pro"` as the **Condition**, and select `openai-smart` as the **Target model**. With a condition, the card becomes **Rule 2**.
+6. Click **Add rule**. In the second rule, enter `request.headers["x-tier"] == "pro"` for **If**, and select `openai-smart` for **then use**.
 
    {{< reuse-image src="img/ui-llm-virtual-model-conditional-rule-2.png" srcDark="img/ui-llm-virtual-model-conditional-rule-2-dark.png" alt="Add virtual model drawer scrolled to rule 2, which sends x-tier pro requests to openai-smart" >}}
 
-7. Click **Save virtual model**.
+7. In the **Otherwise, use** row, click the **Remove fallback** icon. The example configuration has no default model.
+8. Click **Save virtual model**.
 
-To send requests that match no condition to a default model, leave the **Condition** of the last card empty. Only the last card can omit a condition.
+To send requests that match no rule to a default model, keep the **Otherwise, use** row, and select a model. If you removed the row, click **Add otherwise**.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml

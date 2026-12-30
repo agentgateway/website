@@ -358,15 +358,15 @@ Gateways and listeners accept the same policies that listeners accepted under `b
 The following steps add the CORS policy from the **Config file** tab to an existing `default` gateway.
 
 1. Open **Traffic** > **Gateways**, and click the **Edit gateway** icon for the `default` gateway.
-2. Click **Gateway policies**, and then click the **CORS** tile.
+2. Click **Gateway policies**, and then click **CORS**.
 3. Fill out the CORS form.
-   1. In **Allowed origins**, enter `https://app.example.com`, and click **Add**.
+   1. In **Allowed origins**, enter `https://app.example.com`.
    2. In **Allowed methods**, keep **GET** and **POST** selected.
    3. In **Allowed headers**, clear **Allow all request headers**.
 
    {{< reuse-image src="img/ui-gateways-cors.png" srcDark="img/ui-gateways-cors-dark.png" alt="CORS policy form for the default gateway with the https://app.example.com origin, the GET and POST methods, and Allow all request headers cleared" >}}
 
-4. Click **Save**, and close the **Gateway policies** drawer.
+4. Click **Save**, and then click the **Back** icon to return to the gateway.
 5. Click **Save gateway**.
 
 To attach a policy to one listener instead, click the **Edit listener** icon for the listener, and use its **Listener policies** section.

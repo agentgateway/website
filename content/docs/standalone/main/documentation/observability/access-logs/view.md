@@ -55,12 +55,12 @@ Whether the UI can save depends on your storage mode. For more information, see 
 {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
 
 1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability).
-2. Click the **Access logs** card.
+2. Click **Access logs**.
 3. In the **Log fields** section, select **OpenTelemetry** from the **Stdout preset** dropdown.
 
    {{< reuse-image src="img/ui-access-logs-preset.png" srcDark="img/ui-access-logs-preset-dark.png" alt="Access logs drawer with OpenTelemetry selected as the stdout preset" >}}
 
-4. Click **Save policy**. The **Access logs** card shows **enabled**.
+4. Click **Save policy**. The **Access logs** policy shows **Enabled**.
 
 The UI saves the policy under `frontendPolicies.accessLog` in your configuration.
 {{% /tab %}}
@@ -211,7 +211,7 @@ Use a [CEL]({{< link-hextra path="/reference/cel/" >}}) expression to log only a
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **Log fields** section, enter `response.code >= 400` in the **Filter** field.
 3. Click **Save policy**.
 {{% /tab %}}
@@ -236,7 +236,7 @@ The following example adds 3 fields to every access log entry:
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **Log fields** section, add each field under **Add fields**. For each field, enter the name and the CEL expression, and click **Add**.
    1. `user_id` with the value `request.headers["x-user-id"]`
    2. `env` with the value `"production"`. Keep the double quotes, because the value is a CEL string.
@@ -273,7 +273,7 @@ Use `backend.endpoint` to record the resolved destination of a directly addresse
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. Under **Add fields**, enter `backend_endpoint` as the name and `has(backend.endpoint) ? backend.endpoint : ""` as the value, and click **Add**.
 3. Click **Save policy**.
 {{% /tab %}}
@@ -298,7 +298,7 @@ The following filter includes all requests with guardrail results, even when eve
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **Log fields** section, enter `guardrails.size() > 0` in the **Filter** field.
 3. Under **Add fields**, add each field, and click **Add** after each one.
    1. `guardrails` with the value `guardrails`
@@ -338,7 +338,7 @@ The metadata keys depend on the ExtMCP server response. The following example re
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. Under **Add fields**, enter `mcp_guardrail_decision` as the name and `mcpGuardrails != null ? string(mcpGuardrails.decision) : ""` as the value, and click **Add**.
 3. Click **Save policy**.
 {{% /tab %}}
@@ -359,7 +359,7 @@ Remove fields from access log lines. The following example removes the source ad
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **Log fields** section, add each field to **Remove fields**.
    1. Enter `src.addr`, and click **Add**.
    2. Enter `http.path`, and click **Add**.
@@ -383,7 +383,7 @@ Agentgateway adds the `agentgateway.user`, `agentgateway.group`, and `agentgatew
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Tracing** card.
+1. Open the **Settings** > **Observability** page, and click **Tracing**.
 2. In the **Attributes** section, add `agentgateway.user`, `agentgateway.group`, and `agentgateway.session` to **Remove attributes**.
 3. Click **Save policy**.
 

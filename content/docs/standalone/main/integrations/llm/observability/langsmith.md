@@ -58,16 +58,15 @@ Whether the UI can save depends on your storage mode. For more information, see 
    ```sh
    ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
-3. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Tracing** card.
+3. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click **Tracing**.
 4. In the **Tracing** drawer, configure the following fields.
    1. **Host**: Enter `api.smith.langchain.com:443`.
-   2. **Backend policies**: Enter the following YAML to enable TLS and set the API key header.
-      ```yaml
-      backendTLS: {}
-      requestHeaderModifier:
-        set:
-          x-api-key: "${LANGSMITH_API_KEY}"
-      ```
+   2. Click **Backend policies**, and add the following policies.
+      * **Backend TLS**: Keep the fields empty to use the system CA certificates, and click **Save**.
+      * **Request headers**: Keep the **Set** operation. Enter `x-api-key` for the header name and `${LANGSMITH_API_KEY}` for the header value, and click **Save**.
+
+      Then, click the **Back** icon to return to the **Tracing** drawer.
+
    3. **Protocol**: Select **HTTP**, and enter `/otel/v1/traces` for the **Path**.
    4. **Random sampling**: Enter `true`.
 

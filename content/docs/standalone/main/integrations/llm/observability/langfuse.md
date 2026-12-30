@@ -74,16 +74,15 @@ Whether the UI can save depends on your storage mode. For more information, see 
    ```sh
    ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
-2. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Tracing** card.
+2. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click **Tracing**.
 3. In the **Tracing** drawer, configure the following fields.
    1. **Host**: Enter `cloud.langfuse.com:443`. For a self-hosted instance, enter your Langfuse hostname and port.
-   2. **Backend policies**: Enter the following YAML to enable TLS and set the authentication header.
-      ```yaml
-      backendTLS: {}
-      requestHeaderModifier:
-        set:
-          Authorization: "Basic ${LANGFUSE_AUTH_HEADER}"
-      ```
+   2. Click **Backend policies**, and add the following policies.
+      * **Backend TLS**: Keep the fields empty to use the system CA certificates, and click **Save**.
+      * **Request headers**: Keep the **Set** operation. Enter `Authorization` for the header name and `Basic ${LANGFUSE_AUTH_HEADER}` for the header value, and click **Save**.
+
+      Then, click the **Back** icon to return to the **Tracing** drawer.
+
       In `hybrid` storage mode, agentgateway stores the policies exactly as you enter them and does not expand environment variable references. If you enter the reference, agentgateway sends the literal text `Basic ${LANGFUSE_AUTH_HEADER}` to Langfuse. Enter the encoded credentials in place of the reference, such as the output of `echo "$LANGFUSE_AUTH_HEADER"`, or configure tracing in your configuration file as shown in the **Config file** tab.
    3. **Protocol**: Select **HTTP**, and enter `/api/public/otel/v1/traces` for the **Path**.
    4. **Random sampling**: Enter `true`.

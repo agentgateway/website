@@ -33,7 +33,7 @@ Run a Jaeger container on the same host as agentgateway.
 
    {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
 
-   1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Tracing** card.
+   1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click **Tracing**.
    2. Keep `localhost:4317` for the **Host** and **gRPC** for the **Protocol**.
    3. Enter `true` for **Random sampling**.
 
