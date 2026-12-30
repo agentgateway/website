@@ -69,6 +69,10 @@ llm:
 
 {{< reuse "agw-docs/snippets/gemini-reasoning-effort.md" >}}
 
+## Send embedding batches {#embedding-batches}
+
+{{< reuse "agw-docs/snippets/vertex-embedding-batches.md" >}}
+
 ## Send file content by URI {#send-file-content-by-uri}
 
 In an OpenAI-compatible Chat Completions request, you can put a `gs://`, `http://`, or `https://` URI in a `file` content part's `file_data` or `file_id`. The request to Vertex AI uses `fileData`.
@@ -110,6 +114,8 @@ For models other than Claude, agentgateway converts an OpenAI Responses request 
 - An `input_file` part must carry the file as a base64 data URL, such as `data:application/pdf;base64,<base64>`, in `file_data` or `file_url`. The `filename` is not sent.
 
 The conversion rejects a file that sets only `file_id`, a `file_data` value that is not a data URL, and a remote URL in `file_url`. It also rejects an image or file in a system, developer, or assistant message. To send a file by `gs://` or HTTPS URI, use a Chat Completions request instead, as described in [Send file content by URI](#send-file-content-by-uri).
+
+{{< reuse "agw-docs/snippets/gemini-responses-media.md" >}}
 
 ## Use structured outputs {#structured-outputs}
 

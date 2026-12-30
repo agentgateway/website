@@ -35,7 +35,7 @@ The parent that you choose decides which model router a model joins, and where t
 
 ### Model-centric vs. route-centric configuration
 
-Both approaches are supported. Use this table to choose.
+Both approaches are supported. For new configurations, use the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API where it fits your use case. The `spec.ai` field of the {{< reuse "agw-docs/snippets/backend.md" >}} resource is discouraged for new configurations, but existing resources continue to work. Use this table to choose.
 
 | Question | Answer | Recommendation |
 |----------|--------|----------------|
@@ -384,7 +384,11 @@ Some providers require a matching settings field.
 - `VertexAI` requires `spec.vertexai`.
 - `Bedrock` requires `spec.bedrock`.
 - `Custom` requires `spec.custom`.
+- `Databricks` requires `spec.databricks.workspace`.
 - `Ollama` requires `spec.baseURL`.
+- `WorkersAI` requires `spec.baseURL`.
+
+For examples, see [Databricks]({{< link-hextra path="/integrations/llm/providers/databricks/" >}}) and [Cloudflare Workers AI]({{< link-hextra path="/integrations/llm/providers/workersai/" >}}).
 
 Use `spec.custom.backendRef` to serve a model from a Kubernetes backend, such as an `InferencePool`.
 
@@ -399,7 +403,7 @@ The path in the URL is the base path for the upstream request, and the endpoint 
 
 The OpenAI provider serves its API under `/v1`, so a `spec.baseURL` of `https://api.openai.com` results in requests to a path that the provider does not serve. You can omit `spec.baseURL` to use the default address and base path of `https://api.openai.com/v1`, or set it to `https://api.openai.com/v1`.
 
-Ollama also serves its OpenAI-compatible API under `/v1`, and `Ollama` is the one provider that requires `spec.baseURL`. Add `/v1` to the in-cluster address, such as `http://ollama.default.svc.cluster.local:11434/v1`.
+Ollama also serves its OpenAI-compatible API under `/v1`. Add `/v1` to the in-cluster address, such as `http://ollama.default.svc.cluster.local:11434/v1`.
 
 A `Custom` provider behaves differently. When you set `spec.custom.formats[].path`, that path is sent as written. Any base path from `spec.baseURL` is not added to the path.
 
