@@ -217,15 +217,11 @@ The controller no longer reads the `KGW_DEBOUNCE_AFTER` and `KGW_DEBOUNCE_MAX` e
 
 ## ⚠️ Deprecations {#v19-deprecations}
 
-Existing configurations continue to work. Use the replacements for new configurations.
+Existing configurations continue to work. Use the replacement for new configurations.
 
 | Deprecated | Replacement |
 | -- | -- |
 | Legacy AI backends, with `spec.ai` in an {{< reuse "agw-docs/snippets/backend.md" >}} | {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}, so that clients can select models by name on a shared endpoint. See [About models]({{< link-hextra path="/documentation/llm/models/about/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4840 --> |
-| `policies` under `openAIModeration`, `bedrockGuardrails`, or `googleModelArmor` in a prompt guard, which was deprecated before 1.9 | `policies` on the prompt guard itself. See [Retry provider calls]({{< link-hextra path="/documentation/llm/guardrails/overview/#retry" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4387 --> |
-| `spec.backend.mcp.authentication` in an {{< reuse "agw-docs/snippets/policy.md" >}}, which was deprecated before 1.9 | `spec.traffic.jwtAuthentication.mcp` |
-
-The new `Deprecated` status condition lists the prompt guard and MCP authentication fields to replace. See [Debug]({{< link-hextra path="/documentation/operations/debug/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/5093 -->
 
 ## ⚒️ Installation and upgrade changes {#v19-installation-changes}
 
@@ -320,6 +316,7 @@ The new `Deprecated` status condition lists the prompt guard and MCP authenticat
 - **OTLP exports**: Tune batches, queues, retries, and concurrency for traces and access logs. See [Tune export and retries]({{< link-hextra path="/documentation/observability/access-logs/export/#tune-otlp-export-throughput" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4748 -->
 - **Downstream connection gauge**: `agentgateway_downstream_connections_active` reports open client connections and UDP sessions. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5050 -->
 - **Controller API metrics**: Control plane metrics include the latency and retries of requests to the Kubernetes API. See [Control plane metrics]({{< link-hextra path="/documentation/observability/metrics/control-plane/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4848 -->
+- **Deprecated fields in status**: The new `Deprecated` status condition lists the deprecated prompt guard and MCP authentication fields in your resources, with their replacements. See [Debug]({{< link-hextra path="/documentation/operations/debug/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/5093 -->
 
 ## 🐛 Fixes {#v19-fixes}
 

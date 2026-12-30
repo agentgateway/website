@@ -250,7 +250,7 @@ The `agctl standalone analytics` command can no longer group by `ttft` or `outpu
 
 ## ⚠️ Deprecations {#v19-deprecations}
 
-Existing configurations continue to work. Use the replacements for new configurations.
+Existing configurations continue to work. Use the replacement for new configurations.
 
 | Deprecated | Replacement |
 | -- | -- |
