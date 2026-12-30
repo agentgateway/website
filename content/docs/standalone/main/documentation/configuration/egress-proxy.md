@@ -139,12 +139,12 @@ Use this pattern when only known clients may use the proxy. Route mode sends the
    frontendPolicies:
      connect:
        mode: route
-   binds:
-   - port: 3000
-     listeners:
-     - name: connect
-       protocol: HTTP
-       policies:
+   gateways:
+     default:
+       port: 3000
+       listeners:
+       - name: connect
+         protocol: HTTP
          basicAuth:
            htpasswd:
              file: htpasswd.txt
@@ -154,13 +154,14 @@ Use this pattern when only known clients may use the proxy. Route mode sends the
              header:
                name: proxy-authorization
                prefix: "Basic "
-       routes:
-       - name: egress-allowlist
-         hostnames:
-         - pypi.org
-         - files.pythonhosted.org
-         backends:
-         - dynamic: {}
+   routes:
+   - name: egress-allowlist
+     gateways: default/connect
+     hostnames:
+     - pypi.org
+     - files.pythonhosted.org
+     backends:
+     - dynamic: {}
    EOF
    ```
 
@@ -451,17 +452,19 @@ These steps first verify the default behavior using agentgateway's readiness end
    ```yaml
    cat <<EOF > egress-loopback.yaml
    # yaml-language-server: \$schema={{< reuse "agw-docs/snippets/schema.md" >}}
-   binds:
-   - port: 3000
-     listeners:
-     - name: forward
-       protocol: HTTP
-       routes:
-       - name: local-services
-         hostnames:
-         - localhost
-         backends:
-         - dynamic: {}
+   gateways:
+     default:
+       port: 3000
+       listeners:
+       - name: forward
+         protocol: HTTP
+   routes:
+   - name: local-services
+     gateways: default/forward
+     hostnames:
+     - localhost
+     backends:
+     - dynamic: {}
    EOF
    ```
 
@@ -486,7 +489,7 @@ These steps first verify the default behavior using agentgateway's readiness end
 
    The agentgateway log records the reason.
    ```console
-   error	request gateway=default/default listener=forward route=default/local-services endpoint=localhost:15021 ... http.status=403 protocol=http error="dynamic backend resolved to a prohibited address" reason=Authorization
+   error	request gateway=default/default listener=default/forward route=default/local-services endpoint=localhost:15021 ... http.status=403 protocol=http error="dynamic backend resolved to a prohibited address" reason=Authorization
    ```
 
 4. Stop agentgateway. Then add the `config.backend.allowDynamicLoopback` setting to the top of the configuration file.
