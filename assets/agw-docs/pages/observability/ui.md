@@ -83,6 +83,11 @@ The **CEL Playground**, under **Tools**, lets you evaluate Common Expression Lan
 ### Models {#models}
 
 The **Models** page, under **LLM**, lists the models that the proxy serves from your {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} resources. Each row shows the model name, whether the model is concrete or virtual, its visibility, its target, and its listener. The list includes internal models. To view the YAML for a model, click the view (eye) icon in its row. For more information about models, see [About models]({{< link-hextra path="/documentation/llm/models/about/" >}}).
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+{{< reuse-image src="img/agentgateway-ui-kube-models.png" srcDark="img/agentgateway-ui-kube-models-dark.png" alt="Read-only LLM Models page with public, internal, and virtual models" >}}
+{{< /version >}}
 {{% /version %}}
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
@@ -103,6 +108,8 @@ Generate settings for your LLM client without changing Kubernetes resources. Con
 3. If prompted, select a public or virtual model, or enter its name. For a wildcard such as `gpt-*`, enter only the part after the prefix in **Specific model**.
 4. Enter the **Gateway base URL** that your client uses, including any route prefix. The proxy cannot detect an external address such as a load balancer hostname.
 5. Copy the settings and follow the instructions for your client. If the settings include `<...your api key...>`, replace it with your gateway API key.
+
+   {{< reuse-image src="img/agentgateway-ui-kube-client-setup.png" srcDark="img/agentgateway-ui-kube-client-setup-dark.png" alt="Codex CLI instructions with a selected model, a gateway base URL, and the generated command" >}}
 {{% /version %}}
 
 For client-specific prerequisites, see [LLM clients]({{< link-hextra path="/integrations/llm/clients/" >}}).

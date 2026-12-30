@@ -1,6 +1,6 @@
 ## About
 
-To require users to authenticate, apply a browser {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[OIDC]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[OIDC]({{< link-hextra path="/documentation/configuration/security/oidc/" >}}){{< /version >}} policy to the gateway that serves the UI. Unauthenticated requests are redirected to your identity provider (IdP) to log in, and only requests that pass the policies in `ui.policies` reach the UI.
+To require users to authenticate, apply a browser {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[OIDC]({{< link-hextra path="/documentation/configuration/security/authentication/oidc/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[OIDC]({{< link-hextra path="/documentation/configuration/security/oidc/" >}}){{< /version >}} policy to the gateway that serves the UI. Users must log in with your identity provider (IdP), and only requests that pass the policies in `ui.policies` reach the UI.
 
 The `ui.policies` section takes the same policies that a route takes, so you can also use {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[JWT]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[JWT]({{< link-hextra path="/documentation/configuration/security/jwt-authn/" >}}){{< /version >}}, {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[basic]({{< link-hextra path="/documentation/configuration/security/authentication/basic-authn/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[basic]({{< link-hextra path="/documentation/configuration/security/basic-authn/" >}}){{< /version >}}, or {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[API key]({{< link-hextra path="/documentation/configuration/security/authentication/apikey-authn/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[API key]({{< link-hextra path="/documentation/configuration/security/apikey-authn/" >}}){{< /version >}} authentication for programmatic access. To restrict which authenticated users get in, add an {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[authorization policy]({{< link-hextra path="/documentation/configuration/security/authorization/http-authz/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[authorization policy]({{< link-hextra path="/documentation/configuration/security/http-authz/" >}}){{< /version >}} alongside the authentication policy. To send the access decision to your own policy service, such as Open Policy Agent (OPA), use an {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[external authorization]({{< link-hextra path="/documentation/configuration/security/authorization/external-authz/" >}}){{< /version >}}{{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}[external authorization]({{< link-hextra path="/documentation/configuration/security/external-authz/" >}}){{< /version >}} (`extAuthz`) policy. The `ui.policies` section also accepts [cross-origin resource sharing (CORS)]({{< link-hextra path="/documentation/configuration/security/cors/" >}}) and [cross-site request forgery (CSRF)]({{< link-hextra path="/documentation/configuration/security/csrf/" >}}) policies.
 
@@ -98,9 +98,15 @@ Whether the UI can save depends on your storage mode. For more information, see 
       {{< reuse-image src="img/ui-sso-confirm.png" srcDark="img/ui-sso-confirm-dark.png" alt="Confirmation dialog for requiring users to sign in to the UI" >}}
 
 7. On the sign-in page that opens, click **Sign in with SSO**, and sign in with your OIDC provider. Verify that you return to the **Authentication** page.
+
+   {{< reuse-image src="img/ui-sign-in.png" srcDark="img/ui-sign-in-dark.png" alt="Agentgateway sign-in page with the Sign in with SSO button" >}}
+
 8. Optional: Restrict access to users whose email address ends in `@example.com`. The rule applies to you as soon as you save it, so make sure that it matches your own email address.
    1. Open **Settings** > **UI**, click the **Authorization** card, and click **Add rule**.
    2. Keep **Allow** as the effect, and replace the example expression with `jwt.email.endsWith("@example.com")`.
+
+      {{< reuse-image src="img/ui-settings-authorization-email.png" srcDark="img/ui-settings-authorization-email-dark.png" alt="UI Authorization drawer with one allow rule for email addresses that end in @example.com" >}}
+
    3. Click **Save policy**.
 9. Verify that the UI API rejects a request that has no session.
 
@@ -228,7 +234,7 @@ curl -X DELETE http://localhost:15000/api/config/resources/ui.policy/authorizati
      -l app.kubernetes.io/name={{< reuse "agw-docs/standalone/helm-standalone-chart-name.md" >}}
    ```
 
-6. Port-forward the UI port again, and confirm that an unauthenticated request is redirected to your IdP.
+6. Port-forward the UI port again, and confirm that an unauthenticated request is redirected to {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}your IdP{{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}the sign-in page{{< /version >}}.
 
    ```sh
    kubectl port-forward -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
@@ -241,9 +247,15 @@ curl -X DELETE http://localhost:15000/api/config/resources/ui.policy/authorizati
 
    Example output:
 
+   {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}
    ```txt
    location: https://keycloak.example.com/realms/agentgateway/protocol/openid-connect/auth?response_type=code&client_id=agentgateway-ui&...
    ```
+   {{< /version >}}{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,2.2.x" >}}
+   ```txt
+   location: /ui/login?returnTo=%2Fui
+   ```
+   {{< /version >}}
 
 > [!IMPORTANT]
 > Agentgateway fetches the OIDC discovery document at startup, so the issuer must be reachable from the pod. When the fetch fails, the pod does not start, and the logs report `failed to decode oidc discovery response from uri`. If the pod enters `CrashLoopBackOff` after you add the policy, check the issuer URL and any egress restrictions.
@@ -299,6 +311,10 @@ The example uses the following rules.
 
 3. In the **UI access policies** section, click the **Authorization** card.
 4. For each rule in the table, click **Add rule**, keep **Allow** as the effect, and enter the expression.
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+
+   {{< reuse-image src="img/ui-settings-authorization-group.png" srcDark="img/ui-settings-authorization-group-dark.png" alt="UI Authorization drawer with three allow rules, for the agentgateway-admins group, GET requests, and the logs and CEL paths" >}}
+{{% /version %}}
 5. Click **Save policy**.
 {{% /tab %}}
 {{% tab name="Config file" %}}
@@ -313,7 +329,11 @@ The example uses the following rules.
 #### Verify the rules
 
 1. Log in to the UI on the gateway as a member of the `agentgateway-admins` group, and save a change to verify that the group rule matches. If the save returns a `403` response, check the name and values of the `groups` claim in your IdP, and update the rule.
-2. Log in to the UI as a user outside the group, and verify that you can browse the UI. When you save a change, the gateway returns a `403` response, because only members of the group can save changes, including changes to `ui.policies`.
+2. Log in to the UI as a user outside the group, and verify that you can browse the UI. When you save a change, the gateway returns a `403` response, because only members of the group can save changes, including changes to `ui.policies`.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} The UI shows a **Save failed** message.{{< /version >}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+
+   {{< reuse-image src="img/ui-save-denied.png" srcDark="img/ui-save-denied-dark.png" alt="Client Setup settings with a Save failed message for a signed-in user who is not in the admin group" >}}
+{{% /version %}}
 
 ## Choose how users are identified {#signed-in-user}
 
@@ -362,6 +382,10 @@ coalesce(apiKey["agentgateway.dev/owner"], apiKey.user, apiKey.name, apiKey.owne
 {{% tab name="UI" %}}
 1. Open the **Logs** page, and click **Settings**.
 2. In the **Request log identity** section of the **Log settings** drawer, enter the expression in the **User attribute** field.
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+
+   {{< reuse-image src="img/ui-log-settings-user.png" srcDark="img/ui-log-settings-user-dark.png" alt="Log settings drawer with a CEL expression in the User attribute field" >}}
+{{% /version %}}
 3. Click **Save settings**.
 {{% /tab %}}
 {{% tab name="Config file" %}}
@@ -385,6 +409,11 @@ config:
 {{< /tabs >}}
 
 You can set the field to any CEL expression that returns a string. The account menu shows the user's name and email address from the `name` (or `preferred_username`) and `email` claims, so your expression changes the menu only when the token has neither. For an OIDC session, if your expression returns no value, agentgateway uses the `sub` claim instead, so the account menu and **Sign out** stay available.
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+{{< reuse-image src="img/ui-account-menu.png" srcDark="img/ui-account-menu-dark.png" alt="Account menu with the name and email address of the signed-in user, and the Sign out button" >}}
+{{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}
 The user, group, and session values also appear on stdout and OTLP access log lines, and on trace spans, as `agentgateway.user`, `agentgateway.group`, and `agentgateway.session`. To keep them out of the logs that you ship elsewhere, see [Keep user identity out of shipped logs]({{< link-hextra path="/documentation/observability/access-logs/view/#identity-in-logs" >}}).
