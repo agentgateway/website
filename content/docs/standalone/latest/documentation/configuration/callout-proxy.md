@@ -110,18 +110,18 @@ Configure JWT authentication with a remote JWKS, and send callouts through the f
      callouts:
        tunnel:
          url: http://127.0.0.1:3128
-   binds:
-   - port: 3000
-     listeners:
-     - routes:
-       - policies:
-           jwtAuth:
-             mode: strict
-             issuer: https://accounts.google.com
-             jwks:
-               url: https://www.googleapis.com/oauth2/v3/certs
-         backends:
-         - host: httpbin.org:80
+   gateways:
+     default:
+       port: 3000
+   routes:
+   - policies:
+       jwtAuth:
+         mode: strict
+         issuer: https://accounts.google.com
+         jwks:
+           url: https://www.googleapis.com/oauth2/v3/certs
+     backends:
+     - host: httpbin.org:80
    EOF
    ```
 

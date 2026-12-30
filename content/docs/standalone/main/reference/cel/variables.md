@@ -18,6 +18,8 @@ For the full list of fields and types on every top-level object, see the [CEL re
 
 When a policy can run against both directly addressed and Service backends, check `has(backend.endpoint)` before reading `backend.endpoint`. The field is populated only for directly addressed backends, such as static hostnames. Service backends leave `backend.endpoint` unset because workload endpoints are selected separately.
 
+When agentgateway terminates downstream TLS, CEL expressions can read handshake details from `source.tls`. Use `source.tls.version`, `source.tls.cipherSuite`, and `source.tls.keyExchangeGroup` for the negotiated values. Use `source.tls.offeredCipherSuites` and `source.tls.offeredKeyExchangeGroups` to inspect the client offer, which omits GREASE values and keeps at most the first 64 entries. Check `has(source.tls)` before reading these fields, because `source.tls` is absent for plaintext traffic and TLS passthrough. On a resumed TLS 1.2 session, `source.tls.keyExchangeGroup` might be absent.
+
 > [!NOTE]
 > The `llm` object carries both normalized and provider-reported token counts. `llm.inputTokens` and `llm.totalTokens` include the tokens read from or written to the prompt cache, so they mean the same thing for every provider. `llm.providerInputTokens` and `llm.providerTotalTokens` report what the provider sent. For guidance on which one to read, see [Token usage fields]({{< link-hextra path="/documentation/llm/observability/#token-usage-fields" >}}).
 
@@ -133,7 +135,7 @@ Depending on the policy, different top-level variables are bound when CEL runs. 
 
 [^7]: A key that reads a variable that is not bound where its rule runs cannot be evaluated, so the request counts against the rule's shared bucket instead. For more information, see [Per-key limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#per-key" >}}).
 
-[^8]: For LLM requests, `llm.requestModel` holds the model in the current request. `llm.originalModel` holds the model that the client sent before model rewrites. `llmRequest` holds the parsed JSON request body. A `requests` rule keyed by `llm.requestModel` counts requests separately for each model.
+[^8]: For LLM requests, `llm.requestModel` is the model in the current request. `llm.originalModel` is the model that the client sent before model rewrites. `llmRequest` is the parsed JSON request body. Multipart requests set `llm.requestModel`, but not `llmRequest`. A `requests` rule keyed by `llm.requestModel` counts requests separately for each model.
 
     Policies in the gateway phase run before LLM parsing and cannot read these fields. When `llm` listens on its own `port`, this includes `llm.policies.authorization`, `llm.policies.apiKey`, and `llm.policies.jwtAuth`.
 
@@ -175,3 +177,5 @@ To define reusable functions from CEL expressions, see
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Functions" %}}
 
 {{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Standard Functions" %}}
+
+{{< reuse "agw-docs/pages/reference/cel/function-behavior.md" >}}

@@ -35,7 +35,7 @@ The parent that you choose decides which model router a model joins, and where t
 
 ### Model-centric vs. route-centric configuration
 
-Both approaches are supported. Use this table to choose.
+Both approaches are supported. For new configurations, use the `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` API where it fits your use case. The `spec.ai` field of the {{< reuse "agw-docs/snippets/backend.md" >}} resource is discouraged for new configurations, but existing resources continue to work. Use this table to choose.
 
 | Question | Answer | Recommendation |
 |----------|--------|----------------|
@@ -360,7 +360,7 @@ Concrete models accept an inline `spec.policies` block that supports the followi
 | Policy | Purpose |
 |--------|---------|
 | `auth` | Credentials for authenticating to the provider. |
-| `authorization` | Rules that clients must satisfy to use the model. |
+| `authorization` | Rules that clients must satisfy to use the model. If access is denied, the gateway returns HTTP `403` (`model_authorization_denied`) without trying broader matches such as `*`. |
 | `transformations` | CEL transformations on fields in the provider request body. When the client sends the model in the URL path, such as in a native Bedrock, Vertex AI, or Gemini request, a transformation that changes `model` rewrites the model ID in the path instead. |
 | `promptGuard` | Guardrails on requests and responses. Guardrails run only on some route types. For example, they do not run on Gemini and Vertex AI Interactions API requests. For the route types that run guardrails, see [Supported route types]({{< link-hextra path="/documentation/llm/guardrails/overview/#route-types" >}}). |
 | `health` | What counts as an unhealthy response, and when to evict. |
@@ -384,7 +384,11 @@ Some providers require a matching settings field.
 - `VertexAI` requires `spec.vertexai`.
 - `Bedrock` requires `spec.bedrock`.
 - `Custom` requires `spec.custom`.
+- `Databricks` requires `spec.databricks.workspace`.
 - `Ollama` requires `spec.baseURL`.
+- `WorkersAI` requires `spec.baseURL`.
+
+For examples, see [Databricks]({{< link-hextra path="/integrations/llm/providers/databricks/" >}}) and [Cloudflare Workers AI]({{< link-hextra path="/integrations/llm/providers/workersai/" >}}).
 
 Use `spec.custom.backendRef` to serve a model from a Kubernetes backend, such as an `InferencePool`.
 
@@ -399,7 +403,7 @@ The path in the URL is the base path for the upstream request, and the endpoint 
 
 The OpenAI provider serves its API under `/v1`, so a `spec.baseURL` of `https://api.openai.com` results in requests to a path that the provider does not serve. You can omit `spec.baseURL` to use the default address and base path of `https://api.openai.com/v1`, or set it to `https://api.openai.com/v1`.
 
-Ollama also serves its OpenAI-compatible API under `/v1`, and `Ollama` is the one provider that requires `spec.baseURL`. Add `/v1` to the in-cluster address, such as `http://ollama.default.svc.cluster.local:11434/v1`.
+Ollama also serves its OpenAI-compatible API under `/v1`. Add `/v1` to the in-cluster address, such as `http://ollama.default.svc.cluster.local:11434/v1`.
 
 A `Custom` provider behaves differently. When you set `spec.custom.formats[].path`, that path is sent as written. Any base path from `spec.baseURL` is not added to the path.
 
