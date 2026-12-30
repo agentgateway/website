@@ -21,6 +21,8 @@ Before you upgrade, also review the [breaking changes](#v19-breaking-changes).
 
 ## 🔥 Breaking changes {#v19-breaking-changes}
 
+Changes to basic authentication and MCP caching can weaken access control without warning.
+
 Use the following table to find the changes that affect your environment. For the upgrade steps, see [Upgrade]({{< link-hextra path="/documentation/operations/upgrade/" >}}).
 
 | Change | Affects you if you use | Action |
@@ -31,6 +33,7 @@ Use the following table to find the changes that affect your environment. For th
 | [Model authorization](#v19-model-authorization-final) | Authorization on a model that a broader model also matches | Allow the callers on the most specific model. |
 | [Guardrail errors](#v19-guardrail-error-status) | Webhook or OpenAI Moderation guardrails | Return verdicts with a `2xx` status, and review `failureMode`. |
 | [Private IPv6 addresses](#v19-isglobalunicast-returns-true-for-private-ipv6-addresses) | `isGlobalUnicast()` to block private IPv6 clients | Check for `fc00::/7` explicitly. |
+| [P-384 keys](#v19-generated-tls-certificates-use-p-384-by-default) | Istio mTLS or TLS interception with peers that need P-256 | Set `ECC_CURVE=P256` on the proxy. |
 | [RBAC for `udproutes`](#v19-udproute-rbac) | `rbac.create: false` in a cluster that serves UDPRoute | Add access to `udproutes`, or the controller cannot become ready. |
 | [Cross-namespace MCP selectors](#v19-mcp-selector-targets-require-referencegrant-for-cross-namespace-services) | MCP targets that select Services in other namespaces | Add a `ReferenceGrant` in each Service namespace. |
 | [Invalid route filters](#v19-incompatible-filters) | Routes with the `IncompatibleFilters` reason in their status | Fix the filters. |
@@ -45,7 +48,7 @@ Use the following table to find the changes that affect your environment. For th
 | [Text access logs](#v19-text-access-logs) | Parsers for text access logs | Handle quoted and escaped values. |
 | [Stricter CRD validation](#v19-crd-validation) | Out-of-range integers or invalid resource quantities in agentgateway resources | Fix the values. |
 | [Debounce variables](#v19-debounce) | `KGW_DEBOUNCE_AFTER` or `KGW_DEBOUNCE_MAX` | Rename the variables to `AGW_DEBOUNCE_*`. |
-| [Other behavior changes](#v19-behavior-changes) | Stateful MCP sessions, commented htpasswd entries, generated keys, or the admin interface | No action is needed. |
+| [Other behavior changes](#v19-behavior-changes) | Stateful MCP sessions, commented htpasswd entries, or the admin interface | No action is needed. |
 
 ### Basic authentication uses the first htpasswd entry {#v19-htpasswd-first-entry}
 
@@ -89,9 +92,20 @@ If a webhook or OpenAI Moderation returns a status other than `2xx`, `failureMod
 
 ### `isGlobalUnicast()` returns `true` for private IPv6 addresses {#v19-isglobalunicast-returns-true-for-private-ipv6-addresses}
 
-The CEL function now returns `true` for IPv6 unique local addresses (`fc00::/7`). It still returns `true` for private IPv4 addresses.
+<!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
 
-**Actions to take**: To block private IPv6 clients, check the range directly with `cidr("fc00::/7").containsIP(source.address)`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
+The CEL function now returns `true` for IPv6 unique local addresses (`fc00::/7`), as it already did for private IPv4 addresses. A rule that uses `isGlobalUnicast()` to block private clients no longer blocks private IPv6 clients.
+
+**Actions to take**: To block private IPv6 clients, check the range directly with `cidr("fc00::/7").containsIP(source.address)`.
+
+### Generated TLS certificates use P-384 by default {#v19-generated-tls-certificates-use-p-384-by-default}
+
+<!-- ref: https://github.com/agentgateway/agentgateway/pull/4747 -->
+<!-- ref: https://github.com/agentgateway/agentgateway/pull/4683 -->
+
+Keys that the proxy generates for Istio mTLS and TLS interception now use P-384 instead of P-256. The controller also uses P-384 for its [xDS certificates]({{< link-hextra path="/documentation/install/tls/" >}}), which needs no action.
+
+**Actions to take**: To keep P-256 on the proxy, set the `ECC_CURVE` environment variable to `P256` in `spec.env` of your {{< reuse "agw-docs/snippets/gatewayparameters.md" >}}. See [Built-in customization]({{< link-hextra path="/documentation/setup/customize/options/#built-in" >}}).
 
 ### Custom RBAC needs access to `udproutes` {#v19-udproute-rbac}
 
@@ -211,8 +225,7 @@ The controller no longer reads the `KGW_DEBOUNCE_AFTER` and `KGW_DEBOUNCE_MAX` e
 ### Other behavior changes {#v19-behavior-changes}
 
 - **MCP sessions belong to a user**: Only the user who opened a stateful MCP session can resume it. Other users get a `404`, and so do 1.9 sessions that reach a 1.8 replica during a rolling upgrade. No action is needed, because MCP clients then start a new session. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5173 -->
-- **Commented htpasswd entries**: Basic authentication now ignores htpasswd lines that start with `#`. In 1.8, `#user:hash` is a working login for `#user`. No action is needed after you upgrade. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4997 -->
-- **P-384 keys**: Generated keys for Istio mTLS and xDS certificates now use P-384 instead of P-256. No action is needed. See [TLS encryption]({{< link-hextra path="/documentation/install/tls/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4747 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4683 -->
+- **Commented htpasswd entries**: Basic authentication now ignores htpasswd lines that start with `#`. In 1.8, `#user:hash` was a working login for `#user`. No action is needed after you upgrade. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4997 -->
 - **Admin interface requests**: By default, the proxy admin interface now returns `403` unless the `Host` and `Origin` headers are `localhost`, `127.0.0.1`, or `[::1]`. No action is needed if you use `kubectl port-forward` and open a `localhost` address. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5154 -->
 
 ## ⚠️ Deprecations {#v19-deprecations}

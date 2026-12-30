@@ -22,7 +22,7 @@ Before you upgrade, also review the [breaking changes](#v19-breaking-changes).
 
 ## 🔥 Breaking changes {#v19-breaking-changes}
 
-Changes to listener names, basic authentication, and MCP caching can weaken access control without warning.
+Changes to listener names, basic authentication, MCP caching, and Helm security contexts can weaken security without warning.
 
 Use the following table to find the changes that affect your environment. For the upgrade steps, see [Upgrade]({{< link-hextra path="/documentation/operations/upgrade/" >}}).
 
@@ -88,7 +88,7 @@ If an MCP server sets a positive `ttlMs` without a `cacheScope`, agentgateway sh
 **Actions to take**: Choose one of the following options.
 
 * To serve the UI on a gateway, add a `ui` section to your configuration. Before you allow remote access, [secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}).
-* To restore the 1.8 behavior, set the `ADMIN_UI_ENABLED=true` environment variable. This is not recommended, and might be removed in the future. See [Launch the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}).
+* To restore the 1.8 behavior, set the `ADMIN_UI_ENABLED=true` environment variable. This variable is not recommended, and might be removed in a future release. See [Launch the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}).
 
 ### A model's authorization rules are final {#v19-model-authorization-final}
 
@@ -108,9 +108,11 @@ If a webhook or OpenAI Moderation returns a status other than `2xx`, `failureMod
 
 ### `isGlobalUnicast()` returns `true` for private IPv6 addresses {#v19-isglobalunicast-returns-true-for-private-ipv6-addresses}
 
-The CEL function now returns `true` for IPv6 unique local addresses (`fc00::/7`). It still returns `true` for private IPv4 addresses.
+<!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
 
-**Actions to take**: To block private IPv6 clients, check the range directly with `cidr("fc00::/7").containsIP(source.address)`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
+The CEL function now returns `true` for IPv6 unique local addresses (`fc00::/7`), as it already did for private IPv4 addresses. A rule that uses `isGlobalUnicast()` to block private clients no longer blocks private IPv6 clients.
+
+**Actions to take**: To block private IPv6 clients, check the range directly with `cidr("fc00::/7").containsIP(source.address)`.
 
 ### Empty Azure Content Safety guards fail to load {#v19-azure-content-safety-validation}
 
@@ -225,7 +227,7 @@ Write requests with unsupported top-level fields now fail. In 1.8, the API ignor
 
 The admin API no longer serves `/api/config/effective`.
 
-**Actions to take**: Use `/api/runtime` to see what's running, or `/api/config/resources` to read the configuration. See [Config resources]({{< link-hextra path="/documentation/operations/config-resources/" >}}).
+**Actions to take**: Use `/api/runtime` to see the running configuration, or `/api/config/resources` to read the configuration. See [Config resources]({{< link-hextra path="/documentation/operations/config-resources/" >}}).
 
 ### Budget flags are removed from `agctl` {#v19-agctl-budget-flags}
 
@@ -246,7 +248,7 @@ The `agctl standalone analytics` command can no longer group by `ttft` or `outpu
 ### Other behavior changes {#v19-behavior-changes}
 
 - **MCP sessions belong to a user**: Only the user who opened a stateful MCP session can resume it. Other users get a `404`, and so do 1.9 sessions that reach a 1.8 replica during a rolling upgrade. No action is needed, because MCP clients then start a new session. <!-- ref: https://github.com/agentgateway/agentgateway/pull/5173 -->
-- **Commented htpasswd entries**: Basic authentication now ignores htpasswd lines that start with `#`. In 1.8, `#user:hash` is a working login for `#user`. No action is needed after you upgrade. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4997 -->
+- **Commented htpasswd entries**: Basic authentication now ignores htpasswd lines that start with `#`. In 1.8, `#user:hash` was a working login for `#user`. No action is needed after you upgrade. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4997 -->
 
 ## ⚠️ Deprecations {#v19-deprecations}
 

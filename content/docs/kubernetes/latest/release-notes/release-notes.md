@@ -101,6 +101,14 @@ Model transformations now rewrite the model ID in the request path of Bedrock, V
 - **Prompt guard policies**: Prompt guard policies, such as authentication for a vendor guardrail, move from inside each guard to the top level of the prompt guard. The nested fields still work, but are deprecated.
 - **Bcrypt cost above `14` is ignored**: Basic authentication ignores htpasswd entries whose bcrypt cost is greater than `14` when it loads credentials, so requests with the credentials of those users now get a `401` response. To restore access, rehash the affected passwords with a cost of `14` or lower.
 
+### Client-supplied metric labels are bounded {#v18-client-supplied-metric-labels-are-bounded}
+
+<!-- ref: https://github.com/agentgateway/agentgateway/pull/4530 -->
+
+Metric labels for LLM models and the MCP `method` and `resource` are now bounded. Unrecognized or rejected values are recorded as `_OTHER`. So are new model and resource values after a label reaches 1,000 distinct values.
+
+**Actions to take**: To raise the limit, set the `METRICS_LABEL_VALUE_LIMIT` environment variable on the proxy. For more information, see [Data plane metrics]({{< link-hextra path="/documentation/observability/metrics/dataplane/" >}}).
+
 ## 🔒 Security {#v18-security-advisories}
 
 This release fixes the following security advisories:
@@ -173,7 +181,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 ### Traffic management {#v18-traffic-management}
 
 - **Compression**: A new `compression` policy compresses responses with gzip, brotli, deflate, or zstd, and can decompress request bodies before body-aware policies run. For more information, see [Compression]({{< link-hextra path="/documentation/traffic-management/compression/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4178 -->
-- **Blocked destinations for Dynamic Forward Proxy**: Dynamic Forward Proxy now returns HTTP `403` for blocked destinations. The blocklist includes CIDRs from `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4505 -->
+- **Blocked destinations for Dynamic Forward Proxy**: Set `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS` on the proxy to block more CIDR ranges, in addition to the default loopback and link-local ranges. Blocked requests now return `403` instead of `503`. For more information, see [Dynamic Forward Proxy]({{< link-hextra path="/documentation/traffic-management/dfp/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4505 -->
 - **Path normalization**: `spec.frontend.http.normalize` on an {{< reuse "agw-docs/snippets/policy.md" >}} normalizes request paths before routing, with `MergeSlash`, `DotSegment`, `DecodeUnreserved`, `RejectEscapedSlash`, and `UnescapeSlash`. For more information, see [Normalize paths before matching]({{< link-hextra path="/documentation/traffic-management/match/path/#normalize-paths" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4253 -->
 - **DNS refresh interval**: `config.dns.maxTtl` caps how long a resolved address is used, for upstreams whose addresses change faster than their advertised TTL. For more information, see [Cap the DNS cache time]({{< link-hextra path="/documentation/setup/customize/configs/#dns-max-ttl" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4304 -->
 
@@ -232,7 +240,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - Requests to the GitHub Copilot provider now include the `copilot-integration-id` header, which Copilot requires for some models, such as Gemini. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4499 -->
 - Streaming LLM response transformations can read request-side CEL fields such as `llm.provider`, `llm.requestModel`, and `llm.streaming`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4241 -->
 - Streaming response guards continue to evaluate later server-sent events after an oversized event, and split CRLF, LF, and CR line endings no longer prevent those events from being checked. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4502 -->
-- Webhook guardrails now use the LLM buffer limit for masked responses. A response that exceeds only the generic limit no longer triggers `failureMode`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4593 -->
+- In 1.8.1, webhook guardrails use the LLM buffer limit for masked responses. A response that exceeds only the generic limit no longer triggers `failureMode`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4593 -->
 
 **Operations**
 

@@ -103,7 +103,11 @@ Standalone configurations with unknown or misspelled fields under `backendAuth` 
 
 ### Client-supplied metric labels are bounded {#v18-client-supplied-metric-labels-are-bounded}
 
-Metric labels whose values can come from client requests, including LLM model labels and MCP `method` and `resource`, are now bounded. After the limit is reached, new values are recorded as `_OTHER`. Set `METRICS_LABEL_VALUE_LIMIT` to raise the limit.
+<!-- ref: https://github.com/agentgateway/agentgateway/pull/4530 -->
+
+Metric labels for LLM models and the MCP `method` and `resource` are now bounded. Unrecognized or rejected values are recorded as `_OTHER`. So are new model and resource values after a label reaches 1,000 distinct values.
+
+**Actions to take**: To raise the limit, set the `METRICS_LABEL_VALUE_LIMIT` environment variable. For more information, see [MCP observability]({{< link-hextra path="/documentation/mcp/mcp-observability/" >}}).
 
 ## 🔒 Security {#v18-security-advisories}
 
@@ -231,7 +235,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
         decompress: {}
   ```
 
-- **Blocked destinations for Dynamic Forward Proxy**: Dynamic Forward Proxy now returns HTTP `403` for blocked destinations. The blocklist includes CIDRs from `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4505 -->
+- **Blocked destinations for dynamic backends**: Set `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS` to block more CIDR ranges for `dynamic` backends, in addition to the default loopback and link-local ranges. Blocked requests now return `403` instead of `503`. For more information, see [Loopback and link-local destinations]({{< link-hextra path="/documentation/configuration/egress-proxy/#loopback-destinations" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4505 -->
 - **Path normalization**: `frontendPolicies.http.normalize` normalizes request paths before routing, with `mergeSlash`, `dotSegment`, `decodeUnreserved`, `rejectEscapedSlash`, and `unescapeSlash`. For more information, see [Normalize paths before matching]({{< link-hextra path="/documentation/configuration/traffic-management/matching/#normalize-paths" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4253 -->
 - **DNS refresh interval**: `config.dns.maxTtl` caps how long a resolved address is used, for upstreams whose addresses change faster than their advertised TTL. For more information, see [Cap the DNS cache time]({{< link-hextra path="/documentation/configuration/static-configuration/#dns-max-ttl" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4304 -->
 
@@ -310,7 +314,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - Requests to the GitHub Copilot provider now include the `copilot-integration-id` header, which Copilot requires for some models, such as Gemini. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4499 -->
 - Streaming LLM response transformations can read request-side CEL fields such as `llm.provider`, `llm.requestModel`, and `llm.streaming`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4241 -->
 - Streaming response guards continue to evaluate later server-sent events after an oversized event, and split CRLF, LF, and CR line endings no longer prevent those events from being checked. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4502 -->
-- Webhook guardrails now use the LLM buffer limit for masked responses. A response that exceeds only the generic limit no longer triggers `failureMode`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4593 -->
+- In 1.8.1, webhook guardrails use the LLM buffer limit for masked responses. A response that exceeds only the generic limit no longer triggers `failureMode`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4593 -->
 - When you change a per-key budget's rolling window, late usage writes from older non-overlapping windows do not replace the stored budget window. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4503 -->
 
 **Operations**
@@ -323,7 +327,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - PostgreSQL request-log storage now replaces NUL characters in text and JSON fields with `U+FFFD`, so a prompt, completion, or custom attribute no longer rolls back the batch. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4274 -->
 - The generated API reference now describes request log fields and budget status fields, including filters, analytics totals, and budget usage windows. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4444 -->
 - The LLM Settings drawer in the UI now saves in hybrid mode. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4374 -->
-- Updating a missing non-policy config resource now returns a not-found error with the collection `PUT` endpoint to create it. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4560 -->
+- In 1.8.1, updating a missing non-policy config resource returns a not-found error with the collection `PUT` endpoint to create it. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4560 -->
 
 **MCP**
 
