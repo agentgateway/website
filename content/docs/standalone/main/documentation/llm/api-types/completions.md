@@ -105,9 +105,11 @@ When a Chat Completions request reaches a provider that answers in the Anthropic
 | `stop_reason: "stop_sequence"` | The final chunk has `finish_reason: "stop"`. |
 | `stop_reason: "max_tokens"` or `stop_reason: "model_context_window_exceeded"` | The final chunk has `finish_reason: "length"`. |
 | `stop_reason: "refusal"` | The final chunk has `finish_reason: "content_filter"`. |
-| `stop_reason: "schema_enforcement_failed"` | The stream sends an error event with code `schema_enforcement_failed`. For nonstreaming requests, the gateway returns HTTP `400` with the same code. |
+| `stop_reason: "schema_enforcement_failed"` | The stream sends an error event with code `schema_enforcement_failed`. If output already reached the client, the stream omits `[DONE]`. Otherwise, `[DONE]` follows the error event. |
 | Provider error before client output | The stream sends an error event and then `[DONE]`. |
 | Provider error, invalid SSE, or an upstream failure after client output | The stream sends an error event and omits `[DONE]`. The missing `[DONE]` marker lets the client detect the incomplete reply. |
+
+For nonstreaming requests, a `schema_enforcement_failed` stop reason returns HTTP `400` with the same code.
 
 Anthropic server tool calls are not sent to Chat Completions clients, because the provider runs those tools itself. Client tool calls still stream as Chat Completions `tool_calls` deltas.
 

@@ -343,6 +343,6 @@ Agentgateway skips entries if their `matches` headers do not match or their `aut
 A broader entry can therefore serve a request denied by a more specific entry. Apply the same authorization rules to broader matches, including the catch-all, or remove those entries.
 {{% /version %}}
 {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
-Agentgateway skips entries whose `matches` conditions do not match the request headers. It checks `authorization` on the first matching entry. If access is denied, agentgateway returns HTTP `403` (`model_authorization_denied`) without trying broader entries.
+Agentgateway skips entries whose `matches` conditions do not match the request headers. It checks `authorization` only on the entry that it selects by using the preceding order. If access is denied, agentgateway returns HTTP `403` (`model_authorization_denied`) and does not try broader entries, such as `*`.
 {{% /version %}}
 {{% /conditional-text %}}

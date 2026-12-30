@@ -1,10 +1,10 @@
 Configure [Perplexity](https://www.perplexity.ai/) as an LLM provider in {{< reuse "agw-docs/snippets/agentgateway.md" >}}. Perplexity serves search-augmented models through an OpenAI-compatible API.
 
-You can connect to Perplexity with an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} or an {{< reuse "agw-docs/snippets/backend.md" >}}. The two approaches accept different request formats. Choose the approach that matches the requests that your clients send.
+You can connect to Perplexity with an {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} or an {{< reuse "agw-docs/snippets/backend.md" >}}. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The two approaches accept different request formats. Choose the approach that matches the requests that your clients send.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Both approaches accept Chat Completions requests. The model converts them to the Responses format and uses model names with a vendor prefix, such as `perplexity/sonar`. The backend sends them to Perplexity without conversion and uses names without the prefix, such as `sonar`.{{< /version >}}
 
 | Approach | Requests that clients can send | Requests that fail |
 |----------|--------------------------------|--------------------|
-| {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} with `provider: Perplexity` | `/v1/responses` uses the native format. The gateway converts {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/v1/chat/completions` and {{< /version >}}`/v1/messages` to the Responses format. | {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/v1/chat/completions`, {{< /version >}}embeddings and rerank. |
+| {{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}} with `provider: Perplexity` | `/v1/responses` uses the native format. The gateway converts {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/v1/chat/completions` and {{< /version >}}`/v1/messages` to the Responses format. | {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}`/v1/chat/completions`, {{< /version >}}embeddings, and rerank. |
 | {{< reuse "agw-docs/snippets/backend.md" >}} with the `openai` provider | Chat Completions requests on the route path, such as `/perplexity`. | Requests in other formats. Perplexity receives Chat Completions requests at `https://api.perplexity.ai/chat/completions`. |
 
 ## Before you begin
@@ -97,7 +97,7 @@ The model attaches directly to the Gateway listener, so you do not create an {{<
 
 ## Chat Completions requests with an {{< reuse "agw-docs/snippets/backend.md" >}} {#perplexity-backend}
 
-Use this approach to select the backend with an HTTPRoute.
+Use this approach to select the backend with an HTTPRoute{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} and to send Chat Completions requests to Perplexity without conversion{{< /version >}}.
 
 1. Create an {{< reuse "agw-docs/snippets/backend.md" >}} that points the `openai` provider at Perplexity. Perplexity's chat completions path is `/chat/completions`, without the `/v1` prefix that most providers use. The Chat Completions API uses model names without the vendor prefix, such as `sonar` instead of the `perplexity/sonar` name that the Responses API uses.
 

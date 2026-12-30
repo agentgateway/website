@@ -139,7 +139,7 @@ curl -N 'http://localhost:4000/v1beta/models/gemini-2.5-flash:streamGenerateCont
 
 ## Embeddings {#embeddings}
 
-Agentgateway forwards `:embedContent` and `:batchEmbedContents` to Gemini or Vertex AI without converting the request or response. It reads the model from the path and token usage from the response. Prompt guards do not apply.
+Agentgateway forwards `:embedContent` and `:batchEmbedContents` to Gemini or Vertex AI without converting them to another format. It reads the model from the path and token usage from the response. Prompt guards do not apply.
 
 Send a request for a single embedding.
 
@@ -151,7 +151,7 @@ curl "http://localhost:4000/v1beta/models/gemini-embedding-001:embedContent" \
   }'
 ```
 
-For `:batchEmbedContents`, use the same model for all items. If the model names differ, the request fails with HTTP `400` (`every batch item must use the same model`).
+For `:batchEmbedContents`, the items must all name the same `model` or all omit it. Otherwise, the request fails with HTTP `400` (`every batch item must use the same model`). If the items name a model, agentgateway replaces it with the model in the request path.
 
 ## Interactions API {#interactions}
 

@@ -184,7 +184,7 @@ When a request matches an entry in the catalog, {{< reuse "agw-docs/snippets/age
 
 - `llm.cost`: The realized USD cost of the request. Includes `total` plus per-usage-type components: `input`, `output`, `cacheRead`, `cacheWrite`, `cacheWriteDetails`, `reasoning`, `inputAudio`, `outputAudio`, `pages` for page-billed document models, and `audioDuration` for audio models that bill by duration. Unset when the model cannot be priced.
 - `llm.costRates`: The effective USD-per-1,000,000-token rates that were applied, after tier selection. For page-billed document models, `perPage` holds the USD-per-page rate instead. For audio models that bill by duration, `perAudioMinute` holds the USD-per-minute rate. Unset when the model cannot be priced.
-- `llm.costStatus`: The result of the catalog lookup. For the values, see [Monitor catalog lookups](#step-5-monitor-catalog-lookups).
+- `llm.costStatus`: The result of the catalog lookup. For the values, see [Monitor catalog lookups](#monitor-catalog-lookups).
 - `llm.model`: The resolved model's catalog metadata, including `id`, `tags`, `limits`, `modalities`, `capabilities`, and `reasoning`. Unset when no catalog entry matches the request provider and model.
 
 `llm.cost.cacheWriteDetails` reports the cost of Anthropic 1-hour and OpenAI 12-hour prompt-cache writes. For more information, see [Cache writes by TTL](#cache-write-details).
@@ -383,7 +383,7 @@ To record the tier in the access log, follow these steps.
    agentgatewaypolicy.agentgateway.dev "service-tier-log" deleted from {{< reuse "agw-docs/snippets/namespace.md" >}} namespace
    ```
 
-## Step 5: Monitor catalog lookups
+## Step 5: Monitor catalog lookups {#monitor-catalog-lookups}
 
 Every cost lookup increments the `agentgateway_cost_catalog_lookups_total` counter, labeled with the lookup `status` and the request's `gen_ai_system` (provider), `gen_ai_request_model`, and `gen_ai_response_model`. Use the lookup to confirm that your catalog prices your traffic.
 
