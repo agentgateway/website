@@ -5,3 +5,4 @@ test-results/
 .agw-welcome-runtime/
 .agw-file-runtime/
 .agw-fixture-runtime-*/
+.capture-status/

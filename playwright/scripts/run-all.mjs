@@ -39,9 +39,16 @@
 //   CAPTURE_DEADLINE=<epoch seconds>  start no mode after this time. The modes left are reported
 //                             as skipped and fail the run like a failed mode, and the next
 //                             version and sync-docs still run.
+//
+// Telling sync-docs what was not captured: a failed or skipped mode leaves its committed baselines
+// in place, and sync-docs cannot tell those from fresh ones. For `main` that published stale
+// baselines as img/main/ overrides, because they differ from the fresh `latest` ones. So each run
+// writes `.capture-status/<target>-<DOC_VERSION>.json`, listing the snapshot folders of the modes
+// that did not pass. It is written first with every mode listed and rewritten at the end, so a run
+// killed partway leaves every folder marked incomplete rather than a previous run's list.
 import { spawnSync, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -170,6 +177,18 @@ const limitArgs =
     ? [`--max-failures=${maxFailures}`]
     : [];
 
+const target = process.env.CAPTURE_TARGET || 'standalone';
+const statusPath = resolve(pwDir, '.capture-status', `${target}-${VERSION}.json`);
+// Record the snapshot folders of the given modes as incomplete, for sync-docs to skip.
+function writeStatus(modes) {
+  if (!VERSION) return;
+  const incomplete = [...new Set(modes.flatMap((m) => specsOf(m).map(({ spec }) => snapDirOf(spec))))]
+    .map((dir) => dir.replace(/^__screenshots__\//, ''));
+  mkdirSync(dirname(statusPath), { recursive: true });
+  writeFileSync(statusPath, JSON.stringify({ target, version: VERSION, incomplete }, null, 2) + '\n');
+}
+writeStatus(MODES);
+
 const failed = [];
 const skipped = [];
 const timings = [];
@@ -205,6 +224,7 @@ for (const mode of MODES) {
   }
 }
 npm(['run', 'clean:ui']);
+writeStatus([...failed, ...skipped]);
 
 console.log('\nCapture modes:\n' + timings.join('\n'));
 if (recaptured.length) {

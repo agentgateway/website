@@ -30,6 +30,15 @@ import { PNG } from 'pngjs';
  * the same to the kube images. That is how the two nightlies came to open byte-identical PRs
  * (#993 / #994, 2026-08-31). An image no baseline claims for this target is not this run's
  * business and is skipped silently.
+ *
+ * Modes that did not capture (.capture-status/<target>-<version>.json, written by run-all.mjs):
+ * a failed or skipped mode leaves its committed baselines in place. Publishing them is wrong, and
+ * for `main` it is harmful: an October main baseline differs from a fresh latest one, so it was
+ * published as an img/main/ override, and main pages showed the old UI (2026-12-30, #1896). So an
+ * image whose baseline folder is listed there is left alone, neither published nor removed. For
+ * `main` that also applies when the folder is listed for `latest`, because the comparison would
+ * use a stale latest baseline. With no status file, such as after running one spec by hand,
+ * every baseline is treated as fresh, as before.
  */
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pwRoot = resolve(__dirname, '..');
@@ -88,6 +97,16 @@ function diverged(aPath, bPath, ratio = DIFF_RATIO) {
   return mismatched / total > ratio;
 }
 
+// Baseline folders that run-all.mjs recorded as not captured for this target and version.
+function incompleteFor(version) {
+  const p = join(pwRoot, '.capture-status', `${TARGET}-${version}.json`);
+  if (!existsSync(p)) return new Set();
+  return new Set(JSON.parse(readFileSync(p, 'utf8')).incomplete ?? []);
+}
+const incomplete = incompleteFor(VERSION);
+const incompleteLatest = VERSION === 'main' ? incompleteFor('latest') : new Set();
+const folderOf = (baseline) => basename(dirname(baseline));
+
 function mainDest(dest) {
   return join(dirname(dest), 'main', basename(dest));
 }
@@ -97,6 +116,7 @@ let shared = 0;
 let missing = 0;
 let skipped = 0;
 let otherVersion = 0;
+const notCaptured = new Set();
 const divergedImages = [];
 const convergedImages = [];
 
@@ -124,9 +144,16 @@ for (const [name, dests] of Object.entries(map)) {
       continue;
     }
 
+    // Not captured this run: the baseline is the committed one, so publish nothing from it.
+    const latestBaseline = VERSION === 'main' ? findBaseline(name, 'latest', variant) : null;
+    if (incomplete.has(folderOf(baseline)) ||
+        (latestBaseline && incompleteLatest.has(folderOf(latestBaseline)))) {
+      notCaptured.add(name);
+      continue;
+    }
+
     if (VERSION === 'main') {
       // Publish to assets/img/main/<name> only when main visually differs from latest.
-      const latestBaseline = findBaseline(name, 'latest', variant);
       // An image can set its own `syncDiffRatio` in docs-image-map.json when the change that
       // matters is smaller than the default ratio. The sidebar version label alone differs by
       // about 0.1% between latest and main, so a small panel that main dropped (the Add gateway
@@ -167,7 +194,14 @@ console.log(`\n${dryRun ? 'would copy' : 'copied'} ${copied} image(s) for ${TARG
   (VERSION === 'main' ? `, ${shared} unchanged (shared with latest)` : '') +
   (missing ? `, ${missing} missing` : '') +
   (skipped ? `, ${skipped} not captured by ${TARGET}` : '') +
-  (otherVersion ? `, ${otherVersion} captured only for another version` : ''));
+  (otherVersion ? `, ${otherVersion} captured only for another version` : '') +
+  (notCaptured.size ? `, ${notCaptured.size} left alone because their mode did not capture` : ''));
+
+if (notCaptured.size) {
+  console.log('\nLeft alone, because run-all.mjs recorded their mode as failed or skipped ' +
+    `(.capture-status/${TARGET}-${VERSION}.json${VERSION === 'main' ? ' or the latest one' : ''}):`);
+  for (const n of notCaptured) console.log(`  - ${n}`);
+}
 
 if (VERSION === 'main' && divergedImages.length) {
   console.log('\nmain diverged from latest for these images — reuse-image now resolves img/main/ for main pages automatically, no content edit needed:');
