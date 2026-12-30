@@ -205,9 +205,9 @@ This example shows how to route requests to different backends based on the `mod
 
 Use the `priority` field in the request body to route high-priority requests to a dedicated backend.
 
-1. If you completed [Route by model name](#model-routing), delete its HTTPRoute and {{< reuse "agw-docs/snippets/policy.md" >}}. Both examples match `/v1/chat/completions`, and the Gateway applies only one `PreRouting` transformation.
+1. If you completed [Route by model name](#model-routing), delete its HTTPRoute and {{< reuse "agw-docs/snippets/policy.md" >}}. Both examples match `/v1/chat/completions` and use a transformation policy on the same Gateway, so the two routes and the two policies conflict.
 
-   ```sh
+   ```bash
    kubectl delete httproute content-routing -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
    kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} extract-model -n {{< reuse "agw-docs/snippets/namespace.md" >}} --ignore-not-found
    ```
@@ -311,10 +311,24 @@ Use the `priority` field in the request body to route high-priority requests to 
    EOF
    ```
 
-5. Send requests with and without `priority`. Check the model name in each response.
+5. Send a request with `priority` set to `high`. Verify that the high-priority backend responds with a `gpt-4o` model.
 
    {{< tabs >}}
-   {{% tab name="High priority" %}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```bash
+   curl "$INGRESS_GW_ADDRESS/v1/chat/completions" -H content-type:application/json -d '{
+     "model": "gpt-4o",
+     "priority": "high",
+     "messages": [{"role": "user", "content": "Urgent request"}]
+   }' | jq -r '.model'
+   ```
+
+   Example output:
+   ```
+   gpt-4o-2024-08-06
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
    ```bash
    curl "localhost:8080/v1/chat/completions" -H content-type:application/json -d '{
      "model": "gpt-4o",
@@ -323,9 +337,30 @@ Use the `priority` field in the request body to route high-priority requests to 
    }' | jq -r '.model'
    ```
 
-   Routes to the high-priority backend using `gpt-4o`.
+   Example output:
+   ```
+   gpt-4o-2024-08-06
+   ```
    {{% /tab %}}
-   {{% tab name="Standard priority" %}}
+   {{< /tabs >}}
+
+6. Send a request without `priority`. Verify that the standard-priority backend responds with a `gpt-4o-mini` model.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```bash
+   curl "$INGRESS_GW_ADDRESS/v1/chat/completions" -H content-type:application/json -d '{
+     "model": "gpt-4o",
+     "messages": [{"role": "user", "content": "Normal request"}]
+   }' | jq -r '.model'
+   ```
+
+   Example output:
+   ```
+   gpt-4o-mini-2024-07-18
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
    ```bash
    curl "localhost:8080/v1/chat/completions" -H content-type:application/json -d '{
      "model": "gpt-4o",
@@ -333,7 +368,10 @@ Use the `priority` field in the request body to route high-priority requests to 
    }' | jq -r '.model'
    ```
 
-   Routes to the standard-priority backend using `gpt-4o-mini`.
+   Example output:
+   ```
+   gpt-4o-mini-2024-07-18
+   ```
    {{% /tab %}}
    {{< /tabs >}}
 
