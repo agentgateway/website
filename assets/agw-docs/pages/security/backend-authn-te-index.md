@@ -23,12 +23,14 @@ Authorization servers that implement these grants include Keycloak, Microsoft En
 
 ## Choose an exchange
 
-Two backend authentication methods perform an exchange. Which one you need depends on how many authorization servers are involved.
+Choose a method based on whose identity the request carries and how many authorization servers handle the exchange.
 
 | Method | Authorization servers | Use it when |
 | -- | -- | -- |
 | `oauthTokenExchange` | One | One server can issue the backend token from the incoming token. |
-| `crossAppAccess` | Two, across a trust boundary | The identity provider that authenticated the user and the authorization server that guards the resource are different parties. |
+| `crossAppAccess` | Two, across a trust boundary | The identity provider that authenticated the user and the authorization server that guards the resource are different parties. |{{< conditional-text include-if="standalone" >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+| [`crossAppAccess` with `profile: identityChaining`]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/cross-app-access/#identity-chaining" >}}) | Two, across a trust boundary | The caller has an access token from its own domain, and that domain's authorization server issues plain JWT grants instead of ID-JAGs. |
+| [`workloadAuthorizationGrant`]({{< link-hextra path="/documentation/configuration/security/backend-authn/token-exchange/workload-authorization-grant/" >}}) | Two, across a trust boundary | A workload calls the API as itself, with no user. |{{< /version >}}{{< /conditional-text >}}
 
 The `oauthTokenExchange` method supports two grants, and you choose between them with the `grantType` field.
 

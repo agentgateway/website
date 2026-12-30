@@ -59,6 +59,7 @@ const MODES = [
   'test:ui-tabs-f-2',
   'test:ui-tabs-g',
   'test:ui-tabs-h',
+  'test:ui-tabs-i',
 ];
 
 const extra = process.argv.slice(2);

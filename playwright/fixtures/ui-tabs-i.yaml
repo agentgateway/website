@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+#
+# Config for tests/ui-tabs-i.spec.ts: the "UI" tab of the standalone shared sign-in guide. One
+# gateway serves the UI and an LLM model, which is where the guide starts. The spec mocks the
+# saved sign-in methods and never saves. Keep 1.9-only fields, such as apiKeys, out of this file,
+# because earlier images must still load it.
+gateways:
+  default:
+    port: 4000
+ui: {}
+llm:
+  models:
+  - name: "*"
+    provider: openAI
+    params:
+      apiKey: "sk-placeholder-not-a-real-key"
