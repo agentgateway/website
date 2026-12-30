@@ -24,6 +24,8 @@ Many providers now have dedicated integrations with preconfigured base URLs and 
 - [Baseten]({{< link-hextra path="/integrations/llm/providers/baseten/" >}})
 - [Cerebras]({{< link-hextra path="/integrations/llm/providers/cerebras/" >}})
 - [GitHub Copilot]({{< link-hextra path="/integrations/llm/providers/copilot/" >}})
+- [Cloudflare Workers AI]({{< link-hextra path="/integrations/llm/providers/workersai/" >}})
+- [Databricks]({{< link-hextra path="/integrations/llm/providers/databricks/" >}})
 - [DeepInfra]({{< link-hextra path="/integrations/llm/providers/deepinfra/" >}})
 - [xAI (Grok)]({{< link-hextra path="/integrations/llm/providers/xai/" >}})
 - [Cohere]({{< link-hextra path="/integrations/llm/providers/cohere/" >}})
@@ -150,14 +152,14 @@ The outgoing model can be passed through from the incoming model, be transformed
 
 | Field | Purpose |
 |-------|---------|
-| `models.name` | The model name to match in incoming client requests. Agentgateway compares this value against the `model` field in the request body. Use a wildcard `*` to match any model name. |
+| `models.name` | The model name to match in incoming client requests. This value matches the `model` field in the request body, or the path model for provider-specific paths that include one. Use a wildcard `*` to match any model name. |
 | `params.model` | The model name sent to the upstream provider. If set, this overrides the model from the request. If not set, the model from the request is passed through. |
 | `transformation.model` | CEL expression for the upstream model name, such as `llmRequest.model.stripPrefix("openai/")`. Runs after `params.model` and overrides its value. |
 
-Agentgateway recognizes the standard LLM serving paths, such as `/v1/chat/completions`, `/v1/messages`, `/v1/responses`, `/v1/systemone`, `/v1/audio/transcriptions`, `/v1/audio/translations`, `/v1/audio/speech`, and `/v1/models`, only when the request path matches exactly. Provider-specific paths that carry the model in the path, such as the Gemini and Vertex AI `:generateContent` paths, match by their pattern instead. The Vertex AI Claude token-count path, `/{version}/projects/{project}/locations/{location}/publishers/anthropic/models/count-tokens:rawPredict`, also matches by its pattern and routes as an Anthropic token-count request that reads the model from the request body. A request to any other path, such as `/other/v1/messages` or `/v1/messages/extra`, is not rejected. Agentgateway still selects the model from the request body, but forwards the request to the provider as passthrough, without format conversion and without the `params.model` override.
+Agentgateway recognizes the standard LLM serving paths, such as `/v1/chat/completions`, `/v1/messages`, `/v1/responses`, `/v1/systemone`, `/v1/audio/transcriptions`, `/v1/audio/translations`, `/v1/audio/speech`, and `/v1/models`, only when the request path matches exactly. Provider-specific paths that include the model in the path, such as the Gemini and Vertex AI `:generateContent` paths, match by their pattern instead. When a provider-specific path includes a model, such as a Vertex AI `:rawPredict` path, the path model selects the model configuration and the request sent upstream, even if the request body also has a `model` field. Gemini and Vertex AI Interactions API paths, such as `/{version}/interactions` and `/{version}/projects/{project}/locations/{location}/interactions`, also match by pattern and route as `detect` requests that read the model from the request body. The Vertex AI Claude token-count path, `/{version}/projects/{project}/locations/{location}/publishers/anthropic/models/count-tokens:rawPredict`, also matches by its pattern and routes as an Anthropic token-count request that reads the model from the request body. A request to any other path, such as `/other/v1/messages` or `/v1/messages/extra`, is not rejected. Agentgateway still selects the model from the request body, but forwards the request to the provider as passthrough, without format conversion and without the `params.model` override.
 
 To serve the standard LLM paths under a base path, set `llm.pathPrefix`. For example, `pathPrefix: /tenant-a` lets clients call `/tenant-a/v1/chat/completions`. The gateway removes `/tenant-a` before model routing and before forwarding the request to the provider, and returns a `404` error for requests outside the prefix. The prefix must start with `/`, and cannot include a query or a fragment. You can set only one prefix, and a trailing slash is ignored.
 
-When the selected model changes the upstream model name, the gateway rewrites the model before forwarding the request. The rewrite applies to JSON request bodies and multipart form data, such as `/v1/audio/transcriptions`. For multipart requests, file fields and non-model fields are preserved while each `model` form field is rewritten.
+When the selected model changes the upstream model name, the gateway rewrites the model before forwarding the request. The rewrite applies to JSON request bodies and multipart form data, such as `/v1/audio/transcriptions`. For the multipart requirements, see [Virtual models]({{< link-hextra path="/documentation/llm/virtual-models/" >}}).
 
 {{< reuse "agw-docs/pages/agentgateway/llm/model-exposure-patterns.md" >}}

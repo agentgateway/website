@@ -66,18 +66,25 @@ You can add the MCP servers in the UI or in a configuration file.
 The UI adds both targets to the top-level `mcp` section, as in the [example multiplexing configuration](#about). The downloaded configuration in the **Config file** tab puts the same targets in a route backend instead. Both setups multiplex the targets in the same way.
 
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP servers in the UI.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets: []
    EOF
    agentgateway -f config.yaml
    ```
-2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and add the `time` server.
+2. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**), and add the `time` server.
    1. Click **Add server**.
-   2. Enter `time` for the **Server name**, and select the **Command Line** transport. Target names cannot include underscores (`_`).
+   2. Enter `time` for the **Server name**, and select **Local command** for the **Server type**. Target names cannot include underscores (`_`).
    3. Enter `uvx` for the **Command** and `--with mcp<2 mcp-server-time` for the **Arguments**.
 
       {{< reuse-image src="img/ui-mcp-servers-add-time.png" srcDark="img/ui-mcp-servers-add-time-dark.png" alt="Add MCP server drawer for the time target with the uvx command and the mcp-server-time arguments" >}}
@@ -85,7 +92,7 @@ The UI adds both targets to the top-level `mcp` section, as in the [example mult
    4. Click **Save server**.
 3. Add the `everything` server.
    1. Click **Add server**.
-   2. Enter `everything` for the **Server name**, and select the **Command Line** transport.
+   2. Enter `everything` for the **Server name**, and select **Local command** for the **Server type**.
    3. Enter `npx` for the **Command** and `@modelcontextprotocol/server-everything` for the **Arguments**.
    4. Click **Save server**.
 
@@ -99,7 +106,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
 1. Download a multiplex configuration for your agentgateway.
 
    ```yaml
-   curl -L https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/mcp-multiplex/config.yaml -o config.yaml
+   curl -L https://agentgateway.dev/examples/mcp-multiplex/config.yaml -o config.yaml
    ```
 
 2. Review the configuration file. 
@@ -108,18 +115,22 @@ Whether the UI can save depends on your storage mode. For more information, see 
    cat config.yaml
    ```
 
-   {{% github-yaml url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/mcp-multiplex/config.yaml" %}}
+   {{% github-yaml url="https://agentgateway.dev/examples/mcp-multiplex/config.yaml" %}}
 
    * **Listener**: An HTTP listener is configured and bound on port 3000. It includes a basic route that matches all traffic to an MCP backend.
    * **Backend**: The MCP backend defines two **targets**: `time` and `everything`. Note that the target names cannot include underscores (`_`). These targets are multiplexed together and exposed as a single unified MCP server to clients. All tools from both targets are available, prefixed with their target name.
 
-3. Optional: To use the agentgateway UI playground later, add a `cors` policy to the route. Replace the contents of your `config.yaml` file with the following complete example, which keeps both targets and adds the policy. The config automatically reloads when you save the file.
+3. To use the agentgateway UI and its playground later, replace the contents of your `config.yaml` file with the following complete example. The example keeps both targets, adds a `cors` policy to the route, and serves the UI on its own gateway. The config automatically reloads when you save the file.
 
       ```yaml
       # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
       gateways:
         default:
           port: 3000
+        ui-gateway:
+          port: 4000
+      ui:
+        gateways: [ui-gateway]
       routes:
       - policies:
           cors:
@@ -141,6 +152,9 @@ Whether the UI can save depends on your storage mode. For more information, see 
       ```
 
 4. Run the agentgateway. 
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
    ```sh
    agentgateway -f config.yaml
    ```
@@ -149,9 +163,9 @@ Whether the UI can save depends on your storage mode. For more information, see 
 
 ## Verify access to tools
 
-1. Open the [agentgateway UI](http://localhost:15000/ui/) to view your listener and target configuration.
+1. Open the [agentgateway UI](http://localhost:4000/ui/) to view your listener and target configuration.
 
-2. From the navigation menu under **MCP**, click **Tool Playground**.
+2. From the navigation menu under **MCP**, click **MCP Playground**.
 
 3. If you see a banner prompting you to allow browser access, click **Apply CORS**. This adds the UI's origin to the MCP CORS policy so the playground can open a session, and the configuration reloads automatically.
 
@@ -190,21 +204,20 @@ When you multiplex multiple targets, agentgateway namespaces tool and prompt nam
 
 Use `never` when clients need to call tools by their plain names, such as for [MCP Apps]({{< link-hextra path="/documentation/mcp/apps" >}}) that issue tool calls from a rendered UI.
 
-With `never`, each tool name must be unique. If two targets share a name for a tool, agentgateway omits that tool from `tools/list`. Calls to the tool return HTTP `400` for MCP `2026-07-28` or later and HTTP `500` for earlier versions.
+With `never`, each tool name must be unique. If two targets share a name for a tool, agentgateway omits that tool from `tools/list`. Calls to the tool return HTTP `400` with the message `tool <name> is served by multiple targets`.
 
 You can set the prefix mode in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
 2. For **Prefix mode**, select **Never**.
-3. Check **State mode**. When `statefulMode` is not set in your configuration, the drawer shows **Stateless** and saves that value. To keep the default session behavior, select **Stateful**.
 
    {{< reuse-image src="img/ui-mcp-settings-prefix-never.png" srcDark="img/ui-mcp-settings-prefix-never-dark.png" alt="MCP servers settings drawer with the prefix mode set to Never and the state mode set to Stateful" >}}
 
-4. Click **Save settings**.
+3. Click **Save settings**.
 
-The UI sets `prefixMode` to `never`, as in the **Config file** tab. It also writes the selected state mode, sets `failureMode` to `failClosed`, and writes an empty `gateways` list. The **None** option removes `prefixMode`, so the default `conditional` behavior applies, and names are still prefixed when the backend has more than one target.
+The UI sets `prefixMode` to `never`, as in the **Config file** tab. To return to the default behavior, select **Conditional**. Names are then prefixed only when the backend has more than one target.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
@@ -289,12 +302,11 @@ You can set the failure mode in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **MCP behavior**.
 2. For **Failure mode**, select **Fail open**.
-3. Check **State mode**. When `statefulMode` is not set in your configuration, the drawer shows **Stateless** and saves that value. To keep the default session behavior, select **Stateful**.
-4. Click **Save settings**.
+3. Click **Save settings**.
 
-The UI sets `failureMode` to `failOpen`, as in the **Config file** tab. The UI also writes the other drawer values, such as the selected state mode. To set the deadline for each target call, edit the configuration file.
+The UI sets `failureMode` to `failOpen`, as in the **Config file** tab. To set the deadline for each target call, edit the configuration file.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
@@ -325,20 +337,55 @@ In this example, if the `time` target fails to start or does not respond within 
 | `mcp.failureMode` | What happens when a target fails during a request that goes to every target. `failClosed` (default) fails the whole request. `failOpen` skips the failed target. In routing-based configuration, set `failureMode` under `routes[].backends[].mcp`. |
 | `mcp.policies.timeout.backendRequestTimeout` | Deadline for each call to a target. Defaults to `10s` when unset. |
 
+## List response caching {#list-response-caching}
+
+Use `listCache` on an MCP target to cache list responses from that target. This cache applies to `tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, and `skills/list` responses. The cache stores each page before MCP authorization and guardrails run. MCP authorization and guardrails still run on every request that uses the cached response.
+
+A list response with a positive `ttlMs` is cached without `listCache`, and the cached response is shared by all callers, unless the upstream server sets `cacheScope` to `private`. To cache other responses, such as responses with a private cache scope, `ttlMs: 0`, or no `ttlMs`, set `listCache` on the target. If the upstream sends a positive `ttlMs` with a private cache scope, the shorter of the upstream TTL and `listCache.ttl` applies.
+
+The following example caches the `everything` target's list responses for 5 minutes. The constant key shares cached entries across all requests. Use this pattern only when the target returns the same list to every caller.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+mcp:
+  port: 3000
+  targets:
+  - name: everything
+    stdio:
+      cmd: npx
+      args: ["@modelcontextprotocol/server-everything"]
+    listCache:
+      ttl: 5m
+      key: "'all'"
+```
+
+| Field | Description |
+| ----- | ----------- |
+| `mcp.targets[].listCache` | Optional cache settings for list responses from this target. The same fields are available under `routes[].backends[].mcp.targets[]`. |
+| `mcp.targets[].listCache.ttl` | Required duration for entries that use this target cache. The duration must be greater than `0s`. |
+| `mcp.targets[].listCache.key` | Required CEL expression that identifies who can share a cached response. Use a verified identity value, such as `jwt.sub`, for user-specific lists. If the expression does not evaluate to a string, the response is not cached. |
+
+Keep these behaviors in mind:
+
+* Use a client-controlled value, such as `request.headers["x-user"]`, only when the client is trusted to assert that value. Otherwise, a client can read another client's cached list by sending the same value.
+* Set `key: "'all'"` only when the upstream returns the same list to every caller.
+* A `notifications/tools/list_changed`, `notifications/prompts/list_changed`, or `notifications/resources/list_changed` notification from the target clears the cached lists of that type. The resources notification also clears cached resource templates. The gateway receives these notifications only while a client has a stream open to the target. Otherwise, cached entries expire by TTL. Cached `skills/list` responses always expire by TTL.
+* Responses with `resultType: "input_required"` are not cached.
+* Requests for a target with backend `authorization` or `extAuthz` policies bypass the cache, because those policies decide per request whether to call the upstream.
+
 ## Server information overrides {#server-information-overrides}
 
 When you multiplex multiple targets, the client receives the gateway MCP `serverInfo` values and instructions. To customize that metadata, set the `server` block on the MCP configuration. The override applies only to multiplexed targets. A backend with one target keeps the target server's normal metadata.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **Server info**.
+1. Open [http://localhost:4000/ui/mcp/servers](http://localhost:4000/ui/mcp/servers) (**MCP** > **Servers**) and click **Settings**. Expand **Server info**.
 2. For **Name** and **Version**, enter `company-mcp-gateway` and `2026.09`. Set both fields or leave both empty.
 3. For **Title**, enter `Company MCP Gateway`.
 4. For **Instructions**, enter `Use this gateway to access approved internal MCP tools.`
-5. Expand **MCP behavior**. Check **State mode**. If `statefulMode` is not set in your configuration, the drawer still shows **Stateless** and saves it, so select **Stateful** to keep the default session behavior.
-6. Click **Save settings**.
+5. Click **Save settings**.
 
-The UI sets the `server` block, as in the **Config file** tab. The UI also writes the other drawer values: the selected state mode, `failureMode` (`failClosed` if it was not set), and an empty `gateways` list with the port if no gateway is bound. To remove the overrides, clear all four fields and save.
+The UI sets the `server` block, as in the **Config file** tab. To remove the overrides, clear all four fields and save.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml

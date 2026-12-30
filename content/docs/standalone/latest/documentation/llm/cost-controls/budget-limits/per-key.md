@@ -49,7 +49,7 @@ You can configure the keys and budgets in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Start agentgateway with a database, the catalog, and a model, but no API key authentication. You add the authentication, the keys, and the budgets in the UI. The UI cannot add the `config.database` or `config.modelCatalog` settings.
+1. Create a configuration with a database, the catalog, a gateway, and a model, but no API key authentication. You add the authentication, the keys, and the budgets in the UI. The UI cannot add the `config.database` or `config.modelCatalog` settings. The UI sets up authentication on a gateway, so the `gateways` section is required.
 
    ```sh
    cat <<'EOF' > config.yaml
@@ -59,6 +59,10 @@ You can configure the keys and budgets in the UI or in your configuration file.
        url: sqlite://budgets.db
      modelCatalog:
      - file: ./catalog.json
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -66,17 +70,23 @@ You can configure the keys and budgets in the UI or in your configuration file.
        params:
          apiKey: "$OPENAI_API_KEY"
    EOF
+   ```
+
+2. Start agentgateway.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+   ```sh
    agentgateway -f config.yaml
    ```
 
-2. Open **LLM** > **Virtual API Keys** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/keys](http://localhost:15000/ui/llm/keys).
-3. Click **Enable API key auth**. From the **Validation mode** dropdown, select **Strict**, and click **Enable API key auth** again.
+3. Open **Access** > **API Keys** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:4000/ui/access/api-keys](http://localhost:4000/ui/access/api-keys).
 4. Click **New key**, and create the `team-a` key.
    1. Enter `team-a` for the **Name**. The UI writes the name to `metadata.name`.
    2. From the **Key value** dropdown, select **Use custom key**, and enter `sk-team-a-abc123def456`.
    3. Expand **Budgets**, and click **Add budget**. Enter `daily-spend` for the **Name**, `24h` for the **Rolling window**, and `0.008` for the **Limit amount**. Select **USD** for the **Limit unit** and **Block requests** for **When limit is reached**.
 
-      {{< reuse-image src="img/ui-llm-key-budget.png" srcDark="img/ui-llm-key-budget-dark.png" alt="Create virtual key drawer for team-a scrolled to a daily spend budget of 0.008 USD every 24h that blocks requests" >}}
+      {{< reuse-image src="img/ui-llm-key-budget.png" srcDark="img/ui-llm-key-budget-dark.png" alt="Create global API key drawer for team-a scrolled to a daily spend budget of 0.008 USD every 24h that blocks requests" >}}
 
    4. Expand **Model access**, and select **Selected models**. Enter `gpt-5*` in the **Allowed model patterns** field, and click **Add**.
    5. Click **Save key**.
@@ -86,7 +96,29 @@ You can configure the keys and budgets in the UI or in your configuration file.
    * **Key value**: `sk-team-b-xyz789uvw012`
    * **Budget**: `daily-tokens`, `24h`, `250`, **Tokens**, **Audit only**
 
-The UI writes the same `apiKey` policy as the **Config file** tab, with two differences. It saves a hash of each key (`keyHash`) instead of the raw value, unless you select **Store raw key**. It also adds `agentgateway.dev/` entries to each key's metadata, such as a key hint and a creation time. If the configuration has no `config.database`, the **Budgets** section shows a **Database required** warning.
+7. Require a key for LLM requests. Until you finish this step, agentgateway still accepts requests that have no key.
+   1. Open **Access** > **Authentication**.
+   2. For **API keys**, click **Set up**. In the drawer, click **Save policy**.
+   3. For **API keys**, find **Accepted by**, and select **LLM**.
+   4. Click **Save**. The **Access summary** shows **Needs API keys** for LLM.
+
+8. Verify that agentgateway rejects a request that has no key.
+
+   ```sh
+   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4000/v1/chat/completions \
+     -H "Content-Type: application/json" \
+     -d '{"model": "gpt-5", "messages": [{"role": "user", "content": "Hello!"}]}'
+   ```
+
+   Example output:
+
+   ```txt
+   401
+   ```
+
+The UI and the **Config file** tab store keys in different places. The UI creates shared keys in the top-level `apiKeys` section, which LLM, MCP, and the UI can all accept. The **Config file** tab creates keys in `llm.policies.apiKey` that work only for LLM requests. Budgets work the same way for both.
+
+The UI saves a hash of each key (`keyHash`) instead of the raw value, unless you select **Store raw key**. It also adds `agentgateway.dev/` entries to each key's metadata, such as an ID and a creation time. If the configuration has no `config.database`, the **Budgets** section shows a **Database required** warning.
 
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 {{% /tab %}}
@@ -146,7 +178,7 @@ The `team-a` key has a dollar budget that blocks requests when the budget is exh
 | `config.modelCatalog` | Catalog sources that price each request. A `USD` budget requires a catalog entry for every model that the key uses. A `Tokens` budget does not. |
 | `key` | The API key value. Give every entry in `apiKey.keys` a different value. When two entries have the same value, agentgateway keeps only the last entry, with its metadata and budgets. The configuration still loads without an error or a log message. |
 | `metadata.name` | Identifies the key in budget counts, logs, and the admin API. A key that has a budget requires this field. |
-| `budgets` | List of budgets that are charged independently. A key can have several budgets, such as an hourly dollar cap and a monthly dollar cap. |
+| `budgets` | List of budgets that are charged independently. A key can have several budgets, such as an hourly dollar cap and a monthly dollar cap. Budgets apply only to LLM requests that reach an AI backend. If the same API key protects non-LLM traffic, agentgateway authenticates that traffic but does not check, charge, or block it with the key's budgets. |
 | `budgets[].name` | Names the budget within its key. The name must be unique among that key's budgets. |
 | `budgets[].limit.unit` | `USD` to cap realized cost, or `Tokens` to cap token usage. |
 | `budgets[].limit.amount` | The maximum usage for the budget. A `Tokens` amount must be a whole number. A `USD` amount takes up to nine decimal places. |
@@ -316,7 +348,7 @@ agentgateway -f config.yaml
    }
    ```
 
-The `agctl standalone budgets` command and the API report usage only. To change a budget, [update the key with agctl]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#agctl-update" >}}), edit your configuration file, or use the built-in [UI]({{< link-hextra path="/documentation/setup/ui/" >}}) on the same **LLM > Virtual API Keys** page that lists your keys.
+The `agctl standalone budgets` command and the API report usage only. To change a budget of an LLM-only key, [update the key with agctl]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#agctl-update" >}}). You can also edit your configuration file, or use the built-in [UI]({{< link-hextra path="/documentation/setup/ui/" >}}) on the **Access** > **API Keys** page.
 
 ### Step 7: Try a token budget
 
@@ -360,11 +392,11 @@ The `allowedModels` field limits the model that an API key can request from the 
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open **LLM** > **Virtual API Keys**, and click the **Edit key** icon for the `team-a` key. To create a key instead, click **New key**.
+1. Open **Access** > **API Keys**, and click the **Edit key** icon for the `team-a` key. To create a key instead, click **New key**.
 2. Expand **Model access**, and select **Selected models**.
 3. In the **Allowed model patterns** field, enter `gpt-5*`, and click **Add**. Then add `claude-sonnet-5` in the same way.
 
-   {{< reuse-image src="img/ui-llm-key-model-access.png" srcDark="img/ui-llm-key-model-access-dark.png" alt="Create virtual key drawer with model access limited to the gpt-5* and claude-sonnet-5 models" >}}
+   {{< reuse-image src="img/ui-llm-key-model-access.png" srcDark="img/ui-llm-key-model-access-dark.png" alt="Create global API key drawer with model access limited to the gpt-5* and claude-sonnet-5 models" >}}
 
 4. Click **Save key**.
 

@@ -30,6 +30,10 @@ The following steps add the same `mcpAuthorization` policy as the **Simplified (
 1. Create a configuration with an MCP target, but no authorization policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets:
@@ -39,7 +43,14 @@ The following steps add the same `mcpAuthorization` policy as the **Simplified (
          args: ["@modelcontextprotocol/server-everything"]
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click the **MCP authorization** tile.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:4000/ui/mcp/policies](http://localhost:4000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authorization**.
 4. Add each of the following rules. For each rule, click **Add rule**, keep the **Allow** effect, and replace the example expression in the editor.
    1. `mcp.tool.name == "echo"` allows anyone to call the `echo` tool.
    2. `jwt.sub == "test-user" && mcp.tool.name == "add"` allows only `test-user` to call the `add` tool.
@@ -161,9 +172,13 @@ When you combine MCP authorization with [MCP authentication]({{< link-hextra pat
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Start agentgateway with a configuration that has an MCP target, but no policies. You add the policies in the UI.
+1. Create a configuration that has an MCP target, but no policies. You add the policies in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    mcp:
      port: 3000
      targets:
@@ -172,11 +187,19 @@ When you combine MCP authorization with [MCP authentication]({{< link-hextra pat
          cmd: npx
          args: ["@modelcontextprotocol/server-everything"]
    ```
-2. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click the **MCP authentication** tile.
-   1. In the **Signing keys** section, select **Remote URL**, and enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**.
-   2. Enter `http://localhost:9000` for the **Issuer**.
-   3. In **Audiences**, enter `http://localhost:3000/mcp`, and click **Add**.
-   4. In **Resource metadata YAML**, enter the following YAML.
+
+2. Start agentgateway with this configuration.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:4000/ui/mcp/policies](http://localhost:4000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+   1. In the **Issuer and audiences** section, enter `http://localhost:9000` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
+   2. In the **Signing keys** section, keep **Remote URL**, and enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**. Click **Continue**.
+   3. In the **Protected resource metadata** section, enter the following YAML in **Resource metadata YAML**.
       ```yaml
       resource: http://localhost:3000/mcp
       scopesSupported:
@@ -184,12 +207,12 @@ When you combine MCP authorization with [MCP authentication]({{< link-hextra pat
       bearerMethodsSupported:
       - header
       ```
-   5. Click **Save policy**. The authorization server must be running, because agentgateway fetches the JWKS when it loads the policy.
-3. Click the **MCP authorization** tile, and add each of the following rules. For each rule, click **Add rule**, keep the **Allow** effect, and replace the example expression in the editor.
+   4. Click **Save policy**. The authorization server must be running, because agentgateway fetches the JWKS when it loads the policy.
+4. Click **MCP authorization**, and add each of the following rules. For each rule, click **Add rule**, keep the **Allow** effect, and replace the example expression in the editor.
    1. `mcp.tool.name == "echo"`
    2. `jwt.sub == "test-user" && mcp.tool.name == "add"`
    3. `mcp.tool.name == "printEnv" && jwt.nested.key == "value"`
-4. Click **Save policy**.
+5. Click **Save policy**.
 
 For more information about the authentication form, see [MCP authentication]({{< link-hextra path="/documentation/configuration/security/authentication/mcp-authn" >}}).
 {{% /tab %}}

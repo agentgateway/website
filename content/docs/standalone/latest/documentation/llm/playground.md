@@ -18,11 +18,13 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
 
 1. Run agentgateway with your LLM configuration.
 
+   {{% reuse "agw-docs/snippets/ui-gateway-existing.md" %}}
+
    ```sh
    agentgateway -f config.yaml
    ```
 
-2. Open the [LLM playground](http://localhost:15000/ui/llm/playground/).
+2. Open the [LLM playground](http://localhost:4000/ui/llm/playground/).
 
 3. If you see a **Browser access is not allowed** notice, click **Apply CORS** so the playground can call the LLM listener from the UI.
 
@@ -30,20 +32,33 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
 
 5. Optional: Expand **System prompt** to review or change the system prompt.
 
-6. In the **User message** box, enter a prompt, such as `Say hello to agentgateway`, and click **Send**.
+6. Optional: To send the request to a different address, expand **Advanced** and change the **Gateway base URL**. The default is the address where the gateway serves LLM traffic. The playground sends requests to the `/v1/chat/completions` path under this URL.
 
-7. Verify that the gateway forwards the request to your provider and returns a response in the chat panel. Each response also shows the provider, model, latency, and token usage.
+7. In the **User message** box, enter a prompt, such as `Say hello to agentgateway`, and click **Send**.
+
+8. Verify that the gateway forwards the request to your provider and returns a response in the chat panel. Each response also shows the provider, model, latency, and token usage.
 
    {{< reuse-image-light src="img/ui-llm-playground.png" >}}
    {{< reuse-image-dark srcDark="img/ui-llm-playground-dark.png" >}}
 
+## Let the model call MCP tools {#mcp-tools}
+
+If your configuration has MCP servers, the LLM playground shows the **Include MCP tools** checkbox. Select it to let the model call the tools that your MCP gateway serves.
+
+The playground calls each tool that the model asks for, and sends the result back to the model. It repeats these steps until the model returns a final answer, or until it reaches 50 rounds of tool calls.
+
+To list and call tools yourself without a model, open **MCP** > **MCP Playground** and click **Initialize**. If you select another endpoint or change the **MCP endpoint URL** under **Advanced**, the playground clears the tools and the result. Click **Initialize** again to start a new session.
+
 ## Authentication behavior
 
-The LLM and MCP playgrounds omit browser credentials, including cookies and HTTP basic authentication, when sending requests to the gateway.
+To test a gateway that requires authentication, select an option from the **Authentication** dropdown.
 
-For a bearer token in the LLM playground, select a saved key from **Virtual API key**. Alternatively, select **Raw value** and enter the token in **Raw API key**. The playground sends it in an `Authorization: Bearer` header.
+* **LLM playground**: Select a saved API key. Alternatively, select **Raw value**, and enter the token in the **Raw API key** field.
+* **MCP playground**: Select a saved API key. Alternatively, select **Bearer token**, and enter the token in the **Bearer token** field that opens.
 
-In the MCP playground, expand **Authorization header** and enter the token in **Bearer token**.
+Both playgrounds send the key or token in an `Authorization: Bearer` header. The dropdown lists a saved key only if agentgateway stores the original value. If agentgateway stores only a hash of the key, enter the key yourself.
+
+If you sign in to the UI, the dropdown can also show **Signed-in session**. This option sends your UI session cookie instead of a token, and is selected by default. It is available only when the UI and the LLM or MCP traffic share an address, and the gateway accepts the session.
 
 ## Next steps
 

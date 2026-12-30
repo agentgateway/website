@@ -78,6 +78,7 @@
 # rewrite the path inside the frozen version first, costing an extra hop.
 # A trailing `*` covers the bare path, the trailing slash, and everything below.
 # ----------------------------------------------------------------------------
+/docs/kubernetes/1.8.x* /docs/kubernetes/latest:splat?fromversion=1.8.x 301
 /docs/kubernetes/1.7.x* /docs/kubernetes/latest:splat?fromversion=1.7.x 301
 /docs/kubernetes/1.6.x* /docs/kubernetes/latest:splat?fromversion=1.6.x 301
 /docs/kubernetes/1.5.x* /docs/kubernetes/latest:splat?fromversion=1.5.x 301
@@ -87,6 +88,7 @@
 /docs/kubernetes/1.1.x* /docs/kubernetes/latest:splat?fromversion=1.1.x 301
 /docs/kubernetes/1.0.x* /docs/kubernetes/latest:splat?fromversion=1.0.x 301
 /docs/kubernetes/2.2.x* /docs/kubernetes/latest:splat?fromversion=2.2.x 301
+/docs/standalone/1.8.x* /docs/standalone/latest:splat?fromversion=1.8.x 301
 /docs/standalone/1.7.x* /docs/standalone/latest:splat?fromversion=1.7.x 301
 /docs/standalone/1.6.x* /docs/standalone/latest:splat?fromversion=1.6.x 301
 /docs/standalone/1.5.x* /docs/standalone/latest:splat?fromversion=1.5.x 301

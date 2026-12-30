@@ -35,6 +35,10 @@ The following steps add the same `extAuthz` policy as the **Simplified (LLM)** e
 1. Create a configuration with an LLM model, but no external authorization policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -43,10 +47,17 @@ The following steps add the same `extAuthz` policy as the **Simplified (LLM)** e
          apiKey: "$OPENAI_API_KEY"
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **External authz** tile.
+
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
+   ```sh
+   agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **External authz**.
 4. In the **Target** section, replace the default **Host** with `localhost:9000`.
-5. In the **Authorization behavior** section, keep **gRPC** for the **Protocol** and **Deny** for the **Failure mode**.
-6. Optional: In the **gRPC details** section, add the metadata to send to the authorization service. In **Metadata**, enter `dev.agentgateway.jwt` as the key and `{"claims": jwt}` as the CEL expression, and click **Add**.
+5. Keep **gRPC** for the **Protocol** and **Deny** for the **Failure mode**.
+6. Optional: Expand the **gRPC settings** section, and add the metadata to send to the authorization service. In **Metadata**, enter `dev.agentgateway.jwt` as the key and `{"claims": jwt}` as the CEL expression.
 
    {{< reuse-image src="img/ui-llm-policy-ext-authz-grpc.png" srcDark="img/ui-llm-policy-ext-authz-grpc-dark.png" alt="External authorization drawer with the gRPC details and the dev.agentgateway.jwt metadata entry" >}}
 
@@ -173,13 +184,13 @@ Example configuration: For the full set of options, see the [configuration refer
 {{% tab name="UI" %}}
 1. Open the **External authz** policy drawer, such as in **LLM** > **Policies**.
 2. In the **Target** section, enter `localhost:9000` for the **Host**.
-3. In the **Authorization behavior** section, select **HTTP** for the **Protocol**.
-4. In **Include request headers**, enter `cookie`, and click **Add**. By default, only the `Authorization` header is included.
+3. Select **HTTP** for the **Protocol**, and click **Continue**.
+4. In the **Request** section, enter `cookie` for **Include request headers**, and click **Continue**. By default, only the `Authorization` header is included.
 
    {{< reuse-image src="img/ui-llm-policy-ext-authz-http.png" srcDark="img/ui-llm-policy-ext-authz-http-dark.png" alt="External authorization drawer with the HTTP protocol and the cookie request header" >}}
 
-5. In the **HTTP details** section, enter `"/auth" + request.path` for the **Path expression**. This expression sends the authorization request to `/auth/<original request path>`.
-6. In **Include response headers**, enter `x-auth-request-user`, and click **Add**. This step is optional. It passes the user from the authorization response to the upstream service.
+5. In the **HTTP settings** section, enter `"/auth" + request.path` for the **Path expression**. This expression sends the authorization request to `/auth/<original request path>`.
+6. In **Include response headers**, enter `x-auth-request-user`. This step is optional. It passes the user from the authorization response to the upstream service.
 
    {{< reuse-image src="img/ui-llm-policy-ext-authz-http-details.png" srcDark="img/ui-llm-policy-ext-authz-http-details-dark.png" alt="External authorization drawer with the HTTP path expression and the x-auth-request-user response header" >}}
 
@@ -214,15 +225,15 @@ For example, configure `redirect` to redirect users to a sign-in page, and `meta
 |`protocol.http.includeResponseHeaders`|Specific headers from the authorization response will be copied into the request to the backend.|
 |`protocol.http.addRequestHeaders`|Specific headers to add in the authorization request, based on the CEL expression|
 |`protocol.http.redirect`|When server returns "unauthorized", redirect to the URL resolved by the provided expression rather than directly returning the error.|
-|`protocol.http.metadata`|Metadata to include under the `extauthz` variable, based on the authorization response.|
-|`includeRequestHeaders`|Specific headers to include in the authorization request.<br>If unset, the gRPC protocol sends all request headers. The HTTP protocol sends only 'Authorization'.|
+|`protocol.http.metadata`|Metadata to include under the `extauthz` variable, based on the authorization response. In metadata expressions, `response` is the authorization service response. Reading `response.body` does not buffer the proxied backend response body.|
+|`includeRequestHeaders`|Headers to send to the authorization service. By default, gRPC sends all request headers and HTTP sends only `Authorization`.<br>Agentgateway joins repeated header values with a comma and a space (`red, blue`). For `Cookie`, it uses a semicolon and a space (`a=1; b=2`).|
 |`includeRequestBody`|Options for including the request body in the authorization request|
 |`includeRequestBody.maxRequestBytes`|Maximum size of request body to buffer (default: 8192)|
 |`includeRequestBody.allowPartialMessage`|If true, send partial body when the body exceeds `maxRequestBytes`|
 
 ## Backend connection policies
 
-You can configure connection policies on the `extAuthz` field to secure or tune how agentgateway connects to the external authorization service. This includes TLS, authentication, and connection timeouts.
+You can configure connection policies on the `extAuthz` field to secure or tune how agentgateway connects to the external authorization service. This includes TLS, authentication, connection timeouts, and retries.
 
 ```yaml
 extAuthz:
@@ -246,6 +257,76 @@ extAuthz:
 | `policies.backendAuth` | Credentials to authenticate to the authorization service. Supports `key` (API key from file or inline), `gcp`, `aws`, and `azure` auth. |
 | `policies.http.requestTimeout` | Request-level timeout as a duration string (for example, `"5s"`). If unset, external authorization calls time out after 2 seconds for both the gRPC and HTTP protocols. |
 | `policies.tcp.connectTimeout` | Connection timeout as a duration string, such as `3s`. |
+| `policies.retry` | Retries for failed calls to the authorization service. Supported only with the HTTP protocol. For more information, see [Retry authorization calls](#retry). |
+
+### Retry authorization calls {#retry}
+
+This HTTP authorization policy retries a `503` response up to twice. If the final response is still `503`, the gateway returns it to the client. The [failure mode](#failure-mode) applies only if the service returns no decision.
+
+```yaml
+extAuthz:
+  host: authz-server:9000
+  policies:
+    http:
+      requestTimeout: "1s"
+    retry:
+      attempts: 2
+      backoff: 100ms
+      codes: [503]
+  protocol:
+    http: {}
+```
+
+| Field | Description |
+|-------|-------------|
+| `attempts` | Maximum number of retries after the first call. Defaults to `1`. |
+| `backoff` | Time to wait between calls. By default, agentgateway retries immediately. |
+| `codes` | HTTP status codes to retry. Defaults to none. Retries also cover connection failures, DNS errors, and upstream timeouts. |
+
+Each call gets its own request timeout. In this example, a request can wait up to 3 seconds for the authorization service, plus the backoff time.
+
+Remove `retry` before you switch to gRPC. Otherwise, agentgateway rejects the configuration with `extAuthz retry is only supported with protocol.http`.
+
+## Failure mode {#failure-mode}
+
+If the authorization service does not return a decision, agentgateway denies the request with a `403` response by default. For example, the service might be unreachable, or the call might time out. To change this behavior, set the `failureMode` field. The field applies to both the gRPC and the HTTP protocols.
+
+| `failureMode` | What happens to a request when no decision arrives |
+| --- | --- |
+| `deny` | Agentgateway denies the request with a `403` response. This value is the default. |
+| `allow` | Agentgateway sends the request on to the backend, as if the authorization service allowed it. |
+| `denyWithStatus: <code>` | Agentgateway denies the request with the HTTP status code that you set, such as `503`. |
+
+The following example denies the request with a `503` response when no decision arrives.
+
+{{< tabs >}}
+{{% tab name="UI" %}}
+1. Open the **External authz** policy drawer, such as in **LLM** > **Policies**.
+2. In the **Target** section, enter `localhost:9000` for the **Host**.
+3. Select **HTTP** for the **Protocol** and **Deny with status** for the **Failure mode**.
+4. Enter `503` for the **Deny status**.
+5. Expand the **HTTP settings** section, and enter `"/authorize"` for the **Path expression**.
+6. Click **Save policy**.
+{{% /tab %}}
+{{% tab name="Config file" %}}
+```yaml
+extAuthz:
+  host: localhost:9000
+  failureMode:
+    denyWithStatus: 503
+  protocol:
+    http:
+      path: '"/authorize"'
+```
+{{% /tab %}}
+{{< /tabs >}}
+
+The failure mode covers only the cases where no decision arrives. What counts as a decision depends on the protocol.
+
+* **HTTP**: Any HTTP response from the authorization service is a decision, including an error status. For example, a `500` response from the authorization service denies the request, even when `failureMode` is set to `allow`. The client gets the `500` response, and the request does not reach the backend.
+* **gRPC**: A `CheckResponse` message is a decision. A call that ends with a gRPC error status instead, such as `UNAVAILABLE`, is a failure, and the failure mode applies.
+
+An authorization service that accepts the connection but does not respond counts as a failure after the call times out. The default timeout is 2 seconds. To change the timeout, set `policies.http.requestTimeout` on the `extAuthz` policy, as described in [Backend connection policies](#backend-connection-policies).
 
 ## Backend-level external authorization
 

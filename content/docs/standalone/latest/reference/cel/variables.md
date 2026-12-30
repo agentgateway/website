@@ -14,9 +14,11 @@ Additionally, fields are populated only if they are referenced in a CEL expressi
 
 Each policy execution consistently gets the current view of the request and response. For example, during logging, any manipulations from earlier policies (such as transformations or external processing) are observable in the CEL context.
 
-For the full list of fields and types on every top-level object, see the [CEL reference]({{< link-hextra path="/reference/cel/cel-context" >}}) page. It is generated from the [agentgateway CEL schema](https://github.com/agentgateway/agentgateway/blob/v1.8.0/schema/cel.md) and is the source of truth for nested fields (for example, `source.address` or `llm.inputTokens`).
+For the full list of fields and types on every top-level object, see the [CEL reference]({{< link-hextra path="/reference/cel/cel-context" >}}) page. It is generated from the [agentgateway CEL schema](https://github.com/agentgateway/agentgateway/blob/main/schema/cel.md) and is the source of truth for nested fields (for example, `source.address` or `llm.inputTokens`).
 
 When a policy can run against both directly addressed and Service backends, check `has(backend.endpoint)` before reading `backend.endpoint`. The field is populated only for directly addressed backends, such as static hostnames. Service backends leave `backend.endpoint` unset because workload endpoints are selected separately.
+
+When agentgateway terminates downstream TLS, CEL expressions can read handshake details from `source.tls`. Use `source.tls.version`, `source.tls.cipherSuite`, and `source.tls.keyExchangeGroup` for the negotiated values. Use `source.tls.offeredCipherSuites` and `source.tls.offeredKeyExchangeGroups` to inspect the client offer, which omits GREASE values and keeps at most the first 64 entries. Check `has(source.tls)` before reading these fields, because `source.tls` is absent for plaintext traffic and TLS passthrough. On a resumed TLS 1.2 session, `source.tls.keyExchangeGroup` might be absent.
 
 > [!NOTE]
 > The `llm` object carries both normalized and provider-reported token counts. `llm.inputTokens` and `llm.totalTokens` include the tokens read from or written to the prompt cache, so they mean the same thing for every provider. `llm.providerInputTokens` and `llm.providerTotalTokens` report what the provider sent. For guidance on which one to read, see [Token usage fields]({{< link-hextra path="/documentation/llm/observability/#token-usage-fields" >}}).
@@ -93,7 +95,7 @@ To get a consistent type, read the header through a header view. The following t
 | `request.headers.join()["x-a"]` | `"1,2"` | Gets all values as one string. |
 | `request.headers.split()["x-a"]` | `["1", "2"]` | Gets all values as a list, with comma-separated values split too. |
 
-The `raw()` view always returns a list, even if the header is sent once, so `[0]` works for single and repeated headers. The `split()` view also splits each value on commas, so `x-a: 1,2` and `x-a: 3` together return `["1", "2", "3"]`. For the full list of header views, see [Header Views](https://github.com/agentgateway/agentgateway/blob/v1.8.0/schema/cel-functions.md#header-views) in the agentgateway CEL schema.
+The `raw()` view always returns a list, even if the header is sent once, so `[0]` works for single and repeated headers. The `split()` view also splits each value on commas, so `x-a: 1,2` and `x-a: 3` together return `["1", "2", "3"]`. For the full list of header views, see [Header Views](https://github.com/agentgateway/agentgateway/blob/main/schema/cel-functions.md#header-views) in the agentgateway CEL schema.
 
 ## Variables by policy type
 
@@ -102,7 +104,7 @@ Depending on the policy, different top-level variables are bound when CEL runs. 
 | Policy | Available top-level variables |
 |--------|------------------------------|
 | Transformation (request) | `request`, `env`, `jwt`, `apiKey`, `basicAuth`, `llm`, `llmRequest`, `source`, `mcp`, `backend`, `extauthz`, `extproc`, `metadata` — not `response`. [^1] |
-| Transformation (response) | Same as request-path, plus `response` for response-side rules. [^2] |
+| Transformation (response) | Same as request-path, plus `response` for response-side rules. For MCP traffic, response-side rules can also read `mcpGuardrails` metadata after an MCP guardrail processor returns it. [^2] |
 | Remote rate limit | `request`, `env`, `jwt`, `apiKey`, `basicAuth`, `llm`, `llmRequest`, `source`, `mcp`, `backend`, `extauthz`, `extproc`, `metadata` [^8] |
 | Local rate limit key (`requests` rule) | `request`, `env`, `jwt`, `apiKey`, `basicAuth`, `llm`, `llmRequest`, `source`, `mcp`, `backend`, `extauthz`, `extproc`, `metadata` [^7] [^8] |
 | Local rate limit key (`tokens` rule) | Same as a `requests` rule. [^7] [^8] |
@@ -121,7 +123,7 @@ Depending on the policy, different top-level variables are bound when CEL runs. 
 
 [^1]: Request-time transformation evaluation binds `jwt`, `apiKey`, `basicAuth`, `llm`, `source`, `backend`, `extauthz`, `extproc`, and `metadata` when earlier filters have populated them. For AI requests, `llm.requestModel` is available before provider overrides. `llmRequest` is available for the parsed JSON body. `mcp` is populated only for MCP JSON-RPC requests to an MCP backend.
 
-[^2]: Response-side transformation sees the HTTP response object as well as the request snapshot fields.
+[^2]: Response-side transformation sees the HTTP response object as well as the request snapshot fields. For MCP traffic, `mcpGuardrails` is populated with metadata returned by an MCP guardrail processor.
 
 [^3]: Network (L4) authorization uses `new_source` only: no HTTP `request` object.
 
@@ -133,7 +135,7 @@ Depending on the policy, different top-level variables are bound when CEL runs. 
 
 [^7]: A key that reads a variable that is not bound where its rule runs cannot be evaluated, so the request counts against the rule's shared bucket instead. For more information, see [Per-key limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/#per-key" >}}).
 
-[^8]: For LLM requests, `llm.requestModel` holds the model in the current request. `llm.originalModel` holds the model that the client sent before model rewrites. `llmRequest` holds the parsed JSON request body. A `requests` rule keyed by `llm.requestModel` counts requests separately for each model.
+[^8]: For LLM requests, `llm.requestModel` is the model in the current request. `llm.originalModel` is the model that the client sent before model rewrites. `llmRequest` is the parsed JSON request body. Multipart requests set `llm.requestModel`, but not `llmRequest`. A `requests` rule keyed by `llm.requestModel` counts requests separately for each model.
 
     Policies in the gateway phase run before LLM parsing and cannot read these fields. When `llm` listens on its own `port`, this includes `llm.policies.authorization`, `llm.policies.apiKey`, and `llm.policies.jwtAuth`.
 
@@ -163,7 +165,7 @@ The `mcp.target.name` field identifies the MCP target for the current target-sco
 
 In [CEL expression guardrails]({{< link-hextra path="/documentation/mcp/guardrails/processors/#expression" >}}), `mcp.params` holds the request's `params` object, and `mcp.result` holds the response's `result` object. Each processor sees changes from earlier processors.
 
-Response payload fields, such as `mcp.tool.result` and `mcp.tool.error`, are available only in logging, tracing, and metrics.
+Response payload fields, such as `mcp.tool.result` and `mcp.tool.error`, are available only in logging, tracing, and metrics. MCP response transformations can also read `mcpGuardrails` metadata.
 
 ## Functions {#functions-policy-all}
 
@@ -172,6 +174,8 @@ The following functions can be used in all policy types.
 To define reusable functions from CEL expressions, see
 [Custom functions]({{< link-hextra path="/reference/cel/custom-functions/" >}}).
 
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.0/schema/cel-functions.md" section="Functions" %}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Functions" %}}
 
-{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/tags/v1.8.0/schema/cel-functions.md" section="Standard Functions" %}}
+{{% github-table url="https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/schema/cel-functions.md" section="Standard Functions" %}}
+
+{{< reuse "agw-docs/pages/reference/cel/function-behavior.md" >}}

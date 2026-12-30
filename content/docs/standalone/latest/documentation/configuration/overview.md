@@ -18,7 +18,7 @@ Agentgateway configuration has a few top level sections:
 * `routes` and `tcpRoutes` define how traffic that reaches a gateway is matched and forwarded to backends.
 * `llm` provides a simplified, model-centric configuration for routing requests to LLM providers. For more information, see [LLM configuration modes]({{< link-hextra path="/documentation/llm/configuration-modes/" >}}).
 * `mcp` provides a simplified configuration for connecting to MCP servers without requiring individual routes and backends.
-* `ui` exposes the agentgateway UI on a gateway instead of only on the admin interface.
+* `ui` serves the agentgateway UI on a gateway.
 * `binds` is the deprecated predecessor to `gateways`, which nests listeners and routes under each port. Use `gateways` and `routes` instead. For help converting, see [Migrate from binds]({{< link-hextra path="/documentation/configuration/gateways/#migrate-from-binds" >}}).
 * `services` and `workloads` can be used for very advanced cases where backends need to be represented as complex objects rather than simple URLs. However, it is recommended to [use agentgateway on Kubernetes](https://agentgateway.dev/docs/kubernetes/) for these purposes.
 
@@ -26,7 +26,7 @@ Agentgateway configuration has a few top level sections:
 ### Example configuration file {#example-file}
 
 ```yaml
-{{% github url="https://raw.githubusercontent.com/agentgateway/agentgateway/v1.8.0/examples/mcp-basic/config.yaml" %}}
+{{% github url="https://agentgateway.dev/examples/mcp-basic/config.yaml" %}}
 ```
 
 ## Update configuration {#add}

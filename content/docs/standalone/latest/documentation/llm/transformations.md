@@ -36,9 +36,15 @@ To learn more about CEL, see the following resources:
    {{% tab name="UI" %}}
    1. Start agentgateway with a model that has no transformation.
 
+      {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
       ```sh
       cat <<'EOF' > config.yaml
       # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+      gateways:
+        default:
+          port: 4000
+      ui: {}
       llm:
         models:
         - name: "*"
@@ -49,9 +55,9 @@ To learn more about CEL, see the following resources:
       agentgateway -f config.yaml
       ```
 
-   2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models). Click the **Edit model** icon for the `*` model.
-   3. Expand **Advanced** > **Model policies** > **Transformation**.
-   4. In the **LLM request fields** section, add each of the following fields. For each field, enter the field name and the CEL expression. Then click **Add**.
+   2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models). Click the **Edit model** icon for the `*` model.
+   3. Expand **Advanced** > **Transformation**.
+   4. Add each of the following fields. For each field, enter the field name and the CEL expression. For another row, click **Add field**.
       * `max_tokens`: `min(llmRequest.max_tokens, 10)`
       * `max_completion_tokens`: `min(llmRequest.max_completion_tokens, 10)`
 
@@ -145,10 +151,8 @@ You can configure the transformation in the UI or in your configuration file.
 {{% tab name="UI" %}}
 1. If agentgateway is not running yet, start it with the configuration from step 1 of [Configure LLM request transformations](#configure-llm-request-transformations).
 2. Open **LLM** > **Models**, and click the **Edit model** icon for the `*` model.
-3. Expand **Advanced** > **Model policies** > **Transformation**.
-4. In the **LLM request fields** section, set the `max_tokens` field.
-   * If the field is already in the list, click **Remove** next to it.
-   * Enter `max_tokens` as the field name and `request.headers['x-user-id'] == 'admin' ? 100 : 10` as the CEL expression, and click **Add**.
+3. Expand **Advanced** > **Transformation**.
+4. Set the CEL expression of the `max_tokens` field to `request.headers['x-user-id'] == 'admin' ? 100 : 10`. If the list does not have the field yet, enter `max_tokens` as the field name.
 5. Click **Save model**.
 {{% /tab %}}
 {{% tab name="Config file" %}}
@@ -228,9 +232,15 @@ A `transformation` entry must target `max_tokens`, the name that the client sent
    {{% tab name="UI" %}}
    1. If agentgateway is not running yet, start it with a model that has no transformation.
 
+      {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
+
       ```sh
       cat <<'EOF' > config.yaml
       # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+      gateways:
+        default:
+          port: 4000
+      ui: {}
       llm:
         models:
         - name: "*"
@@ -242,8 +252,8 @@ A `transformation` entry must target `max_tokens`, the name that the client sent
       ```
 
    2. Open **LLM** > **Models**, and click the **Edit model** icon for the `*` model.
-   3. Expand **Advanced** > **Model policies**. If the **Transformation** section has entries from a previous section, click **Remove** next to each one.
-   4. Expand **Final transformation**. In the **Provider request fields** section, add each of the following fields. For each field, enter the field name and the CEL expression, and click **Add**.
+   3. Expand **Advanced**. If the **Transformation** section has fields from a previous section, click the **Delete field** icon next to each one.
+   4. Expand **Final transformation**, and add each of the following fields. For each field, enter the field name and the CEL expression. For another row, click **Add field**.
       * `max_completion_tokens`: `min(llmRequest.max_completion_tokens, 10)`
       * `reasoning_effort`: `fail("remove")`
 
@@ -408,8 +418,8 @@ Cap the completion length that a client requests in `max_tokens` or `max_complet
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. In **LLM** > **Models**, click the **Edit model** icon for the model, and expand **Advanced** > **Model policies** > **Transformation**.
-2. In the **LLM request fields** section, add each of the following fields. For each field, enter the field name and the CEL expression. Then click **Add**.
+1. In **LLM** > **Models**, click the **Edit model** icon for the model, and expand **Advanced** > **Transformation**.
+2. Add each of the following fields. For each field, enter the field name and the CEL expression. For another row, click **Add field**.
    * `max_tokens`: `min(llmRequest.max_tokens, 1024)`
    * `max_completion_tokens`: `min(llmRequest.max_completion_tokens, 1024)`
 3. Click **Save model**.
@@ -435,8 +445,8 @@ Allow callers to control creativity through a header while enforcing bounds.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. In **LLM** > **Models**, click the **Edit model** icon for the model, and expand **Advanced** > **Model policies** > **Transformation**.
-2. In the **LLM request fields** section, enter the following field name and CEL expression, and click **Add**.
+1. In **LLM** > **Models**, click the **Edit model** icon for the model, and expand **Advanced** > **Transformation**.
+2. Enter the following field name and CEL expression.
    * `temperature`: `request.headers['x-creativity'] == 'high' ? 0.9 : 0.1`
 3. Click **Save model**.
 {{% /tab %}}
@@ -460,8 +470,8 @@ Apply several field-level transformations in a single configuration.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. In **LLM** > **Models**, click the **Edit model** icon for the model, and expand **Advanced** > **Model policies** > **Transformation**.
-2. In the **LLM request fields** section, add each of the following fields. For each field, enter the field name and the CEL expression, and click **Add**.
+1. In **LLM** > **Models**, click the **Edit model** icon for the model, and expand **Advanced** > **Transformation**.
+2. Add each of the following fields. For each field, enter the field name and the CEL expression. For another row, click **Add field**.
    * `max_tokens`: `request.headers['x-user-tier'] == 'premium' ? 4096 : 256`
    * `temperature`: `request.headers['x-user-tier'] == 'premium' ? 0.8 : 0.3`
 3. Click **Save model**.
