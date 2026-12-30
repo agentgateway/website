@@ -29,6 +29,8 @@ Route LLM requests from [OpenCode](https://opencode.ai/) through {{< reuse "agw-
 
 ## Connect OpenCode to agentgateway
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 1. Create `opencode.json` in your project directory. For settings that apply to all projects, use `~/.config/opencode/opencode.json`.
 
    ```sh

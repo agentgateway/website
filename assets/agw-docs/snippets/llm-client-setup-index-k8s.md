@@ -1,7 +1,7 @@
 ## Generate client settings
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
-The agentgateway UI includes an **LLM > Client Setup** page that generates the gateway URL, model, and credential values for these clients from the models that the proxy serves. The page does not create or change Kubernetes resources. For more information, see [Generate LLM client settings]({{< link-hextra path="/documentation/observability/ui/#client-setup" >}}).
+Use [**LLM** > **Client Setup**]({{< link-hextra path="/documentation/observability/ui/#client-setup" >}}) to generate client settings. Have your gateway URL, model name, and any required credentials ready. The UI does not change Kubernetes resources.
 {{< /version >}}
 {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 > [!NOTE]
