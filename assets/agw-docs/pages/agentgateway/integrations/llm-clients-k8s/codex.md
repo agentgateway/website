@@ -1,6 +1,8 @@
 Configure [Codex](https://chatgpt.com/codex), the AI coding tool by OpenAI, to
 route requests through agentgateway running in Kubernetes.
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 ## Before you begin
 
 1. Set up an [agentgateway proxy]({{< link-hextra path="/documentation/setup/gateway/" >}}).

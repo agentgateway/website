@@ -1,5 +1,7 @@
 Configure [Continue](https://continue.dev/), the open-source AI code assistant for VS Code, to use agentgateway deployed in Kubernetes.
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 ## Before you begin
 
 {{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}

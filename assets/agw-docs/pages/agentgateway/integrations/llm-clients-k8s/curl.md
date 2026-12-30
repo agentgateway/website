@@ -1,5 +1,7 @@
 Test your agentgateway Kubernetes deployment using curl.
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 ## Before you begin
 
 {{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}

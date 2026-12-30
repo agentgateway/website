@@ -3,6 +3,8 @@ Configure [GitHub Copilot](https://github.com/features/copilot) in VS Code to us
 > [!NOTE]
 > Custom endpoint configuration for GitHub Copilot requires a GitHub Copilot Business or Enterprise plan. Individual Copilot plans do not support custom proxy endpoints.
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 ## Before you begin
 
 {{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}

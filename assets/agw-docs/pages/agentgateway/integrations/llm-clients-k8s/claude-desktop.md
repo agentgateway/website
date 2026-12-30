@@ -169,7 +169,7 @@ With `{{< reuse "agw-docs/snippets/agentgatewaymodel.md" >}}` resources, clients
 ## Use a gateway API key {#gateway-api-key}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
-After you create the key in the following steps, the UI's [**LLM** > **Client Setup**]({{< link-hextra path="/documentation/observability/ui/#client-setup" >}}) page can generate the Claude Desktop settings. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Enter the **Gateway base URL**, paste the key into **Raw API key**, and select **Claude Desktop** as the **Integration**.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Click **Claude Desktop**, select a model, and enter the **Gateway base URL**. Then, replace the API key placeholder in the generated settings with your key.{{< /version >}} The page generates the same settings that the steps in this guide produce. It does not create the backend, policy, or Secret.
+After you create the gateway API key, use [**LLM** > **Client Setup**]({{< link-hextra path="/documentation/observability/ui/#client-setup" >}}) to generate the Claude Desktop settings. Choose the API key sign-in method if prompted.
 {{< /version >}}
 {{< version include-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" >}}
 You can use the same client-side values that the standalone **Client Setup** page produces. The Kubernetes UI does not generate these values, so configure the gateway and Claude Desktop manually.

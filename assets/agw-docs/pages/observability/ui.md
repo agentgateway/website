@@ -84,7 +84,7 @@ The **Models** page, under **LLM**, lists the models that the proxy serves from 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
 ## Generate LLM client settings {#client-setup}
 
-Use the **LLM** > **Client Setup** page to generate connection settings and snippets for LLM clients, such as curl, Claude Code, Codex CLI, Continue, Cursor, and the OpenAI SDKs. The page configures the client only and does not create or change Gateway, HTTPRoute, AgentgatewayBackend, AgentgatewayPolicy, or Secret resources.
+Generate settings for your LLM client without changing Kubernetes resources. Configure the gateway and its routes first.
 
 {{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 1. Open the **LLM** > **Client Setup** page, such as [http://localhost:15000/ui/llm/client-setup](http://localhost:15000/ui/llm/client-setup).
@@ -95,10 +95,10 @@ Use the **LLM** > **Client Setup** page to generate connection settings and snip
 {{% /version %}}
 {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 1. Open the **LLM** > **Client Setup** page, such as [http://localhost:15000/ui/access/client-setup](http://localhost:15000/ui/access/client-setup).
-2. Click your client, such as **Claude Code**.
-3. Select a model. The list includes public concrete models and virtual models from the proxy's configuration. Internal models are not listed, because clients cannot request them directly. If the model that you want is not listed, type its name. If you select a wildcard model, such as `gpt-*`, type the rest of the model name that the client requests.
-4. Enter the **Gateway base URL** that clients use to reach the proxy, including any route prefix. The field starts empty because the proxy does not know the external address of its Gateway, such as a load balancer hostname. The settings appear only after you enter a URL.
-5. Follow the steps on the page, and copy the generated settings. Replace the `<...your api key...>` placeholder with the API key that the client sends.
+2. Select your client.
+3. If prompted, select a public or virtual model, or enter its name. For a wildcard such as `gpt-*`, enter only the part after the prefix in **Specific model**.
+4. Enter the **Gateway base URL** that your client uses, including any route prefix. The proxy cannot detect an external address such as a load balancer hostname.
+5. Copy the settings and follow the instructions for your client. If the settings include `<...your api key...>`, replace it with your gateway API key.
 {{% /version %}}
 
 For client-specific prerequisites, see [LLM clients]({{< link-hextra path="/integrations/llm/clients/" >}}).

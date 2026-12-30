@@ -2,6 +2,8 @@ Call configured LLM providers from your application code through agentgateway in
 
 Agentgateway exposes an OpenAI-compatible API. Point the SDK's base URL at the gateway and send OpenAI Chat Completions requests. Agentgateway forwards each request to the configured provider and translates it when the provider uses a different API, such as Anthropic, Amazon Bedrock, or Vertex AI. For per-provider API support, see [About LLMs]({{< link-hextra path="/documentation/llm/about/" >}}).
 
+{{< reuse "agw-docs/snippets/llm-client-setup-callout-k8s.md" >}}
+
 ## Before you begin
 
 {{< reuse "agw-docs/snippets/agw-prereq-llm.md" >}}

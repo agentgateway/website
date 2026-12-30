@@ -2,7 +2,7 @@ Route the network traffic of [Devin Desktop](https://devin.ai/desktop), the AI-p
 
 ## About Devin Desktop and agentgateway
 
-Devin Desktop sends its model requests to Cognition's service. You cannot point Devin Desktop at your own LLM or at an LLM route in agentgateway. Instead, Devin Desktop can send all of its traffic through an HTTP proxy, which you set in its **Http: Proxy** setting.
+Devin Desktop sends its model requests to Cognition's service. {{< version include-if="main" >}}To route requests from the **Claude Agent** in Devin Desktop through agentgateway, select **Devin Desktop** in [Client Setup]({{< link-hextra path="/documentation/setup/ui/launch-ui/#client-setup" >}}).{{< /version >}}{{< version exclude-if="main" >}}You cannot point Devin Desktop at your own LLM or at an LLM route in agentgateway.{{< /version >}} Devin Desktop can send all of its traffic through an HTTP proxy, which you set in its **Http: Proxy** setting.
 
 Use agentgateway as this proxy when you want to see and control where Devin Desktop connects. For example, your network might allow outbound traffic only through an approved proxy.
 

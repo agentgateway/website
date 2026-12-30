@@ -78,7 +78,9 @@ To serve the UI on its own gateway and hostname instead of a port-forward, see [
 
 ## Tour the UI {#tour}
 
-The sidebar groups the UI into {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}five areas: **Gateway**, **LLM**, **MCP**, **Traffic**, and **Tools**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}six areas: **Gateway**, **LLM**, **MCP**, **Access**, **Traffic**, and **Tools**{{< /version >}}. Each page lists the resources in your configuration, and you can add, edit, or delete them in the page. The **Gateway** area has the {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Home**{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}**Overview**{{< /version >}} page. The **Tools** area has the **CEL Playground**, **Raw Configuration**, and **Settings** pages. The following examples show a configuration with one gateway, two routes, an LLM model, and an MCP server.
+Use the sidebar to find resources and tools. On resource pages, you can add, edit, or delete resources.
+
+The following examples show a configuration with one gateway, two routes, an LLM model, and an MCP server.
 
 ### Traffic {#tour-traffic}
 
@@ -130,7 +132,7 @@ For more information, see the [MCP quickstart]({{< link-hextra path="/documentat
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
 ### Access {#tour-access}
 
-The **Access** area controls who can use the gateway, and helps your users connect.
+Use **Access** to manage credentials and help users connect.
 
 * **API Keys**: Lists the API keys that you give to your clients. For each key, you can set the models that it can use and a budget. For more information, see [Virtual keys]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}).
 * **Authentication**: Sets up sign-in methods, such as SSO, API keys, and JWTs. For each method, select whether the UI, LLM, or MCP accepts it.
@@ -140,7 +142,7 @@ The **Access** area controls who can use the gateway, and helps your users conne
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 ### Settings {#tour-settings}
 
-The **Settings** page, under **Tools**, holds the settings that apply to the whole gateway. The page has two sub-pages, and [http://localhost:15000/ui/settings](http://localhost:15000/ui/settings) opens the first one.
+Open **Tools** > **Settings** to configure gateway-wide settings.
 
 * **UI**: Selects the **Public gateway** that serves the UI in addition to the admin interface. The page also shows the UI access policies, such as {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}OIDC, JWT auth, API keys, and CORS{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}authorization and CORS{{< /version >}}. The UI saves these settings in the `ui` section of your configuration. For more information, see [Serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) and [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}).{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} To require users to sign in, use **Access** > **Authentication** instead.{{< /version >}}
 
@@ -235,28 +237,27 @@ To look up a custom provider in the [model cost catalog]({{< link-hextra path="/
 {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 ## Generate client settings {#client-setup}
 
-The **Access** > **Client Setup** page generates settings that connect a client to your gateway. The page covers models and MCP tools. It supports the following clients.
+Use **Access** > **Client Setup** to connect clients to LLMs, MCP tools, or both. The available clients depend on which services you enable.
 
 * **Coding agents**: Claude Code, Codex CLI, OpenCode, Pi, and Goose
 * **Editors and desktop apps**: Cursor, GitHub Copilot, Windsurf, Continue, Claude Desktop, and Devin Desktop
 * **Command line and SDKs**: curl, the OpenAI JavaScript and Python SDKs, and MCP Inspector
 
-1. Configure at least one LLM model or MCP server. If the gateway requires an API key, [create a key]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}) for the client.
-2. Open **Access** > **Client Setup**, such as [http://localhost:15000/ui/access/client-setup](http://localhost:15000/ui/access/client-setup).
-3. Click your client, such as **Claude Code**.
-4. To connect the client to your models, expand **Models**, and select a model if the page asks for one. If you select a wildcard model, enter the rest of the model name. If the settings have an API key placeholder, replace it with your key.
-5. To connect the client to your MCP servers, expand **MCP tools**. The **Server name** is the name that the client shows for the connection.
-6. Follow the steps on the page, and copy the generated settings.
+1. Configure an LLM model or MCP server. If the gateway requires an API key, [create a key]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/" >}}).
+2. Open **Access** > **Client Setup** and select your client.
+3. Under **Models**, select a model if prompted. For a wildcard model, use **Specific model** to choose or enter a model.
+4. Under **MCP tools**, choose the endpoint if prompted. Enter the **Server name** to display in the client. Supply a key or bearer token if required.
+5. Follow the instructions for your client. If the generated settings contain an API key placeholder, replace it with your gateway API key.
 
-Each client shows only the sections that it supports. For example, curl has no **MCP tools** section, and MCP Inspector has no **Models** section.
+Only the sections that your client supports appear. For example, curl supports **Models** and MCP Inspector supports **MCP tools**.
 
-Client Setup does not change the gateway. It does not create a model, an API key, or a provider credential. For the steps to set up a client by hand, see [LLM clients]({{< link-hextra path="/integrations/llm/clients/" >}}).
+Client Setup does not change the gateway. To configure a client manually, see [LLM clients]({{< link-hextra path="/integrations/llm/clients/" >}}).
 
 ### Set defaults for your users {#client-setup-defaults}
 
-Client Setup uses the address that you open the UI on, or the port that serves LLM or MCP traffic. If your users reach the gateway at a different address, such as through a load balancer, set that address.
+If clients use a different address from the UI, set the URLs that clients can reach. For example, use the external address of your load balancer.
 
-You can change these settings only when a gateway serves the UI. For more information, see [Serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}).
+[Serve the UI on a gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) before you set defaults. If you edit the configuration file, merge the settings into your existing `ui` section.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
@@ -282,22 +283,25 @@ ui:
 {{% /tab %}}
 {{< /tabs >}}
 
-### Let coding agents sign in with a browser {#browser-sign-in}
+### Configure OIDC for LLM clients {#browser-sign-in}
 
-By default, a coding agent sends an API key. You can let your users sign in through your identity provider instead, so that they do not need a key. Browser sign-in works for LLM traffic from Claude Code, Codex CLI, OpenCode, Pi, GitHub Copilot, and Claude Desktop.
+Users can sign in through your identity provider instead of entering a gateway API key. Browser sign-in supports Claude Code, Codex CLI, OpenCode, Pi, GitHub Copilot, and Claude Desktop. Claude Code requires an HTTPS gateway URL.
 
 1. In your identity provider, register a native app that has no client secret. Use the authorization code flow with PKCE.
-2. Add the redirect URLs for the clients that your users have.
+2. Register the redirect URLs for your clients. **Tools** > **Settings** > **Client Setup** lists the URLs you can copy.
 
    | Client | Redirect URL |
    | -- | -- |
    | Codex CLI and OpenCode | `http://127.0.0.1:43127/callback` |
    | Claude Code | `http://127.0.0.1:53180/gateway-sign-in/callback` |
    | Claude Desktop | `http://127.0.0.1:53181/callback` |
-   | AgentDesktop | `http://127.0.0.1:51327/callback` |
+   | GitHub Copilot and Pi through AgentDesktop | `http://127.0.0.1:51327/callback` |
 
-3. Configure the gateway to accept tokens from the identity provider. For more information, see [JWT authentication]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}).
-4. Add the app to the Client Setup settings.
+3. Configure the LLM route to validate the token issuer and audience with [JWT authentication]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}).
+
+   If the route still requires an API key, a token alone cannot authenticate the request.
+
+4. Add the native app to your [Client Setup defaults](#client-setup-defaults).
 
    {{< tabs >}}
    {{% tab name="UI" %}}
@@ -309,36 +313,23 @@ By default, a coding agent sends an API key. You can let your users sign in thro
    6. Click **Save**.
    {{% /tab %}}
    {{% tab name="Config file" %}}
-   Add the `oauth` settings to `ui.clientSetup.llm`. Codex CLI requires `authorizationUrl` and `tokenUrl`.
+   Merge this example into your existing `ui.clientSetup.llm` section. Replace the client ID and issuer with your app details. For Codex CLI, also provide both endpoint URLs from your identity provider.
 
    ```yaml
-   # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
-   gateways:
-     default:
-       port: 4000
-   ui:
-     gateways: default
-     clientSetup:
-       llm:
-         baseUrl: https://ai.example.com
-         oauth:
-           clientId: agentgateway-cli
-           issuer: https://keycloak.example.com/realms/agentgateway
-           authorizationUrl: https://keycloak.example.com/realms/agentgateway/protocol/openid-connect/auth
-           tokenUrl: https://keycloak.example.com/realms/agentgateway/protocol/openid-connect/token
-           scopes:
-           - openid
-           - offline_access
+   oauth:
+     clientId: agentgateway-cli
+     issuer: https://keycloak.example.com/realms/agentgateway
+     authorizationUrl: https://keycloak.example.com/realms/agentgateway/protocol/openid-connect/auth
+     tokenUrl: https://keycloak.example.com/realms/agentgateway/protocol/openid-connect/token
+     scopes: [openid, offline_access]
    ```
    {{% /tab %}}
    {{< /tabs >}}
 
-5. Open **Access** > **Client Setup**, click a client, and expand **Models**. For the **Sign-in method**, select **Browser sign-in**. Then, follow the steps on the page.
+5. Open **Access** > **Client Setup** and select your client. Under **Models**, select **Browser sign-in** and follow the instructions.
+6. Send a request from the client. Sign in when prompted and verify that the client receives a model response.
 
-Keep the following requirements in mind.
-
-* **Claude Code**: The LLM gateway URL must use HTTPS.
-* **Microsoft Entra ID**: Add an API scope to the app registration of the gateway, and enter the scope in the **Scopes** field. In the manifest of the same app, set `requestedAccessTokenVersion` to `2`.
+For **Microsoft Entra ID**, add an API scope to the gateway app registration. Set `requestedAccessTokenVersion` to `2` in the app manifest. Include the API scope in **Advanced sign-in settings** or in `oauth.scopes`.
 {{% /version %}}
 
 ## Next steps

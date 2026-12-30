@@ -10,7 +10,7 @@ Some Client Setup recipes lack guides, and some guides lack recipes. {{< version
 Continue has a guide but no recipe. [agentgateway/agentgateway#2992](https://github.com/agentgateway/agentgateway/issues/2992) tracks adding one. It also tracks validating the Windsurf recipe against the Devin Desktop guide and adding checks to keep recipes and guides aligned.
 {{< /version >}}
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
-Client Setup also covers [Continue]({{< link-hextra path="/integrations/llm/clients/continue/" >}}), Goose, Pi, and Windsurf. Goose, Pi, and Windsurf have no guide in this section, so follow the steps on the Client Setup page.
+Client Setup also covers the Claude Agent in [Devin Desktop]({{< link-hextra path="/integrations/llm/clients/devin/" >}}), [Continue]({{< link-hextra path="/integrations/llm/clients/continue/" >}}), Goose, Pi, and Windsurf. For Goose, Pi, and Windsurf, follow the instructions in the UI.
 {{< /version >}}
 
 Client Setup configures the client only. It does not create or modify the gateway resources and credentials that the selected client requires.
