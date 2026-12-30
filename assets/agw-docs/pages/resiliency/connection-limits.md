@@ -5,7 +5,7 @@ You set both limits in the `frontend` section of an {{< reuse "agw-docs/snippets
 
 | Setting | What the limit counts | What happens over the limit |
 | -- | -- | -- |
-| `frontend.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. The minimum value is `1`. | The proxy returns a `503` response with the body `request limit exceeded`, and increments the `agentgateway_requests_shed_total` metric. |
+| `frontend.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. A request keeps its slot until the proxy sends the complete response. A streamed response, such as an LLM stream, counts against the limit for as long as the response streams. When the client closes a request early, the request releases its slot. The minimum value is `1`. | The proxy returns a `503` response with the body `request limit exceeded` and increments the `agentgateway_requests_shed_total` metric. A gRPC client gets the gRPC status `Unavailable`. |
 | `frontend.tcp.maxConnections` | Active client connections. The minimum value is `1`. | The proxy closes the new connection without a response, and increments the `agentgateway_downstream_connections_shed_total` metric. |
 
 1. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that allows 2 in-flight requests on the Gateway.
@@ -127,13 +127,99 @@ You set both limits in the `frontend` section of an {{< reuse "agw-docs/snippets
    ```sh
    kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} connection-limits -n {{< reuse "agw-docs/snippets/namespace.md" >}}
    ```
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+
+## Concurrency limits by key {#concurrency}
+
+Use `traffic.rateLimit.concurrency` to limit in-flight requests per user or model. Attach the policy to a Gateway, ListenerSet, or route. A Common Expression Language (CEL) expression selects the key to count.
+
+* When a key reaches its limit, the gateway rejects new requests for that key with `429` and the body `concurrency limit exceeded`.
+* A request holds a slot until the response ends or the client disconnects. This includes the entire stream for an LLM response and the lifetime of a WebSocket connection.
+* Each proxy replica keeps its own counters. With 3 replicas and a limit of 4, a user can have up to 12 requests in flight.
+* You can set up to 16 limits in one policy. A request must stay within every limit.
+
+For this test, use one proxy replica and delete the `connection-limits` policy from the previous example. Otherwise, the connection limit can close requests before the proxy checks the key.
+
+1. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that allows 1 in-flight request for each value of the `x-user-id` header.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
+   kind: {{< reuse "agw-docs/snippets/policy.md" >}}
+   metadata:
+     name: per-user-concurrency
+     namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: Gateway
+       name: agentgateway-proxy
+     traffic:
+       rateLimit:
+         concurrency:
+         - limit: 1
+           key: request.headers["x-user-id"]
+   EOF
+   ```
+
+   | Setting | Description |
+   | -- | -- |
+   | `limit` | Maximum number of in-flight requests for one key on each proxy replica. The minimum value is `1`. |
+   | `key` | Optional CEL expression. Each value has its own counter. Missing, empty, or invalid keys share one counter. |
+
+   Clients control the header in this example. In production, use a verified identity such as `jwt.sub` with a [JWT authentication]({{< link-hextra path="/documentation/security/extauth/jwt/setup/" >}}) policy. To limit each user separately for each LLM model, use `jwt.sub + "/" + llm.requestModel`.
+
+2. Send 2 overlapping requests as Alice and 1 as Bob. Only Alice’s second request exceeds the limit.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```sh
+   (
+     for user in alice alice bob; do
+       curl -s -o /dev/null -w "$user: %{http_code}\n" http://$INGRESS_GW_ADDRESS:80/delay/3 -H "host: www.example.com:80" -H "x-user-id: $user" &
+       sleep 0.2
+     done
+     wait
+   )
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+   ```sh
+   (
+     for user in alice alice bob; do
+       curl -s -o /dev/null -w "$user: %{http_code}\n" localhost:8080/delay/3 -H "host: www.example.com" -H "x-user-id: $user" &
+       sleep 0.2
+     done
+     wait
+   )
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+   Example output:
+
+   ```console
+   alice: 429
+   alice: 200
+   bob: 200
+   ```
+
+3. Optional: Delete the {{< reuse "agw-docs/snippets/policy.md" >}}.
+
+   ```sh
+   kubectl delete {{< reuse "agw-docs/snippets/policy.md" >}} per-user-concurrency -n {{< reuse "agw-docs/snippets/namespace.md" >}}
+   ```
+
+To apply different limits under different conditions, set `concurrency` in the `traffic.rateLimit.conditional[].policy` field.
+{{< /version >}}
 {{< /conditional-text >}}
 {{< conditional-text include-if="standalone" >}}
-You set both limits in the top-level `frontendPolicies` section of the configuration file. Each limit counts separately for each gateway port. By default, both limits are unset, so the number of requests and connections is not limited.
+You set both limits in the top-level `frontendPolicies` section of the configuration file. Each limit counts separately for each gateway port.{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} To use different limits for one gateway, set `frontendPolicies` on that [gateway]({{< link-hextra path="/documentation/configuration/gateways/" >}}) instead.{{< /version >}} By default, both limits are unset, so the number of requests and connections is not limited.
 
 | Setting | What the limit counts | What happens over the limit |
 | -- | -- | -- |
-| `frontendPolicies.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. The minimum value is `1`. | Agentgateway returns a `503` response with the body `request limit exceeded`, and increments the `agentgateway_requests_shed_total` metric. |
+| `frontendPolicies.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. The minimum value is `1`. | Agentgateway returns a `503` response with the body `request limit exceeded` and increments the `agentgateway_requests_shed_total` metric. |
 | `frontendPolicies.tcp.maxConnections` | Active client connections. The minimum value is `1`. | Agentgateway closes the new connection without a response, and increments the `agentgateway_downstream_connections_shed_total` metric. |
 
 ## Before you begin
@@ -228,6 +314,64 @@ Set a request limit and a connection limit in turn, and send more traffic than e
    agentgateway_downstream_connections_shed_total{bind="bind/3000"} 1
    agentgateway_requests_shed_total{bind="bind/3000"} 1
    ```
+
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+## Concurrency limits by key {#concurrency}
+
+Attaches to: {{< badge content="Route" path="/documentation/configuration/routes/">}}
+
+Use `concurrencyLimit` to limit in-flight requests per user or model. Set it on a route or in `llm.policies` for all models. A Common Expression Language (CEL) expression selects the key to count.
+
+* When a key reaches its limit, the gateway rejects new requests for that key with `429` and the body `concurrency limit exceeded`.
+* A request holds a slot until the response ends or the client disconnects. This includes the entire stream for an LLM response and the lifetime of a WebSocket connection.
+* Each agentgateway instance keeps its own counters. With 3 instances and a limit of 4, a user can have up to 12 requests in flight.
+* If you set several limits, a request must stay within every limit.
+
+1. Keep httpbin and agentgateway running from the previous example. Replace `config.yaml` to allow 1 in-flight request per `x-user-id` value.
+
+   ```yaml
+   cat > config.yaml <<EOF
+   # yaml-language-server: \$schema=https://agentgateway.dev/schema/config
+   gateways:
+     default:
+       port: 3000
+   routes:
+   - backends:
+     - host: localhost:8000
+     policies:
+       concurrencyLimit:
+       - limit: 1
+         key: request.headers["x-user-id"]
+   EOF
+   ```
+
+   | Setting | Description |
+   | -- | -- |
+   | `limit` | Maximum number of in-flight requests for one key on each agentgateway instance. The minimum value is `1`. |
+   | `key` | Optional CEL expression. Each value has its own counter. Missing, empty, or invalid keys share one counter. |
+
+   Clients control the header in this example. In production, use a verified identity such as `jwt.sub` with a [JWT authentication]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}) policy. To limit each user separately for each LLM model, use `jwt.sub + "/" + llm.requestModel`.
+
+2. Send 2 overlapping requests as Alice and 1 as Bob. Only Alice’s second request exceeds the limit.
+
+   ```sh
+   (
+     for user in alice alice bob; do
+       curl -s -o /dev/null -w "$user: %{http_code}\n" http://localhost:3000/delay/3 -H "x-user-id: $user" &
+       sleep 0.2
+     done
+     wait
+   )
+   ```
+
+   Example output:
+
+   ```console
+   alice: 429
+   alice: 200
+   bob: 200
+   ```
+{{< /version >}}
 
 ## Cleanup
 

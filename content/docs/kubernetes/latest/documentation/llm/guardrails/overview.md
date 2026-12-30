@@ -169,6 +169,8 @@ The proxy also counts guardrail checks in the `agentgateway_guardrail_checks_tot
 
 Set `failureMode` to choose what happens when a provider is unreachable or returns an error. The field works on `webhook`, `openAIModeration`, `bedrockGuardrails`, `googleModelArmor`, and `azureContentSafety` guards. The default, `FailClosed`, rejects the request or response. Set `failureMode: FailOpen` to let the content continue unchanged.
 
+A rejection by a guard returns a `403` response by default. A provider failure returns a different response, so that a client can tell a provider failure from a rejection. When a request guard fails closed, the client gets a `503 Service Unavailable` response with the body `failed to process LLM request`. When a response guard fails closed on a response that is not streamed, the client gets a `503` response with the body `failed to process LLM response`. On a streamed response with [streaming guardrails](#streaming) enabled, `failureMode` applies to response guards too. A response guard that fails closed ends the stream with a `guardrail_blocked` error event and the message `Content blocked by guardrail policy`.
+
 A provider error is not a verdict, so `action: Audit` does not change how an error is handled. An audit guard with the default `failureMode` still rejects traffic when the provider call fails.
 
 ## Guard scope {#scope}

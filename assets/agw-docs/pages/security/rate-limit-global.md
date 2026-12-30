@@ -55,6 +55,10 @@ sequenceDiagram
     end
 ```
 
+{{< version exclude-if="1.0.x" >}}
+The `failureMode` field sets what happens to a request when the gateway cannot get a decision from the rate limit service, such as when the service is unreachable or returns an error. With the default value, `FailClosed`, the gateway rejects the request with a `500` response and the `rate limit failed` response body. With `FailOpen`, the request continues to the backend without a rate limit check.
+{{< /version >}}
+
 {{< version exclude-if="1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 By default, the gateway waits 10 seconds for the rate limit service to return a decision. When the wait runs out, the call counts as a failure. To use a different timeout, apply a second {{< reuse "agw-docs/snippets/policy.md" >}} whose `targetRefs` names the rate limit service, either as a Kubernetes Service or as an {{< reuse "agw-docs/snippets/backend.md" >}}, and set `backend.http.requestTimeout` on it.
 {{< /version >}}
@@ -120,12 +124,14 @@ EOF
 | `backendRef.namespace` | Yes | Namespace where the service lives. |
 | `backendRef.port` | Yes | gRPC port (typically 8081). |{{< version exclude-if="1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2026.7.1,2.3.x,2.2.x,2.1.x" >}}
 | `url` | No | The address of the rate limit service, such as `http://ratelimit.ratelimit.svc.cluster.local:8081`. Use this field instead of `backendRef` to point at the service directly, without creating an intermediate Kubernetes object. The URL must be origin-only, with no path. Mutually exclusive with `backendRef`. |{{< /version >}}
-| `domain` | Yes | Must match the `domain` in the rate limit service configuration. |
+| `domain` | Yes | Must match the `domain` in the rate limit service configuration. |{{< version exclude-if="1.0.x" >}}
+| `failureMode` | No | What happens to a request when the gateway cannot get a decision from the rate limit service. `FailClosed` (default) rejects the request with a `500` response. `FailOpen` lets the request continue without a rate limit check. While the rate limit service is unavailable, `FailOpen` applies no global rate limit. |{{< /version >}}
 | `descriptors` | Yes | Array of descriptor rules (max 16). Each rule extracts request attributes. |
 | `descriptors[].entries` | Yes | Array of descriptor entries (max 16). Each entry uses a CEL expression to extract a value. |
 | `descriptors[].entries[].name` | Yes | Descriptor name. Must match a `key` in the rate limit service config. Case-sensitive. |
 | `descriptors[].entries[].expression` | Yes | CEL expression returning a string. Examples: `source.address`, `request.path`, `request.headers["x-user-id"]`. |
-| `descriptors[].unit` | No | Cost unit: `Requests` (default) or `Tokens`. Use `Tokens` for LLM token-based rate limiting. |
+| `descriptors[].unit` | No | Cost unit: `Requests` (default) or `Tokens`. Use `Tokens` for LLM token-based rate limiting. |{{< version exclude-if="1.0.x,1.1.x" >}}
+| `descriptors[].cost` | No | CEL expression that returns the cost of the request for the descriptor. A `Requests` descriptor costs 1 by default. A `Tokens` descriptor costs the total token count of the request by default. The gateway evaluates a `Tokens` cost after the request completes, so the expression can read LLM values such as `llm.outputTokens`. For a streamed response, the `response` values are not available, but the `llm` values are. |{{< /version >}}
 
 ## Before you begin
 
@@ -467,7 +473,7 @@ Extract the user ID from a header and rate limit per user (50 requests per minut
 
    The CEL expression `request.headers["x-user-id"]` extracts the `x-user-id` header value from the request. Each unique user ID gets its own rate limit counter.
 
-2. Send a request without the `x-user-id` header. This request does not match the user-based descriptor and is allowed.
+2. Send a request without the `x-user-id` header. This request does not match the user-based descriptor and is allowed. The request does not count against any limit. When the expression of a descriptor entry fails, such as when the header is missing, the gateway skips the descriptor. If the gateway skips every descriptor of the policy, the gateway does not call the rate limit service for the request. To count requests without the header, return a fallback value from the expression, such as `"x-user-id" in request.headers ? request.headers["x-user-id"] : "anonymous"`.
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
