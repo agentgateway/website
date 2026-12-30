@@ -49,18 +49,18 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 1. Set up AWS credentials in the terminal where you run agentgateway, such as an AWS profile or environment variables.
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
-4. From the **Provider** dropdown, select **Amazon Bedrock**.
-5. Keep the default `bedrock/*` in the **Incoming model match** field.
-6. Keep **Ambient** for the **AWS credentials**. To enter an access key instead, select **Static**. This option writes the key to an `auth.aws` block.
-7. For the **AWS region**, enter or select `us-west-2`.
-8. Keep **Prefer Runtime**, the default, in the **Bedrock endpoint** dropdown. The UI saves `params.bedrockEndpointPreference` only after you select a value. For more information, see [Bedrock Mantle](#bedrock-mantle).
-9. For **Outgoing model**, keep **Strip bedrock/**. This option removes the `bedrock/` prefix before the request is forwarded. To send every request to one model instead, select **Explicit**, and enter the model ID. This option sets `params.model`.
+4. Under **Provider**, click **Amazon Bedrock**.
+5. Under **Connect**, keep **Ambient** for the **AWS credentials**. If agentgateway finds AWS settings in its environment, the UI shows a note. The note does not mean that the credentials can access Bedrock. To enter an access key instead, select **Static**. This option writes the key to an `auth.aws` block.
+6. For the **AWS region**, enter or select `us-west-2`. If agentgateway finds a region in its environment, the UI fills it in for you.
+7. Keep **Prefer Runtime**, the default, for the **Bedrock endpoint**. The UI saves `params.bedrockEndpointPreference` only after you select a value. For more information, see [Bedrock Mantle](#bedrock-mantle).
+8. Click **Continue**.
+9. Under **Models**, keep **All models**. Clients then request a model with the `bedrock/` prefix, and agentgateway removes the prefix before it forwards the request.
+   * To expose a single Bedrock model by its model ID, select **One model**, and enter the model ID.
+   * To choose the name that clients request, select **Custom**. For **Outgoing model**, select **Explicit**, and enter the Bedrock model ID.
 
-   {{< reuse-image src="img/ui-llm-add-model-bedrock-runtime.png" srcDark="img/ui-llm-add-model-bedrock-runtime-dark.png" alt="Add model drawer with Amazon Bedrock selected as the provider, bedrock/* as the incoming model match, Ambient as the AWS credentials, us-west-2 as the AWS region, and Prefer Runtime as the Bedrock endpoint" >}}
+   {{< reuse-image src="img/ui-llm-add-model-bedrock-runtime.png" srcDark="img/ui-llm-add-model-bedrock-runtime-dark.png" alt="Add model drawer with Amazon Bedrock selected as the provider, Ambient as the AWS credentials, us-west-2 as the AWS region, Prefer Runtime as the Bedrock endpoint, and All models selected" >}}
 
 10. Click **Save model**.
-
-The UI writes `bedrockEndpointPreference: runtimePreferred` in addition to the fields in the **Config file** tab. Runtime is also the default when the field is not set, so both configurations behave the same.
 
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 {{% /tab %}}
@@ -212,11 +212,9 @@ Set `params.bedrockEndpointPreference` to choose how the tags are applied. You c
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open **LLM** > **Models**, and click the **Edit model** icon for the Bedrock model. To create a model, click **Add model**, and select **Amazon Bedrock** from the **Provider** dropdown.
-2. From the **Bedrock endpoint** dropdown, select an option. **Prefer Runtime** writes `runtimePreferred`, **Prefer Mantle** writes `mantlePreferred`, **Runtime only (advanced)** writes `runtimeOnly`, and **Mantle only (advanced)** writes `mantleOnly`.
+1. Open **LLM** > **Models**, and click the **Edit model** icon for the Bedrock model. To create a model, click **Add model**, and click **Amazon Bedrock** under **Provider**.
+2. Under **Connect**, select a **Bedrock endpoint** option. **Prefer Runtime** writes `runtimePreferred`, **Prefer Mantle** writes `mantlePreferred`, **Runtime only (advanced)** writes `runtimeOnly`, and **Mantle only (advanced)** writes `mantleOnly`.
 3. Click **Save model**.
-
-The **Bedrock endpoint** dropdown is also in the **Add provider** drawer on the **LLM** > **Providers** page.
 {{% /tab %}}
 {{% tab name="Config file" %}}
 ```yaml
