@@ -756,12 +756,22 @@ Agentgateway checks token-based rate limits in two phases:
 {{< tabs >}}
 {{% tab name="UI" %}}
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 1. Open **LLM** > **Policies**, such as [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies), and click the **Local rate limit** tile.
 2. Select **Tokens** for the **Limit type**.
 3. Fill out the other fields.
    1. **Fill interval**: `60s`
    2. **Max tokens**: `10`
    3. **Tokens per fill**: `1`
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+1. Open **LLM** > **Policies**, such as [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies), and click **Local rate limit**.
+2. Select **Tokens** for the **Count**.
+3. Fill out the other fields.
+   1. **Max tokens (burst)**: `10`
+   2. **Tokens per fill**: `1`
+   3. **Fill interval**: Keep `60s`.
+{{% /version %}}
 4. Click **Save policy**.
 
 The UI writes the same `localRateLimit` rule as the **Config file** tab.
@@ -925,8 +935,14 @@ So far, all of the virtual keys share one token budget, so the busiest key exhau
 {{< tabs >}}
 {{% tab name="UI" %}}
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 1. Open **LLM** > **Policies**, and click the **Local rate limit** tile.
 2. The form edits a rule without a `key`. Click the **Raw** icon (`<>`) in the drawer header, and add `key: apiKey.user` to the rule.
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+1. Open **LLM** > **Policies**, and click **Local rate limit**.
+2. For **Group by (CEL)**, enter `apiKey.user`. The UI saves this value in the `key` field.
+{{% /version %}}
 3. Click **Save policy**.
 4. Remove `tokenize: true` from the `*` model to compare the result with [Step 1](#step-1-add-a-token-budget). Use the **Raw** editor of the model, as in [Step 3](#step-3-enable-request-time-token-estimation), and click **Save model**.
 
