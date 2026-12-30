@@ -44,6 +44,13 @@ The following steps add the same `transformations` policy as the **Simplified (L
          apiKey: "$OPEN_AI_APIKEY"
    ```
 2. Start agentgateway with this configuration.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
 3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Transformations** tile.
 4. Expand **Request transformations**. In **Add headers**, add the following headers. For each header, enter the header name and the CEL expression, and click **Add**.
    1. `x-request-path` with `request.path`
@@ -172,6 +179,13 @@ The following steps add the same `transformations` policy as the **Simplified (L
          apiKey: "$OPEN_AI_APIKEY"
    ```
 2. Start agentgateway with this configuration.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
 3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Transformations** tile.
 4. Expand **Request transformations**. In **Add headers**, enter `x-gateway` for the header name and `"agentgateway"` for the CEL expression, and click **Add**. The double quotes make the value a string. The UI saves the value as `'"agentgateway"'`.
 
@@ -271,6 +285,13 @@ The following steps add the same `transformations` policy as the **Simplified (L
          apiKey: "$OPEN_AI_APIKEY"
    ```
 2. Start agentgateway with this configuration.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
 3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Transformations** tile.
 4. Expand **Request transformations**, and enter `"Hello " + default(request.headers["x-user-name"], "guest")` for the **Body expression**.
 5. Expand **Response transformations**, and enter `"Response code: " + string(response.code)` for the **Body expression**.

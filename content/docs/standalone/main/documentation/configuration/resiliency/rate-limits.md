@@ -47,6 +47,13 @@ The following steps add the same `localRateLimit` policy as the **Simplified (LL
          apiKey: "$OPENAI_API_KEY"
    ```
 2. Start agentgateway with this configuration.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
 3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Local rate limit** tile.
 4. Fill out the form.
    1. **Limit type**: Keep **Requests**.
@@ -442,7 +449,7 @@ With the server running, configure agentgateway to connect to it and specify whi
 {{% tab name="UI" %}}
 The following steps add the same `remoteRateLimit` policy as the **Simplified (LLM)** example in the **Config file** tab.
 
-1. Create a configuration with an LLM model, but no rate limit policy, and start agentgateway with it.
+1. Create a configuration with an LLM model, but no rate limit policy.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    llm:
@@ -452,12 +459,21 @@ The following steps add the same `remoteRateLimit` policy as the **Simplified (L
        params:
          apiKey: "$OPENAI_API_KEY"
    ```
-2. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Remote rate limit** tile.
-3. In the **Service** section, fill out the following fields.
+
+2. Start agentgateway with this configuration.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Remote rate limit** tile.
+4. In the **Service** section, fill out the following fields.
    1. **Domain**: `example.com`. The domain must match the domain on the rate limit server.
    2. **Failure mode**: Keep **Fail closed**.
    3. **Host**: Replace the default host with `localhost:8081`, the address of the rate limit server.
-4. In the **Descriptors** section, configure **Descriptor 1**.
+5. In the **Descriptors** section, configure **Descriptor 1**.
    1. Select **Tokens** for the **Type**.
    2. Click **Add entry** twice, so that the descriptor has three entries.
    3. Enter the following keys and CEL expressions in the **Entries**. Replace the example entry in the first row.
@@ -468,7 +484,7 @@ The following steps add the same `remoteRateLimit` policy as the **Simplified (L
       | `organization` | `request.headers["x-organization"]` |
       | `authenticated` | `has(jwt.sub)` |
 
-5. Click **Save policy**.
+6. Click **Save policy**.
 
 You can also add a remote rate limit policy in **MCP** > **Policies**, or in the **Route policies** section of a named route in **Traffic** > **Routes**.
 {{% /tab %}}

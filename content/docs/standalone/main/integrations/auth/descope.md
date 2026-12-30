@@ -122,7 +122,6 @@ Create a project and an MCP Server in Descope, then collect the values that agen
 
    ```
    info  state_manager  loaded config from File("config.yaml")
-   info  app            serving UI at http://localhost:15000/ui
    info  proxy::gateway started bind  bind="bind/3000"
    ```
 

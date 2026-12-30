@@ -130,7 +130,6 @@ Register an application in Microsoft Entra ID and collect the values that agentg
 
    ```
    info  state_manager  loaded config from File("config.yaml")
-   info  app            serving UI at http://localhost:15000/ui
    info  proxy::gateway started bind  bind="bind/3000"
    ```
 

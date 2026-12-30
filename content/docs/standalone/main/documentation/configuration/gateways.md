@@ -477,7 +477,7 @@ You can convert a configuration in the UI or by editing your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Start agentgateway with your `binds` configuration, and open **Traffic** > **Gateways**. A **Detected legacy binds config** banner appears when the configuration has `binds` but no `gateways`.
+1. Start agentgateway with your `binds` configuration, and open **Traffic** > **Gateways**. To open the UI on the local admin port, set `ADMIN_UI_ENABLED=true` when you start agentgateway. A **Detected legacy binds config** banner appears when the configuration has `binds` but no `gateways`.
 2. Click **Review migration**. The **Migrate binds to gateways** drawer shows your current configuration next to the converted one.
 
    {{< reuse-image src="img/ui-gateways-migrate-binds.png" srcDark="img/ui-gateways-migrate-binds-dark.png" alt="Migrate binds to gateways drawer showing the binds configuration next to the converted gateways configuration" >}}

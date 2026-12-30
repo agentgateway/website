@@ -408,7 +408,7 @@ Agentgateway records LLM requests only, so send a request to an LLM model to con
    }
    ```
 
-4. Open the **LLM** > **Analytics** page in the UI, such as <http://localhost:15000/ui/llm/analytics>. The request appears in the chart and in the breakdown. For more information about the controls on the page, see [Cost dashboard]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/" >}}).
+4. Open the **LLM** > **Analytics** page in the UI, such as <http://localhost:4000/ui/llm/analytics>. The example configurations serve the UI on the `default` gateway. The request appears in the chart and in the breakdown. For more information about the controls on the page, see [Cost dashboard]({{< link-hextra path="/documentation/llm/cost-controls/dashboard/" >}}).
 
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 ## Verify database logging with agctl {#agctl}

@@ -16,6 +16,8 @@ You can enable tracing in the UI or in your configuration file.
 {{% tab name="UI" %}}
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
+{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
+
 1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability).
 2. Click the **Tracing** card.
 3. In the **Tracing** drawer, configure the following fields.

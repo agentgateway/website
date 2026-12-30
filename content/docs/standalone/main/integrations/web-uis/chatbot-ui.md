@@ -40,13 +40,15 @@ To create the same configuration in the [UI]({{< link-hextra path="/documentatio
 
 1. Set your OpenAI API key, create a configuration file with an empty `llm` section, and start agentgateway. The UI checks that the `OPENAI_API_KEY` environment variable exists when you save the model.
 
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    export OPENAI_API_KEY='<your-api-key>'
    cat > config.yaml <<'EOF'
    llm:
      models: []
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 2. Add the model.

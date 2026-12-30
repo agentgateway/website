@@ -35,6 +35,8 @@ You can load a catalog in the UI or in your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
+
 1. Open {{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}} in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [{{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}]({{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}).
 2. Click **Refresh base costs**. The UI downloads the agentgateway model catalog to a `base-costs.json` file in the same directory as your configuration file, and adds the file to `config.modelCatalog`. The **Catalog sources** table lists the file.
 
@@ -112,6 +114,8 @@ You can also manage the model cost catalog from the built-in [UI]({{< link-hextr
 > [!WARNING]
 > The **Refresh base costs** button in the UI changes behavior in version 1.6 and later. Instead of downloading the catalog from `models.dev`, it downloads the catalog from the `main` branch of the agentgateway repository. Existing catalogs continue to work, but make sure not to refresh the model catalog through the UI until you upgrade to version 1.6 or later.
 {{< /version >}}
+
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}} {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}{{% /version %}}
 
 1. Open the [UI cost page]({{< reuse "agw-docs/snippets/ui-cost-catalog-url.md" >}}) ({{< reuse "agw-docs/snippets/ui-cost-catalog-nav.md" >}}). The page lists your configured **Catalog sources** (files and ConfigMaps, merged in order) and any inline **Custom costs** overrides.
 

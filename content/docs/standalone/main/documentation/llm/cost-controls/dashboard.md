@@ -17,7 +17,7 @@ Two pieces of configuration power the dashboard:
 
 ## Enable the dashboard
 
-1. Add `database` and `modelCatalog` to the `config` section of your config file. The `adminAddr` field controls where the UI is served (default `localhost:15000`).
+1. Add `database` and `modelCatalog` to the `config` section of your config file. The `adminAddr` field sets the address of the admin interface, which serves the UI when `ADMIN_UI_ENABLED=true` is set. The default is `localhost:15000`.
 
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -38,14 +38,10 @@ Two pieces of configuration power the dashboard:
 
 2. Start agentgateway.
 
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
-   ```
-
-   Example output:
-
-   ```
-   INFO app  serving UI at http://localhost:15000/ui
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 ## Open the dashboard

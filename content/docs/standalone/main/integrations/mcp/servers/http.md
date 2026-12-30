@@ -183,6 +183,9 @@ Then, connect agentgateway to your MCP server. You can use the UI or a configura
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP server and the CORS policy in the UI.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -190,7 +193,7 @@ Then, connect agentgateway to your MCP server. You can use the UI or a configura
      port: 3000
      targets: []
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
 3. Enter `mcp` for the **Server name**, and keep the **Streamable HTTP** transport.
@@ -234,8 +237,11 @@ Instead of step 5, you can click **Apply CORS** in the **Tool Playground**. That
    ```
 
 2. Run the agentgateway. 
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 {{% /tab %}}
 {{< /tabs >}}

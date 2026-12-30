@@ -188,6 +188,8 @@ Set the duration for the keep-alive where you configure the backend: `mcp.sseKee
 
 {{< tabs >}}
 {{% tab name="UI" %}}
+{{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
+
 1. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Settings**. Expand **MCP behavior**.
 2. For **SSE keep-alive**, enter `10s`.
 3. Check **State mode**. If `statefulMode` is not set in your configuration, the drawer still shows **Stateless** and saves it, so select **Stateful** to keep the default session behavior.

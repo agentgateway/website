@@ -66,6 +66,9 @@ You can add the MCP servers in the UI or in a configuration file.
 The UI adds both targets to the top-level `mcp` section, as in the [example multiplexing configuration](#about). The downloaded configuration in the **Config file** tab puts the same targets in a route backend instead. Both setups multiplex the targets in the same way.
 
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP servers in the UI.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -73,7 +76,7 @@ The UI adds both targets to the top-level `mcp` section, as in the [example mult
      port: 3000
      targets: []
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and add the `time` server.
    1. Click **Add server**.
@@ -141,8 +144,11 @@ Whether the UI can save depends on your storage mode. For more information, see 
       ```
 
 4. Run the agentgateway. 
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 {{% /tab %}}
 {{< /tabs >}}

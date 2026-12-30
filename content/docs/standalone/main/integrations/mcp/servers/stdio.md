@@ -17,6 +17,9 @@ You can add the MCP server in the UI or in a configuration file.
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. Create a configuration with an empty `mcp` section, and start agentgateway. You add the MCP server in the UI.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -24,7 +27,7 @@ You can add the MCP server in the UI or in a configuration file.
      port: 3000
      targets: []
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
 3. Enter `everything` for the **Server name**, and select the **Command Line** transport.
@@ -60,8 +63,11 @@ Whether the UI can save depends on your storage mode. For more information, see 
    {{< reuse "agw-docs/snippets/example-basic-mcp.md" >}}
 
 3. Run the agentgateway. 
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 {{% /tab %}}
 {{< /tabs >}}

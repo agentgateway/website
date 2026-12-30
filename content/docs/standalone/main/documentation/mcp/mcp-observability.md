@@ -64,8 +64,11 @@ You can access the agentgateway metrics endpoint to view MCP-specific metrics, s
    ```
 
 3. Run your agentgateway proxy. 
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 4. Open the [agentgateway UI](http://localhost:15000/ui/), and go to **MCP** > **Tool Playground**. Click **Initialize**. Then, select a tool, such as `echo`, from the **Tool** list, enter any message, and click **Call tool**. 

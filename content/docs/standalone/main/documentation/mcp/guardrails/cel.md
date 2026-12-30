@@ -41,8 +41,11 @@ The following steps add the same three processors as the **Config file** tab. Th
    ```
 
 2. Run agentgateway with the configuration file.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click the **MCP guardrails** tile.

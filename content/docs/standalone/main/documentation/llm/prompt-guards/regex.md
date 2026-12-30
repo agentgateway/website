@@ -84,8 +84,11 @@ The UI saves the guards in `llm.policies.guardrails`, which applies to all LLM m
    ```
 
 2. Start the agentgateway.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 3. Open [http://localhost:15000/ui/llm/guardrails](http://localhost:15000/ui/llm/guardrails) (**LLM** > **Guardrails**).
@@ -307,8 +310,11 @@ The UI saves the guard in `llm.policies.guardrails`, which applies to all LLM mo
    ```
 
 2. Start the agentgateway.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 3. Open [http://localhost:15000/ui/llm/guardrails](http://localhost:15000/ui/llm/guardrails) (**LLM** > **Guardrails**).

@@ -68,8 +68,11 @@ Whether the UI can save depends on your storage mode. For more information, see 
          key: "$OPENAI_API_KEY"
    EOF
    ```
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 2. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Tracing** card.
 3. In the **Tracing** drawer, configure the following fields.

@@ -244,12 +244,6 @@ The value must use `ip:port` format, and also accepts `unix:/path/to/socket` or 
    agentgateway -f config.yaml
    ```
 
-   Example output:
-
-   ```
-   INFO app  serving UI at http://localhost:9090/ui
-   ```
-
 3. Confirm that the admin interface answers on the new address. In this example, the endpoints move to port `9090`.
 
    ```sh

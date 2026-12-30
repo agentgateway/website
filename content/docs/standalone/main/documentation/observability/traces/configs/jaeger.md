@@ -31,6 +31,8 @@ Run a Jaeger container on the same host as agentgateway.
    {{% tab name="UI" %}}
    Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
+   {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
+
    1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Tracing** card.
    2. Keep `localhost:4317` for the **Host** and **gRPC** for the **Protocol**.
    3. Enter `true` for **Random sampling**.

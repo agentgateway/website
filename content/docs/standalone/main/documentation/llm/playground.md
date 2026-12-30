@@ -18,8 +18,10 @@ Use the built-in LLM playground in the agentgateway UI to send a chat completion
 
 1. Run agentgateway with your LLM configuration.
 
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 2. Open the [LLM playground](http://localhost:15000/ui/llm/playground/).

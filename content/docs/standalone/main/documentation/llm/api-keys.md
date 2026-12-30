@@ -23,13 +23,15 @@ You can set the provider API key in the UI or in your configuration file.
 {{% tab name="UI" %}}
 1. Start agentgateway with a configuration that has an `llm` section. You add the model and its API key in the UI.
 
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    llm:
      models: []
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.

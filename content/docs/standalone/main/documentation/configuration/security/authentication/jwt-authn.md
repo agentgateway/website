@@ -59,6 +59,13 @@ The following steps add the same `jwtAuth` policy as the **Simplified (LLM)** ex
          apiKey: "$OPENAI_API_KEY"
    ```
 3. Start agentgateway with this configuration.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
 4. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **JWT auth** tile.
 5. In the **Enforcement** section, select **Strict** for the **Validation mode**.
 6. In the **Signing keys** section, select **Local file** for the **JWKS source**. Then, enter `./manifests/jwt/pub-key` for the **JWKS file**. A relative path is resolved from the folder that agentgateway runs from.

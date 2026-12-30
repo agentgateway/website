@@ -44,6 +44,8 @@ Use `routing.weighted.targets` to split traffic between targets with `weight`.
 {{% tab name="UI" %}}
 1. Start agentgateway with the target models. The model drawer has no `visibility` field, so this configuration sets it for you.
 
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    llm:
@@ -67,7 +69,7 @@ Use `routing.weighted.targets` to split traffic between targets with `weight`.
          model: gpt-4o-mini
          apiKey: "$OPENAI_API_KEY"
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 2. Open **LLM** > **Models** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add virtual model**.
@@ -155,6 +157,8 @@ Failover is driven by eviction of the active set, not by rewriting a single in-f
 {{% tab name="UI" %}}
 1. Start agentgateway with the target models and their health policies.
 
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    llm:
@@ -190,7 +194,7 @@ Failover is driven by eviction of the active set, not by rewriting a single in-f
            consecutiveFailures: 1
            duration: 60s
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
    To edit a health policy in the UI instead, open the model, and expand **Advanced** > **Model policies** > **Health**. The section has fields for the **Unhealthy expression**, **Eviction duration**, **Consecutive failures**, **Health threshold**, and **Restore health**.
@@ -270,6 +274,8 @@ Use `routing.conditional.targets` and `when` expressions to select targets by re
 {{% tab name="UI" %}}
 1. Start agentgateway with the target models.
 
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    llm:
@@ -293,7 +299,7 @@ Use `routing.conditional.targets` and `when` expressions to select targets by re
          model: gpt-4o
          apiKey: "$OPENAI_API_KEY"
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 
 2. Open **LLM** > **Models**, and click **Add virtual model**.

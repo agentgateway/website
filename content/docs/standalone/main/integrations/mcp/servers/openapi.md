@@ -96,6 +96,9 @@ Then, connect agentgateway to the Petstore server. You can use the UI or a confi
 {{< tabs >}}
 {{% tab name="UI" %}}
 1. From the directory with the `openapi.json` file, create a configuration with an empty `mcp` section, and start agentgateway. You add the OpenAPI server in the UI.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -103,7 +106,7 @@ Then, connect agentgateway to the Petstore server. You can use the UI or a confi
      port: 3000
      targets: []
    EOF
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 2. Open [http://localhost:15000/ui/mcp/servers](http://localhost:15000/ui/mcp/servers) (**MCP** > **Servers**), and click **Add server**.
 3. Enter `openapi` for the **Server name**, and select the **OpenAPI** transport.
@@ -147,8 +150,11 @@ Whether the UI can save depends on your storage mode. For more information, see 
    * **CORS policy**: Lets the agentgateway UI playground call the MCP server later.
 
 2. Run the agentgateway. 
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
    ```sh
-   agentgateway -f config.yaml
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
    ```
 {{% /tab %}}
 {{< /tabs >}}

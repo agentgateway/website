@@ -43,6 +43,13 @@ The following steps add the same `extAuthz` policy as the **Simplified (LLM)** e
          apiKey: "$OPENAI_API_KEY"
    ```
 2. Start agentgateway with this configuration.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
 3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **External authz** tile.
 4. In the **Target** section, replace the default **Host** with `localhost:9000`.
 5. In the **Authorization behavior** section, keep **gRPC** for the **Protocol** and **Deny** for the **Failure mode**.
