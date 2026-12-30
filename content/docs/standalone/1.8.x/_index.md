@@ -2,11 +2,9 @@
 linkTitle: "Version 1.8.x"
 title: Version 1.8.x
 description: Use agentgateway as a standalone binary.
-# PDF export. See content/docs/kubernetes/1.8.x/_index.md for why the opt-in is
-# one page and why the whole output set is listed rather than just html + book.
-# The two sections are separate trees and publish separate manuals, so each
-# carries its own opt-in.
-outputs: ["html", "markdown", "llms", "book"]
+test: skip
+cascade:
+  excludeSearch: true
 ---
 
 Welcome to the documentation for using the standalone binary of the agentgateway open source project! 
