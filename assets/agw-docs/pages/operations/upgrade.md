@@ -9,7 +9,10 @@ Review the [release notes]({{< link-hextra path="/release-notes/release-notes/" 
 
 The table in the [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}) lists who is affected by each change and what to do. Complete the actions that apply to you before you upgrade.
 
-Check `rbac.create: false` and pinned proxy images first, because these settings can interrupt the upgrade itself.
+Check the following settings first:
+
+* **`rbac.create: false`**: If your cluster serves UDPRoute, the 1.9 controller cannot become ready until you add access to `udproutes`.
+* **Pinned proxy images**: The controller upgrade does not change a pinned image. A proxy that stays on a 1.8 image no longer encrypts MCP session IDs.
 {{% /version %}}
 
 ## Upgrade {#upgrade-steps}
@@ -91,7 +94,13 @@ The 1.9 controller rolls out new pods for each managed Gateway proxy. To reduce 
 
 ## Verify the upgrade {#verify}
 
-1. Verify that the control plane runs the upgraded version.
+1. Wait for the control plane rollout to finish.
+
+   ```sh
+   kubectl -n {{< reuse "agw-docs/snippets/namespace.md" >}} rollout status deployment/{{< reuse "/agw-docs/snippets/helm-agentgateway.md" >}}
+   ```
+
+2. Verify that the control plane runs the upgraded version.
    
    ```sh
    kubectl -n {{< reuse "agw-docs/snippets/namespace.md" >}} get pod -l app.kubernetes.io/name={{< reuse "/agw-docs/snippets/helm-agentgateway.md" >}} -o jsonpath='{.items[0].spec.containers[0].image}'
@@ -102,14 +111,14 @@ The 1.9 controller rolls out new pods for each managed Gateway proxy. To reduce 
    {{< reuse "agw-docs/snippets/helm-shortpath.md" >}}/controller:{{< reuse "agw-docs/versions/image-tag.md" >}}
    ```
 
-2. Confirm that the control plane is up and running. 
+3. Confirm that the control plane is up and running. 
    
    ```sh
    kubectl get pods -n {{< reuse "agw-docs/snippets/namespace.md" >}}
    ```
 
 {{< version include-if="1.9.x" >}}
-3. Check the image of each proxy pod. During the rollout, you might see both versions. Wait for the old pods to terminate, then run the command again. If you use a custom GatewayClass, replace `agentgateway` with its name.
+4. Check the image of each proxy pod. During the rollout, you might see both versions. Wait for the old pods to terminate, then run the command again. If you use a custom GatewayClass, replace `agentgateway` with its name.
 
    ```sh
    kubectl get pods -A -l gateway.networking.k8s.io/gateway-class-name=agentgateway,gateway.networking.k8s.io/gateway-name \
