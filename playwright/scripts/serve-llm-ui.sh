@@ -8,6 +8,8 @@
 #   - one command:  CAPTURE_MODE=llm npm run test:llm   (Playwright's webServer runs this)
 #   - manual:       ./scripts/serve-llm-ui.sh           then capture in another shell
 #
+# LLM_CONFIG names another file in fixtures/ to run instead, such as llm-anthropic-config.yaml.
+#
 # Ctrl-C (or Playwright's webServer teardown) tears both down. Requires Docker + Node 18+.
 set -euo pipefail
 
@@ -20,7 +22,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CFG_DIR="${AGW_RUNTIME_DIR:-$ROOT}/.agw-runtime"
 
 mkdir -p "$CFG_DIR"
-cp "$ROOT/fixtures/llm-config.yaml" "$CFG_DIR/config.yaml"
+cp "$ROOT/fixtures/${LLM_CONFIG:-llm-config.yaml}" "$CFG_DIR/config.yaml"
 
 cleanup() {
   echo "→ stopping…"

@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+#
+# Fixture for tests/quickstart.spec.ts: the "UI" tabs of the standalone MCP and non-agentic HTTP
+# quickstarts, at the point where the reader adds the MCP server or the route. That is the
+# bootstrap config (the default gateway on port 4000), plus what the earlier steps add: MCP
+# enabled with no servers yet, and the httpbin gateway on port 3000. The drawers are filled in
+# but NEVER saved, and no backend runs.
+gateways:
+  default:
+    port: 4000
+  httpbin:
+    port: 3000
+mcp:
+  gateways: default
+  targets: []

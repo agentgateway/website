@@ -1,6 +1,7 @@
 // Minimal OpenAI-compatible mock server for deterministic LLM playground captures.
 // Returns a fixed chat completion so screenshots never vary (no real key, no cost, CI-safe).
 // agentgateway's `openAI` provider with `hostOverride` pointed here forwards requests to it.
+// Also answers requests in the Anthropic Messages format, for an `anthropic` provider.
 //
 //   PORT=8088 node scripts/mock-openai.mjs
 import { createServer } from 'node:http';
@@ -39,6 +40,33 @@ function streamChunks(res) {
   res.end();
 }
 
+// The Anthropic Messages API, for the Anthropic tab of the LLM quickstart.
+const ANTHROPIC_REPLY = 'Anthropic through agentgateway works';
+const anthropicMessage = {
+  id: 'msg_mock_0001',
+  type: 'message',
+  role: 'assistant',
+  model: 'claude-haiku-4-5',
+  content: [{ type: 'text', text: ANTHROPIC_REPLY }],
+  stop_reason: 'end_turn',
+  stop_sequence: null,
+  usage: { input_tokens: 27, output_tokens: 12 },
+};
+
+// Stream the reply as Anthropic SSE events.
+function streamAnthropic(res) {
+  const send = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+  send('message_start', {
+    message: { ...anthropicMessage, content: [], stop_reason: null, usage: { input_tokens: 27, output_tokens: 0 } },
+  });
+  send('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
+  send('content_block_delta', { index: 0, delta: { type: 'text_delta', text: ANTHROPIC_REPLY } });
+  send('content_block_stop', { index: 0 });
+  send('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 12 } });
+  send('message_stop', {});
+  res.end();
+}
+
 createServer((req, res) => {
   const cors = {
     'access-control-allow-origin': '*',
@@ -63,11 +91,13 @@ createServer((req, res) => {
     } catch {
       /* non-JSON body — treat as non-streaming */
     }
+    // With hostOverride, the gateway keeps the client's path, so tell the API by its header.
+    const anthropic = Boolean(req.headers['anthropic-version']);
     if (stream) {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', ...cors });
-      return streamChunks(res);
+      return anthropic ? streamAnthropic(res) : streamChunks(res);
     }
     res.writeHead(200, { 'content-type': 'application/json', ...cors });
-    res.end(JSON.stringify(chatCompletion()));
+    res.end(JSON.stringify(anthropic ? anthropicMessage : chatCompletion()));
   });
 }).listen(PORT, () => console.log(`mock-openai listening on :${PORT}`));
