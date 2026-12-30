@@ -1,4 +1,4 @@
-You can use this guide to upgrade the {{< reuse "/agw-docs/snippets/kgateway.md" >}} control plane and data plane components, or to apply changes to the components' configuration settings.
+You can use this guide to upgrade the {{< reuse "/agw-docs/snippets/agentgateway.md" >}} control plane and data plane components, or to apply changes to the components' configuration settings.
 
 ## Before you begin
 
@@ -89,7 +89,7 @@ The 1.9 controller rolls out new pods for each managed Gateway proxy. To reduce 
 
 6. Make any changes that you want by editing your `values.yaml` Helm values file or preparing the `--set` flags. For development {{< reuse "agw-docs/versions/patch-dev.md" >}} builds, include the `controller.image.pullPolicy=Always` setting or refer to the exact image digest to avoid using cached images.
 
-7. Upgrade the {{< reuse "agw-docs/snippets/kgateway.md" >}} control plane Helm installation.
+7. Upgrade the {{< reuse "agw-docs/snippets/agentgateway.md" >}} control plane Helm installation.
    * Make sure to include your Helm values when you upgrade either as a configuration file or with `--set` flags. Otherwise, any previous custom values that you set might be overwritten.{{< conditional-text include-if="kubernetes" >}}
    * When using the development build {{< reuse "agw-docs/versions/patch-dev.md" >}}, add the `--set controller.image.pullPolicy=Always` option to ensure you get the latest image. Alternatively, you can specify the exact image digest.{{< /conditional-text >}}
    
@@ -109,7 +109,7 @@ The 1.9 controller rolls out new pods for each managed Gateway proxy. To reduce 
    
    Example output:
    ```
-   {{< reuse "agw-docs/snippets/helm-shortpath.md" >}}/controller:{{< version include-if="main" >}}v0.0.0-alpha.5bf338ee{{< /version >}}{{< version exclude-if="main" >}}{{< reuse "agw-docs/versions/image-tag.md" >}}{{< /version >}}
+   {{< reuse "agw-docs/snippets/helm-shortpath.md" >}}/controller:{{< reuse "agw-docs/versions/image-tag.md" >}}
    ```
 
 2. Confirm that the control plane is up and running. 
@@ -128,10 +128,10 @@ The 1.9 controller rolls out new pods for each managed Gateway proxy. To reduce 
 
    By default, the proxy image tag matches the controller image tag. If you pinned an image, verify the tag or digest against your configuration.
 
-   Example output for a development build:
+   Example output:
 
    ```txt
    NAMESPACE             NAME                                  IMAGE
-   agentgateway-system   agentgateway-proxy-57d56bd7d7-fd2fm   cr.agentgateway.dev/agentgateway:v0.0.0-alpha.5bf338ee
+   agentgateway-system   agentgateway-proxy-57d56bd7d7-fd2fm   {{< reuse "agw-docs/snippets/helm-shortpath.md" >}}/agentgateway:{{< reuse "agw-docs/versions/image-tag.md" >}}
    ```
 {{< /version >}}
