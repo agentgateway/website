@@ -36,7 +36,7 @@ For the underlying `mcpAuthentication` fields, see [MCP authentication]({{< link
 
 ## Before you begin {#before-you-begin}
 
-1. [Install the agentgateway binary]({{< link-hextra path="/documentation/setup/install/binary/" >}}), version 1.8.0 or later. When no `provider` is set, earlier versions send MCP clients to PingFederate's registration endpoint, and registration fails.
+1. [Install the agentgateway binary]({{< link-hextra path="/documentation/setup/install/binary/" >}}).
 2. Install [Node.js](https://nodejs.org/) so that `npx` can run the sample MCP server.
 3. Install [jq](https://jqlang.org/) to read values out of PingFederate's API responses.
 4. Have a PingFederate environment with the following setup. This guide was tested with PingFederate 12.3.
@@ -582,7 +582,7 @@ The MCP client sent its registration request to PingFederate instead of the gate
 
 **How to fix it:**
 
-Check `authorization_servers` in the protected resource metadata, as described in [Step 5](#verify). If it lists PingFederate instead of the gateway, confirm that `clientId` is set in `mcpAuthentication` and that you run agentgateway version 1.8.0 or later.
+Check `authorization_servers` in the protected resource metadata, as described in [Step 5](#verify). If it lists PingFederate instead of the gateway, confirm that `clientId` is set in `mcpAuthentication`.
 
 ## Clean up {#cleanup}
 
