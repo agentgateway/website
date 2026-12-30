@@ -36,7 +36,7 @@ Use the following guides and examples to configure the integration.
 {{< /cards >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x" >}}
-The single-runtime example uses `AgentgatewayModel` resources and requires agentgateway v1.5.0 or later, matching CRDs, and the experimental model API setting documented in its README.
+The single-runtime example uses `AgentgatewayModel` resources. To run the single-runtime example, install the matching CRDs and turn on the experimental model API setting that the example's README documents.
 {{< /version >}}
 {{< /conditional-text >}}
 {{< conditional-text include-if="standalone" >}}

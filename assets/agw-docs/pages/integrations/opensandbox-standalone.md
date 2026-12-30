@@ -28,7 +28,7 @@ This integration uses Tunnel mode (`tunnelProtocol: connect`) rather than Route 
 ## Before you begin
 
 - {{< reuse "agw-docs/snippets/prereq-docker.md" >}} Use bridge networking.
-- Access to the `cr.agentgateway.dev/agentgateway:{{< reuse "agw-docs/versions/image-tag.md" >}}` container image (`v1.8.0+`, verified with `v1.8.1`).
+- Access to the `cr.agentgateway.dev/agentgateway:{{< reuse "agw-docs/versions/image-tag.md" >}}` container image.
 - Python 3.10+ with `opensandbox` and `opensandbox-server>={{< reuse "agw-docs/versions/opensandbox.md" >}}` installed (`uv pip install opensandbox "opensandbox-server>={{< reuse "agw-docs/versions/opensandbox.md" >}}"`).
 - {{< reuse "agw-docs/snippets/prereq-uv.md" >}}
 
@@ -216,7 +216,6 @@ Run the verification script from the [OpenSandbox agentgateway-egress example](h
 - **Sandbox cannot reach `host.docker.internal:3128` on Linux:** Run `docker inspect agentgateway-egress` and find `NetworkSettings.Networks.bridge.IPAddress`. Use that address in `egress.upstream_proxy.url` in `server.toml`, keeping the `http://` scheme and port `3128`.
 - **OpenSandbox server cannot connect to Docker:** Set `DOCKER_HOST` to your active Docker context socket before starting `opensandbox-server`.
 - **Blocked HTTPS destinations fail with a TLS error instead of HTTP `403` or `404`:** In Tunnel mode, agentgateway establishes the `CONNECT` tunnel before inspecting TLS SNI, so unmatched destinations fail during the TLS handshake.
-- **Outer HTTPS `CONNECT` with inner HTTP on port `80` fails on older releases:** Use agentgateway `v1.8.0` or newer, which fixes inner plaintext HTTP port handling under an outer HTTPS `CONNECT` listener ([agentgateway#4546](https://github.com/agentgateway/agentgateway/pull/4546)).
 
 ## Clean up
 
