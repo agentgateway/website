@@ -23,6 +23,7 @@ Native Gemini requests reach Gemini-family backends only:
 
 - The Gemini API
 - Vertex AI with a Gemini model
+- [Databricks]({{< link-hextra path="/integrations/llm/providers/databricks/" >}}) with a Gemini model
 - A custom provider that advertises the `generateContent` format
 
 A native Gemini request that is routed to any other provider is rejected with an unsupported-conversion error rather than translated.
