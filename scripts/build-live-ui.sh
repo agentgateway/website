@@ -38,12 +38,17 @@ cp "$SRC/mock-api.js" "$OUT/mock-api.js"
 printf 'window.__AGW_MOCK_MCP_TOOLS = %s;\n' "$(cat "$SRC/mcp-tools.json")" > "$OUT/mcp-tools.js"
 printf 'window.__AGW_MOCK_CATALOG = %s;\n' "$(cat "$SRC/catalog.json")" > "$OUT/catalog.js"
 
-# Load the mock before the UI bundle (module scripts run after classic ones).
+# Load the mock before the UI bundle (module scripts run after classic ones). Browsers may cache
+# these files for hours, and a mock from an older release crashes a newer UI, so each URL carries
+# a hash of the file's content.
 python3 - "$OUT/index.html" <<'PY'
-import sys
+import hashlib, os, sys
 path = sys.argv[1]
 html = open(path).read()
-tag = '<script src="/live-ui/mcp-tools.js"></script><script src="/live-ui/catalog.js"></script><script src="/live-ui/mock-api.js"></script>'
+def script(name):
+    data = open(os.path.join(os.path.dirname(path), name), 'rb').read()
+    return f'<script src="/live-ui/{name}?v={hashlib.sha256(data).hexdigest()[:10]}"></script>'
+tag = ''.join(map(script, ['mcp-tools.js', 'catalog.js', 'mock-api.js']))
 if 'mock-api.js' not in html:
     html = html.replace('<head>', '<head>\n    ' + tag, 1)
 open(path, 'w').write(html)
