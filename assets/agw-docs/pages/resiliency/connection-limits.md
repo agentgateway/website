@@ -5,7 +5,7 @@ You set both limits in the `frontend` section of an {{< reuse "agw-docs/snippets
 
 | Setting | What the limit counts | What happens over the limit |
 | -- | -- | -- |
-| `frontend.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. The minimum value is `1`. | The proxy returns a `503` response with the body `request limit exceeded`, and increments the `agentgateway_requests_shed_total` metric. |
+| `frontend.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. A request keeps its slot until the proxy sends the complete response. A streamed response, such as an LLM stream, counts against the limit for as long as the response streams. When the client closes a request early, the request releases its slot. The minimum value is `1`. | The proxy returns a `503` response with the body `request limit exceeded` and increments the `agentgateway_requests_shed_total` metric. A gRPC client gets the gRPC status `Unavailable`. |
 | `frontend.tcp.maxConnections` | Active client connections. The minimum value is `1`. | The proxy closes the new connection without a response, and increments the `agentgateway_downstream_connections_shed_total` metric. |
 
 1. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that allows 2 in-flight requests on the Gateway.
@@ -133,7 +133,7 @@ You set both limits in the top-level `frontendPolicies` section of the configura
 
 | Setting | What the limit counts | What happens over the limit |
 | -- | -- | -- |
-| `frontendPolicies.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. The minimum value is `1`. | Agentgateway returns a `503` response with the body `request limit exceeded`, and increments the `agentgateway_requests_shed_total` metric. |
+| `frontendPolicies.http.maxConcurrentRequests` | In-flight HTTP requests, including HTTP/1 requests and HTTP/2 streams. The minimum value is `1`. | Agentgateway returns a `503` response with the body `request limit exceeded` and increments the `agentgateway_requests_shed_total` metric. |
 | `frontendPolicies.tcp.maxConnections` | Active client connections. The minimum value is `1`. | Agentgateway closes the new connection without a response, and increments the `agentgateway_downstream_connections_shed_total` metric. |
 
 ## Before you begin

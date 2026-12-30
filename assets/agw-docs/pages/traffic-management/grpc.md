@@ -191,7 +191,11 @@ Steps to set up the sample gRPC service:
 
 ## Verify the gRPC route {#verify-grpcroute}
 
-Verify that the gRPC route to the echo service is working. The steps vary whether your Gateway is exposed with a LoadBalancer service or set up for local testing only. 
+Verify that the gRPC route to the echo service is working. The steps vary whether your Gateway is exposed with a LoadBalancer service or set up for local testing only.
+
+{{< version exclude-if="1.0.x,1.1.x,1.2.x" >}}
+The GRPCRoute matches only the `Ping` method and the reflection service. A call to a method that no rule matches, such as `yages.Echo/Reverse`, does not reach the echo service. Instead, the client gets the gRPC status `Unimplemented` with the message `route not found`.
+{{< /version >}}
 
 {{< tabs >}}
 {{% tab name="Cloud Provider LoadBalancer" %}}
