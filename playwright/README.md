@@ -121,6 +121,10 @@ When a new agentgateway release ships a changed UI and you need to refresh the d
    - `dismissWelcome(page)` — clears the first-run "Welcome to Agentgateway" overlay.
    - `selectTool(page, 'echo')` — picks a tool in the MCP playground's dropdown.
    - `maskSession(page)` — masks the dynamic MCP session id so it doesn't break diffs.
+   - `savedMessageGone(page)` — waits until the floating "Configuration saved" message fades out.
+     Call it before a capture that follows a save or **Apply CORS**.
+   - `openAddModel`, `envKey`, `continueStep`, `openStep`, `group`, `fillRows` — drive the 1.9
+     wizards and step forms.
    ```ts
    import { test, expect, dismissWelcome, maskSession } from '../fixtures/test';
 
@@ -176,6 +180,10 @@ runs the image with any one fixture named by `FIXTURE` (`CAPTURE_MODE=fixture`).
   in `fixtures/test.ts`, which must match the content's version gate). On an older
   `DOC_VERSION`, `playwright.config.ts` starts no UI and every test skips, so a fixture that an
   older released image cannot load never stalls the nightly.
+- The 1.9 UI has step forms and an Add model wizard. A capture that works only there calls
+  `stepFormsOnly()`, and one that supports both UIs branches on `hasStepForms()`. When every
+  capture of a mode needs 1.9, list the mode in `MODE_SINCE` in `scripts/run-all.mjs`. The
+  nightly then skips it on older lines and keeps their committed baselines.
 - Until 1.7 ships, only `main` captures, so the images exist only as
   `assets/img/main/<name>.png`. Pages still reference the bare `img/<name>.png`, and the theme
   resolves the `main` override.
@@ -307,7 +315,8 @@ Screenshots are pixel-compared, so captures must be byte-stable across runs:
     Set `PETSTORE_REAL=1` to use the real container instead (fine on native amd64, e.g. CI).
   `server-everything` (via `npx`) is deterministic enough to use directly.
 - **First-run overlay.** A "Welcome to Agentgateway" overlay (`.startup-shell`) intercepts
-  clicks when the gateway has no config — always `dismissWelcome(page)` after `goto`.
+  clicks when the gateway has no config — always `dismissWelcome(page)` after `goto`. Only the home
+  page, `/ui/`, can show it, so on other routes the helper returns at once.
 - **Pin viewport/scale.** Set in `playwright.config.ts` (1440×900, deviceScaleFactor 1).
   Don't change these casually; every baseline would shift. Note that the two projects spread
   `devices['Desktop Chrome']`, whose own 1280×720 viewport wins over the top-level value — the
@@ -372,6 +381,19 @@ that being a problem:
 - **Failed modes add no images.** A mode can rewrite some baselines before a later test fails.
   In CI, `run-all.mjs` resets a failed mode's baselines for that version to their committed
   state, so `sync-docs` and the refresh PR see only images from modes that passed.
+- **The run stays inside the 2-hour job limit.** If GitHub cancels the job, the PR step never
+  runs and the images from the passing modes are lost too. Because a failed mode keeps no images,
+  `run-all.mjs` stops a mode after `CAPTURE_MAX_FAILURES` failed tests (3 in CI; Playwright's
+  `--max-failures`), so only a mode's first failures show in the log. It also starts no mode
+  after `CAPTURE_DEADLINE`, 95 minutes after the capture step starts, and reports the modes left
+  as skipped. To list every failure, run the workflow manually with `max_failures` set to `0`.
+  Locally, both env vars are unset unless you set them, so every test runs.
+- **The standalone workflow skips images from failed or timed-out modes.** After cleanup,
+  `run-all.mjs` lists their snapshot folders in a temporary status file for each version.
+  `sync-docs` leaves these images untouched. For `main`, it also skips folders that failed on
+  `latest` so stale comparisons cannot create or remove overrides. If capture stops before
+  writing the file, the workflow aborts before opening a PR because raw baselines may be
+  incomplete. Local syncs ignore workflow status, including after a single-spec capture.
 - If the regenerated images differ from `main`, it opens (or updates) a PR titled
   **"[Automated] Refresh product-UI screenshots"** on branch `playwright/screenshot-refresh`.
   If nothing changed, no PR is created. **Review the image diffs in the PR before merging** —
@@ -390,7 +412,7 @@ setup the `reference-docs` workflow uses.
 |---|---|
 | `playwright.config.ts` | `webServer` launcher selection (`CAPTURE_MODE` → `SCRIPT_FOR`), light/dark projects, viewport, diff tolerance |
 | `docs-image-map.json` | Screenshot name → `{ light, dark? }` `assets/img/` destinations |
-| `fixtures/test.ts` | Per-project theme seeding; `dismissWelcome` / `maskSession` / `selectTool` helpers |
+| `fixtures/test.ts` | Per-project theme seeding; `dismissWelcome` / `maskSession` / `selectTool` helpers; version gates (`uiTabsOnly`, `stepFormsOnly`) and 1.9 form helpers |
 | `fixtures/*-config.yaml` | Per-mode gateway configs (mcp, a2a, llm, virtual, openapi, jwt) + `standalone-config.yaml` (for `AGENTGATEWAY_BIN`) |
 | `fixtures/petstore-openapi.json` | Bundled Swagger Petstore spec served by the openapi mock |
 | `tests/smoke.spec.ts` `tests/landing.spec.ts` `tests/cel.spec.ts` | No-backend captures (run under `test:standalone`) |
@@ -401,7 +423,7 @@ setup the `reference-docs` workflow uses.
 | `tests/jwt.spec.ts` | Playground with a JWT in the Authorization header |
 | `tests/a2a-traffic.spec.ts` | A2A config shown as a Traffic route/listener (no A2A playground in the new UI) |
 | `tests/llm-playground.spec.ts` | LLM playground against the mock provider |
-| `tests/llm-add-model.spec.ts` | The Add model drawer filled in for each supported provider, one capture per provider tab in the standalone LLM quickstart. Runs under `CAPTURE_MODE=llm`; the form is client-side, so it never saves and needs no provider key |
+| `tests/llm-add-model.spec.ts` | The Add model drawer filled in for each supported provider, one capture per provider tab in the standalone LLM quickstart through 1.8. From 1.9, only OpenAI. Runs under `CAPTURE_MODE=llm`; the form is client-side, so it never saves and needs no provider key |
 | `tests/logs.spec.ts` | LLM > Logs list and a call's Trajectory + Conversation detail. Runs under `CAPTURE_MODE=costs`; **main only** |
 | `tests/tour.spec.ts` | The UI tour in `setup/ui/launch-ui`: Traffic Gateways and Routes, the route drawer's policies, LLM Models and Policies, MCP Servers and Policies, and Client Setup. Runs under `CAPTURE_MODE=tour` against `fixtures/tour-config.yaml` |
 | `tests/traffic-drawers.spec.ts` | Add gateway and Add route drawers filled in (never saved) for the standalone gateways and routes guides, plus a route's weighted backends for the backends guide. Runs under `CAPTURE_MODE=tour` |

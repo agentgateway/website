@@ -41,12 +41,15 @@ You can configure agentgateway in the UI or in your configuration file.
 Agentgateway is already running with the new configuration, so skip Step 2.
 {{% /tab %}}
 {{% tab name="Config file" %}}
-Create a `config.yaml` that exposes an OpenAI-compatible endpoint on port 3000 and forwards requests to OpenAI.
+Create a `config.yaml` that exposes an OpenAI-compatible endpoint and the UI on port 3000, and forwards requests to OpenAI.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 3000
+ui: {}
 llm:
-  port: 3000
   models:
   - name: "*"
     provider: openAI
@@ -60,11 +63,11 @@ For other providers, see the [LLM providers guide]({{< link-hextra path="/integr
 
 ### Step 2: Start agentgateway
 
-{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+{{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
 ```sh
 export OPENAI_API_KEY='<your-api-key>'
-ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+agentgateway -f config.yaml
 ```
 
 Example output:
@@ -103,7 +106,7 @@ The following table describes each environment variable:
 
 ### Step 5: Verify the request reached agentgateway
 
-Watch the agentgateway logs as you send chat messages, or open the [agentgateway UI](http://localhost:15000/ui) to review live traffic. You should see a log entry similar to:
+Watch the agentgateway logs as you send chat messages, or open the [agentgateway UI](http://localhost:3000/ui) to review live traffic. You should see a log entry similar to:
 
 ```
 info  request gateway=default/default listener=llm route=internal/model:* endpoint=api.openai.com:443 http.method=POST http.path=/v1/chat/completions http.status=200 protocol=llm gen_ai.operation.name=chat gen_ai.provider.name=openai gen_ai.request.model=gpt-4o gen_ai.usage.input_tokens=4419 gen_ai.usage.output_tokens=10 duration=2195ms

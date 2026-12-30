@@ -30,7 +30,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
    ```
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
-3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
+3. Open **LLM** > **Models**, such as [http://localhost:4000/ui/llm/models](http://localhost:4000/ui/llm/models), and click **Add model**.
 4. Under **Provider**, click **Databricks**.
 5. Under **Connect**, keep **Access token** for the **Databricks credentials**. Select **Read from an environment variable** for the token, and enter `DATABRICKS_TOKEN`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
 6. In the **Workspace** field, enter your workspace host, such as `my-workspace.cloud.databricks.com`.

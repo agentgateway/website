@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test';
-import { test, expect, dismissWelcome, uiTabsOnly, blurAll } from '../fixtures/test';
+import { test, expect, dismissWelcome, uiTabsOnly, hasStepForms, blurAll } from '../fixtures/test';
 
 /**
  * Captures for the 1.7 UI features:
@@ -23,13 +23,31 @@ const DRAWER_PARK = { x: 900, y: 600 };
 // The empty space under the settings sub-page list.
 const PAGE_PARK = { x: 330, y: 650 };
 
+/**
+ * Show the fixture's keys as shared (global) keys, which is what the 1.9 guides create on
+ * Access > API Keys. The fixture keeps them in llm.policies.apiKey, the only place that 1.8 reads.
+ */
+async function shareKeys(page: Page) {
+  await page.route('**/api/config/resources/*.apiKey', async (route) => {
+    const shared = route.request().url().endsWith('identity.apiKey');
+    const response = await route.fetch({ url: route.request().url().replace('identity.apiKey', 'llm.apiKey') });
+    const json = await response.json();
+    json.resources = shared
+      ? json.resources.map((item: object) => ({ ...item, kind: 'identity.apiKey' }))
+      : [];
+    await route.fulfill({ response, json });
+  });
+}
+
 async function editKey(page: Page, name: string) {
-  await page.goto('/ui/llm/keys');
+  if (hasStepForms()) await shareKeys(page);
+  await page.goto(hasStepForms() ? '/ui/access/api-keys' : '/ui/llm/keys');
   await page.waitForLoadState('networkidle');
   await dismissWelcome(page);
   await page.getByRole('row', { name: new RegExp(`^${name}\\b`) }).getByRole('button', { name: 'Edit key' }).click();
-  const drawer = page.getByRole('dialog', { name: 'Edit virtual key' });
-  await expect(drawer.getByRole('heading', { name: 'Edit virtual key' })).toBeVisible();
+  const title = hasStepForms() ? 'Edit global API key' : 'Edit virtual key';
+  const drawer = page.getByRole('dialog', { name: title });
+  await expect(drawer.getByRole('heading', { name: title })).toBeVisible();
   return drawer;
 }
 
@@ -77,6 +95,7 @@ test.describe('UI tabs: 1.7 UI features', () => {
 
   // launch.md, "Edit a resource as YAML", step 3: the banner after the key field is deleted.
   test('raw mode invalid', async ({ page }) => {
+    test.skip(hasStepForms(), 'the 1.9 guide describes this banner without an image');
     const drawer = await editKey(page, 'bob-key');
     await openRaw(drawer);
     // Clear the first line (`key: ...`) and join the empty line away. Home and Shift+End rather
@@ -112,6 +131,7 @@ test.describe('UI tabs: 1.7 UI features', () => {
 
   // launch.md, "Generate LLM client settings": the Continue recipe.
   test('client setup continue', async ({ page }) => {
+    test.skip(hasStepForms(), 'the 1.9 tour has no Client Setup image');
     await page.goto('/ui/llm/client-setup');
     await page.waitForLoadState('networkidle');
     await dismissWelcome(page);

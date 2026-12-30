@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+#
+# Fixture for tests/ui-tabs-j.spec.ts: the Access > API Keys and Access > Authentication pages, docs
+# 1.9 and later. The top-level apiKeys list starts in 1.9, so earlier images reject this file, and
+# scripts/run-all.mjs runs the mode only from 1.9 (MODE_SINCE).
+#
+# Nothing here is ever called and nothing is saved, so the provider key is a throwaway literal and
+# no backend runs.
+#
+#   - config.database: a key budget requires it.
+#   - gateways.default.apiKey: turns on the API keys method. LLM and MCP both accept it.
+#   - apiKeys: one key with only metadata, and one with a model list and a budget, so the list shows
+#     a value in every column.
+config:
+  database:
+    url: sqlite:///config/agw.db
+gateways:
+  default:
+    port: 4000
+    apiKey:
+      mode: permissive
+apiKeys:
+- key: vk-alice-4f9c2a
+  metadata:
+    name: alice
+    user: alice
+    team: research
+- key: vk-ci-8d21f0b7
+  metadata:
+    name: ci-pipeline
+    team: platform
+  allowedModels:
+  - "gpt-5*"
+  budgets:
+  - name: daily-spend
+    limit:
+      unit: USD
+      amount: 5
+    window:
+      rolling: 24h
+    onBudgetExceeded: Block
+llm:
+  policies:
+    requireAuthentication: [apiKey]
+  models:
+  - name: "*"
+    provider: openAI
+    params:
+      apiKey: "sk-fixture-not-a-real-key"
+mcp:
+  policies:
+    requireAuthentication: [apiKey]
+  targets:
+  - name: time
+    mcp:
+      host: http://mcp-time.example.com:3011/mcp

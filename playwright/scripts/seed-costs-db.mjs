@@ -148,29 +148,19 @@ CONVERSATIONS.forEach((c, i) => {
       `${cost.toFixed(8)},'${c.user}','${c.group}','${c.agent}',1,'${attrs}')`,
   );
 
-  // OpenAI-shaped payloads. The prompt is the whole loop history, which is what gives the
-  // Trajectory its input / model / tool-call / tool-result lanes.
-  const prompt = {
-    messages: [
-      { role: 'system', content: c.system },
-      { role: 'user', content: c.question },
-      {
-        role: 'assistant',
-        content: null,
-        tool_calls: [
-          {
-            id: `call_${c.id}`,
-            type: 'function',
-            function: { name: c.tool, arguments: JSON.stringify(c.toolArgs) },
-          },
-        ],
-      },
-      { role: 'tool', name: c.tool, tool_call_id: `call_${c.id}`, content: c.toolResult },
-    ],
-  };
-  const completion = {
-    choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: c.answer } }],
-  };
+  // The gateway stores every provider's messages in one normalized form: a role and typed parts.
+  // The Prompt column and the turn badge in the Logs list read only this form. The prompt is the
+  // whole loop history, which is what gives the Trajectory its input / model / tool-call /
+  // tool-result lanes.
+  const text = (role, value) => ({ role, parts: [{ type: 'text', text: value }] });
+  const call = { id: `call_${c.id}`, name: c.tool };
+  const prompt = [
+    text('system', c.system),
+    text('user', c.question),
+    { role: 'assistant', parts: [{ type: 'toolCall', ...call, arguments: c.toolArgs }] },
+    { role: 'tool', parts: [{ type: 'toolResult', ...call, content: c.toolResult }] },
+  ];
+  const completion = [text('assistant', c.answer)];
   payloadRows.push(`('${c.id}','${esc(prompt)}','${esc(completion)}')`);
 });
 

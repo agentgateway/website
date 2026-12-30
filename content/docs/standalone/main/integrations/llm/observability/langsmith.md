@@ -40,6 +40,7 @@ Whether the UI can save depends on your storage mode. For more information, see 
    gateways:
      default:
        port: 3000
+   ui: {}
    routes:
    - backends:
      - ai:
@@ -53,12 +54,12 @@ Whether the UI can save depends on your storage mode. For more information, see 
    EOF
    ```
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
-3. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click **Tracing**.
+3. Open the **Settings** > **Observability** page, such as [http://localhost:3000/ui/settings/observability](http://localhost:3000/ui/settings/observability), and click **Tracing**.
 4. In the **Tracing** drawer, configure the following fields.
    1. **Host**: Enter `api.smith.langchain.com:443`.
    2. Click **Backend policies**, and add the following policies.

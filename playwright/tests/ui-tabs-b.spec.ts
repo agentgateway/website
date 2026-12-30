@@ -1,5 +1,11 @@
-import { type Page } from '@playwright/test';
-import { test, expect, dismissWelcome, uiTabsOnly, escapeRegExp, openAddModel, scrollDrawerTo, dropdownValue, segment, textField } from '../fixtures/test';
+import { type Locator, type Page } from '@playwright/test';
+import {
+  test, expect, dismissWelcome, stepFormsOnly, blurAll, openModels, openAddModel, envKey, continueStep, customMatch,
+  explicitModel, fillCombo, scrollDrawerTo, segment, textField, group,
+} from '../fixtures/test';
+
+// The dimmed page behind the drawer, so no button keeps a hover shade or shows its tooltip.
+const PARK = { x: 5, y: 700 };
 
 /**
  * "UI" tab captures for the standalone LLM core guides (docs 1.7 and later):
@@ -11,7 +17,7 @@ import { test, expect, dismissWelcome, uiTabsOnly, escapeRegExp, openAddModel, s
  *   - llm/virtual-models.md: Weighted, Failover, and Conditional routing (Add virtual model).
  *   - llm/transformations.md: the request and the final transformation (Edit model).
  *   - llm/cost-controls/budget-limits/per-key.md: a key with a budget, and a key's model access.
- *   - assets/agw-docs/standalone/cost-catalog.md: Custom costs in edit mode.
+ *   - assets/agw-docs/standalone/cost-catalog.md: the Add custom cost drawer.
  *
  * Runs under CAPTURE_MODE=fixture FIXTURE=ui-tabs-b.yaml. The fixture has the models that the
  * virtual model dropdowns list, the "*" model that the transformation steps edit, strict API key
@@ -29,30 +35,18 @@ import { test, expect, dismissWelcome, uiTabsOnly, escapeRegExp, openAddModel, s
  * ui-llm-costs-custom.png.
  */
 
-async function openModels(page: Page): Promise<void> {
-  await page.goto('/ui/llm/models');
-  await dismissWelcome(page);
-  await expect(page.getByRole('button', { name: 'Add model', exact: true })).toBeVisible();
-}
-
-async function envVar(page: Page, name: string): Promise<void> {
-  await segment(page, 'Env var').click();
-  const input = page.getByPlaceholder('ENV_VAR_NAME');
-  await input.fill(name);
-  await input.blur();
-  await expect(input).toHaveValue(name);
-}
-
-async function modelMatch(page: Page, value: string): Promise<void> {
-  const input = textField(page, { name: /^Incoming model match/ });
-  await input.fill(value);
-  await expect(input).toHaveValue(value);
-}
-
-async function pickOption(page: Page, combobox, option: string): Promise<void> {
-  await combobox.click();
-  await page.getByRole('option', { name: option, exact: true }).click();
-  await expect(dropdownValue(combobox)).toHaveText(new RegExp(escapeRegExp(option)));
+/**
+ * Hide the fixture's "*" model from the UI. The catch-all guide adds the first "*" model, and with
+ * one already there the form shows "A model named * already exists". The transformation captures
+ * need that model, so it stays in the fixture.
+ */
+async function withoutCatchAll(page: Page): Promise<void> {
+  await page.route('**/api/config/resources/llm.model', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.resources = json.resources.filter((item: { id: string }) => item.id !== '*');
+    await route.fulfill({ response, json });
+  });
 }
 
 async function openAddVirtualModel(page: Page, name: string) {
@@ -61,6 +55,16 @@ async function openAddVirtualModel(page: Page, name: string) {
   const drawer = page.getByRole('dialog', { name: 'Add virtual model' });
   await textField(drawer, { name: 'Virtual model name' }).fill(name);
   return drawer;
+}
+
+/** Pick the model in a virtual model's nth Model combobox. Its label is the same in every row. */
+async function pickModel(scope: Locator, index: number, model: string): Promise<void> {
+  const page = scope.page();
+  const box = scope.getByRole('combobox', { name: 'Model', exact: true }).nth(index);
+  await box.fill(model);
+  await page.getByRole('option', { name: new RegExp(`(^|\\s)${model}$`) }).first().click();
+  await expect(box).toHaveValue(model);
+  await expect(box).toHaveAttribute('aria-expanded', 'false');
 }
 
 /**
@@ -80,26 +84,31 @@ async function fillCel(page: Page, editor, value: string): Promise<void> {
   await expect(editor.locator('.view-lines')).toHaveText(value);
 }
 
-async function openTransformations(page: Page) {
+async function openTransformations(page: Page, section: 'Transformation' | 'Final transformation') {
   await openModels(page);
-  await page.getByRole('row', { name: /^\* OpenAI/ }).getByRole('button', { name: 'Edit model' }).click();
-  const drawer = page.getByRole('dialog');
+  await page.getByRole('row', { name: /^(OpenAI )?\* / }).getByRole('button', { name: 'Edit model' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Edit model' });
   await drawer.getByRole('button', { name: /^Advanced/ }).click();
-  await drawer.getByRole('button', { name: /^Model policies/ }).click();
+  await drawer.getByRole('button', { name: new RegExp(`^${section} `) }).click();
   return drawer;
 }
 
-async function addCelField(section, field: string, expr: string): Promise<void> {
-  await textField(section, { name: 'field name' }).fill(field);
-  await textField(section, { name: 'CEL expression' }).fill(expr);
-  await section.getByRole('button', { name: 'Add', exact: true }).click();
+/** Fill the field rows of the open transformation section. */
+async function fillFields(drawer: Locator, rows: Array<[field: string, expression: string]>): Promise<void> {
+  const names = drawer.getByRole('textbox', { name: 'Field name', exact: true });
+  const values = drawer.getByRole('textbox', { name: 'CEL expression', exact: true });
+  for (const [i, [name, expression]] of rows.entries()) {
+    if (i > 0) await drawer.getByRole('button', { name: 'Add field', exact: true }).click();
+    await names.nth(i).fill(name);
+    await values.nth(i).fill(expression);
+  }
 }
 
 async function openNewKey(page: Page) {
-  await page.goto('/ui/llm/keys');
+  await page.goto('/ui/access/api-keys');
   await dismissWelcome(page);
   await page.getByRole('button', { name: 'New key' }).first().click();
-  const drawer = page.getByRole('dialog', { name: 'Create virtual key' });
+  const drawer = page.getByRole('dialog', { name: 'Create global API key' });
   await expect(drawer).toBeVisible();
   return drawer;
 }
@@ -108,141 +117,141 @@ async function customKey(page: Page, drawer, name: string, value: string): Promi
   await textField(drawer, { name: 'Name', exact: true }).fill(name);
   await drawer.getByRole('combobox', { name: 'Key value' }).click();
   await page.getByRole('option', { name: 'Use custom key' }).click();
-  await textField(drawer, { name: 'Key value' }).fill(value);
+  await drawer.getByRole('textbox', { name: 'Key value' }).fill(value);
 }
 
 test.describe('UI tabs: LLM core', () => {
-  uiTabsOnly();
+  stepFormsOnly();
 
-  // llm/about.md, "Catch-all" (also referenced from codex, chatbot-ui, and ui-openai-port-3000.md): OpenAI, "*", env var.
+  // llm/about.md, "Catch-all" (also referenced from codex, chatbot-ui, and
+  // ui-openai-port-3000.md), at the Models step: OpenAI, "*", env var.
   test('model passthrough', async ({ page }) => {
+    await withoutCatchAll(page);
     const drawer = await openAddModel(page, 'OpenAI');
-    await modelMatch(page, '*');
-    await envVar(page, 'OPENAI_API_KEY');
-    await expect(segment(drawer, 'Incoming model')).toBeChecked();
+    await envKey(drawer, 'OPENAI_API_KEY');
+    await continueStep(drawer);
+    await customMatch(drawer, '*');
+    await expect(segment(drawer, 'Same as requested')).toBeChecked();
+    await expect(drawer.getByText(/already exists/)).toHaveCount(0);
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-model-passthrough.png');
   });
 
-  // llm/about.md, "Provider prefix" (also referenced from llm/api-keys.md): the default openai/* match and Strip openai/.
+  // llm/about.md, "Provider prefix" (also referenced from llm/api-keys.md), at the Models step: All
+  // models, which matches openai/* and strips the prefix.
   test('model prefixed passthrough', async ({ page }) => {
     const drawer = await openAddModel(page, 'OpenAI');
-    await expect(textField(page, { name: /^Incoming model match/ })).toHaveValue('openai/*');
-    await envVar(page, 'OPENAI_API_KEY');
-    await expect(drawer.getByRole('button', { name: 'Strip openai/', exact: true })).toHaveClass(/active/);
+    await envKey(drawer, 'OPENAI_API_KEY');
+    await continueStep(drawer);
+    await expect(segment(drawer, 'All models')).toBeChecked();
+    await expect(drawer.getByText('openai/*', { exact: true })).toBeVisible();
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-model-prefixed.png');
   });
 
   // llm/about.md, "Custom model name": fast, with gpt-5.4-nano as the explicit model.
   test('model alias', async ({ page }) => {
     const drawer = await openAddModel(page, 'OpenAI');
-    await modelMatch(page, 'fast');
-    await envVar(page, 'OPENAI_API_KEY');
-    await segment(drawer, 'Explicit').click();
-    const outgoing = textField(drawer, { name: 'Explicit outgoing model' });
-    await outgoing.fill('gpt-5.4-nano');
-    // The field is a combobox: picking the option is what closes its menu.
-    const menu = page.getByRole('listbox', { name: 'Explicit outgoing model' });
-    if (await menu.isVisible().catch(() => false)) {
-      await menu.getByRole('option', { name: /(^|\s)gpt-5\.4-nano$/ }).first().click();
-    }
-    await outgoing.blur();
-    await expect(menu).toBeHidden();
-    // The combobox keeps its focus ring after blur(); clicking the drawer title moves focus off it.
-    await drawer.getByRole('heading', { name: 'Add model' }).click();
-    await expect(outgoing).toHaveValue('gpt-5.4-nano');
+    await envKey(drawer, 'OPENAI_API_KEY');
+    await continueStep(drawer);
+    await customMatch(drawer, 'fast');
+    await explicitModel(drawer, 'gpt-5.4-nano');
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-model-alias.png');
   });
 
-  // llm/about.md, "Exact model name": OpenAI, gpt-5.6-luna, env var, Incoming model.
+  // llm/about.md, "Exact model name": OpenAI, One model, gpt-5.6-luna, env var.
   test('model exact name', async ({ page }) => {
     const drawer = await openAddModel(page, 'OpenAI');
-    await modelMatch(page, 'gpt-5.6-luna');
-    await envVar(page, 'OPENAI_API_KEY');
-    await expect(segment(drawer, 'Incoming model')).toBeChecked();
+    await envKey(drawer, 'OPENAI_API_KEY');
+    await continueStep(drawer);
+    await segment(drawer, 'One model').click();
+    await fillCombo(drawer, 'Model name', 'gpt-5.6-luna');
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-model-exact.png');
   });
 
-  // llm/about.md, "Provider prefix", step 6: Anthropic gets the anthropic/* match and
-  // Strip anthropic/. Not a docs image; it checks the claim in the step.
+  // llm/about.md, "Provider prefix": Anthropic gets the anthropic/* match and strips the prefix.
+  // Not a docs image; it checks the claim in the step.
   test('model provider prefix anthropic', async ({ page }) => {
     const drawer = await openAddModel(page, 'Anthropic');
-    await expect(textField(page, { name: /^Incoming model match/ })).toHaveValue('anthropic/*');
-    await expect(drawer.getByRole('button', { name: 'Strip anthropic/', exact: true })).toHaveClass(/active/);
+    await envKey(drawer, 'ANTHROPIC_API_KEY');
+    await continueStep(drawer);
+    await expect(drawer.getByText('anthropic/*', { exact: true })).toBeVisible();
+    await expect(drawer.getByText(/Matches, strips/)).toBeVisible();
   });
 
   // llm/virtual-models.md, "Weighted routing": smart, 90/10 between primary and fallback.
   test('virtual model weighted', async ({ page }) => {
     const drawer = await openAddVirtualModel(page, 'smart');
-    const models = drawer.getByRole('combobox', { name: 'Model' });
-    await pickOption(page, models.nth(0), 'gpt-4o-primary');
-    const weights = drawer.getByRole('spinbutton', { name: 'Weight' });
+    const targets = group(drawer, 'Weighted targets');
+    await pickModel(targets, 0, 'gpt-4o-primary');
+    const weights = targets.getByRole('spinbutton', { name: 'Weight' });
     await weights.nth(0).fill('90');
-    await drawer.getByRole('button', { name: 'Add target', exact: true }).click();
-    await pickOption(page, models.nth(1), 'gpt-4o-fallback');
+    await targets.getByRole('button', { name: 'Add target', exact: true }).click();
+    await pickModel(targets, 1, 'gpt-4o-fallback');
     await weights.nth(1).fill('10');
-    await weights.nth(1).blur();
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-virtual-model-weighted.png');
   });
 
-  // llm/virtual-models.md, "Failover routing": resilient, primary then a two-target backup group.
+  // llm/virtual-models.md, "Failover routing": resilient, primary then a two-model fallback step.
   test('virtual model failover', async ({ page }) => {
     const drawer = await openAddVirtualModel(page, 'resilient');
     await segment(drawer, 'Failover').click();
-    const models = drawer.getByRole('combobox', { name: 'Model' });
-    await pickOption(page, models.nth(0), 'claude-primary');
-    await drawer.getByRole('button', { name: 'Add fallback group', exact: true }).click();
-    await pickOption(page, models.nth(1), 'claude-backup-a');
-    await drawer.getByRole('button', { name: 'Add target', exact: true }).last().click();
-    await pickOption(page, models.nth(2), 'claude-backup-b');
-    await scrollDrawerTo(drawer, drawer.getByText('Routing strategy', { exact: true }));
+    const steps = group(drawer, 'Try in order');
+    await pickModel(steps, 0, 'claude-primary');
+    await drawer.getByRole('button', { name: 'Add fallback', exact: true }).click();
+    await pickModel(steps, 1, 'claude-backup-a');
+    await steps.getByRole('button', { name: 'Add a model to this step' }).last().click();
+    await pickModel(steps, 2, 'claude-backup-b');
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-virtual-model-failover.png');
   });
 
   // llm/virtual-models.md, "Conditional routing": adaptive, free -> openai-fast, pro ->
-  // openai-smart. Two captures: each rule card is tall, so both do not fit in one view.
+  // openai-smart. Two captures, one per rule that the steps add.
   test('virtual model conditional', async ({ page }) => {
     const drawer = await openAddVirtualModel(page, 'adaptive');
     await segment(drawer, 'Conditional').click();
-    // Pick the target models BEFORE typing a condition. With the fixture's "*" model as the
-    // default target, typing in any Condition first crashes the drawer ("Something went
-    // wrong!", TypeError reading 'trim' of undefined) in latest-dev 0.0.0-alpha.9a5a2a8b.
-    const targets = drawer.getByRole('combobox', { name: 'Target model' });
-    await pickOption(page, targets.nth(0), 'openai-fast');
-    await pickOption(page, targets.nth(1), 'openai-smart');
-    const editors = drawer.locator('.monaco-editor');
-    await fillCel(page, editors.nth(0), 'request.headers["x-tier"] == "free"');
-    await fillCel(page, editors.nth(1), 'request.headers["x-tier"] == "pro"');
-    // Clicking the drawer title moves focus out of the editor, so no text cursor shows.
+    const rules = group(drawer, 'Rules');
+    // Pick the model BEFORE typing the condition, so that the CEL suggestions never cover the list.
+    await pickModel(rules, 0, 'openai-fast');
+    await fillCel(page, rules.locator('.monaco-editor').nth(0), 'request.headers["x-tier"] == "free"');
     await drawer.getByRole('heading', { name: 'Add virtual model' }).click();
-    await expect(drawer.getByText('Rule 2', { exact: true })).toBeVisible();
-
-    await scrollDrawerTo(drawer, drawer.getByText('Routing strategy', { exact: true }));
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-virtual-model-conditional.png');
 
-    await scrollDrawerTo(drawer, drawer.getByText('Rule 2', { exact: true }));
+    await rules.getByRole('button', { name: 'Add rule', exact: true }).click();
+    await pickModel(rules, 1, 'openai-smart');
+    await fillCel(page, rules.locator('.monaco-editor').nth(1), 'request.headers["x-tier"] == "pro"');
+    await drawer.getByRole('heading', { name: 'Add virtual model' }).click();
+    await scrollDrawerTo(drawer, rules);
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-virtual-model-conditional-rule-2.png');
   });
 
-  // llm/transformations.md, "Configure LLM request transformations": max_tokens capped at 10.
+  // llm/transformations.md, "Configure LLM request transformations": both completion limits capped at 10.
   test('model transformation', async ({ page }) => {
-    const drawer = await openTransformations(page);
-    await drawer.getByRole('button', { name: /^Transformation/ }).click();
-    const section = drawer.locator('section, div').filter({ has: page.getByText('LLM request fields') }).last();
-    await addCelField(section, 'max_tokens', 'min(llmRequest.max_tokens, 10)');
-    await expect(drawer.getByText('min(llmRequest.max_tokens, 10)')).toBeVisible();
-    await scrollDrawerTo(drawer, drawer.getByRole('button', { name: /^Model policies/ }));
+    const drawer = await openTransformations(page, 'Transformation');
+    await fillFields(drawer, [
+      ['max_tokens', 'min(llmRequest.max_tokens, 10)'],
+      ['max_completion_tokens', 'min(llmRequest.max_completion_tokens, 10)'],
+    ]);
+    await scrollDrawerTo(drawer, drawer.getByRole('button', { name: /^Advanced/ }));
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-model-transformation.png');
   });
 
   // llm/transformations.md, "Transform requests after provider conversion": finalTransformation fields.
   test('model final transformation', async ({ page }) => {
-    const drawer = await openTransformations(page);
-    await drawer.getByRole('button', { name: /^Final transformation/ }).click();
-    const section = drawer.locator('section, div').filter({ has: page.getByText('Provider request fields') }).last();
-    await addCelField(section, 'max_completion_tokens', 'min(llmRequest.max_completion_tokens, 10)');
-    await addCelField(section, 'reasoning_effort', 'fail("remove")');
-    await expect(drawer.getByText('fail("remove")')).toBeVisible();
-    await scrollDrawerTo(drawer, drawer.getByRole('button', { name: /^Model policies/ }));
+    const drawer = await openTransformations(page, 'Final transformation');
+    await fillFields(drawer, [
+      ['max_completion_tokens', 'min(llmRequest.max_completion_tokens, 10)'],
+      ['reasoning_effort', 'fail("remove")'],
+    ]);
+    await scrollDrawerTo(drawer, drawer.getByRole('button', { name: /^Advanced/ }));
+    await blurAll(page, PARK);
     await expect(page).toHaveScreenshot('ui-llm-model-final-transformation.png');
   });
 
@@ -259,9 +268,9 @@ test.describe('UI tabs: LLM core', () => {
     const amount = budget.getByRole('spinbutton', { name: 'Budget 1 amount' });
     await amount.fill('0.008');
     await segment(budget, 'USD').click();
-    await budget.getByRole('button', { name: /^Block requests/ }).click();
+    await segment(budget, /^Block requests/).click();
     await amount.blur();
-    await expect(budget.getByRole('button', { name: /^Block requests/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(segment(budget, /^Block requests/)).toBeChecked();
     await scrollDrawerTo(drawer, drawer.getByRole('button', { name: /^Budgets/ }));
     await expect(page).toHaveScreenshot('ui-llm-key-budget.png');
   });
@@ -283,22 +292,20 @@ test.describe('UI tabs: LLM core', () => {
     await expect(page).toHaveScreenshot('ui-llm-key-model-access.png');
   });
 
-  // assets/agw-docs/standalone/cost-catalog.md, "Override catalog entries", UI tab: an
-  // openai/gpt-4o-mini row in Custom costs, before Save.
+  // assets/agw-docs/standalone/cost-catalog.md, "Override catalog entries", UI tab: custom rates for
+  // openai gpt-4o-mini, before Save custom rates.
   test('custom costs', async ({ page }) => {
     await page.goto('/ui/llm/costs');
     await dismissWelcome(page);
-    await expect(page.getByRole('heading', { name: 'Custom costs' })).toBeVisible();
-    await page.getByRole('button', { name: 'Edit', exact: true }).click();
-    await page.getByRole('button', { name: 'Add model cost' }).click();
-    const row = page.getByRole('row', { name: 'Remove custom cost' }).last();
-    const cells = row.getByRole('textbox');
-    await cells.nth(0).fill('openai');
-    await cells.nth(1).fill('gpt-4o-mini');
-    await cells.nth(2).fill('0.15');
-    await cells.nth(3).fill('0.60');
-    await cells.nth(3).blur();
-    await expect(cells.nth(1)).toHaveValue('gpt-4o-mini');
+    await page.getByRole('button', { name: 'Add custom cost', exact: true }).click();
+    const drawer = page.getByRole('dialog', { name: 'Add custom cost' });
+    await fillCombo(drawer, 'Provider', 'openai');
+    await fillCombo(drawer, 'Model', 'gpt-4o-mini');
+    await drawer.getByRole('textbox', { name: 'Input', exact: true }).fill('0.15');
+    const output = drawer.getByRole('textbox', { name: 'Output', exact: true });
+    await output.fill('0.60');
+    await blurAll(page, PARK);
+    await expect(output).toHaveValue('0.60');
     await expect(page).toHaveScreenshot('ui-llm-costs-custom.png');
   });
 });

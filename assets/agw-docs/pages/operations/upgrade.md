@@ -1,10 +1,25 @@
-You can use this guide to upgrade the {{< reuse "/agw-docs/snippets/kgateway.md" >}} control plane and data plane components, or to apply changes to the components' configuration settings.
+You can use this guide to upgrade the {{< reuse "/agw-docs/snippets/agentgateway.md" >}} control plane and data plane components, or to apply changes to the components' configuration settings.
 
 ## Before you begin
 
 Review the [release notes]({{< link-hextra path="/release-notes/release-notes/" >}}) for any breaking changes or new configuration that you want to use.
 
+{{% version include-if="1.9.x" %}}
+### Before you upgrade to 1.9 {#upgrade-19}
+
+The table in the [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}) lists who is affected by each change and what to do. Complete the actions that apply to you before you upgrade.
+
+Check the following settings first:
+
+* **`rbac.create: false`**: If your cluster serves UDPRoute, the 1.9 controller cannot become ready until you add access to `udproutes`.
+* **Pinned proxy images**: The controller upgrade does not change a pinned image. A proxy that stays on a 1.8 image no longer encrypts MCP session IDs.
+{{% /version %}}
+
 ## Upgrade {#upgrade-steps}
+
+{{< version include-if="1.9.x" >}}
+The 1.9 controller rolls out new pods for each managed Gateway proxy. To reduce the risk of a traffic interruption, run at least two replicas per proxy before you upgrade.
+{{< /version >}}
 
 1. Set the version you want to upgrade to in an environment variable, such as the latest patch version (`{{< reuse "agw-docs/versions/n-patch.md" >}}`) .
    
@@ -67,7 +82,7 @@ Review the [release notes]({{< link-hextra path="/release-notes/release-notes/" 
 
 6. Make any changes that you want by editing your `values.yaml` Helm values file or preparing the `--set` flags. For development {{< reuse "agw-docs/versions/patch-dev.md" >}} builds, include the `controller.image.pullPolicy=Always` setting or refer to the exact image digest to avoid using cached images.
 
-7. Upgrade the {{< reuse "agw-docs/snippets/kgateway.md" >}} control plane Helm installation.
+7. Upgrade the {{< reuse "agw-docs/snippets/agentgateway.md" >}} control plane Helm installation.
    * Make sure to include your Helm values when you upgrade either as a configuration file or with `--set` flags. Otherwise, any previous custom values that you set might be overwritten.{{< conditional-text include-if="kubernetes" >}}
    * When using the development build {{< reuse "agw-docs/versions/patch-dev.md" >}}, add the `--set controller.image.pullPolicy=Always` option to ensure you get the latest image. Alternatively, you can specify the exact image digest.{{< /conditional-text >}}
    
@@ -79,7 +94,13 @@ Review the [release notes]({{< link-hextra path="/release-notes/release-notes/" 
 
 ## Verify the upgrade {#verify}
 
-1. Verify that the control plane runs the upgraded version.
+1. Wait for the control plane rollout to finish.
+
+   ```sh
+   kubectl -n {{< reuse "agw-docs/snippets/namespace.md" >}} rollout status deployment/{{< reuse "/agw-docs/snippets/helm-agentgateway.md" >}}
+   ```
+
+2. Verify that the control plane runs the upgraded version.
    
    ```sh
    kubectl -n {{< reuse "agw-docs/snippets/namespace.md" >}} get pod -l app.kubernetes.io/name={{< reuse "/agw-docs/snippets/helm-agentgateway.md" >}} -o jsonpath='{.items[0].spec.containers[0].image}'
@@ -87,11 +108,29 @@ Review the [release notes]({{< link-hextra path="/release-notes/release-notes/" 
    
    Example output:
    ```
-   cr.{{< reuse "agw-docs/snippets/kgateway.md" >}}.dev/controller:{{< reuse "agw-docs/versions/n-patch.md" >}}
+   {{< reuse "agw-docs/snippets/helm-shortpath.md" >}}/controller:{{< reuse "agw-docs/versions/image-tag.md" >}}
    ```
 
-2. Confirm that the control plane is up and running. 
+3. Confirm that the control plane is up and running. 
    
    ```sh
    kubectl get pods -n {{< reuse "agw-docs/snippets/namespace.md" >}}
    ```
+
+{{< version include-if="1.9.x" >}}
+4. Check the image of each proxy pod. During the rollout, you might see both versions. Wait for the old pods to terminate, then run the command again. If you use a custom GatewayClass, replace `agentgateway` with its name.
+
+   ```sh
+   kubectl get pods -A -l gateway.networking.k8s.io/gateway-class-name=agentgateway,gateway.networking.k8s.io/gateway-name \
+     -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,IMAGE:.spec.containers[*].image'
+   ```
+
+   By default, the proxy image tag matches the controller image tag. If you pinned an image, verify the tag or digest against your configuration.
+
+   Example output:
+
+   ```txt
+   NAMESPACE             NAME                                  IMAGE
+   agentgateway-system   agentgateway-proxy-57d56bd7d7-fd2fm   {{< reuse "agw-docs/snippets/helm-shortpath.md" >}}/agentgateway:{{< reuse "agw-docs/versions/image-tag.md" >}}
+   ```
+{{< /version >}}

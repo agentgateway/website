@@ -17,18 +17,20 @@ Two pieces of configuration power the dashboard:
 
 ## Enable the dashboard
 
-1. Add `database` and `modelCatalog` to the `config` section of your config file. The `adminAddr` field sets the address of the admin interface, which serves the UI when `ADMIN_UI_ENABLED=true` is set. The default is `localhost:15000`.
+1. Add `database` and `modelCatalog` to the `config` section of your config file. The `ui` section serves the dashboard on the same gateway as your LLM traffic.
 
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
    config:
-     adminAddr: localhost:15000
      database:
        url: "sqlite://./data.db?mode=rwc"
      modelCatalog:
      - file: ./costs/catalog.json
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
-     port: 4000
      models:
      - name: "*"
        provider: openAI
@@ -38,15 +40,15 @@ Two pieces of configuration power the dashboard:
 
 2. Start agentgateway.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
 ## Open the dashboard
 
-Review the dashboard in the **LLM > Analytics** page. Open [http://localhost:15000/ui/llm/analytics](http://localhost:15000/ui/llm/analytics). It shows traffic over time with a running tally of cost, tokens, and calls, plus a breakdown below the chart.
+Review the dashboard in the **LLM > Analytics** page. Open [http://localhost:4000/ui/llm/analytics](http://localhost:4000/ui/llm/analytics). It shows traffic over time with a running tally of cost, tokens, and calls, plus a breakdown below the chart.
 
 {{< reuse-image-light src="img/ui-cost-dashboard-tokens.png" alt="agentgateway Analytics dashboard showing token traffic over time, with group-by and measure controls" >}}
 {{< reuse-image-dark srcDark="img/ui-cost-dashboard-tokens-dark.png" alt="agentgateway Analytics dashboard showing token traffic over time, with group-by and measure controls" >}}

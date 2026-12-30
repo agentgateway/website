@@ -1,4 +1,4 @@
-import { test, expect, dismissWelcome } from '../fixtures/test';
+import { test, expect, dismissWelcome, expectToolsListed, hasStepForms, savedMessageGone } from '../fixtures/test';
 
 /**
  * Real capture of the MCP Tool Playground, matching the flow documented in
@@ -49,7 +49,8 @@ test.describe('MCP Tool Playground', () => {
   });
 
   test('tools discovered after initialize', async ({ page }) => {
-    await expect(page.getByText(/tools discovered/i)).toBeVisible();
+    await expectToolsListed(page);
+    await savedMessageGone(page);
     await expect(page).toHaveScreenshot('ui-playground-tools.png', {
       fullPage: true,
       ...maskDynamic(page),
@@ -58,14 +59,17 @@ test.describe('MCP Tool Playground', () => {
 
   test('run the echo tool', async ({ page }) => {
     // echo is auto-selected as the first tool.
-    await expect(page.getByText(/echo - echoes/i)).toBeVisible();
-    await page.getByRole('textbox').first().fill('This is my first agentgateway setup.');
+    // The collapsed raw JSON contains the description too, so match the visible one.
+    await expect(page.getByText(/^(echo - )?echoes back the input/i).first()).toBeVisible();
+    const message = hasStepForms() ? page.getByRole('textbox', { name: /^message/i }) : page.getByRole('textbox').first();
+    await message.fill('This is my first agentgateway setup.');
     await page.getByRole('button', { name: /call tool/i }).click();
 
     // Result panel returns HTTP 200 with the echoed text (no validation error).
     // HTTP 200 in the Result panel confirms the tool call succeeded (vs. a validation error).
     await expect(page.getByText(/HTTP 200/)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/tool output/i)).toBeVisible();
+    await expect(page.locator('.mcp-result-card').first()).toBeVisible();
+    await savedMessageGone(page);
     await expect(page).toHaveScreenshot('ui-playground-tool-echo.png', {
       fullPage: true,
       ...maskDynamic(page),

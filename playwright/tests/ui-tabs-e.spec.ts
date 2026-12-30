@@ -1,4 +1,7 @@
-import { test, expect, dismissWelcome, uiTabsOnly, openGateways, scrollDrawerTo, scrollDrawerTop, textField } from '../fixtures/test';
+import {
+  test, expect, dismissWelcome, uiTabsOnly, openGateways, scrollDrawerTo, scrollDrawerTop, textField,
+  stepFormsOnly, group, fillRows, blurAll,
+} from '../fixtures/test';
 
 /**
  * Pin a drawer section heading to the top of the drawer body. The last click leaves the pointer
@@ -55,10 +58,10 @@ async function addCondition(drawer: Locator, kind: 'header' | 'query', index: nu
   const valueBox = drawer.getByRole('textbox', { name: `${label} value` }).nth(index);
   await valueBox.fill(value);
   if (regex) {
-    // The Regex checkbox is styled inside its label, so click the label in the same row.
-    const row = valueBox.locator('xpath=ancestor::div[contains(@class, "match-row")][1]');
-    await row.locator('label.regex-toggle').click();
-    await expect(row.getByRole('checkbox')).toBeChecked();
+    // Each row has one Regex checkbox, in the same order as the value inputs.
+    const box = drawer.getByRole('checkbox', { name: 'Regex' }).nth(index);
+    await box.check();
+    await expect(box).toBeChecked();
   }
 }
 
@@ -94,20 +97,18 @@ test.describe('UI tabs: gateways', () => {
   // configuration/gateways.md, "Attach policies to a gateway": the CORS form of the default
   // gateway, with https://app.example.com, GET and POST, and "Allow all request headers" off.
   test('gateway cors policy', async ({ page }) => {
+    stepFormsOnly();
     await openGateways(page);
     // default is the first gateway card in the fixture.
     await page.getByRole('button', { name: 'Edit gateway' }).first().click();
     await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('default');
     await page.getByRole('button', { name: /gateway policies/i }).click();
-    await page.getByText('CORS', { exact: true }).first().click();
-    const form = page.getByRole('dialog').getByRole('dialog');
+    await page.getByRole('button', { name: /^CORS/ }).click();
+    const form = page.getByRole('dialog', { name: /CORS$/ });
     await expect(form.getByRole('heading', { name: 'CORS' })).toBeVisible();
-    await textField(form, { name: 'http://localhost:19000' }).fill('https://app.example.com');
-    await form.getByRole('button', { name: 'Add', exact: true }).first().click();
-    await expect(form.getByRole('button', { name: 'Remove https://app.example.com' })).toBeVisible();
+    await fillRows(group(form, 'Allowed origins'), ['https://app.example.com'], 'Add origin');
     await form.getByRole('checkbox', { name: /allow all request headers/i }).uncheck();
-    // Move focus off the checkbox so no focus ring shows.
-    await form.getByRole('heading', { name: 'CORS' }).click();
+    await blurAll(page, { x: 5, y: 700 });
     await expect(page).toHaveScreenshot('ui-gateways-cors.png');
   });
 });
