@@ -231,7 +231,7 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
         decompress: {}
   ```
 
-- **Blocked destinations for Dynamic Forward Proxy**: Dynamic Forward Proxy destinations now use the prohibited address list, including CIDRs from `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS`, and denied destinations return HTTP `403`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4505 -->
+- **Blocked destinations for Dynamic Forward Proxy**: Dynamic Forward Proxy now returns HTTP `403` for blocked destinations. The blocklist includes CIDRs from `AGENTGATEWAY_DYNAMIC_BACKEND_BLOCKED_CIDRS`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4505 -->
 - **Path normalization**: `frontendPolicies.http.normalize` normalizes request paths before routing, with `mergeSlash`, `dotSegment`, `decodeUnreserved`, `rejectEscapedSlash`, and `unescapeSlash`. For more information, see [Normalize paths before matching]({{< link-hextra path="/documentation/configuration/traffic-management/matching/#normalize-paths" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4253 -->
 - **DNS refresh interval**: `config.dns.maxTtl` caps how long a resolved address is used, for upstreams whose addresses change faster than their advertised TTL. For more information, see [Cap the DNS cache time]({{< link-hextra path="/documentation/configuration/static-configuration/#dns-max-ttl" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4304 -->
 
@@ -310,12 +310,12 @@ For more information, see [Supported providers]({{< link-hextra path="/documenta
 - Requests to the GitHub Copilot provider now include the `copilot-integration-id` header, which Copilot requires for some models, such as Gemini. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4499 -->
 - Streaming LLM response transformations can read request-side CEL fields such as `llm.provider`, `llm.requestModel`, and `llm.streaming`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4241 -->
 - Streaming response guards continue to evaluate later server-sent events after an oversized event, and split CRLF, LF, and CR line endings no longer prevent those events from being checked. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4502 -->
-- Webhook guardrails read mask replies with the LLM buffer limit, so a masked conversation larger than the generic response limit is processed instead of following the guard's `failureMode`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4593 -->
+- Webhook guardrails now use the LLM buffer limit for masked responses. A response that exceeds only the generic limit no longer triggers `failureMode`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4593 -->
 - When you change a per-key budget's rolling window, late usage writes from older non-overlapping windows do not replace the stored budget window. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4503 -->
 
 **Operations**
 
-- DNS resolution failures now report the hostname and cause in JWKS loading errors and resource-refresh logs while preserving `503` and gRPC `Unavailable` responses. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4591 -->
+- JWKS errors and resource refresh logs now include the hostname and cause of DNS failures. Clients still receive HTTP `503` or gRPC `Unavailable`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4591 -->
 - File-backed config resource list responses now include `llm.settings` and `mcp.settings` entries for the fields set in the configuration file. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4487 -->
 - Helm installs that leave native histogram scraping disabled no longer render `scrapeNativeHistograms`, so installs can succeed with Prometheus Operator versions older than v0.88.0. Previously, the install could fail only when the PodMonitor was enabled. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4370 -->
 - In `hybrid` storage mode with PostgreSQL, a write to the resource API no longer hangs for about 30 seconds and then fails with a `500` pool timeout error after LLM traffic. The request-log database worker no longer blocks the database runtime while it waits for new records, and request-log schema migrations ignore a role-level `statement_timeout`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4398 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4448 -->

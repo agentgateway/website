@@ -14,39 +14,41 @@ Review the release notes for agentgateway standalone.
 Review the following highlights of the agentgateway 1.9 release, then continue to the [breaking changes](#v19-breaking-changes) section.
 
 - **[One sign-in for LLM, MCP, and the UI](#v19-sign-in)**: Set up SSO or API keys once on the gateway, and choose what accepts them.
-- **[A revamped UI](#v19-ui)**: Guided steps add a model and test it, and one page connects your LLM and MCP clients, including with browser sign-in.
-- **[Any client, any provider](#v19-llm)**: Point Chat Completions, Responses, or Messages clients at more providers, with streaming. Databricks and Cloudflare Workers AI are new built-in providers.
+- **[A revamped UI](#v19-ui)**: Follow the UI prompts to add and test a model. Connect LLM and MCP clients from one page.
+- **[More LLM providers and formats](#v19-llm)**: Use Chat Completions, Responses, or Messages with more providers. Agentgateway now supports Databricks and Cloudflare Workers AI directly.
 - **[MCP list caching](#v19-mcp)**: Cache tool lists at the gateway, per user or shared. OpenAPI specs without `operationId` now load as tools.
 - **[UDP routing and concurrency limits](#v19-traffic-management)**: Route UDP traffic such as DNS, and cap in-flight requests per user, model, or any CEL key.
 - **[Stronger security defaults](#v19-security)**: Backends are offered hybrid post-quantum key exchange first, generated keys use P-384, and the admin port no longer serves the UI.
 
 ## 🔥 Breaking changes {#v19-breaking-changes}
 
-Before you upgrade, review the breaking changes. The first three can weaken access control without an error. For a checklist, see [Before you upgrade to 1.9]({{< link-hextra path="/documentation/operations/upgrade/#upgrade-19" >}}).
+Changes to listener names, basic authentication, and MCP caching can weaken access control without warning. See [Before you upgrade to 1.9]({{< link-hextra path="/documentation/operations/upgrade/#upgrade-19" >}}).
 
 ### Unnamed listeners get new default names {#v19-default-listener-names}
 
 <!-- ref: https://github.com/agentgateway/agentgateway/pull/4938 -->
 
-An unnamed listener under `binds` is now named `listener-<port>-<index>`, such as `listener-8080-0`, instead of `listener0`. **A policy that targets the old name no longer applies.** Agentgateway does not log an error, and `--validate-only` does not report the problem. For example, an authorization policy that targets `listener0` stops protecting the listener.
+Agentgateway now derives each unnamed listener’s name from the bind and listener index. For example, the first listener on TCP port 8080 changes from `listener0` to `listener-8080-0`.
+
+**A policy that targets the old name no longer applies.** Neither the logs nor `--validate-only` warn you about the mismatch.
 
 Listener names must also be unique across all ports, and cannot match the name of a gateway. Otherwise, the configuration fails to load.
 
 **Actions to take**: Before you upgrade, give each listener under `binds` a unique `name`, and use that name in the `listenerName` field of your policies. Update dashboards and log filters that use the old names. For more information, see [Listener names]({{< link-hextra path="/documentation/configuration/listeners/#listener-names" >}}).
 
-### The first htpasswd entry for a user wins {#v19-htpasswd-first-entry}
+### Basic authentication uses the first htpasswd entry {#v19-htpasswd-first-entry}
 
 <!-- ref: https://github.com/agentgateway/agentgateway/pull/4795 -->
 
-If an htpasswd file lists a user more than once, basic authentication now uses the first entry. In 1.8, the last entry won. If you changed a password by adding a line to the end of the file, the old password works again after the upgrade, and the new password gets a `401` response.
+In 1.8, the last entry for each user determined the password. In 1.9, the first entry does. If you appended a new password hash, the old password works again and the new one fails.
 
 **Actions to take**: Before you upgrade, remove the outdated entries for each user. For more information, see [Basic authentication]({{< link-hextra path="/documentation/configuration/security/authentication/basic-authn/" >}}).
 
-### MCP lists are cached and shared by default {#v19-mcp-shared-lists}
+### MCP list responses with a positive TTL are shared by default {#v19-mcp-shared-lists}
 
 <!-- ref: https://github.com/agentgateway/agentgateway/pull/4679 -->
 
-If an MCP server sends a `ttlMs` greater than 0 without a `cacheScope`, agentgateway now caches its list responses and shares them with all callers. If the server returns different lists per user, **one user can see another user's list**.
+When an MCP list response sets `ttlMs` above zero and omits `cacheScope`, agentgateway shares the cached response across callers. **One user can see another user's list.**
 
 **Actions to take**: For servers with per-user lists, set `cacheScope: private` in the server's list responses. For more information, see [List response caching]({{< link-hextra path="/integrations/mcp/servers/virtual/#list-response-caching" >}}).
 
@@ -73,13 +75,15 @@ When the model that best matches a request denies the caller, the request now ge
 
 <!-- ref: https://github.com/agentgateway/agentgateway/pull/4798 -->
 
-Guardrail calls treat non-2xx webhook and OpenAI Moderation responses as provider errors, so `failureMode` controls whether traffic is rejected or allowed through. In 1.8, agentgateway could read a verdict from an error response.
+Agentgateway treats a webhook or OpenAI Moderation response outside the `2xx` range as a provider error. The guard’s `failureMode` determines whether to allow the request. In 1.8, agentgateway could read a verdict from an error response.
 
 **Actions to take**: Make sure that your webhook returns its verdict with a `2xx` status code. Review the `failureMode` of each guard. For more information, see [Provider failures]({{< link-hextra path="/documentation/llm/prompt-guards/overview/#provider-failures" >}}).
 
 ### `isGlobalUnicast()` returns `true` for private IPv6 addresses {#v19-isglobalunicast-returns-true-for-private-ipv6-addresses}
 
-The `isGlobalUnicast()` CEL function now returns `true` for IPv6 unique local addresses (`fc00::/7`). Previously, the function returned `false`. Authorization rules that use this function to block private IPv6 clients now allow those clients. Before you upgrade, change these rules to check the private ranges instead, such as `cidr("fc00::/7").containsIP(source.address)`. The result for private IPv4 addresses is still `true`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
+The CEL function now returns `true` for IPv6 unique local addresses (`fc00::/7`). It still returns `true` for private IPv4 addresses.
+
+**Actions to take**: If you use `isGlobalUnicast()` to block private IPv6 clients, check the range directly with `cidr("fc00::/7").containsIP(source.address)`. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4692 -->
 
 ### Empty Azure Content Safety guards fail to load {#v19-azure-content-safety-validation}
 
@@ -114,7 +118,7 @@ Certificate keys that agentgateway generates now use the `P384` elliptic curve i
 - **Repeated headers in external authorization**: HTTP authorization checks now include every value of a repeated header, joined with a comma. In 1.8, they included only the first value. Update authorization services that compare the header to one exact value. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4854 -->
 - **OpenAI stored state**: Responses requests that agentgateway converts to another format now get a `400` response if they set `previous_response_id`, `conversation`, or `prompt`. Send the full history in `input` instead. For more information, see [OpenAI stored state]({{< link-hextra path="/documentation/llm/api-types/responses/#openai-stored-state" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4953 -->
 - **Budgets follow the key ID**: If an API key has an ID, regenerating the key no longer resets its budget usage. Two keys with budgets cannot share an ID. For more information, see [Rotate a virtual key]({{< link-hextra path="/documentation/llm/cost-controls/virtual-keys/#rotate-a-virtual-key" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4284 -->
-- **Models removed from the cost catalog**: The built-in catalog no longer has prices for some models, such as `gpt-5`, `o3`, `claude-sonnet-4-5`, and `gemini-2.5-pro`. Requests to these models have no cost, so USD budgets no longer block them. To keep prices, add the models to a catalog overlay. For more information, see [Override catalog entries]({{< link-hextra path="/documentation/llm/cost-controls/costs/#override-catalog-entries" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4620 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4960 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5082 -->
+- **Models removed from the cost catalog**: The built-in catalog no longer has prices for some models, such as `gpt-5`, `o3`, `claude-sonnet-4-5`, and `gemini-2.5-pro`. Without a price, agentgateway cannot enforce USD budgets for these models. To keep prices, add the models to a catalog overlay. For more information, see [Override catalog entries]({{< link-hextra path="/documentation/llm/cost-controls/costs/#override-catalog-entries" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4620 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4960 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5082 -->
 - **MCP error codes**: Backend authorization denials now return HTTP `403` instead of `500`. Unknown tools on a virtual MCP server and missing OpenAPI path parameters now return `400` instead of `500`. Update alerts that count `500` responses. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4780 -->
 - **Text access logs**: Values from clients and upstreams, such as request paths and token claims, are now quoted and escaped when needed, so they cannot add log lines or fields. Update log parsers that expect raw values. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4614 -->
 - **Unsupported fields in the config API**: The config resource API now rejects unsupported top-level fields in write requests instead of ignoring them. <!-- ref: https://github.com/agentgateway/agentgateway/pull/4641 -->
@@ -159,7 +163,7 @@ For the full setup, see [Shared sign-in]({{< link-hextra path="/documentation/co
 
 ### LLM APIs and providers {#v19-llm}
 
-- **More format translation**: Agentgateway can translate requests to the format that a provider supports, so you can switch providers without changing clients. In 1.9, translation keeps more of the original request and response, such as signed reasoning, tool calls, and usage. The following paths are new, for buffered and streaming requests. For each provider's support, see [Supported providers]({{< link-hextra path="/documentation/llm/about/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4704 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4810 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4812 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4885 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4958 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5049 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5053 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5054 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5061 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5062 -->
+- **More format translation**: Translation now preserves more details, including signed reasoning, tool calls, and usage. The following conversions support both buffered and streaming requests. See [Supported providers]({{< link-hextra path="/documentation/llm/about/" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4704 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4810 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4812 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4885 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/4958 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5049 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5053 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5054 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5061 --> <!-- ref: https://github.com/agentgateway/agentgateway/pull/5062 -->
   - [Chat Completions clients to Responses providers]({{< link-hextra path="/documentation/llm/api-types/responses/#chat-completions-clients-on-responses-providers" >}}).
   - [Responses clients to Anthropic Messages providers]({{< link-hextra path="/documentation/llm/api-types/responses/#requests-converted-to-messages" >}}).
   - Responses clients to the native Gemini `generateContent` API.
@@ -197,7 +201,7 @@ For the full setup, see [Shared sign-in]({{< link-hextra path="/documentation/co
 
 ### MCP {#v19-mcp}
 
-- **List caching**: Agentgateway can answer `tools/list` requests from a cache and save a round trip to the MCP server. This also works for prompts, resources, resource templates, and skills. For private lists or servers that don't provide a cache lifetime, configure `listCache` on the MCP target. The following example caches results for up to five minutes per authenticated user. For more information, see [List response caching]({{< link-hextra path="/integrations/mcp/servers/virtual/#list-response-caching" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4679 -->
+- **List caching**: Agentgateway can cache lists of tools, prompts, resources, resource templates, and skills. For private lists or servers that don't provide a cache lifetime, configure `listCache` on the MCP target. The following example caches results for up to five minutes per authenticated user. For more information, see [List response caching]({{< link-hextra path="/integrations/mcp/servers/virtual/#list-response-caching" >}}). <!-- ref: https://github.com/agentgateway/agentgateway/pull/4679 -->
 
   ```yaml
   listCache:
