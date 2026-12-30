@@ -73,6 +73,10 @@ The UI saves the guards in `llm.policies.guardrails`, which applies to all LLM m
    ```yaml
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -85,13 +89,13 @@ The UI saves the guards in `llm.policies.guardrails`, which applies to all LLM m
 
 2. Start the agentgateway.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/guardrails](http://localhost:15000/ui/llm/guardrails) (**LLM** > **Guardrails**).
+3. Open [http://localhost:4000/ui/llm/guardrails](http://localhost:4000/ui/llm/guardrails) (**LLM** > **Guardrails**).
 
 4. Click **Add request guard**, and configure the guard for the SSN keywords.
    1. For the **Guard type**, select **Custom regex**.
@@ -297,6 +301,10 @@ The UI saves the guard in `llm.policies.guardrails`, which applies to all LLM mo
    ```yaml
    cat <<'EOF' > config.yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -309,13 +317,13 @@ The UI saves the guard in `llm.policies.guardrails`, which applies to all LLM mo
 
 2. Start the agentgateway.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/guardrails](http://localhost:15000/ui/llm/guardrails) (**LLM** > **Guardrails**).
+3. Open [http://localhost:4000/ui/llm/guardrails](http://localhost:4000/ui/llm/guardrails) (**LLM** > **Guardrails**).
 
 4. Click **Add response guard**.
    1. For the **Guard type**, select **Built-in detectors**.

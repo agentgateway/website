@@ -69,14 +69,17 @@ The agentgateway UI is a built-in web interface that runs alongside the proxy. U
 Where agentgateway serves the UI depends on which of the two previous commands you ran.
 
 * **Generated configuration**: The generated file attaches the UI to the `default` gateway, so the UI is served at <http://localhost:4000/ui>.
-* **Your own configuration file**: List a gateway in the `ui` section to serve the UI on that gateway. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Without this section, the UI is available only on the admin interface, which defaults to <http://localhost:15000/ui> and is reachable only from this host. {{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}For local access without a gateway, run the following command.{{< /version >}}
-
-  {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+* **Your own configuration file**: List a gateway in the `ui` section to serve the UI on that gateway. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}Without this section, the UI is available only on the admin interface, which defaults to <http://localhost:15000/ui> and is reachable only from this host. {{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}For example, the following `ui` section serves the UI on the `default` gateway at <http://localhost:4000/ui>.{{< /version >}}
 
   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
-  ```sh
-  ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+  ```yaml
+  gateways:
+    default:
+      port: 4000
+  ui: {}
   ```
+
+  {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
   {{% /version %}}
 
 {{< reuse-image src="img/agentgateway-ui-landing.png" srcDark="img/agentgateway-ui-landing-dark.png" >}}

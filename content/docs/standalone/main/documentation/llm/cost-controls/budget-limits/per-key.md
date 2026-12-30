@@ -62,6 +62,7 @@ You can configure the keys and budgets in the UI or in your configuration file.
    gateways:
      default:
        port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -73,13 +74,13 @@ You can configure the keys and budgets in the UI or in your configuration file.
 
 2. Start agentgateway.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open **Access** > **API Keys** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:15000/ui/access/api-keys](http://localhost:15000/ui/access/api-keys).
+3. Open **Access** > **API Keys** in the [UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/" >}}), such as [http://localhost:4000/ui/access/api-keys](http://localhost:4000/ui/access/api-keys).
 4. Click **New key**, and create the `team-a` key.
    1. Enter `team-a` for the **Name**. The UI writes the name to `metadata.name`.
    2. From the **Key value** dropdown, select **Use custom key**, and enter `sk-team-a-abc123def456`.

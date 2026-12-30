@@ -68,6 +68,10 @@ The following steps add the same CORS policy as the **Simplified (LLM)** example
 1. Create a configuration with an LLM model, but no CORS policy. You add the policy in the UI.
    ```yaml
    # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+   gateways:
+     default:
+       port: 4000
+   ui: {}
    llm:
      models:
      - name: "*"
@@ -77,13 +81,13 @@ The following steps add the same CORS policy as the **Simplified (LLM)** example
    ```
 2. Start agentgateway with this configuration.
 
-   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+   {{% reuse "agw-docs/snippets/ui-gateway-note.md" %}}
 
    ```sh
-   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **CORS**.
+3. Open [http://localhost:4000/ui/llm/policies](http://localhost:4000/ui/llm/policies) (**LLM** > **Policies**), and click **CORS**.
 4. Fill out the CORS form.
    1. In **Allowed origins**, enter `https://chat.example.com`.
    2. In **Allowed methods**, select **POST** and **OPTIONS**, and clear **GET**.

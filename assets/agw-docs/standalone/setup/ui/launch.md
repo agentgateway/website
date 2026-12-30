@@ -2,31 +2,50 @@
 
 Agentgateway serves the UI on the port of any gateway that you list in the `ui` section of your configuration file. A generated configuration lists the `default` gateway, so the UI is served on the gateway port from the first start. Agentgateway logs the address that it serves the UI on when it starts, so the log is the quickest way to find the UI.
 
-{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}A copy of the UI is also served on the admin interface, which is `localhost:15000` by default. That copy is a local convenience, and the admin address is loopback-only, so a gateway is what you use to reach the UI from anywhere else.{{< /version >}}{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}The admin interface, which is `localhost:15000` by default, can also serve a copy of the UI. {{% reuse "agw-docs/snippets/admin-ui-env.md" %}} The admin address is loopback-only, so use a gateway to reach the UI from anywhere else.{{% /version %}} For more information, see [UI]({{< link-hextra path="/documentation/setup/ui/" >}}).
+{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}A copy of the UI is also served on the admin interface, which is `localhost:15000` by default. That copy is a local convenience, and the admin address is loopback-only, so a gateway is what you use to reach the UI from anywhere else.{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The admin interface, which is `localhost:15000` by default, is a separate debugging endpoint. It does not serve the UI.{{< /version >}} For more information, see [UI]({{< link-hextra path="/documentation/setup/ui/" >}}).
 
 ## Before you begin
 
 [Install standalone agentgateway]({{< link-hextra path="/documentation/setup/install/" >}}) as a binary, a Docker container, or a Kubernetes Deployment with Helm.
 
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+## Serve the UI on a gateway {#serve-ui}
+
+Add a `ui` section to your configuration file. If you started agentgateway with a generated configuration, the file already has this section.
+
+```yaml
+# yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
+gateways:
+  default:
+    port: 4000
+ui: {}
+```
+
+An empty `ui` section uses the gateway that is named `default`. This configuration has no sign-in, so anyone who can reach the port can open the UI. Before you allow remote access, [secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}), and then [expose it]({{< link-hextra path="/documentation/setup/ui/expose-ui/" >}}).
+
+The UI can share the gateway with your other traffic. Keep the following points in mind.
+
+* **LLM and MCP**: Without a `port` field, the `llm` and `mcp` sections also use the `default` gateway. If either section sets the same port as a gateway, remove the `port` field from that section. Otherwise, agentgateway does not start.
+* **Routes**: The gateway reserves the `/` and `/ui` paths and some `/api` paths for the UI. If your routes use these paths, [serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}).
+{{% /version %}}
+
 ## Open the UI {#open-admin-ui}
 
 {{< tabs >}}
 {{% tab name="Binary" %}}
-1. Start agentgateway with a configuration file.
-
-   {{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}{{% /version %}}
+1. Start agentgateway with {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}a configuration file{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}the configuration file that has your `ui` section{{< /version >}}.
 
    ```sh
-   {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}ADMIN_UI_ENABLED=true {{< /version >}}agentgateway -f config.yaml
+   agentgateway -f config.yaml
    ```
 
-   Agentgateway logs where it serves the UI. If your configuration file has a `ui` section, the log shows the gateway address instead.
+   Agentgateway logs where it serves the UI.{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} If your configuration file has a `ui` section, the log shows the gateway address instead.{{< /version >}}
 
    ```
-   INFO app  serving UI at http://localhost:15000/ui
+   INFO app  serving UI at http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui
    ```
 
-2. Open [http://localhost:15000/ui/](http://localhost:15000/ui/) in your browser.
+2. Open [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/) in your browser.
 
    The UI opens on the **Gateway Overview**, which lists the available capabilities (LLM, MCP, and Traffic) and lets you enable the ones you want to operate.{{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" >}} The LLM and MCP rows show the port that clients use.{{< /version >}}
 
@@ -55,9 +74,8 @@ The generated configuration that agentgateway writes into a mounted `/config` di
 If you mounted your own configuration file that has no `ui` section, no gateway serves the UI. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The UI is served only on the admin interface, which is not reachable from your host. {{< /version >}}Add a `ui` section that lists a gateway. For more information, see [Reach the UI in a container]({{< link-hextra path="/documentation/operations/debug/#docker-admin-addr" >}}).
 {{% /tab %}}
 {{% tab name="Helm" %}}
+{{% version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
 The chart creates no Service for the admin port, so you reach the UI by port-forwarding the {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} Deployment. A port-forward is fine for a quick look. To reach the UI without one, give it a gateway.
-
-{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}{{% reuse "agw-docs/snippets/admin-ui-env-helm.md" %}}{{% /version %}}
 
 1. Port-forward the {{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} deployment on the admin port.
 
@@ -73,6 +91,19 @@ The chart creates no Service for the admin port, so you reach the UI by port-for
    ```
 
 To serve the UI on its own gateway and hostname instead of a port-forward, see [Serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}).
+{{% /version %}}
+{{% version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" %}}
+{{% reuse "agw-docs/snippets/ui-gateway-helm.md" %}}
+
+1. Port-forward the UI gateway.
+
+   ```sh
+   kubectl port-forward -n {{< reuse "agw-docs/snippets/namespace.md" >}} \
+     deploy/{{< reuse "agw-docs/standalone/helm-standalone-release.md" >}} 4001:4001
+   ```
+
+2. In your browser, open the `/ui` path: [http://localhost:4001/ui](http://localhost:4001/ui)
+{{% /version %}}
 {{% /tab %}}
 {{< /tabs >}}
 
@@ -150,9 +181,9 @@ Use **Access** to manage credentials and help users connect.
 {{< version exclude-if="1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}
 ### Settings {#tour-settings}
 
-The **Settings** page, under **Tools**, holds the settings that apply to the whole gateway. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page has two sub-pages{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page has the **UI**, **Client Setup**, **Observability**, and **About** tabs{{< /version >}}, and [http://localhost:15000/ui/settings](http://localhost:15000/ui/settings) opens the first one.
+The **Settings** page, under **Tools**, holds the settings that apply to the whole gateway. {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page has two sub-pages{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}The page has the **UI**, **Client Setup**, **Observability**, and **About** tabs{{< /version >}}, and [http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/settings](http://localhost:{{< reuse "agw-docs/snippets/ui-port.md" >}}/ui/settings) opens the first one.
 
-* **UI**: Selects the **Public gateway** that serves the UI in addition to the admin interface. The page also shows the UI access policies, such as {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}OIDC, JWT auth, API keys, and CORS{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}authorization and CORS{{< /version >}}. The UI saves these settings in the `ui` section of your configuration. For more information, see [Serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) and [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}).{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} To require users to sign in, use **Access** > **Authentication** instead.{{< /version >}}
+* **UI**: Selects the **Public gateway** that serves the UI{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} in addition to the admin interface{{< /version >}}. The page also shows the UI access policies, such as {{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}OIDC, JWT auth, API keys, and CORS{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}authorization and CORS{{< /version >}}. The UI saves these settings in the `ui` section of your configuration. For more information, see [Serve the UI on its own gateway]({{< link-hextra path="/documentation/setup/ui/gateway-ui/" >}}) and [Secure the UI]({{< link-hextra path="/documentation/setup/ui/secure-ui/" >}}).{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}} To require users to sign in, use **Access** > **Authentication** instead.{{< /version >}}
 
   {{< reuse-image src="img/ui-tour-settings-ui.png" srcDark="img/ui-tour-settings-ui-dark.png" alt="Settings UI page with the Public gateway dropdown set to None and the UI access policies, such as Authorization and External authz" >}}
 {{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
