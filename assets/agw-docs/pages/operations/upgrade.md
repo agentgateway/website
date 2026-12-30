@@ -7,19 +7,9 @@ Review the [release notes]({{< link-hextra path="/release-notes/release-notes/" 
 {{% version include-if="1.9.x" %}}
 ### Before you upgrade to 1.9 {#upgrade-19}
 
-| If you use | Do this before you upgrade |
-| -- | -- |
-| htpasswd data for basic authentication | Keep only the current password hash for each user. [The first entry now takes precedence]({{< link-hextra path="/release-notes/release-notes/#v19-htpasswd-first-entry" >}}). Delete entries for revoked users. |
-| Per-user MCP lists with a positive `ttlMs` | Set `cacheScope: private` in the server's list responses. Otherwise, [agentgateway shares cached lists across users]({{< link-hextra path="/release-notes/release-notes/#v19-mcp-shared-lists" >}}). |
-| `rbac.create: false` | [Add access to `udproutes`]({{< link-hextra path="/release-notes/release-notes/#v19-udproute-rbac" >}}) to your roles. Without read access, the controller cannot become ready if the cluster serves UDPRoute. |
-| A pinned proxy image in {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} | [Update the image]({{< link-hextra path="/release-notes/release-notes/#v19-pinned-proxy-image" >}}) together with the controller. |
-| MCP targets that select Services in other namespaces | [Add a `ReferenceGrant`]({{< link-hextra path="/release-notes/release-notes/#v19-mcp-selector-targets-require-referencegrant-for-cross-namespace-services" >}}) in each Service namespace. |
-| Routes with the `IncompatibleFilters` reason in their status | Fix the filters. [Matching requests now return HTTP `500`]({{< link-hextra path="/release-notes/release-notes/#v19-incompatible-filters" >}}). |
-| `isGlobalUnicast()` to block private IPv6 addresses | [Check for `fc00::/7` explicitly]({{< link-hextra path="/release-notes/release-notes/#v19-isglobalunicast-returns-true-for-private-ipv6-addresses" >}}) instead. |
-| Authorization on models | Review who can access the most specific model. [Denied requests no longer fall back]({{< link-hextra path="/release-notes/release-notes/#v19-model-authorization-final" >}}) to a wildcard model. |
-| `KGW_DEBOUNCE_AFTER` or `KGW_DEBOUNCE_MAX` | [Rename the variables]({{< link-hextra path="/release-notes/release-notes/#v19-removed" >}}) to `AGW_DEBOUNCE_AFTER` and `AGW_DEBOUNCE_MAX`. |
+The table in the [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}) lists who is affected by each change and what to do. Complete the actions that apply to you before you upgrade.
 
-Review the remaining [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}).
+Check `rbac.create: false` and pinned proxy images first, because these settings can interrupt the upgrade itself.
 {{% /version %}}
 
 ## Upgrade {#upgrade-steps}

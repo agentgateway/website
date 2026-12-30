@@ -12,19 +12,9 @@ Every method requires a restart of the agentgateway process, because a new binar
 {{% version include-if="1.9.x" %}}
 ## Before you upgrade to 1.9 {#upgrade-19}
 
-| If you use | Do this before you upgrade |
-| -- | -- |
-| Unnamed listeners under `binds` | Give each listener a unique `name`, and use that name in your policies. Otherwise, [the policies no longer apply]({{< link-hextra path="/release-notes/release-notes/#v19-default-listener-names" >}}). |
-| htpasswd files | Keep only the current password hash for each user. [The first entry now takes precedence]({{< link-hextra path="/release-notes/release-notes/#v19-htpasswd-first-entry" >}}). Delete entries for revoked users. |
-| Per-user MCP lists with a positive `ttlMs` | Set `cacheScope: private` in the server's list responses. Otherwise, [agentgateway shares cached lists across users]({{< link-hextra path="/release-notes/release-notes/#v19-mcp-shared-lists" >}}). |
-| `isGlobalUnicast()` to block private IPv6 addresses | [Check for `fc00::/7` explicitly]({{< link-hextra path="/release-notes/release-notes/#v19-isglobalunicast-returns-true-for-private-ipv6-addresses" >}}) instead. |
-| `authorization` on models | Review who can access the most specific model. [Denied requests no longer fall back]({{< link-hextra path="/release-notes/release-notes/#v19-model-authorization-final" >}}) to a wildcard model. |
-| Azure Content Safety guards | Set [at least one supported check]({{< link-hextra path="/release-notes/release-notes/#v19-azure-content-safety-validation" >}}) on each guard. Otherwise, the configuration does not load. |
-| USD budgets on older models | Check whether [the cost catalog still has a price]({{< link-hextra path="/release-notes/release-notes/#v19-behavior-changes" >}}) for each model. Without a price, the budget does not block requests. |
-| The UI on the admin port | [Serve the UI on a gateway, or turn on the admin port UI]({{< link-hextra path="/release-notes/release-notes/#v19-admin-port-ui" >}}). |
-| Scripts that call `/api/config/effective` or `agctl standalone keys create --budget` | Update the scripts to use the [replacement commands and endpoints]({{< link-hextra path="/release-notes/release-notes/#v19-removed" >}}). |
+The table in the [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}) lists who is affected by each change and what to do. Complete the actions that apply to you before you upgrade.
 
-Review the remaining [1.9 breaking changes]({{< link-hextra path="/release-notes/release-notes/#v19-breaking-changes" >}}).
+Check listener names, htpasswd files, and per-user MCP lists first, because these changes can weaken access control without warning.
 {{% /version %}}
 
 ## Before you begin
