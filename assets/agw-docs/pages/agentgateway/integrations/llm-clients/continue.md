@@ -5,6 +5,10 @@ Configure [Continue](https://continue.dev/), the open-source AI code assistant f
 1. {{< reuse "agw-docs/snippets/prereq-agentgateway.md" >}}
 2. Install VS Code with the [Continue extension](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
 
+{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}
+{{< reuse "agw-docs/snippets/llm-client-setup-callout.md" >}}
+{{< /version >}}
+
 ## Example agentgateway configuration
 
 {{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,2.2.x" %}}
