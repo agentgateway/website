@@ -1129,13 +1129,21 @@ You cannot combine `keyExchangeGroups` with `certificateSource: SPIFFE` in the s
 
 ## SPIFFE identities {#spiffe}
 
-Instead of storing certificates in Secrets and ConfigMaps, the gateway proxy can get its client certificate and the certificate authorities (CAs) that verify the backend from the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api), such as from a SPIRE agent. The proxy refreshes them automatically.
+The gateway proxy can get its client certificate and trusted certificate authorities (CAs) from the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api). The proxy refreshes both automatically.
 
 ### Connect the gateway proxy to the SPIFFE Workload API {#spiffe-setup}
 
-1. Install [SPIRE](https://spiffe.io/docs/latest/spire-about/) with the [SPIFFE CSI driver](https://github.com/spiffe/spiffe-csi) in your cluster, and register an entry for the service account of the gateway proxy. The proxy uses the service account that has the same name as the Gateway.
+1. Install [SPIRE](https://spiffe.io/docs/latest/spire-about/) and the [SPIFFE CSI driver](https://github.com/spiffe/spiffe-csi). Make sure SPIRE issues an identity to the proxy's service account. By default, the service account has the same name as the Gateway.
 
-2. Create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource that turns on SPIFFE. The empty `spiffe` section mounts the Workload API socket from the SPIFFE CSI driver.
+   Check the service account name for your proxy.
+
+   ```sh
+   kubectl get deployment agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} -o jsonpath='{.spec.template.spec.serviceAccountName}{"\n"}'
+   ```
+
+2. Create an {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource. The empty `spiffe` section mounts the Workload API socket through the CSI driver.
+
+   If your Gateway already references a parameters resource, add `spiffe: {}` to that resource and skip step 3. The patch in step 3 replaces the existing reference.
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -1159,14 +1167,14 @@ Instead of storing certificates in Secrets and ConfigMaps, the gateway proxy can
    | `source.mountPath` | Directory in the proxy container where the socket is mounted. Defaults to `/spiffe-workload-api`. |
    | `source.socketName` | File name of the socket. Defaults to `spire-agent.sock`. |
 
-3. Reference the {{< reuse "agw-docs/snippets/gatewayparameters.md" >}} resource from your Gateway. The gateway proxy pods restart.
+3. Attach the parameters to the Gateway. The proxy pods restart to mount the socket.
 
    ```sh
    kubectl patch gateway agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} --type=merge \
      -p '{"spec":{"infrastructure":{"parametersRef":{"group":"{{< reuse "agw-docs/snippets/group.md" >}}","kind":"{{< reuse "agw-docs/snippets/gatewayparameters.md" >}}","name":"spiffe"}}}}'
    ```
 
-4. Verify that the proxy pods are ready. The proxy waits for an identity before it becomes ready. If the rollout does not finish, check the proxy logs for `No identity issued yet`, and make sure that the SPIRE server has an entry for the proxy.
+4. Wait for the new proxy pods to become ready.
 
    ```sh
    kubectl rollout status deploy/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}}
@@ -1178,33 +1186,43 @@ Instead of storing certificates in Secrets and ConfigMaps, the gateway proxy can
    deployment "agentgateway-proxy" successfully rolled out
    ```
 
+5. Check that the proxy connected to the Workload API. Look for `Connected to Workload API X509 context stream`. If the logs keep showing `No identity issued yet`, check the SPIRE registration for the proxy service account.
+
+   ```sh
+   kubectl logs deploy/agentgateway-proxy -n {{< reuse "agw-docs/snippets/namespace.md" >}} | grep -i spiffe
+   ```
+
 ### Use a SPIFFE identity for backend TLS {#spiffe-backend}
 
-Set `certificateSource: SPIFFE` in an {{< reuse "agw-docs/snippets/policy.md" >}}. The proxy presents its own SPIFFE identity to the backend, and verifies the certificate of the backend against the CAs from the Workload API.
+Set `certificateSource: SPIFFE` to present the proxy's identity to a backend. The backend must already serve mutual TLS with its own SPIFFE identity and trust the proxy.
+
+Replace the namespace, Service name, and SPIFFE ID with your backend's values. Then apply the policy.
 
 ```yaml
+kubectl apply -f- <<EOF
 apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
 kind: {{< reuse "agw-docs/snippets/policy.md" >}}
 metadata:
   name: spiffe-backend
-  namespace: httpbin
+  namespace: {{< reuse "agw-docs/snippets/namespace.md" >}}
 spec:
   targetRefs:
   - group: ""
     kind: Service
-    name: httpbin
+    name: backend
   backend:
     tls:
       certificateSource: SPIFFE
       verifySubjectAltNames:
-      - spiffe://example.org/ns/httpbin/sa/httpbin
+      - spiffe://example.org/ns/{{< reuse "agw-docs/snippets/namespace.md" >}}/sa/backend
+EOF
 ```
 
-List the SPIFFE IDs that you expect in `verifySubjectAltNames`. If you omit this field, the proxy accepts any identity in its own trust domain. If the identity does not match, the request fails with a `503` response, and the proxy logs show an `invalid peer certificate` error.
+Send a request through the gateway to the backend. If the backend identity does not match `verifySubjectAltNames`, the proxy returns `503` and logs `invalid peer certificate`. If you omit the field, the proxy accepts any SPIFFE identity in its own trust domain.
 
-To accept a backend in a federated trust domain, list its SPIFFE ID, such as `spiffe://partner.example/ns/backend/sa/app`. The proxy then uses the CAs of that trust domain. A DNS name in the list does not add a trust domain.
+For a federated backend, add its full SPIFFE ID to `verifySubjectAltNames`, such as `spiffe://partner.example/ns/backend/sa/app`. The Workload API must provide the trust bundle for that domain. A DNS name alone does not select a federated bundle.
 
-You can also use a SPIFFE identity for the certificate of a listener. For more information, see [SPIFFE identities for listeners]({{< link-hextra path="/documentation/setup/listeners/mtls/#spiffe" >}}).
+For incoming connections, see [SPIFFE identities for listeners]({{< link-hextra path="/documentation/setup/listeners/mtls/#spiffe" >}}).
 {{< /version >}}
 
 {{< version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,2.2.x" >}}

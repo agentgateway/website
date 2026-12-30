@@ -217,7 +217,9 @@ A provider error is not a verdict, so `action: Audit` does not change how an err
 
 ### Retry provider calls {#retry}
 
-A single failed provider call can reject a request that is otherwise fine. To retry failed calls before the `failureMode` applies, set `policies.retry` on a `webhook`, `openAIModeration`, `bedrockGuardrails`, `googleModelArmor`, or `azureContentSafety` guard.
+Set `policies.retry` alongside the guard type (`webhook`, `openAIModeration`, `bedrockGuardrails`, `googleModelArmor`, or `azureContentSafety`). The following example retries a webhook call up to twice on a `503` response.
+
+If the call still fails after all retries, the gateway applies `failureMode`.
 
 ```yaml
 apiVersion: {{< reuse "agw-docs/snippets/api-version.md" >}}
@@ -251,9 +253,9 @@ spec:
 | -- | -- |
 | `attempts` | Maximum number of retries after the first call. Defaults to `1`. |
 | `backoff` | Time to wait between calls. By default, the gateway retries immediately. |
-| `codes` | Response codes to retry. By default, no response code is retried. Connection errors and timeouts are always retried. |
+| `codes` | HTTP status codes to retry. Defaults to none. Retries also cover connection failures, DNS errors, and upstream timeouts. |
 
-Each call gets its own request timeout. With a timeout of 5 seconds and 2 retries, a request can wait up to 15 seconds for the provider, plus the backoff time. If the route also has a retry policy, each route retry runs the guard again with its own set of retries.
+Each attempt has its own timeout. With a 5-second timeout and 2 retries, the provider calls can take up to 15 seconds plus the delays between attempts. Each route retry starts the guard retries again.
 
 ## Guard scope {#scope}
 

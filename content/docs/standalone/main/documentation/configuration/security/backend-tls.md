@@ -187,9 +187,9 @@ If the backend certificate fails verification, agentgateway ends the connection 
 
 ## Use SPIFFE backend identities {#spiffe-backend-identities}
 
-Instead of certificate files, agentgateway can get its client certificate and the certificate authorities (CAs) that verify the backend from the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api), such as from a SPIRE agent. Agentgateway refreshes them automatically.
+Agentgateway can get its client certificate and trusted certificate authorities (CAs) from the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api). It refreshes both automatically.
 
-Before you begin, run a SPIFFE Workload API provider on the same host, such as a [SPIRE agent](https://spiffe.io/docs/latest/spire-about/), and register an entry for the agentgateway process.
+Run a Workload API provider such as a [SPIRE agent](https://spiffe.io/docs/latest/spire-about/) on the same host. Register the agentgateway process. Replace the socket path, backend address, and SPIFFE ID with your own values.
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -215,9 +215,9 @@ routes:
 | `backendTLS.spiffe` | Turns on SPIFFE for the connection to the backend. The section has no fields. You cannot combine it with `cert`, `key`, `root`, `insecure`, `insecureHost`, or `keyExchangeGroups`. |
 | `backendTLS.subjectAltNames` | The SPIFFE IDs or DNS names that agentgateway accepts in the backend certificate. If you omit this field, agentgateway accepts any identity in its own trust domain. |
 
-To accept a backend in a federated trust domain, list its SPIFFE ID, such as `spiffe://partner.example/ns/backend/sa/app`. Agentgateway then uses the CAs of that trust domain. A DNS name in the list does not add a trust domain.
+For a federated backend, add its full SPIFFE ID to `subjectAltNames`, such as `spiffe://partner.example/ns/backend/sa/app`. The Workload API must provide the trust bundle for that domain. A DNS name alone does not select a federated bundle.
 
-You can also use a SPIFFE identity for the certificate of a gateway. For more information, see [Use SPIFFE identities]({{< link-hextra path="/documentation/configuration/listeners/#spiffe" >}}).
+For incoming connections, see [Use SPIFFE identities]({{< link-hextra path="/documentation/configuration/listeners/#spiffe" >}}).
 
 ## Invalid backend TLS settings {#invalid-backend-tls-settings}
 

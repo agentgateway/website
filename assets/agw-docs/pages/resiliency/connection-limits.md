@@ -132,12 +132,14 @@ You set both limits in the `frontend` section of an {{< reuse "agw-docs/snippets
 
 ## Concurrency limits by key {#concurrency}
 
-Limit how many requests each user, model, or route can have in flight at the same time, so that one caller cannot take all of the capacity. Unlike the limits in the previous section, a concurrency limit is a `traffic` policy. You can attach it to a Gateway, a ListenerSet, or a route, and count requests separately for each value of a Common Expression Language (CEL) expression.
+Use `traffic.rateLimit.concurrency` to limit in-flight requests per user or model. Attach the policy to a Gateway, ListenerSet, or route. A Common Expression Language (CEL) expression selects the key to count.
 
-* Over a limit, the proxy immediately rejects the request with a `429` response and the body `concurrency limit exceeded`.
-* A request holds its slot until the full response body is sent, or until the client disconnects. A streamed LLM response therefore holds its slot for the whole stream. An upgraded connection, such as a WebSocket, holds its slot until the connection closes.
+* When a key reaches its limit, the gateway rejects new requests for that key with `429` and the body `concurrency limit exceeded`.
+* A request holds a slot until the response ends or the client disconnects. This includes the entire stream for an LLM response and the lifetime of a WebSocket connection.
 * Each proxy replica keeps its own counters. With 3 replicas and a limit of 4, a user can have up to 12 requests in flight.
 * You can set up to 16 limits in one policy. A request must stay within every limit.
+
+For this test, use one proxy replica and delete the `connection-limits` policy from the previous example. Otherwise, the connection limit can close requests before the proxy checks the key.
 
 1. Create an {{< reuse "agw-docs/snippets/policy.md" >}} that allows 1 in-flight request for each value of the `x-user-id` header.
 
@@ -164,27 +166,33 @@ Limit how many requests each user, model, or route can have in flight at the sam
    | Setting | Description |
    | -- | -- |
    | `limit` | Maximum number of in-flight requests for one key on each proxy replica. The minimum value is `1`. |
-   | `key` | Optional CEL expression that selects the counter. Each distinct value gets a separate counter. Requests without a key, with an empty key, or with a key that cannot be evaluated share one counter. |
+   | `key` | Optional CEL expression. Each value has its own counter. Missing, empty, or invalid keys share one counter. |
 
-   Clients can set any value in a request header. In production, use a value that the proxy verifies, such as `jwt.sub` with a [JWT authentication]({{< link-hextra path="/documentation/security/extauth/jwt/setup/" >}}) policy. To limit each user separately for each LLM model, use `jwt.sub + "/" + llm.requestModel`.
+   Clients control the header in this example. In production, use a verified identity such as `jwt.sub` with a [JWT authentication]({{< link-hextra path="/documentation/security/extauth/jwt/setup/" >}}) policy. To limit each user separately for each LLM model, use `jwt.sub + "/" + llm.requestModel`.
 
-2. Send 2 requests as Alice and 1 request as Bob at the same time. Alice's first request takes the only slot for Alice, so the proxy rejects Alice's second request. Bob has a separate slot.
+2. Send 2 overlapping requests as Alice and 1 as Bob. Only Alice’s second request exceeds the limit.
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
    ```sh
-   for user in alice alice bob; do
-     curl -s -o /dev/null -w "$user: %{http_code}\n" http://$INGRESS_GW_ADDRESS:80/delay/3 -H "host: www.example.com:80" -H "x-user-id: $user" &
-     sleep 0.2
-   done; wait
+   (
+     for user in alice alice bob; do
+       curl -s -o /dev/null -w "$user: %{http_code}\n" http://$INGRESS_GW_ADDRESS:80/delay/3 -H "host: www.example.com:80" -H "x-user-id: $user" &
+       sleep 0.2
+     done
+     wait
+   )
    ```
    {{% /tab %}}
    {{% tab name="Port-forward for local testing" %}}
    ```sh
-   for user in alice alice bob; do
-     curl -s -o /dev/null -w "$user: %{http_code}\n" localhost:8080/delay/3 -H "host: www.example.com" -H "x-user-id: $user" &
-     sleep 0.2
-   done; wait
+   (
+     for user in alice alice bob; do
+       curl -s -o /dev/null -w "$user: %{http_code}\n" localhost:8080/delay/3 -H "host: www.example.com" -H "x-user-id: $user" &
+       sleep 0.2
+     done
+     wait
+   )
    ```
    {{% /tab %}}
    {{< /tabs >}}
@@ -312,14 +320,14 @@ Set a request limit and a connection limit in turn, and send more traffic than e
 
 Attaches to: {{< badge content="Route" path="/documentation/configuration/routes/">}}
 
-Limit how many requests each user, model, or route can have in flight at the same time, so that one caller cannot take all of the capacity. Unlike the limits in the previous section, `concurrencyLimit` is a route policy. You can also set it for all LLM models in the `llm.policies` section. Requests are counted separately for each value of a Common Expression Language (CEL) expression.
+Use `concurrencyLimit` to limit in-flight requests per user or model. Set it on a route or in `llm.policies` for all models. A Common Expression Language (CEL) expression selects the key to count.
 
-* Over a limit, the gateway immediately rejects the request with a `429` response and the body `concurrency limit exceeded`.
-* A request holds its slot until the full response body is sent, or until the client disconnects. A streamed LLM response therefore holds its slot for the whole stream. An upgraded connection, such as a WebSocket, holds its slot until the connection closes.
+* When a key reaches its limit, the gateway rejects new requests for that key with `429` and the body `concurrency limit exceeded`.
+* A request holds a slot until the response ends or the client disconnects. This includes the entire stream for an LLM response and the lifetime of a WebSocket connection.
 * Each agentgateway instance keeps its own counters. With 3 instances and a limit of 4, a user can have up to 12 requests in flight.
 * If you set several limits, a request must stay within every limit.
 
-1. Replace the contents of the `config.yaml` file with the following configuration. The policy allows 1 in-flight request for each value of the `x-user-id` header.
+1. Keep httpbin and agentgateway running from the previous example. Replace `config.yaml` to allow 1 in-flight request per `x-user-id` value.
 
    ```yaml
    cat > config.yaml <<EOF
@@ -340,17 +348,20 @@ Limit how many requests each user, model, or route can have in flight at the sam
    | Setting | Description |
    | -- | -- |
    | `limit` | Maximum number of in-flight requests for one key on each agentgateway instance. The minimum value is `1`. |
-   | `key` | Optional CEL expression that selects the counter. Each distinct value gets a separate counter. Requests without a key, with an empty key, or with a key that cannot be evaluated share one counter. |
+   | `key` | Optional CEL expression. Each value has its own counter. Missing, empty, or invalid keys share one counter. |
 
-   Clients can set any value in a request header. In production, use a value that agentgateway verifies, such as `jwt.sub` with a [JWT authentication]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}) policy. To limit each user separately for each LLM model, use `jwt.sub + "/" + llm.requestModel`.
+   Clients control the header in this example. In production, use a verified identity such as `jwt.sub` with a [JWT authentication]({{< link-hextra path="/documentation/configuration/security/authentication/jwt-authn/" >}}) policy. To limit each user separately for each LLM model, use `jwt.sub + "/" + llm.requestModel`.
 
-2. Send 2 requests as Alice and 1 request as Bob at the same time. Alice's first request takes the only slot for Alice, so agentgateway rejects Alice's second request. Bob has a separate slot.
+2. Send 2 overlapping requests as Alice and 1 as Bob. Only Alice’s second request exceeds the limit.
 
    ```sh
-   for user in alice alice bob; do
-     curl -s -o /dev/null -w "$user: %{http_code}\n" http://localhost:3000/delay/3 -H "x-user-id: $user" &
-     sleep 0.2
-   done; wait
+   (
+     for user in alice alice bob; do
+       curl -s -o /dev/null -w "$user: %{http_code}\n" http://localhost:3000/delay/3 -H "x-user-id: $user" &
+       sleep 0.2
+     done
+     wait
+   )
    ```
 
    Example output:

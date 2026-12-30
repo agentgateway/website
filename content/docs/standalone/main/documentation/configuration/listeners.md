@@ -221,7 +221,9 @@ curl --cacert ./certs/ca.pem --cert ./certs/client.pem --key ./certs/client.key 
 
 ### Use SPIFFE identities {#spiffe}
 
-Instead of certificate files, a gateway can get its certificate and the CAs for client certificates from the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api), such as from a SPIRE agent. Set the address of the Workload API socket in `config.spiffe.endpoint`, and set `spiffe` in the `tls` section instead of `cert`, `key`, and `root`. The gateway always requires a client certificate.
+Use the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api) to get the server certificate and trusted CAs. Register the gateway with a provider such as SPIRE and set `config.spiffe.endpoint` to its socket address.
+
+Set `tls.spiffe` instead of `cert`, `key`, and `root`. Each client must present a SPIFFE certificate (X.509-SVID).
 
 ```yaml
 # yaml-language-server: $schema={{< reuse "agw-docs/snippets/schema.md" >}}
@@ -236,10 +238,15 @@ gateways:
       spiffe:
         additionalTrustDomains:
         - partner.example
-routes: []
+routes:
+- gateways: [https]
+  backends:
+  - host: httpbin:8080
 ```
 
-By default, the gateway accepts client identities only from its own trust domain. To also accept clients from federated trust domains, list the domains in `additionalTrustDomains`. To allow only specific clients, check the `source.spiffeId` variable in an [authorization policy]({{< link-hextra path="/documentation/configuration/security/authorization/http-authz/" >}}).
+Replace `httpbin:8080` with your backend address. By default, the gateway trusts clients only from its own domain. For each domain in `additionalTrustDomains`, the Workload API must supply a trust bundle.
+
+To allow only specific clients, check the `source.spiffeId` variable in an [authorization policy]({{< link-hextra path="/documentation/configuration/security/authorization/http-authz/" >}}).
 
 ### Restrict TLS versions and cipher suites {#tls-versions}
 

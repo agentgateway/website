@@ -307,38 +307,9 @@ By default, agentgateway calls `POST /request` and `POST /response` on the webho
 
 #### Optional: Retry failed webhook calls {#webhook-retry}
 
-Set `policies` next to the `webhook` guard to tune the connection that the gateway proxy opens to the webhook backend. The following example retries a webhook call up to 2 times when the webhook returns a `503` response. For how retries work with timeouts and the `failureMode` field, see [Retry provider calls]({{< link-hextra path="/documentation/llm/guardrails/overview/#retry" >}}).
+To retry a failed call, add `policies.retry` alongside `webhook` in the request guard, response guard, or both. These policies apply in addition to the webhook backend's policies. Regex guards do not support `policies`.
 
-```yaml
-spec:
-  backend:
-    ai:
-      promptGuard:
-        request:
-        - webhook:
-            backendRef:
-              kind: Service
-              name: ai-guardrail-webhook
-              port: 8000
-          policies:
-            retry:
-              attempts: 2
-              codes:
-              - 503
-        response:
-        - webhook:
-            backendRef:
-              kind: Service
-              name: ai-guardrail-webhook
-              port: 8000
-          policies:
-            retry:
-              attempts: 2
-              codes:
-              - 503
-```
-
-The guard-level `policies` field applies in addition to policies on the referenced webhook backend. Regex guards do not support `policies`.
+For an example and details about timeouts and `failureMode`, see [Retry provider calls]({{< link-hextra path="/documentation/llm/guardrails/overview/#retry" >}}).
 {{< /version >}}
 
 {{< version exclude-if="1.4.x,1.3.x,1.2.x,1.1.x,1.0.x" >}}

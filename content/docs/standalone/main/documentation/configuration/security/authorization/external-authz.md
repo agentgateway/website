@@ -250,7 +250,7 @@ extAuthz:
 
 ### Retry authorization calls {#retry}
 
-When the authorization service uses the HTTP protocol, you can retry failed calls before the [failure mode](#failure-mode) applies. The following example retries a call up to 2 times when the authorization service returns a `503` response.
+This HTTP authorization policy retries a `503` response up to twice. If the final response is still `503`, the gateway returns it to the client. The [failure mode](#failure-mode) applies only if the service returns no decision.
 
 ```yaml
 extAuthz:
@@ -270,11 +270,11 @@ extAuthz:
 |-------|-------------|
 | `attempts` | Maximum number of retries after the first call. Defaults to `1`. |
 | `backoff` | Time to wait between calls. By default, agentgateway retries immediately. |
-| `codes` | Response codes to retry. By default, no response code is retried. Connection errors and timeouts are always retried. |
+| `codes` | HTTP status codes to retry. Defaults to none. Retries also cover connection failures, DNS errors, and upstream timeouts. |
 
 Each call gets its own request timeout. In this example, a request can wait up to 3 seconds for the authorization service, plus the backoff time.
 
-Agentgateway rejects a configuration that sets `retry` with the gRPC protocol, with the error `extAuthz retry is only supported with protocol.http`.
+Remove `retry` before you switch to gRPC. Otherwise, agentgateway rejects the configuration with `extAuthz retry is only supported with protocol.http`.
 
 ## Failure mode {#failure-mode}
 

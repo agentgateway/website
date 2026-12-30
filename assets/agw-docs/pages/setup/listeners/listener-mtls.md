@@ -138,11 +138,11 @@ The message of the `ResolvedRefs` condition names the reference that did not res
 
 ### SPIFFE identities {#spiffe}
 
-Instead of storing certificates in Secrets and ConfigMaps, a listener can get its certificate and the certificate authorities (CAs) for client certificates from the [SPIFFE Workload API](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/#spiffe-workload-api), such as from a SPIRE agent. The gateway proxy refreshes the certificate and CAs automatically. A SPIFFE listener always requires a client certificate, which is also called an X.509-SVID.
+A SPIFFE listener gets its server certificate and trusted CAs from the SPIFFE Workload API. Each client must present a SPIFFE certificate (X.509-SVID).
 
 1. [Connect the gateway proxy to the SPIFFE Workload API]({{< link-hextra path="/documentation/security/backendtls/#spiffe-setup" >}}).
 
-2. In the Gateway, set the `agentgateway.dev/tls-certificate-source` TLS option of the listener to `SPIFFE`.
+2. Add an HTTPS listener to `spec.listeners` in your Gateway. Include the additional trust domains only if you accept clients from those domains.
 
    ```yaml
    listeners:
@@ -159,11 +159,11 @@ Instead of storing certificates in Secrets and ConfigMaps, a listener can get it
    | TLS option | Description |
    | -- | -- |
    | `agentgateway.dev/tls-certificate-source` | Set to `SPIFFE` to use the SPIFFE Workload API. Do not set `certificateRefs` on the same listener, or `caCertificateRefs` in the FrontendTLS configuration that applies to the listener. |
-   | `agentgateway.dev/spiffe-additional-trust-domains` | Optional comma-separated list of federated trust domains to accept client certificates from. The listener always accepts the trust domain of the gateway proxy. This option is valid only when the certificate source is `SPIFFE`. |
+   | `agentgateway.dev/spiffe-additional-trust-domains` | Optional comma-separated list of domains to trust in addition to the proxy’s own domain. Requires `SPIFFE` as the certificate source. The proxy skips domains whose trust bundles the Workload API does not provide. |
 
 If the options conflict with other TLS settings, the listener is not programmed. The `ResolvedRefs` condition of the listener has the status `False` and a message that explains the conflict.
 
-By default, the listener accepts every client identity in the accepted trust domains. To allow only specific clients, check the `source.spiffeId` variable in an [authorization policy]({{< link-hextra path="/documentation/security/authorization/" >}}).
+By default, any client in a trusted domain can connect. To allow only specific clients, check the `source.spiffeId` variable in an [authorization policy]({{< link-hextra path="/documentation/security/authorization/" >}}).
 {{< /version >}}
 
 ## About this guide
