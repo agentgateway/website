@@ -50,7 +50,7 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 9. Click **Continue**.
 10. Under **Models**, select **Custom**. For the **Incoming model match**, replace the default `azure/*` with the model name to match, such as `*` or `gpt-4.1`.
 
-   {{< reuse-image src="img/ui-llm-add-model-azure-foundry.png" srcDark="img/ui-llm-add-model-azure-foundry-dark.png" alt="Add model drawer with Azure selected as the provider, Default as the Azure credentials, your-resource-name as the Azure resource name, Foundry as the Azure resource type, and your-project-name as the Azure project name" >}}
+    {{< reuse-image src="img/ui-llm-add-model-azure-foundry.png" srcDark="img/ui-llm-add-model-azure-foundry-dark.png" alt="Add model drawer with Azure selected as the provider, Default as the Azure credentials, your-resource-name as the Azure resource name, Foundry as the Azure resource type, and your-project-name as the Azure project name" >}}
 
 11. Click **Save model**.
 
