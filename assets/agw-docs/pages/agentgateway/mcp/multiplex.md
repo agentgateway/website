@@ -37,7 +37,7 @@ Deploy multiple Model Context Protocol (MCP) servers that you want agentgateway 
            - name: mcp-server-everything
              image: node:26-alpine
              command: ["npx"]
-             args: ["-y", "@modelcontextprotocol/server-everything@2.5.0", "streamableHttp"]
+             args: ["-y", "@modelcontextprotocol/server-everything@2.5.1", "streamableHttp"]
              env:
                - name: HOST
                  value: "0.0.0.0"
@@ -172,7 +172,9 @@ Set `listCache` on a target to cache list responses from that target. The cache 
 
 A list response with a positive `ttlMs` is cached without `listCache`, and the cached response is shared by all callers, unless the upstream server sets `cacheScope` to `private`. To cache other responses, such as responses with a private cache scope, `ttlMs: 0`, or no `ttlMs`, set `listCache` on the target. If the upstream sends a positive `ttlMs` with a private cache scope, the shorter of the upstream TTL and `listCache.ttl` applies.
 
-The following example caches the selected target's list responses for 5 minutes. The constant key shares cached entries across all requests. Use this pattern only when the target returns the same list to every caller.
+Set a 5-minute fallback TTL for `mcp-server-everything`. Include both targets because applying the updated `mcp` backend replaces the target list.
+
+The constant key `'all'` shares cached responses across callers. Use it only if every caller receives the same list.
 
 ```yaml
 kubectl apply -f- <<EOF
@@ -191,6 +193,11 @@ spec:
       listCache:
         ttl: 5m
         key: "'all'"
+    - name: mcp-website-fetcher
+      static:
+        host: mcp-website-fetcher.default.svc.cluster.local
+        port: 80
+        protocol: SSE
 EOF
 ```
 
@@ -205,7 +212,6 @@ EOF
 Keep these behaviors in mind:
 
 * Use a client-controlled value, such as `request.headers["x-user"]`, only when the client is trusted to assert that value. Otherwise, a client can read another client's cached list by sending the same value.
-* Use a constant value, such as `key: "'all'"`, only when the upstream returns the same list to every caller.
 * A `notifications/tools/list_changed`, `notifications/prompts/list_changed`, or `notifications/resources/list_changed` notification from the target clears the cached lists of that type. The resources notification also clears cached resource templates. The gateway receives these notifications only while a client has a stream open to the target. Otherwise, cached entries expire by TTL. Cached `skills/list` responses always expire by TTL.
 * Responses with `resultType: "input_required"` are not cached.
 * Requests for a target with backend `authorization` or `extAuthz` policies bypass the cache, because those policies decide per request whether to call the upstream.
