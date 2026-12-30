@@ -109,7 +109,7 @@ The 1.9 controller rolls out new pods for each managed Gateway proxy. To reduce 
    
    Example output:
    ```
-   cr.{{< reuse "agw-docs/snippets/kgateway.md" >}}.dev/controller:{{< version include-if="main" >}}v0.0.0-alpha.5bf338ee{{< /version >}}{{< version exclude-if="main" >}}{{< reuse "agw-docs/versions/image-tag.md" >}}{{< /version >}}
+   {{< reuse "agw-docs/snippets/helm-shortpath.md" >}}/controller:{{< version include-if="main" >}}v0.0.0-alpha.5bf338ee{{< /version >}}{{< version exclude-if="main" >}}{{< reuse "agw-docs/versions/image-tag.md" >}}{{< /version >}}
    ```
 
 2. Confirm that the control plane is up and running. 
