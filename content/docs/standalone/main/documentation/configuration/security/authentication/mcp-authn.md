@@ -76,10 +76,17 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
          args: ["@modelcontextprotocol/server-everything"]
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click the **MCP authentication** tile.
-4. In the **Enforcement** section, keep **Strict** for the **Validation mode**.
-5. In the **Signing keys** section, select **Remote URL** for the **JWKS source**. Then, enter `http://localhost:7080/realms/mcp/protocol/openid-connect/certs` for the **JWKS URL**.
-6. In the **Token validation** section, enter `http://localhost:7080/realms/mcp` for the **Issuer**. In **Audiences**, enter `http://localhost:3000/mcp`, and click **Add**.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+4. Keep **Strict** for the **Validation mode**.
+5. In the **Issuer and audiences** section, enter `http://localhost:7080/realms/mcp` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
+6. In the **Signing keys** section, keep **Remote URL** for the **JWKS source**. Then, enter `http://localhost:7080/realms/mcp/protocol/openid-connect/certs` for the **JWKS URL**, and click **Continue**.
 
    {{< reuse-image src="img/ui-mcp-policy-authn-keycloak.png" srcDark="img/ui-mcp-policy-authn-keycloak-dark.png" alt="MCP authentication drawer with the Keycloak JWKS URL, issuer, and audience" >}}
 
@@ -297,10 +304,17 @@ The following steps add the same `mcpAuthentication` policy as the **Simplified 
          args: ["@modelcontextprotocol/server-everything"]
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click the **MCP authentication** tile.
-4. In the **Enforcement** section, keep **Strict** for the **Validation mode**.
-5. In the **Signing keys** section, select **Remote URL** for the **JWKS source**. Then, enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**.
-6. In the **Token validation** section, enter `http://localhost:9000` for the **Issuer**. In **Audiences**, enter `http://localhost:3000/mcp`, and click **Add**.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/mcp/policies](http://localhost:15000/ui/mcp/policies) (**MCP** > **Policies**), and click **MCP authentication**.
+4. Keep **Strict** for the **Validation mode**.
+5. In the **Issuer and audiences** section, enter `http://localhost:9000` for the **Issuer** and `http://localhost:3000/mcp` for the **Audiences**. Click **Continue**.
+6. In the **Signing keys** section, keep **Remote URL** for the **JWKS source**. Then, enter `http://localhost:9000/.well-known/jwks.json` for the **JWKS URL**, and click **Continue**.
 
    {{< reuse-image src="img/ui-mcp-policy-authn-resource-server.png" srcDark="img/ui-mcp-policy-authn-resource-server-dark.png" alt="MCP authentication drawer with the localhost:9000 JWKS URL, issuer, and audience" >}}
 

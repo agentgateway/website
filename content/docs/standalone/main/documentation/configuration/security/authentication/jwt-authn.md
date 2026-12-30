@@ -61,17 +61,23 @@ The following steps add the same `jwtAuth` policy as the **Simplified (LLM)** ex
          apiKey: "$OPENAI_API_KEY"
    ```
 3. Start agentgateway with this configuration.
-4. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **JWT auth** tile.
-5. In the **Enforcement** section, select **Strict** for the **Validation mode**.
-6. In the **Signing keys** section, select **Local file** for the **JWKS source**. Then, enter `./manifests/jwt/pub-key` for the **JWKS file**. A relative path is resolved from the folder that agentgateway runs from.
-7. In the **Token validation** section, fill out the following fields.
-   1. Enter `agentgateway.dev` for the **Issuer**.
-   2. In **Audiences**, enter `test.agentgateway.dev`, and click **Add**.
-   3. Keep the default **Required claims** selection, `exp`.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+4. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **JWT auth**.
+5. Select **Strict** for the **Validation mode**. The default mode, **Optional**, allows requests that have no token.
+6. In the **Issuer and audiences** section, enter `agentgateway.dev` for the **Issuer** and `test.agentgateway.dev` for the **Audiences**. Click **Continue**.
+7. In the **Signing keys** section, select **Local file** for the **JWKS source**. Then, enter `./manifests/jwt/pub-key` for the **JWKS file**. A relative path is resolved from the folder that agentgateway runs from.
 
    {{< reuse-image src="img/ui-llm-policy-jwt-auth.png" srcDark="img/ui-llm-policy-jwt-auth-dark.png" alt="JWT authentication drawer with a local JWKS file, the agentgateway.dev issuer, and the test.agentgateway.dev audience" >}}
 
 8. Click **Save policy**.
+
+To change which claims a token must have, expand **Advanced**, and select the **Required claims**. The default is `exp`.
 
 The UI also writes an empty `jwtValidationOptions` field, which keeps the default required claims. The form supports one issuer. To configure more than one entry under `providers`, use the **Raw** icon (`<>`) in the drawer header or the **Config file** tab.
 
@@ -147,9 +153,9 @@ For example:
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-The following steps add the `authorization` policy from the **Simplified (LLM)** example in the **Config file** tab. First, add the `jwtAuth` policy with the **JWT auth** tile. For the steps, see the **UI** tab that adds the `jwtAuth` policy on this page.
+The following steps add the `authorization` policy from the **Simplified (LLM)** example in the **Config file** tab. First, add the `jwtAuth` policy with **JWT auth**. For the steps, see the **UI** tab that adds the `jwtAuth` policy on this page.
 
-1. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **Authorization** tile.
+1. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **Authorization**.
 2. Click **Add rule**. Keep the **Allow** effect.
 3. Replace the example expression with `request.path == "/admin" && jwt.groups.contains("admins")`.
 

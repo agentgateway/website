@@ -30,11 +30,14 @@ To add the model in the [UI]({{< link-hextra path="/documentation/setup/ui/launc
 
 2. {{< reuse "agw-docs/standalone/llm/providers/ui-start-empty-llm.md" >}}
 3. Open **LLM** > **Models**, such as [http://localhost:15000/ui/llm/models](http://localhost:15000/ui/llm/models), and click **Add model**.
-4. From the **Provider** dropdown, select **Cloudflare Workers AI**.
-5. Keep the default `workersai/*` in the **Incoming model match** field.
-6. For the **Provider API key**, select **Env var**, and enter `CLOUDFLARE_API_TOKEN`.
-7. For **Outgoing model**, keep **Strip workersai/**. This option removes the `workersai/` prefix before the request is forwarded.
-8. Click the **Raw** icon (`<>`) in the drawer header. In `params`, set `baseUrl` to `https://api.cloudflare.com/client/v4/accounts/<account_id>/ai/v1`, and replace `<account_id>` with your account ID.
+4. Under **Provider**, click **Cloudflare Workers AI**.
+5. Under **Connect**, select **Read from an environment variable** for the key, and enter `CLOUDFLARE_API_TOKEN`. {{< reuse "agw-docs/standalone/llm/providers/ui-connect-env-key.md" >}}
+6. Click **Continue**.
+7. Under **Models**, keep **All models**, which matches `workersai/*`.
+
+   {{< reuse "agw-docs/standalone/llm/providers/ui-models-all.md" >}}
+
+8. Click the **Raw** icon (`<>`) in the drawer header. The form has no field for the base URL, and the save fails without one. In `params`, set `baseUrl` to `https://api.cloudflare.com/client/v4/accounts/<account_id>/ai/v1`, and replace `<account_id>` with your account ID.
 9. Click **Save model**.
 
 Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).

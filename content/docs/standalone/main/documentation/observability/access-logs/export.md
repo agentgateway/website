@@ -51,7 +51,9 @@ Run the OTel Collector as a Docker container on the same host as agentgateway.
    {{% tab name="UI" %}}
    Whether the UI can save depends on your storage mode. For more information, see [Save changes from the UI]({{< link-hextra path="/documentation/setup/ui/launch-ui/#save-changes" >}}).
 
-   1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click the **Access logs** card.
+   {{% reuse "agw-docs/snippets/admin-ui-env-restart.md" %}}
+
+   1. Open the **Settings** > **Observability** page, such as [http://localhost:15000/ui/settings/observability](http://localhost:15000/ui/settings/observability), and click **Access logs**.
    2. In the **OTLP export** section, select **Export logs over OTLP**.
    3. Keep `localhost:4317` for the **Collector host** and **gRPC** for the **Protocol**.
 
@@ -165,7 +167,7 @@ The following example sends only error responses to the OTLP collector while log
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Open the **Settings** > **Observability** page, and click the **Access logs** card.
+1. Open the **Settings** > **Observability** page, and click **Access logs**.
 2. In the **OTLP export** section, select **Export logs over OTLP**, and keep `localhost:4317` for the **Collector host**.
 3. Enter `response.code >= 400` in the **OTLP filter** field. To set the top-level filter instead, use the **Filter** field in the **Log fields** section.
 

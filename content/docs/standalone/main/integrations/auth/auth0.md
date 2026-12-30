@@ -109,7 +109,6 @@ Create an API and the applications that your clients use, then collect the value
 
    ```
    info  state_manager  loaded config from File("config.yaml")
-   info  app            serving UI at http://localhost:15000/ui
    info  proxy::gateway started bind  bind="bind/3000"
    ```
 

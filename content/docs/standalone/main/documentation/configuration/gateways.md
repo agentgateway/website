@@ -358,15 +358,15 @@ Gateways and listeners accept the same policies that listeners accepted under `b
 The following steps add the CORS policy from the **Config file** tab to an existing `default` gateway.
 
 1. Open **Traffic** > **Gateways**, and click the **Edit gateway** icon for the `default` gateway.
-2. Click **Gateway policies**, and then click the **CORS** tile.
+2. Click **Gateway policies**, and then click **CORS**.
 3. Fill out the CORS form.
-   1. In **Allowed origins**, enter `https://app.example.com`, and click **Add**.
+   1. In **Allowed origins**, enter `https://app.example.com`.
    2. In **Allowed methods**, keep **GET** and **POST** selected.
    3. In **Allowed headers**, clear **Allow all request headers**.
 
    {{< reuse-image src="img/ui-gateways-cors.png" srcDark="img/ui-gateways-cors-dark.png" alt="CORS policy form for the default gateway with the https://app.example.com origin, the GET and POST methods, and Allow all request headers cleared" >}}
 
-4. Click **Save**, and close the **Gateway policies** drawer.
+4. Click **Save**, and then click the **Back** icon to return to the gateway.
 5. Click **Save gateway**.
 
 To attach a policy to one listener instead, click the **Edit listener** icon for the listener, and use its **Listener policies** section.
@@ -477,7 +477,7 @@ You can convert a configuration in the UI or by editing your configuration file.
 
 {{< tabs >}}
 {{% tab name="UI" %}}
-1. Start agentgateway with your `binds` configuration, and open **Traffic** > **Gateways**. A **Detected legacy binds config** banner appears when the configuration has `binds` but no `gateways`.
+1. Start agentgateway with your `binds` configuration, and open **Traffic** > **Gateways**. To open the UI on the local admin port, set `ADMIN_UI_ENABLED=true` when you start agentgateway. A **Detected legacy binds config** banner appears when the configuration has `binds` but no `gateways`.
 2. Click **Review migration**. The **Migrate binds to gateways** drawer shows your current configuration next to the converted one.
 
    {{< reuse-image src="img/ui-gateways-migrate-binds.png" srcDark="img/ui-gateways-migrate-binds-dark.png" alt="Migrate binds to gateways drawer showing the binds configuration next to the converted gateways configuration" >}}

@@ -55,7 +55,7 @@ agentgateway -f config.yaml
 Notice a log line that confirms the admin server is listening on port `15000`.
 
 ```
-info  app  serving UI at http://localhost:15000/ui
+{{< version include-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}info  app  serving UI at http://localhost:15000/ui{{< /version >}}{{< version exclude-if="1.8.x,1.7.x,1.6.x,1.5.x,1.4.x,1.3.x,1.2.x,1.1.x,1.0.x,2.2.x" >}}info  management::hyper_helpers  listener established  address=127.0.0.1:15000 component="admin"{{< /version >}}
 info  proxy::gateway  started bind  bind="bind/3000"
 ```
 

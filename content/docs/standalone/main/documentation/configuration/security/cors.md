@@ -76,9 +76,16 @@ The following steps add the same CORS policy as the **Simplified (LLM)** example
          apiKey: "$OPENAI_API_KEY"
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **CORS** tile.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **CORS**.
 4. Fill out the CORS form.
-   1. In **Allowed origins**, enter `https://chat.example.com`, and click **Add**.
+   1. In **Allowed origins**, enter `https://chat.example.com`.
    2. In **Allowed methods**, select **POST** and **OPTIONS**, and clear **GET**.
    3. In **Allowed headers**, clear **Allow all request headers**. Then, in **Header allowlist**, click the `authorization` and `content-type` suggestions.
    4. In **Expose headers**, click the `x-request-id` suggestion.

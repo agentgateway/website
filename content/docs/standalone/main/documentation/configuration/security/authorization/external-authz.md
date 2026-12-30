@@ -43,10 +43,17 @@ The following steps add the same `extAuthz` policy as the **Simplified (LLM)** e
          apiKey: "$OPENAI_API_KEY"
    ```
 2. Start agentgateway with this configuration.
-3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click the **External authz** tile.
+
+   {{% reuse "agw-docs/snippets/admin-ui-env-start.md" %}}
+
+   ```sh
+   ADMIN_UI_ENABLED=true agentgateway -f config.yaml
+   ```
+
+3. Open [http://localhost:15000/ui/llm/policies](http://localhost:15000/ui/llm/policies) (**LLM** > **Policies**), and click **External authz**.
 4. In the **Target** section, replace the default **Host** with `localhost:9000`.
-5. In the **Authorization behavior** section, keep **gRPC** for the **Protocol** and **Deny** for the **Failure mode**.
-6. Optional: In the **gRPC details** section, add the metadata to send to the authorization service. In **Metadata**, enter `dev.agentgateway.jwt` as the key and `{"claims": jwt}` as the CEL expression, and click **Add**.
+5. Keep **gRPC** for the **Protocol** and **Deny** for the **Failure mode**.
+6. Optional: Expand the **gRPC settings** section, and add the metadata to send to the authorization service. In **Metadata**, enter `dev.agentgateway.jwt` as the key and `{"claims": jwt}` as the CEL expression.
 
    {{< reuse-image src="img/ui-llm-policy-ext-authz-grpc.png" srcDark="img/ui-llm-policy-ext-authz-grpc-dark.png" alt="External authorization drawer with the gRPC details and the dev.agentgateway.jwt metadata entry" >}}
 
@@ -173,13 +180,13 @@ Example configuration: For the full set of options, see the [configuration refer
 {{% tab name="UI" %}}
 1. Open the **External authz** policy drawer, such as in **LLM** > **Policies**.
 2. In the **Target** section, enter `localhost:9000` for the **Host**.
-3. In the **Authorization behavior** section, select **HTTP** for the **Protocol**.
-4. In **Include request headers**, enter `cookie`, and click **Add**. By default, only the `Authorization` header is included.
+3. Select **HTTP** for the **Protocol**, and click **Continue**.
+4. In the **Request** section, enter `cookie` for **Include request headers**, and click **Continue**. By default, only the `Authorization` header is included.
 
    {{< reuse-image src="img/ui-llm-policy-ext-authz-http.png" srcDark="img/ui-llm-policy-ext-authz-http-dark.png" alt="External authorization drawer with the HTTP protocol and the cookie request header" >}}
 
-5. In the **HTTP details** section, enter `"/auth" + request.path` for the **Path expression**. This expression sends the authorization request to `/auth/<original request path>`.
-6. In **Include response headers**, enter `x-auth-request-user`, and click **Add**. This step is optional. It passes the user from the authorization response to the upstream service.
+5. In the **HTTP settings** section, enter `"/auth" + request.path` for the **Path expression**. This expression sends the authorization request to `/auth/<original request path>`.
+6. In **Include response headers**, enter `x-auth-request-user`. This step is optional. It passes the user from the authorization response to the upstream service.
 
    {{< reuse-image src="img/ui-llm-policy-ext-authz-http-details.png" srcDark="img/ui-llm-policy-ext-authz-http-details-dark.png" alt="External authorization drawer with the HTTP path expression and the x-auth-request-user response header" >}}
 
@@ -292,9 +299,9 @@ The following example denies the request with a `503` response when no decision 
 {{% tab name="UI" %}}
 1. Open the **External authz** policy drawer, such as in **LLM** > **Policies**.
 2. In the **Target** section, enter `localhost:9000` for the **Host**.
-3. In the **Authorization behavior** section, select **HTTP** for the **Protocol** and **Deny with status** for the **Failure mode**.
+3. Select **HTTP** for the **Protocol** and **Deny with status** for the **Failure mode**.
 4. Enter `503` for the **Deny status**.
-5. In the **HTTP details** section, enter `"/authorize"` for the **Path expression**.
+5. Expand the **HTTP settings** section, and enter `"/authorize"` for the **Path expression**.
 6. Click **Save policy**.
 {{% /tab %}}
 {{% tab name="Config file" %}}
