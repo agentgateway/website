@@ -1,0 +1,31 @@
+# Step text for the "Control your costs" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: measure
+    title: Switch to cost
+    body: "This gateway has a day of sample traffic. In **Measure**, select **Cost**."
+  - id: group
+    title: See spend by model
+    body: "In **Group by**, select **Model**. The chart and the breakdown now show which models the money goes to."
+  - id: costs
+    title: Open the price list
+    body: "The gateway prices each request from a built-in catalog. Open **Costs** from the menu."
+  - id: model
+    title: Find a model
+    body: "Suppose you negotiated a discount on Claude Opus. Search for `claude-opus-5-5`, then click the pencil to open its pricing."
+  - id: rate
+    title: Override the rate
+    body: "Click **Customize**. Enter `2` for **Input** and `10` for **Output**, in dollars per million tokens, then click **Save custom rates**. Blank rates keep the catalog price."
+  - id: playground
+    title: Open the playground
+    body: "New requests now use your rate. Open **LLM Playground** from the menu to send one."
+  - id: send
+    title: Send a request
+    body: "Select `claude-opus-5-5` as the **Model**, type a question, and click **Send**."
+  - id: logs
+    title: Open the logs
+    body: "Open **Logs** from the menu."
+  - id: request
+    title: Find your request
+    body: "Click the `claude-opus-5-5` request near the top to see its tokens and its cost at the new rate."
+done: "You found where the money goes, set your own rate, and traced the cost of a single request."

@@ -1,0 +1,22 @@
+# Step text for the "Block risky tool calls" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Open MCP guardrails
+    body: "A Kubernetes MCP server is connected, and one of its tools deletes pods. Any agent can call it. Click **MCP guardrails**."
+  - id: rule
+    title: Write the rule
+    body: "Select **CEL expression**. Enter `mcp.tool.name.contains(\"delete\")` as the **Condition** and `Deleting needs human approval.` as the **Reject message**, then click **Save policy**."
+  - id: playground
+    title: Open the MCP Playground
+    body: "Open **MCP Playground** from the menu to act as the agent."
+  - id: connect
+    title: Connect to the gateway
+    body: "Click **Initialize** to list the tools."
+  - id: allowed
+    title: Call a safe tool
+    body: "`pods_list` only reads, so the rule leaves it alone. Click **Call tool**."
+  - id: blocked
+    title: Try to delete a pod
+    body: "Select `pods_delete` as the **Tool**, enter any pod **name**, and click **Call tool**."
+done: "The safe call went through. The gateway refused the delete before it reached the server, and the agent got your message as the reason."

@@ -1,0 +1,20 @@
+# Step text for the "Set concurrency limits" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Open the concurrency limit
+    body: "One script in a loop can use up a whole provider quota. A concurrency limit caps how many requests can run at once. Click **Concurrency limit**."
+  - id: limit
+    title: Allow two at a time per user
+    body: "Set **Max in-flight requests** to `2` and **Group by** to `jwt.sub`, so each signed-in user gets their own count. To limit each model instead, use `llm.requestModel`. Then click **Save policy**."
+  - id: burst
+    title: Go over the limit
+    body: "This button sends five requests at the same moment, all as the same user."
+    action: Send 5 at once
+  - id: logs
+    title: See what got through
+    body: "Open **Logs** from the menu."
+  - id: request
+    title: Open a refused request
+    body: "Two requests got an answer and three got a 429. Click one of the 429 rows."
+done: "You capped each user at two requests at a time. A client that gets a 429 can retry as soon as one of its requests finishes."
