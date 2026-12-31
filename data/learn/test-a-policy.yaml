@@ -1,0 +1,34 @@
+# Step text for the "Test a policy before you use it" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: expression
+    title: Write the policy
+    body: "At Acme, only finance may use Claude Opus. Replace the **Expression** with `!llm.requestModel.contains(\"opus\") || \"finance\" in jwt.groups`. On a phone, click **Do it for me**."
+  - id: request
+    title: Load a request to test
+    body: "The playground needs a request to test against. This button loads one from Dana in marketing, who asks for Claude Opus. `jwt` holds what the identity provider says about Dana."
+    action: Load Dana's request
+  - id: refused
+    title: Evaluate it
+    body: "Click **Evaluate**."
+  - id: allowed
+    title: Move Dana to finance
+    body: "The result is `false`, so the gateway would refuse Dana. In **Request context YAML**, change `marketing` to `finance`, then click **Evaluate** again."
+  - id: missing
+    title: Try a token without groups
+    body: "Now the result is `true`. What if the identity provider doesn't send groups at all? This button removes them and evaluates again."
+    action: Remove the groups
+done: "The policy can't find `jwt.groups`, so it fails. The gateway treats a failed **Require** rule as a refusal, so a mistake in the token never opens access. A failed **Deny** rule refuses nothing, so use **Require** for rules that matter."
+# The "Run it on your own machine" section. The config is static/learn/test-a-policy.yaml.
+takehome:
+  needs: ["openai", "anthropic", "jwt"]
+  try: |
+    Get a token from your identity provider that has a `groups` claim. Someone in `finance` gets an answer from Claude Opus, and everyone else gets a 403.
+
+    ```sh
+    export TOKEN='<token from your identity provider>'
+    curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer $TOKEN" \
+      -d '{"model": "anthropic/claude-opus-5-5", "messages": [{"role": "user", "content": "Hello"}]}'
+    ```

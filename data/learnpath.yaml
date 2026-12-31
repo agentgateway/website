@@ -1,0 +1,14 @@
+# The order of the Learn tutorials: layouts/_shortcodes/learn-path.html lists them, and each
+# tutorial links to the next one. Keep the page weights in the same order for the sidebar.
+- title: First steps
+  description: Connect a model and a tool, and control who uses them.
+  tutorials: [llm-provider, mcp-server, api-key-access]
+- title: Run it for a team
+  description: Keep requests flowing, watch the cost, and connect your people.
+  tutorials: [model-routing, cost-control, concurrency-limits, require-sign-in, client-setup]
+- title: Guard prompts and tools
+  description: Stop sensitive data, attacks, and risky tool calls at the gateway.
+  tutorials: [mask-sensitive-data, block-prompt-injection, block-risky-tools]
+- title: Company policies with CEL
+  description: Set rules for a company called Acme by team, by role, and by token.
+  tutorials: [test-a-policy, premium-model-access, route-by-team, contractor-tools]

@@ -1,0 +1,42 @@
+# Step text for the "Lock it down with sign-in" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Send a request without signing in
+    body: "This gateway has no sign-in, so anyone who can reach it can spend your money. Type a question and click **Send** to see for yourself."
+  - id: auth
+    title: Open Authentication
+    body: "It answered. Open **Authentication** from the menu to fix that."
+  - id: sso
+    title: Set up single sign-on
+    body: "People can sign in through the identity provider you already use. Next to **SSO**, click **Set up**."
+  - id: issuer
+    title: Name your identity provider
+    body: "The **Issuer** is the address of your provider. Enter `https://login.example.com`, then click **Continue**. The gateway looks up the rest from there."
+  - id: client
+    title: Add the client details
+    body: "Your provider gives you these values when you register the gateway. Use the examples shown in the fields and a made-up secret, not a real one. Then click **Save policy**."
+  - id: require
+    title: Require it for models
+    body: "SSO is on, but nothing requires it yet. Under **Accepted by**, select **LLM**, then click **Save**."
+  - id: refused
+    title: Try again without signing in
+    body: "This button sends the same request as before, again without signing in."
+    action: Send the request
+  - id: logs
+    title: See the refusal
+    body: "Open **Logs** from the menu to see what the gateway did."
+done: "The first request got an answer. The second was refused with a 401 before it reached the provider, so it cost nothing."
+# The "Run it on your own machine" section. The config is static/learn/require-sign-in.yaml.
+takehome:
+  needs: ["openai", "oidc"]
+  try: |
+    Without a sign-in, the gateway answers with a 401.
+
+    ```sh
+    curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -d '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Can anyone use this gateway?"}]}'
+    ```
+
+    To sign in, open the [LLM Playground](http://localhost:4000/ui/llm/playground) and send a question from there.

@@ -1,0 +1,88 @@
+{{- /*
+  Hands-on tutorial in the real agentgateway UI, on the in-browser mock that the homepage demo
+  uses (static/live-ui/, see scripts/build-live-ui.sh). Usage: ui-tutorial "<id>", with the step
+  text in data/learn/<id>.yaml and the matching starting point and step logic in
+  assets/js/ui-tutorial.js. A step's `action` relabels the "Do it for me" button.
+*/ -}}
+{{- $id := .Get 0 -}}
+{{- $t := index site.Data.learn $id -}}
+{{- if not $t -}}{{- errorf "ui-tutorial: data/learn/%s.yaml not found (%s)" $id .Position -}}{{- end -}}
+{{- $order := slice }}{{ range site.Data.learnpath }}{{ $order = $order | append .tutorials }}{{ end -}}
+{{- $at := 0 }}{{ range $i, $x := $order }}{{ if eq $x $id }}{{ $at = add $i 1 }}{{ end }}{{ end -}}
+{{- if not $at }}{{ errorf "ui-tutorial: %s is not in data/learnpath.yaml" $id }}{{ end -}}
+{{- $next := "" }}{{ if lt $at (len $order) }}{{ $next = site.GetPage (printf "/docs/standalone/latest/learn/tutorials/%s" (index $order $at)) }}{{ end -}}
+{{- $all := site.GetPage "/docs/standalone/latest/learn/tutorials" -}}
+<div class="uit-path not-prose"><a href="{{ $all.RelPermalink }}">Tutorial {{ $at }} of {{ len $order }}</a><span data-uit-was hidden>Completed</span></div>
+<div class="uit not-prose" data-uit="{{ $id }}">
+  <div class="uit-coach">
+    <div class="uit-bar"><span data-uit-progress style="width:0"></span></div>
+    <div class="uit-row">
+      <div class="uit-text" aria-live="polite">
+        <div class="uit-count" data-uit-count>{{ len $t.steps }} steps</div>
+        <div data-uit-intro>
+          <div class="uit-title">Ready when you are</div>
+          <div class="uit-body">Start the tutorial to load the UI. Each step is checked as you complete it.</div>
+        </div>
+        {{- range $t.steps }}
+        <div data-uit-step="{{ .id }}"{{ with .action }} data-uit-action="{{ . }}"{{ end }} hidden>
+          <div class="uit-title">{{ .title }}</div>
+          <div class="uit-body">{{ .body | markdownify }}</div>
+        </div>
+        {{- end }}
+        <div data-uit-done hidden>
+          <div class="uit-title">Tutorial complete</div>
+          <div class="uit-body">{{ $t.done | markdownify }}</div>
+          <div class="uit-next">
+            {{- with $next }}<a class="uit-go" href="{{ .RelPermalink }}">Next: {{ .Title }}</a>{{ else }}<a class="uit-go" href="{{ $all.RelPermalink }}">See all tutorials</a>{{ end }}
+            <a href="#take-home" data-uit-home>Run it on your own machine</a>
+          </div>
+        </div>
+      </div>
+      <div class="uit-acts">
+        <button type="button" data-uit-help hidden>Do it for me</button>
+        <button type="button" data-uit-restart hidden>Restart</button>
+        <button type="button" data-uit-full hidden>Full screen</button>
+      </div>
+    </div>
+  </div>
+  <div class="uit-stage" data-uit-stage>
+    <iframe data-uit-frame title="agentgateway UI (tutorial with a simulated gateway)"></iframe>
+    <div class="uit-ring" data-uit-ring hidden></div>
+    <div class="uit-poster" data-uit-poster><button type="button" data-uit-start>Start tutorial</button></div>
+  </div>
+</div>
+<style>
+.uit-path{display:flex;gap:.75rem;margin-top:1.5rem;font-size:.85rem}.uit-path a{text-decoration:underline;text-underline-offset:3px}.uit-path span{color:#6d28d9}.dark .uit-path span{color:#c4b5fd}
+.uit-path [hidden]{display:none}.uit-path+.uit{margin-top:.5rem}
+.uit-next{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin-top:.7rem;font-size:.88rem;font-weight:500}
+.uit-next a{text-decoration:underline;text-underline-offset:3px}.uit-next .uit-go{text-decoration:none!important;background:#7c3aed;color:#fff!important;padding:.45rem .9rem;border-radius:8px}.uit-next .uit-go:hover{background:#6d28d9}
+.uit{margin:1.5rem 0;scroll-margin-top:200px;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;background:#fff;color:#171717;display:flex;flex-direction:column}
+.dark .uit{border-color:rgba(255,255,255,.12);background:#0b0d12;color:#e5e5e5}
+.uit [hidden]{display:none!important}
+.uit-bar{height:4px;background:rgba(124,58,237,.15)}
+.uit-bar span{display:block;height:100%;background:#7c3aed;transition:width .3s}
+.uit-row{display:flex;gap:1rem;align-items:center;padding:.9rem 1.1rem;min-height:6.2rem}
+.uit-text{flex:1;min-width:0}
+.uit-count{font-size:.75rem;color:#6d28d9}.dark .uit-count{color:#c4b5fd}
+.uit-title{font-weight:600;font-size:1.02rem;margin-top:.1rem}
+.uit-body{font-size:.9rem;line-height:1.5;margin-top:.15rem}
+.uit-body code{font-size:.85em;padding:.1em .35em;border-radius:4px;background:rgba(124,58,237,.12)}
+.uit-acts{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end}
+.uit button{font-size:.82rem;font-weight:500;padding:.4rem .8rem;border-radius:8px;border:1px solid rgba(124,58,237,.4);cursor:pointer}
+.uit button:hover{background:rgba(124,58,237,.12)}
+.uit button:focus-visible{outline:2px solid #7c3aed;outline-offset:2px}
+.uit-running .chatbot-trigger{display:none!important}
+.uit-stage{position:relative;height:clamp(440px,calc(100vh - 330px),720px);overflow:hidden;border-top:1px solid rgba(0,0,0,.1);background:#f8f9fb}
+.dark .uit-stage{border-color:rgba(255,255,255,.1);background:#07080c}
+.uit iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;width:100%;height:100%}
+.uit-ring{position:absolute;pointer-events:none;border-radius:9px;border:2px solid #a78bfa;box-shadow:0 0 0 5px rgba(139,92,246,.25);transition:all .2s;animation:uit-pulse 1.6s ease-in-out infinite}
+@keyframes uit-pulse{50%{box-shadow:0 0 0 9px rgba(139,92,246,.1)}}
+@media (prefers-reduced-motion:reduce){.uit-ring{animation:none;transition:none}.uit-bar span{transition:none}}
+.uit-poster{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.uit .uit-poster button{background:#7c3aed;color:#fff;font-size:1rem;padding:.7rem 1.4rem}
+.uit .uit-poster button:hover{background:#6d28d9}
+.uit-expanded{position:fixed;inset:0;z-index:2147483647;margin:0;border:0;border-radius:0}.uit-expanded .uit-stage{flex:1;height:auto;min-height:0}
+@media (max-width:640px){.uit-row{gap:.6rem;padding:.7rem .9rem}.uit button{padding:.35rem .65rem}.uit-row{flex-direction:column;align-items:stretch}.uit-acts{justify-content:flex-start}}
+</style>
+{{- $js := resources.Get "js/ui-tutorial.js" | minify | fingerprint }}
+<script src="{{ $js.RelPermalink }}" defer></script>

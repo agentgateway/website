@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  database:
+    url: sqlite://./agentgateway.db
+gateways:
+  default:
+    # Local only. Secure the UI and replace sample keys before you remove this line.
+    bindAddress: 127.0.0.1
+    port: 4000
+ui:
+  hostnames: [localhost]
+llm:
+  policies:
+    guardrails:
+      request:
+      - regex:
+          action: reject
+          rules:
+          - pattern: "(?i)ignore (all )?previous instructions"
+  models:
+  - name: openai/*
+    provider: openAI
+    params:
+      apiKey: "$OPENAI_API_KEY"
+    transformation:
+      model: llmRequest.model.stripPrefix("openai/")

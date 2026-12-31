@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  database:
+    url: sqlite://./agentgateway.db
+gateways:
+  default:
+    # Local only. Secure the UI and replace sample keys before you remove this line.
+    bindAddress: 127.0.0.1
+    port: 4000
+ui:
+  hostnames: [localhost]
+mcp:
+  policies:
+    mcpGuardrails:
+      processors:
+      - kind: expression
+        methods:
+          tools/call: request
+        condition: mcp.tool.name.contains("delete")
+        reject: Deleting needs human approval.
+  targets:
+  - name: kubernetes
+    stdio:
+      cmd: npx
+      args: ["-y", "kubernetes-mcp-server@latest"]

@@ -11,6 +11,17 @@
 	'use strict';
 	if (window.__agwMock) return;
 	const realFetch = window.fetch.bind(window);
+	// The Learn tutorials start from a named scenario (/live-ui/?scenario=fresh). The homepage demo has
+	// none and gets the full sample data.
+	//   fresh:  a newly installed gateway without models, providers, keys, MCP servers, or traffic
+	//   openai: fresh, with every OpenAI model connected
+	//   keys:   openai, with an API key required for models
+	//   tools:  fresh, with a Kubernetes MCP server connected
+	//   open:   openai, with no sign-in method on the gateway and nobody signed in
+	const SCENARIO = new URLSearchParams(location.search).get('scenario');
+	//   acme:   fresh, with OpenAI and Anthropic connected, and API keys for two teams at a company
+	//   acme-tools: tools, with API keys for an employee and a contractor
+	const FRESH = ['fresh', 'openai', 'keys', 'tools', 'open', 'acme', 'acme-tools'].includes(SCENARIO);
 	const MCP_TOOLS = window.__AGW_MOCK_MCP_TOOLS || [];
 
 	// ---------- helpers ----------
@@ -67,7 +78,7 @@
 	const CATALOG = window.__AGW_MOCK_CATALOG || { metadata: {}, providers: {} };
 	// A model the visitor added in the UI: take its provider from the resource and its price from the catalog.
 	function modelInfo(name) {
-		if (MODEL[name]) return MODEL[name];
+		if (MODEL[name]) return { ...MODEL[name], price: customPrice(MODEL[name]) };
 		const glob = p => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
 		const eff = effective().llm, models = eff.models || [];
 		const cfg = models.find(m => m.name === name) || models.find(m => m.name?.includes('*') && glob(m.name).test(name));
@@ -77,10 +88,17 @@
 		const provider = typeof raw === 'string' ? raw : Object.keys(raw || {})[0] || 'custom';
 		// `openai-prod/*` strips its prefix before calling the provider.
 		const dated = cfg.params?.model || (cfg.name.endsWith('/*') ? name.slice(cfg.name.length - 1) : name);
-		const rates = CATALOG.providers[PROVIDERS[provider]?.telemetry]?.models[dated]?.rates || {};
-		return { name, provider, params: cfg.params || {}, dated, price: [+rates.input || 0, +rates.output || 0, +rates.cacheRead || 0] };
+		const rates = CATALOG.providers[providerInfo(provider).telemetry]?.models[dated]?.rates || {};
+		const info = { name, provider, params: cfg.params || {}, dated, price: [+rates.input || 0, +rates.output || 0, +rates.cacheRead || 0] };
+		return { ...info, price: customPrice(info) };
 	}
-	const providerInfo = id => PROVIDERS[id] || { telemetry: String(id).toLowerCase(), endpoint: `${String(id).toLowerCase()}.example.com:443` };
+	// Custom rates set on the Costs page replace the catalog's, one rate at a time.
+	function customPrice(m) {
+		const models = resources.find(r => r.kind === 'modelCatalog')?.value.custom?.providers?.[providerInfo(m.provider).telemetry]?.models;
+		const rates = models?.[m.params.model]?.rates || models?.[m.dated]?.rates || {};
+		return ['input', 'output', 'cacheRead'].map((k, i) => (rates[k] == null ? m.price[i] : +rates[k]));
+	}
+	const providerInfo = id => PROVIDERS[id] || Object.values(PROVIDERS).find(p => p.telemetry === String(id).toLowerCase()) || { telemetry: String(id).toLowerCase(), endpoint: `${String(id).toLowerCase()}.example.com:443` };
 	const VIRTUAL = [
 		{ name: 'fast', routing: { failover: { targets: [{ model: 'gpt-5.4-mini', priority: 0 }, { model: 'claude-haiku-5-5', priority: 1 }] } } },
 		{ name: 'smart', routing: { weighted: { targets: [{ model: 'claude-opus-5-5', weight: 70 }, { model: 'gpt-5.6', weight: 30 }] } } }
@@ -232,7 +250,7 @@
 		{ name: 'context7', mcp: { host: 'https://mcp.context7.com/mcp' } },
 		{ name: 'agentgateway-repo', mcp: { host: 'https://gitmcp.io/agentgateway/agentgateway' } },
 		{ name: 'solo-search', mcp: { host: 'https://search.solo.io/mcp' } },
-		{ name: 'kubernetes', stdio: { cmd: 'npx', args: ['-y', 'mcp-server-kubernetes'] } }
+		{ name: 'kubernetes', stdio: { cmd: 'npx', args: ['-y', 'kubernetes-mcp-server@latest'] } }
 	];
 	MCP_TARGETS.forEach(t => addRes('mcp.target', t.name, t));
 	// A CEL guardrail (1.8): write and delete tools are rejected before they reach the server.
@@ -242,6 +260,17 @@
 		condition: 'mcp.tool.name.contains("delete") || mcp.tool.name.contains("create")',
 		reject: 'Blocked by MCP guardrail: write and delete tools need human approval.'
 	}] });
+
+	if (FRESH) {
+		resources = [];
+		if (['openai', 'keys', 'open', 'acme'].includes(SCENARIO)) addRes('llm.model', 'openai/*', { name: 'openai/*', provider: 'openai', params: { apiKey: '$OPENAI_API_KEY' } });
+		if (SCENARIO === 'acme') addRes('llm.model', 'anthropic/*', { name: 'anthropic/*', provider: 'anthropic', params: { apiKey: '$ANTHROPIC_API_KEY' } });
+		const people = { acme: [['Marketing writer', 'team', 'marketing'], ['Finance analyst', 'team', 'finance']], 'acme-tools': [['Contractor', 'role', 'contractor'], ['Platform engineer', 'role', 'employee']] };
+		for (const [name, field, value] of people[SCENARIO] || []) addRes('identity.apiKey', name, { key: `sample-${value}-key`, metadata: { name, [field]: value } });
+		if (['keys', 'acme'].includes(SCENARIO)) addRes('llm.policy', 'requireAuthentication', ['apiKey']);
+		if (['tools', 'acme-tools'].includes(SCENARIO)) addRes('mcp.target', 'kubernetes', MCP_TARGETS.find(t => t.name === 'kubernetes'));
+		if (SCENARIO === 'open') addRes('traffic.gateway', 'default', { name: 'default', port: 4000 });
+	}
 
 	let FILE = {
 		config: {
@@ -271,6 +300,12 @@
 			policies: { requireAuthentication: ['oidc', 'apiKey'], cors: { allowOrigins: [location.origin], allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['*'], exposeHeaders: ['Mcp-Session-Id'] } }
 		}
 	};
+	if (SCENARIO === 'open') {
+		// The gateway is a database resource here, so its sign-in methods can be edited in the UI.
+		delete FILE.gateways;
+		delete FILE.ui.policies;
+		delete FILE.mcp.policies.requireAuthentication;
+	}
 	let rawOverride = null;
 
 	function effective() {
@@ -329,11 +364,22 @@
 		if (!allowed || !allowed.length) return true;
 		return allowed.some(p => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(model));
 	};
-	const resolveVirtual = name => {
+	// A provider that is down fails its requests. As in the gateway, one failure evicts the model for 3 seconds,
+	// and failover sends the next requests to the next priority.
+	const down = new Set(), evicted = new Map();
+	const resolveVirtual = (name, ctx) => {
 		const v = effective().llm.virtualModels?.find(x => x.name === name);
 		if (!v) return { model: name };
-		if (v.routing?.failover) return { model: [...v.routing.failover.targets].sort((a, b) => a.priority - b.priority)[0].model, virtual: name };
+		if (v.routing?.failover) {
+			const targets = [...v.routing.failover.targets].sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
+			return { model: (targets.find(t => !(evicted.get(t.model) > Date.now())) || targets[0]).model, virtual: name };
+		}
 		if (v.routing?.weighted) return { model: wpick(v.routing.weighted.targets, t => t.weight ?? 1).model, virtual: name };
+		// The first target whose condition holds. A condition that can't be evaluated doesn't match.
+		if (v.routing?.conditional) {
+			const hit = v.routing.conditional.targets.find(t => t.when == null || celTrue(t.when, ctx || {}));
+			return { model: hit?.model, virtual: name };
+		}
 		return { model: name, virtual: name };
 	};
 
@@ -466,7 +512,7 @@
 	// Runs a chat call through the gateway pipeline: routing, guardrails, usage, and logging.
 	function callModel(o) {
 		const team = keyByName(o.keyName)?.value?.metadata?.team || 'platform';
-		const { model, virtual } = resolveVirtual(o.requested);
+		const { model, virtual } = o.target || resolveVirtual(o.requested);
 		const req = runGuards('request', o.prompt);
 		const tool = o.coder && rand() < 0.45 ? pick(TOOLS) : null;
 		const request = [{ role: 'system', parts: parts(systemPrompt(o.ua, team)) }, { role: 'user', parts: parts(req.text) }];
@@ -508,6 +554,7 @@
 
 	// History: 24 hours, busier in the working day, plus an older tail for the 7-day views.
 	(function history() {
+		if (FRESH) return;
 		const now = Date.now();
 		const events = [];
 		for (let t = now - 7 * DAY; t < now - 30000;) {
@@ -524,6 +571,7 @@
 
 	// Live traffic while the page is visible.
 	(function live() {
+		if (FRESH) return;
 		setTimeout(function tick() {
 			if (!document.hidden) pushLog(simulate(Date.now()), true);
 			setTimeout(tick, rnd(500, 1800));
@@ -692,29 +740,66 @@
 	const rawConfig = () => rawOverride ?? `# yaml-language-server: $schema=https://agentgateway.dev/schema/config\n#\n# agentgateway standalone configuration.\n# Models, keys, policies, and MCP servers are managed in the UI (hybrid storage).\n${yaml(FILE).replace(/^\n/, '')}\n`;
 
 	// ---------- LLM endpoint ----------
+	// Concurrency limits (1.9): every rule must have a free slot. Requests without a key share a counter.
+	const inFlight = new Map();
+	const celTrue = (expression, ctx) => { try { return celEval(expression, ctx) === true; } catch { return false; } };
+	// Allow, deny, and require rules, as in the gateway: a rule that can't be evaluated is false.
+	function permitted(policy, ctx) {
+		const rules = (policy?.rules || []).map(x => (typeof x === 'string' ? { allow: x } : x));
+		if (rules.some(x => x.deny !== undefined && celTrue(x.deny, ctx))) return false;
+		if (rules.some(x => x.require !== undefined && !celTrue(x.require, ctx))) return false;
+		const allow = rules.filter(x => x.allow !== undefined);
+		return !allow.length || allow.some(x => celTrue(x.allow, ctx));
+	}
+	// What CEL knows about the caller: their key's metadata, or the claims of the signed-in user.
+	const callerContext = keyRes => (keyRes ? { apiKey: { ...keyRes.value.metadata, key: '<redacted>' } } : RUNTIME.user ? { jwt: { sub: RUNTIME.user.subject, email: RUNTIME.user.email } } : {});
+	const keyOf = init => {
+		const token = (new Headers(init.headers || {}).get('authorization') || '').replace(/^Bearer\s+/i, '');
+		return token && resources.find(r => r.kind === 'identity.apiKey' && (r.value?.key === token || SECRETS.get(r.id) === token));
+	};
+	function takeSlots(ctx) {
+		const rules = [effective().llm?.policies?.concurrencyLimit || []].flat();
+		const slots = rules.map((rule, i) => {
+			let key = null;
+			if (rule.key) { try { key = celEval(rule.key, ctx); } catch { /* shared counter */ } }
+			return { limit: rule.limit, id: JSON.stringify([i, typeof key === 'string' && key ? key : null]) };
+		});
+		if (slots.some(s => (inFlight.get(s.id) || 0) >= s.limit)) return null;
+		slots.forEach(s => inFlight.set(s.id, (inFlight.get(s.id) || 0) + 1));
+		return () => slots.forEach(s => inFlight.set(s.id, inFlight.get(s.id) - 1));
+	}
 	async function chat(u0, init) {
 		const body = JSON.parse(init.body || '{}');
 		const auth = (new Headers(init.headers || {}).get('authorization') || '').replace(/^Bearer\s+/i, '');
 		const eff = effective();
 		const required = eff.llm?.policies?.requireAuthentication || [];
 		// The browser session counts as the caller when the request carries no key.
-		const session = !auth && init.credentials !== 'omit' && u0.origin === location.origin && required.includes('oidc');
-		const keyRes = resources.find(r => r.kind === 'identity.apiKey' && r.value?.key === auth);
-		const user = RUNTIME.user.subject, ua = 'agentgateway-ui';
+		const session = !auth && !!RUNTIME.user && init.credentials !== 'omit' && u0.origin === location.origin && required.includes('oidc');
+		const keyRes = keyOf(init);
+		const user = RUNTIME.user?.subject, ua = 'agentgateway-ui';
 		const lastUser = [...(body.messages || [])].reverse().find(m => m.role === 'user');
 		const promptText = typeof lastUser?.content === 'string' ? lastUser.content : Array.isArray(lastUser?.content) ? lastUser.content.map(p => p.text || '').join(' ') : '';
 		const fail = (status, msg, reason) => { pushLog(makeLog({ user, ua, keyName: keyRes?.value?.metadata?.name, status, error: msg, reason, dur: 0 }), true); return text(msg, status); };
-		if (!keyRes && !session && (auth || required.length)) return fail(401, auth ? 'authentication failure: invalid API key' : 'authentication failure: no bearer token found', 'Authentication');
+		if (!keyRes && !session && (auth || required.length)) return fail(401, auth && (!required.length || required.includes('apiKey')) ? 'authentication failure: invalid API key' : 'authentication failure: no bearer token found', 'Authentication');
 		const keyName = keyRes?.value?.metadata?.name;
 		const known = modelInfo(body.model) || eff.llm?.virtualModels?.some(v => v.name === body.model);
 		if (!known) return text(`model ${body.model} not found`, 404);
-		if (keyRes && !allowedFor(keyRes, body.model)) return fail(403, `model ${body.model} is not allowed for this API key`, 'Authorization');
+		if (keyRes && !allowedFor(keyRes, body.model)) return fail(403, 'Model is not allowed for this API key', 'Authorization');
+		const ctx = { request: { method: 'POST', path: '/v1/chat/completions', headers: Object.fromEntries(new Headers(init.headers || {})) }, ...callerContext(keyRes), llm: { requestModel: body.model }, llmRequest: body };
+		if (!permitted(eff.llm?.policies?.authorization, ctx)) return fail(403, 'authorization failed', 'Authorization');
 		if (keyName && budgetBlocked(keyName)) return fail(429, 'Budget exceeded', 'RateLimit');
+		const release = takeSlots({ jwt: user ? { sub: user } : {}, ...ctx });
+		if (!release) return fail(429, 'concurrency limit exceeded', 'RateLimit');
+		const target = resolveVirtual(body.model, ctx);
+		if (!target.model) { release(); return fail(400, 'no route target matched', 'NotFound'); }
+		const broken = down.has(providerInfo(modelInfo(target.model)?.provider).telemetry);
 		const reply = replyFor(promptText);
-		const entry = callModel({ user, ua, keyName, requested: body.model, prompt: promptText || '(empty prompt)', answer: reply, coder: false, stream: !!body.stream, t: Date.now() });
+		const entry = callModel({ user, ua, keyName, requested: body.model, target, fail: broken && { status: 503, error: 'upstream error: service unavailable' }, prompt: promptText || '(empty prompt)', answer: reply, coder: false, stream: !!body.stream, t: Date.now() });
 		await new Promise(r => setTimeout(r, Math.min(900, entry.durationMs || 300)));
+		release();
+		if (broken) evicted.set(target.model, Date.now() + 3000);
 		pushLog(entry, true);
-		if (entry.httpStatus === 403) return text('request rejected by regex guardrail', 403);
+		if (entry.httpStatus !== 200) return text(entry.httpStatus === 403 ? 'The request was rejected due to inappropriate content' : entry.error, entry.httpStatus);
 		const content = PAYLOADS.get(entry.id)?.responseCompletion?.[0]?.parts?.[0]?.text ?? reply;
 		const usage = { prompt_tokens: entry.usage.inputTokens, completion_tokens: entry.usage.outputTokens, total_tokens: entry.usage.totalTokens, prompt_tokens_details: { cached_tokens: entry.attributes['gen_ai.usage.cache_read.input_tokens'] || 0 } };
 		const id = 'chatcmpl-' + hex(24), created = Math.floor(Date.now() / 1000), model = entry.genAi.responseModel;
@@ -744,9 +829,21 @@
 		{ name: 'kubernetes_pods_log', description: 'Read the logs of a pod.', inputSchema: { type: 'object', properties: { namespace: { type: 'string' }, name: { type: 'string' }, tail: { type: 'number' } }, required: ['name'] } },
 		{ name: 'kubernetes_pods_delete', description: 'Delete a pod.', inputSchema: { type: 'object', properties: { namespace: { type: 'string' }, name: { type: 'string' } }, required: ['name'] } }
 	];
+	const ECHO = { name: 'sample_echo', description: 'Return the message it was given.', inputSchema: { type: 'object', properties: { message: { type: 'string' } }, required: ['message'] } };
+	// Each target's tools. A target gets the sample tools of the known server with its URL, or its name.
+	// Like the gateway, a tool name gets its target's name in front only when there are several targets.
 	const mcpTools = () => {
-		const targets = new Set((effective().mcp?.targets || []).map(t => t.name));
-		return [...EXTRA_TOOLS, ...MCP_TOOLS].filter(t => targets.has(t.name.split('_')[0]) || [...targets].some(n => t.name.startsWith(n + '_')));
+		const targets = effective().mcp?.targets || [], all = [...EXTRA_TOOLS, ...MCP_TOOLS];
+		const host = t => t.mcp?.host?.replace(/\/+$/, '');
+		return targets.flatMap(t => {
+			const known = MCP_TARGETS.find(k => host(k) && host(k) === host(t))?.name || t.name;
+			let tools = all.filter(x => x.name.startsWith(known + '_'));
+			if (!tools.length && FRESH) tools = [ECHO];
+			return tools.map(x => {
+				const tool = x.name.slice(x.name.indexOf('_') + 1);
+				return { ...x, name: targets.length > 1 ? `${t.name}_${tool}` : tool, sample: x.name, target: t.name, tool };
+			});
+		});
 	};
 	const RESULTS = {
 		github_search_issues: 'Found 3 open issues:\n#1218 MCP: session resumption fails behind an L7 load balancer (bug, mcp)\n#1194 Bedrock: streaming usage is missing cache tokens (bug, llm)\n#1187 UI: analytics export drops the user agent column (bug, ui)',
@@ -767,9 +864,8 @@
 	// upstream server sees (without the target prefix), as in the gateway.
 	function mcpGuardrail(name, args) {
 		const processors = effective().mcp?.policies?.mcpGuardrails?.processors || [];
-		const targets = (effective().mcp?.targets || []).map(t => t.name).sort((a, b) => b.length - a.length);
-		const target = targets.find(t => name.startsWith(t + '_')) || '';
-		const ctx = { mcp: { methodName: 'tools/call', tool: { target, name: target ? name.slice(target.length + 1) : name, arguments: args || {} } } };
+		const found = mcpTools().find(t => t.name === name);
+		const ctx = { mcp: { methodName: 'tools/call', tool: { target: found?.target || '', name: found?.tool || name, arguments: args || {} } } };
 		for (const p of processors) {
 			if (p.kind !== 'expression' || p.reject === undefined) continue;
 			const phase = Object.entries(p.methods || {}).find(([k]) => k === '*' || k === 'tools/call' || k === 'tools/*' || k === '*/call')?.[1];
@@ -792,17 +888,22 @@
 		}
 		if (sid && !sessions.has(sid)) return text('Session not found', 404);
 		if (msg.id === undefined) return new Response(null, { status: 202 });
+		// A tool that the caller may not use is left out of the list, and calling it fails as if it didn't exist.
+		const rules = effective().mcp?.policies?.mcpAuthorization, caller = callerContext(keyOf(init));
+		const visible = t => permitted(rules, { ...caller, mcp: { methodName: msg.method, tool: { target: t.target, name: t.tool } } });
 		switch (msg.method) {
-			case 'tools/list': return sse({ jsonrpc: '2.0', id: msg.id, result: { tools: mcpTools() } });
+			case 'tools/list': return sse({ jsonrpc: '2.0', id: msg.id, result: { tools: mcpTools().filter(visible).map(({ sample, target, tool, ...t }) => t) } });
 			case 'prompts/list': return sse({ jsonrpc: '2.0', id: msg.id, result: { prompts: [] } });
 			case 'resources/list': return sse({ jsonrpc: '2.0', id: msg.id, result: { resources: [] } });
 			case 'ping': return sse({ jsonrpc: '2.0', id: msg.id, result: {} });
 			case 'tools/call': {
 				const name = msg.params?.name;
-				if (!mcpTools().some(t => t.name === name)) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: `Unknown tool: ${name}` } });
+				const found = mcpTools().find(t => t.name === name);
+				if (!found) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: `Unknown tool: ${name}` } });
+				if (!visible(found)) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'unknown resource' } });
 				const rejected = mcpGuardrail(name, msg.params?.arguments);
-				if (rejected) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32603, message: rejected } });
-				return sse({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: mcpResult(name, msg.params?.arguments) }], isError: false } });
+				if (rejected) return sse({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: rejected }], isError: true } });
+				return sse({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: mcpResult(found.sample, msg.params?.arguments) }], isError: false } });
 			}
 		}
 		return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: `Method not found: ${msg.method}` } });
@@ -811,7 +912,7 @@
 	// ---------- admin API router ----------
 	const RUNTIME = {
 		// Signed in through the gateway's OIDC policy. The UI offers "Save and test" to such sessions.
-		user: { subject: 'alex.rivera', name: 'Alex Rivera', email: 'alex.rivera@acme.dev', canLogout: true },
+		user: SCENARIO === 'open' ? undefined : { subject: 'alex.rivera', name: 'Alex Rivera', email: 'alex.rivera@acme.dev', canLogout: true },
 		build: { version: '1.9.0', gitRevision: 'c6589dd8a15c54e02eef3aed251ecf4656218124', rustVersion: '1.101.0', buildProfile: 'release', buildTarget: 'x86_64-unknown-linux-gnu' },
 		modelHints: {
 			apiKeyEnvVars: ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'MISTRAL_API_KEY'],
@@ -880,7 +981,11 @@
 				return { kind, id: rid, value, source: 'database', revision: old ? old.revision + 1 : 1, createdAt: old?.createdAt || now, updatedAt: now };
 			});
 			resources = resources.filter(r => !(r.kind === kind && next.some(n => n.id === r.id))).concat(next);
-			return json({ resources: clone(next).map(r => ({ ...r, result: r.revision > 1 ? 'updated' : 'created' })) });
+			return json({ resources: clone(next).map(r => {
+				const created = r.revision === 1;
+				if (created && kind === 'identity.apiKey' && SECRETS.has(r.id)) r.value.key = SECRETS.get(r.id);
+				return { ...r, result: created ? 'created' : 'updated' };
+			}) });
 		}
 		if (path === '/api/budgets/status') return json({ observedAt: Date.now(), budgets: budgetStatus() });
 		if (path === '/api/logs/search') return json(search(body() || {}));
@@ -893,10 +998,16 @@
 		if (path === '/api/cel') return json(evalCel(body() || {}));
 		return json({ error: `not found: ${path}` }, 404);
 	}
+	const SECRETS = new Map(); // key id -> the generated key
 	function withKeyDefaults(value, id, old) {
 		const v = clone(value || {});
-		if (!v.key && old?.value.key) v.key = old.value.key;
-		if (!v.key) v.key = 'agw_sk_' + hex(32);
+		if (!v.key && !v.keyHash && old?.value.key) v.key = old.value.key;
+		if (!v.key && !v.keyHash && old?.value.keyHash) v.keyHash = old.value.keyHash;
+		if (!v.key && !v.keyHash) {
+			const key = 'agw_sk_' + hex(32);
+			// The gateway returns a generated key once and stores only its hash (1.9).
+			if (FRESH) { v.keyHash = 'sha256:' + hex(64); SECRETS.set(id, key); } else v.key = key;
+		}
 		v.metadata = { ...(v.metadata || {}), 'agentgateway.dev/id': id, 'agentgateway.dev/owner': v.metadata?.['agentgateway.dev/owner'] || 'admin', 'agentgateway.dev/createdAt': v.metadata?.['agentgateway.dev/createdAt'] || Math.floor(Date.now() / 1000) };
 		return v;
 	}
@@ -929,8 +1040,10 @@
 		const mul = bin(unary, ['*', '/', '%'], (op, l, r, e) => op === '*' ? l(e) * r(e) : op === '/' ? l(e) / r(e) : l(e) % r(e));
 		const add = bin(mul, ['+', '-'], (op, l, r, e) => op === '+' ? l(e) + r(e) : l(e) - r(e));
 		const rel = () => { let l = add(); while (toks[i] && ((toks[i].t === 'op' && ['<', '>', '<=', '>=', '==', '!='].includes(toks[i].v)) || (toks[i].t === 'id' && toks[i].v === 'in'))) { const op = toks[i++].v; const r = add(); const ll = l; l = env => { const a = ll(env), b = r(env); switch (op) { case '<': return a < b; case '>': return a > b; case '<=': return a <= b; case '>=': return a >= b; case '==': return JSON.stringify(a) === JSON.stringify(b); case '!=': return JSON.stringify(a) !== JSON.stringify(b); case 'in': return Array.isArray(b) ? b.some(x => JSON.stringify(x) === JSON.stringify(a)) : b != null && Object.prototype.hasOwnProperty.call(b, a); } }; } return l; };
-		const and = bin(rel, ['&&'], (op, l, r, e) => l(e) && r(e));
-		const or = bin(and, ['||'], (op, l, r, e) => l(e) || r(e));
+		// In CEL, one side can settle && and || even when the other side fails.
+		const settle = (stop, l, r, e) => { let failed; for (const f of [l, r]) { try { if (!!f(e) === stop) return stop; } catch (err) { failed = err; } } if (failed) throw failed; return !stop; };
+		const and = bin(rel, ['&&'], (op, l, r, e) => settle(false, l, r, e));
+		const or = bin(and, ['||'], (op, l, r, e) => settle(true, l, r, e));
 		const args = () => { const a = []; eat('('); if (!peek(')')) { do { a.push(toks[i]); a.push(expr()); } while (peek(',') && ++i); } eat(')'); return a; };
 		function primary() {
 			const tk = toks[i++];
@@ -998,13 +1111,15 @@
 		return realFetch(input, init);
 	};
 
-	// The homepage drives navigation for the guided tour.
+	// The homepage tour and the Learn tutorials drive the UI through this.
 	window.__agwMock = {
 		navigate(path) {
 			const base = (document.querySelector('base')?.getAttribute('href') || '/live-ui/').replace(/\/$/, '');
 			history.pushState({}, '', base + path);
 			dispatchEvent(new PopStateEvent('popstate', { state: {} }));
-		}
+		},
+		// Used by the failover tutorial: take a provider down, or bring it back.
+		setDown(provider, on) { down[on ? 'add' : 'delete'](provider); }
 	};
 	addEventListener('message', ev => {
 		if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'agw-navigate') return;

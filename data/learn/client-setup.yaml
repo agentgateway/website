@@ -1,0 +1,21 @@
+# Step text for the "Connect Claude Code or Codex" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: claude
+    title: Choose a client
+    body: "The gateway writes the setup for each coding agent. Click **Claude Code**."
+  - id: config
+    title: Get the Claude Code settings
+    body: "Keep **Browser sign-in** and select `claude-opus-5-5` as the **Model**. The settings name your identity provider and contain no API key. Click **Copy** next to the file."
+  - id: codex
+    title: Now do the same for Codex
+    body: "Click **All clients**, then **Codex CLI**."
+  - id: codexconfig
+    title: Get the Codex settings
+    body: "Select `gpt-5.6` as the **Model**, then click **Copy**. Codex uses the same sign-in."
+done: "You have settings for Claude Code and Codex that you can give to every developer. Each person signs in through the browser, so there is no shared API key to leak or rotate."
+# The "Run it on your own machine" section. The config is static/learn/client-setup.yaml.
+takehome:
+  needs: ["openai", "anthropic", "oidc"]
+  try: |
+    Open [Client Setup](http://localhost:4000/ui/access/client-setup), choose your coding agent, and copy its settings.

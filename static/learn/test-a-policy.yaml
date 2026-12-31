@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  database:
+    url: sqlite://./agentgateway.db
+gateways:
+  default:
+    # Local only. Secure the UI and replace sample keys before you remove this line.
+    bindAddress: 127.0.0.1
+    port: 4000
+    jwtAuth:
+      mode: permissive
+      issuer: ${ISSUER_URL}
+      audiences:
+      - agentgateway
+      jwks:
+        url: ${JWKS_URL}
+ui:
+  hostnames: [localhost]
+llm:
+  policies:
+    requireAuthentication: [jwtAuth]
+    authorization:
+      rules:
+      - require: '!llm.requestModel.contains("opus") || "finance" in jwt.groups'
+  models:
+  - name: openai/*
+    provider: openAI
+    params:
+      apiKey: "$OPENAI_API_KEY"
+    transformation:
+      model: llmRequest.model.stripPrefix("openai/")
+  - name: anthropic/*
+    provider: anthropic
+    params:
+      apiKey: "$ANTHROPIC_API_KEY"
+    transformation:
+      model: llmRequest.model.stripPrefix("anthropic/")

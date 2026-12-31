@@ -1,0 +1,37 @@
+{{- /*
+  The "Run it on your own machine" section of a Learn tutorial: the config that the reader just
+  built, and the steps to run it. Usage: take-home "<id>", with the config in static/learn/<id>.yaml
+  and the steps in `takehome` in data/learn/<id>.yaml.
+*/ -}}
+{{- $id := .Get 0 -}}
+{{- $t := (index site.Data.learn $id).takehome -}}
+{{- $file := printf "static/learn/%s.yaml" $id -}}
+{{- if or (not $t) (not (fileExists $file)) -}}{{- errorf "take-home: %s or its takehome steps not found (%s)" $file .Position -}}{{- end -}}
+{{- $install := relref .Page (dict "path" "/docs/standalone/latest/documentation/setup/install/") -}}
+{{- $needs := slice (printf "[agentgateway 1.9 or later](%s)" $install) -}}
+{{- $env := slice -}}
+{{- range $t.needs -}}
+  {{- if eq . "openai" }}{{ $needs = $needs | append "an OpenAI API key" }}{{ $env = $env | append "export OPENAI_API_KEY='<your OpenAI API key>'" }}
+  {{- else if eq . "anthropic" }}{{ $needs = $needs | append "an Anthropic API key" }}{{ $env = $env | append "export ANTHROPIC_API_KEY='<your Anthropic API key>'" }}
+  {{- else if eq . "node" }}{{ $needs = $needs | append "Node.js, which runs the MCP server" }}
+  {{- else if eq . "cluster" }}{{ $needs = $needs | append "a Kubernetes cluster for testing, because the MCP server uses your current `kubectl` context" }}
+  {{- else if eq . "oidc" }}{{ $needs = $needs | append "a client in your identity provider with `http://localhost:4000/oauth/callback` as a redirect URI" }}{{ $env = $env | append "export ISSUER_URL='<issuer URL>'" "export CLIENT_ID='<client ID>'" "export CLIENT_SECRET='<client secret>'" "export OIDC_COOKIE_SECRET=\"$(openssl rand -hex 32)\"" }}
+  {{- else if eq . "jwt" }}{{ $needs = $needs | append "an identity provider that issues tokens for the audience `agentgateway`" }}{{ $env = $env | append "export ISSUER_URL='<issuer URL>'" "export JWKS_URL='<JWKS URL>'" }}
+  {{- else }}{{ errorf "take-home: unknown need %q (%s)" . $id }}{{ end -}}
+{{- end -}}
+{{- $env = $env | append "agentgateway -f config.yaml" -}}
+{{- $fence := "```" -}}
+{{- $md := slice
+  "This is the configuration that you built, ready for a real gateway. You need:"
+  (printf "- %s" (delimit $needs "\n- "))
+  (printf "**1. Save this file as `config.yaml`**, or <a href=\"%s\" download=\"config.yaml\">download it</a>." (printf "/learn/%s.yaml" $id | relURL))
+  (printf "%s {filename=\"config.yaml\"}\n%s\n%s" (print $fence "yaml") (os.ReadFile $file | strings.TrimSpace) $fence)
+  "**2. Start agentgateway** from the same folder."
+  (printf "%ssh\n%s\n%s" $fence (delimit $env "\n") $fence)
+  "**3. Try it** from another terminal."
+  $t.try
+-}}
+{{- $warn := "The gateway listens only on your own machine, because the UI in this configuration has no sign-in of its own. Secure the UI before you remove `bindAddress`." -}}
+{{- if $t.sampleKeys }}{{ $warn = print $warn " The API keys are samples. Replace them before anyone else uses the gateway." }}{{ end -}}
+{{- $md = $md | append (printf "> [!NOTE]\n> %s" $warn) -}}
+{{- .Page.RenderString (dict "display" "block") (delimit $md "\n\n") -}}

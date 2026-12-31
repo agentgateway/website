@@ -1,0 +1,27 @@
+# Step text for the "Add an MCP server" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Open the Add server form
+    body: "No MCP servers are connected yet. Click **Add server**."
+  - id: details
+    title: Point the gateway at a server
+    body: "DeepWiki is a public MCP server that answers questions about GitHub repositories. Enter `deepwiki` as the **Server name** and `https://mcp.deepwiki.com/mcp` as the **URL**, then click **Continue**."
+  - id: save
+    title: Save the server
+    body: "DeepWiki needs no credentials, so leave **Auth method** on **None**. For servers that do, the gateway can hold the credential here. Click **Save server**."
+  - id: playground
+    title: Open the MCP Playground
+    body: "The server is live on the gateway. Open **MCP Playground** from the menu (on a phone, use the menu button at the top)."
+  - id: connect
+    title: Connect to the gateway
+    body: "The playground is an MCP client. Click **Initialize** to open a session and list the tools that the gateway offers."
+  - id: call
+    title: Call a tool
+    body: "Fill in the arguments for `ask_wiki_question`, then click **Call tool**. The answer is sample text."
+done: "You connected an MCP server and called one of its tools through the gateway. With a second server, tool names get the server name in front, such as `deepwiki_ask_wiki_question`."
+# The "Run it on your own machine" section. The config is static/learn/mcp-server.yaml.
+takehome:
+  needs: []
+  try: |
+    Open the [MCP Playground](http://localhost:4000/ui/mcp/playground), click **Initialize**, and call `ask_wiki_question` with a repository and a question. DeepWiki is a public server, so this answer is real.

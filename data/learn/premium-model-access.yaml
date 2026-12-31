@@ -1,0 +1,43 @@
+# Step text for the "Reserve a premium model for one team" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Open Authorization
+    body: "Acme gave each team an API key, and the key says which team it belongs to. Every team can use every model, and Claude Opus is the expensive one. Click **Authorization**."
+  - id: rule
+    title: Add a rule that must hold
+    body: "Click **Add rule**, then change **Allow** to **Require**. The gateway refuses any request that doesn't meet a required rule."
+  - id: expression
+    title: Say who may use Opus
+    body: "Replace the example with `apiKey.team == \"finance\" || !llm.requestModel.contains(\"opus\")`, then click **Save policy**. It reads: the caller is in finance, or the model isn't Opus. On a phone, click **Do it for me**."
+  - id: playground
+    title: Open the playground
+    body: "Open **LLM Playground** from the menu."
+  - id: refused
+    title: Ask as marketing
+    body: "Under **Authentication**, keep **Marketing writer**. Select `anthropic/*` as the **Model**, enter `claude-opus-5-5` as the **Specific model**, type a question, and click **Send**."
+  - id: allowed
+    title: Ask as finance
+    body: "Marketing got a 403. Change **Authentication** to **Finance analyst** and send a question to the same model."
+  - id: logs
+    title: See both requests
+    body: "Finance got an answer. Open **Logs** from the menu."
+done: "One rule now covers every Opus version, including ones that you add later. If your people sign in with SSO, use the groups in their token instead, such as `\"finance\" in jwt.groups`."
+# The "Run it on your own machine" section. The config is static/learn/premium-model-access.yaml.
+takehome:
+  needs: ["openai", "anthropic"]
+  sampleKeys: true
+  try: |
+    Marketing gets a 403 for Claude Opus. Finance gets an answer.
+
+    ```sh
+    curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer sample-marketing-key" \
+      -d '{"model": "anthropic/claude-opus-5-5", "messages": [{"role": "user", "content": "Hello"}]}'
+
+    curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer sample-finance-key" \
+      -d '{"model": "anthropic/claude-opus-5-5", "messages": [{"role": "user", "content": "Hello"}]}'
+    ```

@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  database:
+    url: sqlite://./agentgateway.db
+  modelCatalog:
+  - inline:
+      providers:
+        anthropic:
+          models:
+            claude-opus-5-5:
+              rates:
+                input: "2"
+                output: "10"
+gateways:
+  default:
+    # Local only. Secure the UI and replace sample keys before you remove this line.
+    bindAddress: 127.0.0.1
+    port: 4000
+ui:
+  hostnames: [localhost]
+llm:
+  models:
+  - name: anthropic/*
+    provider: anthropic
+    params:
+      apiKey: "$ANTHROPIC_API_KEY"
+    transformation:
+      model: llmRequest.model.stripPrefix("anthropic/")

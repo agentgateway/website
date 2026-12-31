@@ -1,0 +1,49 @@
+# Step text for the "Give each app its own key" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Create a key
+    body: "This gateway requires an API key for models. If every app shares one key, you can't limit or revoke just one of them. Click **New key**."
+  - id: key
+    title: Name the app
+    body: "Enter `Support bot` as the **Name**. Then open **Model access** and select **Selected models**."
+  - id: models
+    title: Allow one model
+    body: "Enter `openai/gpt-5.4-mini`, click **Add**, then click **Save key**."
+  - id: copy
+    title: Copy the key
+    body: "The gateway stores only a hash, so it shows the full key once. Copy the key, then click **Done**. This one is only a sample."
+  - id: playground
+    title: Open the playground
+    body: "Open **LLM Playground** from the menu."
+  - id: paste
+    title: Use the new key
+    body: "Paste the key into **Raw API key**. If your browser blocked the copy, click **Do it for me**."
+  - id: allowed
+    title: Use the allowed model
+    body: "Enter `gpt-5.4-mini` as the **Specific model**, type a question, and click **Send**."
+  - id: blocked
+    title: Try another model
+    body: "Change the **Specific model** to `gpt-6-luna` and send another question."
+  - id: logs
+    title: See both requests
+    body: "The gateway refused that one. Open **Logs** from the menu."
+done: "The key works for one model and gets a 403 for the rest. You can also give a key a budget, and delete it without affecting any other app."
+# The "Run it on your own machine" section. The config is static/learn/api-key-access.yaml.
+takehome:
+  needs: ["openai"]
+  sampleKeys: true
+  try: |
+    The first request works. The second gets a 403, because the key allows only one model.
+
+    ```sh
+    curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer sample-support-bot-key" \
+      -d '{"model": "openai/gpt-5.4-mini", "messages": [{"role": "user", "content": "Hello"}]}'
+
+    curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer sample-support-bot-key" \
+      -d '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Hello"}]}'
+    ```

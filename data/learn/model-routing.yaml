@@ -1,0 +1,49 @@
+# Step text for the "Route across models" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Add a second provider
+    body: "OpenAI is already connected. To fall back to another provider, you need a second one. Click **Add model**."
+  - id: provider
+    title: Choose Anthropic
+    body: "Click **Anthropic**."
+  - id: connect
+    title: Keep the default key
+    body: "The gateway reads the key from the `ANTHROPIC_API_KEY` environment variable. Click **Continue**."
+  - id: save
+    title: Preview the routing
+    body: "The example shows how a request is routed: the client sends `anthropic/…`, the gateway strips the prefix, and Anthropic gets the model name. Click **Save and test**."
+  - id: virtual
+    title: Create a virtual model
+    body: "A virtual model is one name that apps call, with a routing rule behind it. Click **Done**, then **Add virtual model**."
+  - id: strategy
+    title: Choose failover
+    body: "Name the model `resilient`, then select **Failover**."
+  - id: targets
+    title: Set the order
+    body: "Use `openai/gpt-5.4-mini` as the first model. Click **Add fallback**, use `anthropic/claude-haiku-5-5` as the second, then click **Save virtual model**."
+  - id: playground
+    title: Open the playground
+    body: "Open **LLM Playground** from the menu."
+  - id: send
+    title: Send a request to the virtual model
+    body: "Select `resilient` as the **Model**, type a question, and click **Send**. The client only knows the name `resilient`."
+  - id: outage
+    title: Take OpenAI down
+    body: "Now see what happens in an outage. This button makes the simulated OpenAI fail, and sends three more requests to `resilient`."
+    action: Simulate an outage
+  - id: logs
+    title: See who answered
+    body: "The first request failed, so the gateway stopped using OpenAI for a few seconds and sent the next two to Anthropic. Open **Logs** to see it."
+done: "You routed one model name across two providers. In the logs, the 503 went to OpenAI and the requests after it went to Anthropic, with no change in the client."
+# The "Run it on your own machine" section. The config is static/learn/model-routing.yaml.
+takehome:
+  needs: ["openai", "anthropic"]
+  try: |
+    ```sh
+    curl -s http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -d '{"model": "resilient", "messages": [{"role": "user", "content": "What does an AI gateway do?"}]}'
+    ```
+
+    To see the failover, stop agentgateway, set `OPENAI_API_KEY` to a wrong value, start it again, and send the request a few times. The first one fails, and the next ones go to Anthropic. Look in the [logs](http://localhost:4000/ui/llm/logs) to see which model answered.

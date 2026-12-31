@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  database:
+    url: sqlite://./agentgateway.db
+gateways:
+  default:
+    # Local only. Secure the UI and replace sample keys before you remove this line.
+    bindAddress: 127.0.0.1
+    port: 4000
+    apiKey:
+      mode: permissive
+ui:
+  hostnames: [localhost]
+apiKeys:
+- key: sample-employee-key
+  metadata:
+    name: Platform engineer
+    role: employee
+- key: sample-contractor-key
+  metadata:
+    name: Contractor
+    role: contractor
+mcp:
+  policies:
+    requireAuthentication: [apiKey]
+    mcpAuthorization:
+      rules:
+      - allow: apiKey.role == "employee" || mcp.tool.name in ["pods_list", "pods_log"]
+  targets:
+  - name: kubernetes
+    stdio:
+      cmd: npx
+      args: ["-y", "kubernetes-mcp-server@latest"]

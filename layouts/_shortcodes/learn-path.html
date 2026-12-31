@@ -1,0 +1,76 @@
+{{- /*
+  The Learn tutorials in order (data/learnpath.yaml), with the reader's progress. Progress stays in
+  the reader's browser: assets/js/ui-tutorial.js stores the finished tutorials in `agw-learn`.
+*/ -}}
+{{- $n := 0 -}}
+{{- $total := 0 }}{{ range site.Data.learnpath }}{{ $total = add $total (len .tutorials) }}{{ end -}}
+<div class="lpath not-prose" data-lpath>
+  <div class="lpath-top">
+    <div class="lpath-sum">
+      <div class="lpath-count" data-lpath-count>{{ $total }} tutorials, about three minutes each</div>
+      <div class="lpath-bar" role="progressbar" aria-label="Tutorials completed" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="0"><span data-lpath-bar></span></div>
+    </div>
+    <a class="lpath-go" data-lpath-go href="#">Start</a>
+  </div>
+  {{- range $i, $stage := site.Data.learnpath }}
+  <section>
+    <h2>{{ $stage.title }}</h2>
+    <p>{{ $stage.description }}</p>
+    <ol>
+      {{- range $stage.tutorials }}
+      {{- $n = add $n 1 }}
+      {{- $p := site.GetPage (printf "/docs/standalone/latest/learn/tutorials/%s" .) }}
+      {{- if not $p }}{{ errorf "learn-path: tutorial %q not found" . }}{{ end }}
+      <li><a href="{{ $p.RelPermalink }}" data-lpath-id="{{ . }}"><span class="lpath-n" aria-hidden="true">{{ $n }}</span><span><b>{{ $p.Title }}</b><span class="lpath-d">{{ $p.Description }}</span><span class="lpath-s" data-lpath-state></span></span></a></li>
+      {{- end }}
+    </ol>
+  </section>
+  {{- end }}
+  <button type="button" class="lpath-reset" data-lpath-reset hidden>Clear my progress</button>
+</div>
+<style>
+.lpath{margin:1.5rem 0;color:#171717}.dark .lpath{color:#e5e5e5}
+.lpath [hidden]{display:none!important}
+.lpath-top{display:flex;gap:1.25rem;align-items:center;padding:1rem 1.1rem;border:1px solid rgba(0,0,0,.12);border-radius:14px}
+.dark .lpath-top{border-color:rgba(255,255,255,.12)}
+.lpath-sum{flex:1;min-width:0}.lpath-count{font-weight:600}
+.lpath-bar{height:6px;border-radius:3px;margin-top:.5rem;background:rgba(124,58,237,.15);overflow:hidden}
+.lpath-bar span{display:block;height:100%;width:0;background:#7c3aed}
+.lpath .lpath-go{background:#7c3aed;color:#fff!important;text-decoration:none!important;font-weight:500;padding:.6rem 1.1rem;border-radius:8px;white-space:nowrap}.lpath-go:hover{background:#6d28d9}
+.lpath section{margin-top:2rem}.lpath h2{font-size:1.25rem;font-weight:600}
+.lpath p,.lpath-d{font-size:.9rem;line-height:1.5;color:#525252}.dark .lpath p,.dark .lpath-d{color:#a3a3a3}
+.lpath ol{list-style:none!important;margin:.6rem 0 0!important;padding:0!important}.lpath li{margin:0!important;padding:0!important}.lpath li::before{content:none!important}
+.lpath li a{display:flex;gap:.9rem;padding:.7rem .5rem;border-radius:10px}.lpath li a:hover{background:rgba(124,58,237,.08)}
+.lpath li a{color:inherit!important;text-decoration:none!important}.lpath li b{display:block;font-weight:600}.lpath-d{display:block}
+.lpath-n{flex:none;width:1.75rem;height:1.75rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:600;border:1px solid rgba(124,58,237,.5);color:#6d28d9}
+.dark .lpath-n{color:#c4b5fd}.lpath .lpath-done .lpath-n{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.lpath-s{font-size:.8rem;color:#6d28d9}.dark .lpath-s{color:#c4b5fd}
+.lpath a:focus-visible,.lpath button:focus-visible{outline:2px solid #7c3aed;outline-offset:2px}
+.lpath-reset{margin-top:1.5rem;font-size:.85rem;text-decoration:underline;color:inherit}
+@media (max-width:640px){.lpath-top{flex-direction:column;align-items:stretch;text-align:center}}
+</style>
+<script>
+(() => {
+  const root = document.querySelector('[data-lpath]'), links = [...root.querySelectorAll('[data-lpath-id]')], $ = s => root.querySelector(s);
+  const draw = () => {
+    let done = []; try { done = JSON.parse(localStorage.getItem('agw-learn')) || []; } catch {}
+    const isDone = a => done.includes(a.dataset.lpathId), count = links.filter(isDone).length, next = links.find(a => !isDone(a));
+    links.forEach(a => {
+      a.classList.toggle('lpath-done', isDone(a));
+      a.querySelector('.lpath-n').textContent = isDone(a) ? '✓' : links.indexOf(a) + 1;
+      a.querySelector('[data-lpath-state]').textContent = isDone(a) ? 'Completed' : '';
+    });
+    if (count) $('[data-lpath-count]').textContent = `${count} of ${links.length} completed`;
+    else $('[data-lpath-count]').textContent = `${links.length} tutorials, about three minutes each`;
+    $('[data-lpath-bar]').style.width = `${count / links.length * 100}%`;
+    $('[role=progressbar]').setAttribute('aria-valuenow', count);
+    $('[data-lpath-go]').href = (next || links[0]).href;
+    $('[data-lpath-go]').textContent = !count ? 'Start' : next ? 'Continue' : 'Start again';
+    $('[data-lpath-reset]').hidden = !count;
+  };
+  $('[data-lpath-reset]').addEventListener('click', () => { try { localStorage.removeItem('agw-learn'); } catch {} draw(); });
+  // The Back button can show this page from memory, with old progress.
+  addEventListener('pageshow', draw);
+  draw();
+})();
+</script>

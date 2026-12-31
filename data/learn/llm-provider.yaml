@@ -1,0 +1,36 @@
+# Step text for the "Configure your first LLM provider" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Open the Add model form
+    body: This gateway is brand new, so it has no models yet. Click **Add model**.
+  - id: provider
+    title: Choose a provider
+    body: Agentgateway puts every provider behind one OpenAI-compatible API. Click **OpenAI**.
+  - id: connect
+    title: Tell the gateway where the key is
+    body: The gateway reads the provider key from the `OPENAI_API_KEY` environment variable, so your apps never hold it. Keep the default and click **Continue**.
+  - id: save
+    title: Save and test the connection
+    body: "**All models** exposes everything from OpenAI under the `openai/` prefix. The preview shows how a request is routed. Click **Save and test**."
+  - id: playground
+    title: Open the playground
+    body: The connection works. Click **Open playground** to send a request of your own.
+  - id: send
+    title: Send a request
+    body: Type any question in **User message**, then click **Send**. The reply is sample text.
+  - id: logs
+    title: Find it in the logs
+    body: The gateway records every request, including the connection test you ran earlier. Open **Logs** from the menu (on a phone, use the menu button at the top).
+done: You connected a provider, sent a request through the gateway, and found it in the logs.
+# The "Run it on your own machine" section. The config is static/learn/llm-provider.yaml.
+takehome:
+  needs: ["openai"]
+  try: |
+    ```sh
+    curl -s http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -d '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "What does an AI gateway do?"}]}'
+    ```
+
+    Then open the [logs](http://localhost:4000/ui/llm/logs) to find the request.

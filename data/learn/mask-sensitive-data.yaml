@@ -1,0 +1,36 @@
+# Step text for the "Mask sensitive data in prompts" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Add a request guard
+    body: "People paste customer data into prompts. A request guard checks every prompt before it leaves your network. Click **Add request guard**."
+  - id: type
+    title: Choose the detectors
+    body: "The gateway can also call services such as Bedrock Guardrails and Google Model Armor. The built-in detectors need no other service. Click **Built-in detectors**."
+  - id: mask
+    title: Mask instead of reject
+    body: "**Email** is already selected. Also select **Credit card**, set **Action** to **Mask**, then click **Save guard**."
+  - id: playground
+    title: Open the playground
+    body: "The guard now covers every model. Open **LLM Playground** from the menu."
+  - id: send
+    title: Send some personal data
+    body: "Send a made-up message such as `Refund jane.doe@example.com, card 4111 1111 1111 1111.` The step completes when the guard finds something to mask."
+  - id: logs
+    title: Open the logs
+    body: "The playground still shows what you typed. Open **Logs** from the menu to see what the gateway sent on."
+  - id: request
+    title: See the masked prompt
+    body: "The prompt now has placeholders where the data was. Click the request to see the guardrail result."
+done: "The provider never saw the email address or the card number, and neither did your logs. Response guards do the same for what the model sends back."
+# The "Run it on your own machine" section. The config is static/learn/mask-sensitive-data.yaml.
+takehome:
+  needs: ["openai"]
+  try: |
+    ```sh
+    curl -s http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -d '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Repeat this back to me: jane.doe@example.com, 4111 1111 1111 1111"}]}'
+    ```
+
+    The model can only repeat the placeholders, because the gateway replaced the email address and the card number before it sent the prompt.

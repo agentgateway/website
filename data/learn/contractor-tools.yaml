@@ -1,0 +1,34 @@
+# Step text for the "Give contractors read-only tools" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Open MCP authorization
+    body: "Acme's engineers and contractors use the same Kubernetes MCP server. Contractors should look, but not delete. Click **MCP authorization**."
+  - id: rule
+    title: Add a rule
+    body: "Click **Add rule** and keep **Allow**. Once there is an allow rule, everything that it doesn't match is refused."
+  - id: expression
+    title: Say who gets which tools
+    body: "Replace the example with `apiKey.role == \"employee\" || mcp.tool.name in [\"pods_list\", \"pods_log\"]`, then click **Save policy**. It reads: employees get everything, and everyone else gets these two tools. On a phone, click **Do it for me**."
+  - id: playground
+    title: Open the MCP Playground
+    body: "Open **MCP Playground** from the menu."
+  - id: contractor
+    title: Connect as a contractor
+    body: "Set **Authentication** to **Contractor**, then click **Initialize**."
+  - id: tools
+    title: Use an allowed tool
+    body: "Open the **Tool** list: `pods_delete` isn't there, so the contractor's agent doesn't know that it exists. Keep `pods_list` and click **Call tool**."
+  - id: employee
+    title: Connect as an employee
+    body: "Click **Reset**, set **Authentication** to **Platform engineer**, then click **Initialize**."
+  - id: remove
+    title: Use the full set
+    body: "Select `pods_delete` as the **Tool**, enter any pod **name**, and click **Call tool**. The pod is made up, so nothing is deleted."
+done: "Both people used the same server, and each saw only the tools for their role. A contractor who guesses the name `pods_delete` gets an error as if the tool didn't exist."
+# The "Run it on your own machine" section. The config is static/learn/contractor-tools.yaml.
+takehome:
+  needs: ["node", "cluster"]
+  sampleKeys: true
+  try: |
+    Open the [MCP Playground](http://localhost:4000/ui/mcp/playground). Set **Authentication** to **Contractor**, click **Initialize**, and look at the tools. Then do the same as **Platform engineer**. That key can use every tool on your cluster, so don't call `pods_delete` on a pod that you need.

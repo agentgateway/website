@@ -249,6 +249,8 @@ params:
     - name: Documentation
       id: documentation
       default: true
+    - name: Learn
+      id: learn
     - name: Integrations
       id: integrations
     - name: Reference
