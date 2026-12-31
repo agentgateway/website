@@ -25,3 +25,5 @@ takehome:
   needs: ["node", "cluster"]
   try: |
     Open the [MCP Playground](http://localhost:4000/ui/mcp/playground), click **Initialize**, and call `pods_delete` with a made-up pod name. The gateway answers with your message, and the server never gets the call.
+
+    This rule only checks for `delete` in the tool name, so other tools can still change your cluster. To allow only the tools that you list, see [Give contractors read-only tools](../contractor-tools/).

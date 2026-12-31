@@ -13,8 +13,11 @@ config:
                 output: "10"
 gateways:
   default:
+    # Local only. Secure the UI and replace sample keys before you remove this line.
+    bindAddress: 127.0.0.1
     port: 4000
-ui: {}
+ui:
+  hostnames: [localhost]
 llm:
   models:
   - name: anthropic/*

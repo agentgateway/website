@@ -31,7 +31,7 @@
   "**3. Try it** from another terminal."
   $t.try
 -}}
-{{- $warn := "The UI in this configuration has no sign-in of its own, so run it only on a machine and network that you trust." -}}
+{{- $warn := "The gateway listens only on your own machine, because the UI in this configuration has no sign-in of its own. Secure the UI before you remove `bindAddress`." -}}
 {{- if $t.sampleKeys }}{{ $warn = print $warn " The API keys are samples. Replace them before anyone else uses the gateway." }}{{ end -}}
 {{- $md = $md | append (printf "> [!NOTE]\n> %s" $warn) -}}
 {{- .Page.RenderString (dict "display" "block") (delimit $md "\n\n") -}}
