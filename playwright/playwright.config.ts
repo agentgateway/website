@@ -56,7 +56,10 @@ const VERSION = process.env.DOC_VERSION || 'latest';
 // separate and standalone remains a first-class, named target alongside Kubernetes.
 const TARGET = process.env.CAPTURE_TARGET || 'standalone';
 const HOST_PORT = process.env.UI_HOST_PORT || '15100';
-const RUNTIME_DIR = `${process.env.AGW_RUNTIME_DIR || process.cwd()}/.agw-runtime`;
+// Config dir for the default (empty-config) launcher. It is wiped on every start, and it is not the
+// `.agw-runtime` that the serve-*.sh launchers share: they leave their fixture there, so the `main`
+// pass booted with the config of the last `latest` mode and captured its model and MCP server.
+const RUNTIME_DIR = `${process.env.AGW_RUNTIME_DIR || process.cwd()}/.agw-default-runtime`;
 // AGW_IMAGE still wins (e.g. to pin a one-off build); otherwise resolve from the docs'
 // version source of truth (assets/agw-docs/versions/n-patch.md) via resolve-image.mjs.
 const IMAGE = process.env.AGW_IMAGE || resolveImage(VERSION);
@@ -100,7 +103,8 @@ const command = BIN
   : MODE && SCRIPT_FOR[MODE]
     ? `bash ./scripts/${SCRIPT_FOR[MODE]}`
     // AGW_RUNTIME_DIR moves the mounted config dir outside the repo, as the launchers do.
-    : `sh -c "docker rm -f agw-ui-pw 2>/dev/null; mkdir -p \\"${RUNTIME_DIR}\\"; ` +
+    : `sh -c "docker rm -f agw-ui-pw 2>/dev/null; ` +
+      `rm -rf \\"${RUNTIME_DIR}\\"; mkdir -p \\"${RUNTIME_DIR}\\"; ` +
       `exec docker run --rm --name agw-ui-pw --user $(id -u):$(id -g) ` +
       `-v \\"${RUNTIME_DIR}:/config\\" ` +
       // The admin listener serves /ui/, and as of v1.4.0 it defaults to binding container

@@ -1,0 +1,3 @@
+# Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+71980021e3d5c72e3f7935c01013d4344531c87cc603c238c6046e34883ac138  tests/client-setup.spec.ts
+7bc1ab0e8a68af3d711b63a3b8e05be368250086b14de90f560ca6dc7c931e71  fixtures/client-setup.yaml

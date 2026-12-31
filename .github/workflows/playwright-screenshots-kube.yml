@@ -144,8 +144,14 @@ jobs:
             # this run actually captured. Plain `sync-docs` defaults to the standalone target and
             # would republish and prune all 25 standalone images from stale baselines — which is
             # how this workflow and playwright-screenshots.yml came to open byte-identical PRs.
-            ( cd playwright && \
-              DOC_VERSION="$v" UI_BASE_URL=http://localhost:15000 npm run test:kube -- --update-snapshots )
+            #
+            # capture-inputs.mjs picks the update flag: `--update-snapshots=all` when a spec or the
+            # agentgateway release changed since the baselines, or else the bare flag. The bare flag
+            # keeps a baseline within maxDiffPixelRatio, so `latest` kept 1.6.0 images until 1.9.
+            ( cd playwright && export DOC_VERSION="$v" UI_BASE_URL=http://localhost:15000 && \
+              flag="$(node scripts/capture-inputs.mjs flag test:kube)" && \
+              npm run test:kube -- "$flag" && \
+              node scripts/capture-inputs.mjs record test:kube )
 
             # The Models and Client Setup pages need AgentgatewayModel resources. Add them after
             # the captures above, whose overview and routes would otherwise change. Wait until
@@ -156,9 +162,11 @@ jobs:
               curl -sf http://localhost:15000/config_dump | grep 'balanced' >/dev/null && break
               sleep 2
             done
-            ( cd playwright && \
-              DOC_VERSION="$v" UI_BASE_URL=http://localhost:15000 npm run test:kube-models -- --update-snapshots && \
-              DOC_VERSION="$v" npm run sync-docs:kube )
+            ( cd playwright && export DOC_VERSION="$v" UI_BASE_URL=http://localhost:15000 && \
+              flag="$(node scripts/capture-inputs.mjs flag test:kube-models)" && \
+              npm run test:kube-models -- "$flag" && \
+              node scripts/capture-inputs.mjs record test:kube-models && \
+              npm run sync-docs:kube )
 
             kill "$pf" 2>/dev/null || true
             pf=""

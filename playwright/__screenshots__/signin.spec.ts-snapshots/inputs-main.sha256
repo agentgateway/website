@@ -1,0 +1,3 @@
+# Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+4c20d55001fd9322e78c3d45258a58fc982a3739c9577aff83757d1352f84468  tests/signin.spec.ts
+94f911d4fb772ac619efca454f84e32ab8f873b4edb7d70e0b6b427d606bc1ed  fixtures/signin.yaml
