@@ -1,2 +1,3 @@
 # Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+# agentgateway v1.9.0
 33d2256bf0802240c54e6047265a294704f026f2caf0e03ff6f639a3593511ff  tests/costs.spec.ts

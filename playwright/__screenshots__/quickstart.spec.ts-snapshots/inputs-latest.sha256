@@ -1,3 +1,4 @@
 # Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+# agentgateway v1.9.0
 138c78b8399ec0907773dc0165098774c3adaf31f7be5e7e26fecc8f6200f4b1  tests/quickstart.spec.ts
 6020d1416ac26122281a4bebd2ebfd90df187e0ac0659edd04df891c30426473  fixtures/quickstart.yaml

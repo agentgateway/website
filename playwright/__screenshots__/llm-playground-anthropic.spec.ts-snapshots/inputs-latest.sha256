@@ -1,2 +1,3 @@
 # Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+# agentgateway v1.9.0
 7f9d99f8b3db91ea2fa10adaf298498182b8436a92dc6ba1dde06f6ea263db13  tests/llm-playground-anthropic.spec.ts
