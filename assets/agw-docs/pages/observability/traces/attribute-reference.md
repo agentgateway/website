@@ -189,7 +189,7 @@ These attributes are set on requests that agentgateway routes to Agent Substrate
 | `ate.router.route.duration` | Time in seconds from receiving the request to resolving the worker endpoint of the actor |{{< /version >}}
 {{% /version %}}
 
-{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x,2.2.x" %}}
+{{% version exclude-if="1.0.x,1.1.x,1.2.x,1.3.x,1.4.x,1.5.x,1.6.x,1.7.x,1.8.x" %}}
 ## Latest attribute names {#latest-attribute-names}
 
 The tables on this page list the default attribute names. To use the [OpenTelemetry semantic convention](https://opentelemetry.io/docs/specs/semconv/) names instead, and the `agw.` prefix for the attributes that have no semantic convention name, set `otelAttributeNames`.
@@ -232,9 +232,7 @@ The following table maps each legacy name to its latest name.
 | Legacy name | Latest name |
 |-------------|-------------|
 | `connection.id` | `agw.connection.id` |
-| `duration` | `agw.duration` |
 | `endpoint` | `agw.endpoint` |
-| `error` | `agw.error` |
 | `gateway` | `agw.gateway` |
 | `inferencepool.selected_endpoint` | `agw.inferencepool.selected_endpoint` |
 | `jwt.sub` | `agw.jwt.sub` |
@@ -245,10 +243,7 @@ The following table maps each legacy name to its latest name.
 | `retry.attempt` | `agw.retry.attempt` |
 | `route` | `agw.route` |
 | `route_rule` | `agw.route_rule` |
-| `span.id` | `agw.span.id` |
 | `src.identity` | `agw.src.identity` |
-| `tls.sni` | `server.address` |
-| `trace.id` | `agw.trace.id` |
 | `grpc.status` | `rpc.status_code` |
 | `gen_ai.usage.audio_seconds` | `agw.ai.usage.audio_seconds` |
 | `gen_ai.usage.input_audio_tokens` | `gen_ai.usage.audio.input_tokens` |
