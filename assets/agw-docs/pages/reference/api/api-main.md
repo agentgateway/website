@@ -2489,6 +2489,7 @@ _Appears in:_
 - [BackendFull](#backendfull)
 - [ExtAuthConditional](#extauthconditional)
 - [ExtAuthOrConditional](#extauthorconditional)
+- [ModelPolicies](#modelpolicies)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -2945,7 +2946,7 @@ _Appears in:_
 
 
 
-Settings for the [Gemini](https://ai.google.dev/gemini-api/docs) LLM provider.
+Settings for the [Gemini](https://aistudio.google.com/docs) LLM provider.
 
 
 
@@ -4239,6 +4240,7 @@ _Appears in:_
 | `finalTransformations` _[FieldTransformation](#fieldtransformation) array_ | CEL transformations applied to fields in the provider request body.<br />After conversion from one provider format to another, these transformations are applied to the converted request body. |  | MaxItems: 64 <br />MinItems: 1 <br />Optional: \{\} <br /> |
 | `authorization` _[Authorization](#authorization)_ | Authorization rules that clients must satisfy to use this model. |  | Optional: \{\} <br /> |
 | `auth` _[ModelBackendAuth](#modelbackendauth)_ | Credentials used to authenticate requests to this model provider. |  | AtMostOneOf: [key secretRef passthrough aws azure gcp oauthTokenExchange oauthClientCredentials] <br />Optional: \{\} <br /> |
+| `extAuth` _[ExtAuth](#extauth)_ | External authentication configuration for requests sent to this model provider.<br />Takes precedence over backend-level `extAuth` policies attached at broader<br />scopes (for example, on the parent Gateway or HTTPRoute); at most one<br />backend-level `extAuth` executes per upstream call. |  | Optional: \{\} <br /> |
 | `health` _[Health](#health)_ | Health checking and eviction behavior for this model provider. |  | Optional: \{\} <br /> |
 | `tls` _[BackendTLS](#backendtls)_ | TLS settings for connections to this model provider. |  | AtMostOneOf: [verifySubjectAltNames insecureSkipVerify] <br />Optional: \{\} <br /> |
 | `tunnel` _[BackendTunnel](#backendtunnel)_ | Proxy tunnel used to reach this model provider. |  | ExactlyOneOf: [backendRef url] <br />Optional: \{\} <br /> |
@@ -6085,7 +6087,7 @@ _Appears in:_
 
 
 
-Settings for the [Vertex AI](https://docs.cloud.google.com/gemini-enterprise-agent-platform) LLM provider.
+Settings for the [Vertex AI](https://docs.cloud.google.com/gemini/platform) LLM provider.
 
 
 
