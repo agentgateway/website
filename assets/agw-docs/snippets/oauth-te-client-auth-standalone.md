@@ -34,6 +34,8 @@ clientAuth:
   kid: my-client-key
   assertionAudience: https://idp.example.com/oauth2/v1/token
 ```
+
+You can also use `signingKey: ${OAUTH_CLIENT_SIGNING_KEY_JSON}` to supply the PEM key inline from an environment variable containing a JSON-encoded string.
 {{% /tab %}}
 {{< /tabs >}}
 
