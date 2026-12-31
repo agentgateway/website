@@ -1,2 +1,3 @@
 # Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+# agentgateway v1.9.0
 039390c15efd2cc25b5e10ea1547947d0825dc21b65d0507cff07961b31d4bcf  tests/traffic-drawers.spec.ts

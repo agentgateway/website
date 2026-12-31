@@ -1,0 +1,2 @@
+# Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+5143fb74d72581df7d4dc6f2520a6b0cb30b32303ed1c21f89fe37fd65652626  tests/kube-readonly.spec.ts

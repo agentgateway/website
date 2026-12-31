@@ -1,3 +1,4 @@
 # Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+# agentgateway v1.9.0
 5c31cf388ee456921f75d183c29b0a37c7526fc568ce3a1414ffef179fa6d1f2  tests/ui-tabs-c.spec.ts
 1a46c405826ca6271e7c65b1f80dc384db8b2fb8e9e4f136065d43a7e9440fcb  fixtures/ui-tabs-c.yaml
