@@ -1,6 +1,6 @@
 ---
 title: Block prompt injection
-weight: 90
+weight: 100
 description: Reject prompts that try to override your instructions before they reach a model, all in your browser.
 toc: false
 test: skip
@@ -12,6 +12,8 @@ The UI is the real agentgateway UI, but the gateway behind it is simulated in yo
 
 {{< ui-tutorial "block-prompt-injection" >}}
 
-## Do it on your own gateway
+## Run it on your own machine {#take-home}
 
-To set this up on your own gateway, see [Multi-layered guardrails]({{< link-hextra path="/documentation/llm/prompt-guards/multi-layer/" >}}).
+{{< take-home "block-prompt-injection" >}}
+
+To learn more, see [Multi-layered guardrails]({{< link-hextra path="/documentation/llm/prompt-guards/multi-layer/" >}}).

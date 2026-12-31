@@ -1,6 +1,6 @@
 ---
 title: Control your costs
-weight: 40
+weight: 50
 description: See LLM spend by model, set your own rates, and trace the cost of one request, all in your browser.
 toc: false
 test: skip
@@ -12,6 +12,8 @@ The UI is the real agentgateway UI, but the gateway behind it is simulated in yo
 
 {{< ui-tutorial "cost-control" >}}
 
-## Do it on your own gateway
+## Run it on your own machine {#take-home}
+
+{{< take-home "cost-control" >}}
 
 To set custom rates, see [Costs]({{< link-hextra path="/documentation/llm/cost-controls/costs/" >}}). To stop spend at a limit, see [Cost controls]({{< link-hextra path="/documentation/llm/cost-controls/" >}}).

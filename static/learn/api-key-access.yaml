@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  database:
+    url: sqlite://./agentgateway.db
+gateways:
+  default:
+    port: 4000
+    apiKey:
+      mode: permissive
+ui: {}
+apiKeys:
+- key: sample-support-bot-key
+  metadata:
+    name: Support bot
+  allowedModels:
+  - openai/gpt-5.4-mini
+llm:
+  policies:
+    requireAuthentication: [apiKey]
+  models:
+  - name: openai/*
+    provider: openAI
+    params:
+      apiKey: "$OPENAI_API_KEY"
+    transformation:
+      model: llmRequest.model.stripPrefix("openai/")

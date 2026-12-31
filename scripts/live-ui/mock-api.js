@@ -19,7 +19,9 @@
 	//   tools:  fresh, with a Kubernetes MCP server connected
 	//   open:   openai, with no sign-in method on the gateway and nobody signed in
 	const SCENARIO = new URLSearchParams(location.search).get('scenario');
-	const FRESH = ['fresh', 'openai', 'keys', 'tools', 'open'].includes(SCENARIO);
+	//   acme:   fresh, with OpenAI and Anthropic connected, and API keys for two teams at a company
+	//   acme-tools: tools, with API keys for an employee and a contractor
+	const FRESH = ['fresh', 'openai', 'keys', 'tools', 'open', 'acme', 'acme-tools'].includes(SCENARIO);
 	const MCP_TOOLS = window.__AGW_MOCK_MCP_TOOLS || [];
 
 	// ---------- helpers ----------
@@ -248,7 +250,7 @@
 		{ name: 'context7', mcp: { host: 'https://mcp.context7.com/mcp' } },
 		{ name: 'agentgateway-repo', mcp: { host: 'https://gitmcp.io/agentgateway/agentgateway' } },
 		{ name: 'solo-search', mcp: { host: 'https://search.solo.io/mcp' } },
-		{ name: 'kubernetes', stdio: { cmd: 'npx', args: ['-y', 'mcp-server-kubernetes'] } }
+		{ name: 'kubernetes', stdio: { cmd: 'npx', args: ['-y', 'kubernetes-mcp-server@latest'] } }
 	];
 	MCP_TARGETS.forEach(t => addRes('mcp.target', t.name, t));
 	// A CEL guardrail (1.8): write and delete tools are rejected before they reach the server.
@@ -261,9 +263,12 @@
 
 	if (FRESH) {
 		resources = [];
-		if (['openai', 'keys', 'open'].includes(SCENARIO)) addRes('llm.model', 'openai/*', { name: 'openai/*', provider: 'openai', params: { apiKey: '$OPENAI_API_KEY' } });
-		if (SCENARIO === 'keys') addRes('llm.policy', 'requireAuthentication', ['apiKey']);
-		if (SCENARIO === 'tools') addRes('mcp.target', 'kubernetes', MCP_TARGETS.find(t => t.name === 'kubernetes'));
+		if (['openai', 'keys', 'open', 'acme'].includes(SCENARIO)) addRes('llm.model', 'openai/*', { name: 'openai/*', provider: 'openai', params: { apiKey: '$OPENAI_API_KEY' } });
+		if (SCENARIO === 'acme') addRes('llm.model', 'anthropic/*', { name: 'anthropic/*', provider: 'anthropic', params: { apiKey: '$ANTHROPIC_API_KEY' } });
+		const people = { acme: [['Marketing writer', 'team', 'marketing'], ['Finance analyst', 'team', 'finance']], 'acme-tools': [['Contractor', 'role', 'contractor'], ['Platform engineer', 'role', 'employee']] };
+		for (const [name, field, value] of people[SCENARIO] || []) addRes('identity.apiKey', name, { key: `sample-${value}-key`, metadata: { name, [field]: value } });
+		if (['keys', 'acme'].includes(SCENARIO)) addRes('llm.policy', 'requireAuthentication', ['apiKey']);
+		if (['tools', 'acme-tools'].includes(SCENARIO)) addRes('mcp.target', 'kubernetes', MCP_TARGETS.find(t => t.name === 'kubernetes'));
 		if (SCENARIO === 'open') addRes('traffic.gateway', 'default', { name: 'default', port: 4000 });
 	}
 
@@ -362,7 +367,7 @@
 	// A provider that is down fails its requests. As in the gateway, one failure evicts the model for 3 seconds,
 	// and failover sends the next requests to the next priority.
 	const down = new Set(), evicted = new Map();
-	const resolveVirtual = name => {
+	const resolveVirtual = (name, ctx) => {
 		const v = effective().llm.virtualModels?.find(x => x.name === name);
 		if (!v) return { model: name };
 		if (v.routing?.failover) {
@@ -370,6 +375,11 @@
 			return { model: (targets.find(t => !(evicted.get(t.model) > Date.now())) || targets[0]).model, virtual: name };
 		}
 		if (v.routing?.weighted) return { model: wpick(v.routing.weighted.targets, t => t.weight ?? 1).model, virtual: name };
+		// The first target whose condition holds. A condition that can't be evaluated doesn't match.
+		if (v.routing?.conditional) {
+			const hit = v.routing.conditional.targets.find(t => t.when == null || celTrue(t.when, ctx || {}));
+			return { model: hit?.model, virtual: name };
+		}
 		return { model: name, virtual: name };
 	};
 
@@ -732,6 +742,21 @@
 	// ---------- LLM endpoint ----------
 	// Concurrency limits (1.9): every rule must have a free slot. Requests without a key share a counter.
 	const inFlight = new Map();
+	const celTrue = (expression, ctx) => { try { return celEval(expression, ctx) === true; } catch { return false; } };
+	// Allow, deny, and require rules, as in the gateway: a rule that can't be evaluated is false.
+	function permitted(policy, ctx) {
+		const rules = (policy?.rules || []).map(x => (typeof x === 'string' ? { allow: x } : x));
+		if (rules.some(x => x.deny !== undefined && celTrue(x.deny, ctx))) return false;
+		if (rules.some(x => x.require !== undefined && !celTrue(x.require, ctx))) return false;
+		const allow = rules.filter(x => x.allow !== undefined);
+		return !allow.length || allow.some(x => celTrue(x.allow, ctx));
+	}
+	// What CEL knows about the caller: their key's metadata, or the claims of the signed-in user.
+	const callerContext = keyRes => (keyRes ? { apiKey: { ...keyRes.value.metadata, key: '<redacted>' } } : RUNTIME.user ? { jwt: { sub: RUNTIME.user.subject, email: RUNTIME.user.email } } : {});
+	const keyOf = init => {
+		const token = (new Headers(init.headers || {}).get('authorization') || '').replace(/^Bearer\s+/i, '');
+		return token && resources.find(r => r.kind === 'identity.apiKey' && (r.value?.key === token || SECRETS.get(r.id) === token));
+	};
 	function takeSlots(ctx) {
 		const rules = [effective().llm?.policies?.concurrencyLimit || []].flat();
 		const slots = rules.map((rule, i) => {
@@ -750,7 +775,7 @@
 		const required = eff.llm?.policies?.requireAuthentication || [];
 		// The browser session counts as the caller when the request carries no key.
 		const session = !auth && !!RUNTIME.user && init.credentials !== 'omit' && u0.origin === location.origin && required.includes('oidc');
-		const keyRes = resources.find(r => r.kind === 'identity.apiKey' && auth && (r.value?.key === auth || SECRETS.get(r.id) === auth));
+		const keyRes = keyOf(init);
 		const user = RUNTIME.user?.subject, ua = 'agentgateway-ui';
 		const lastUser = [...(body.messages || [])].reverse().find(m => m.role === 'user');
 		const promptText = typeof lastUser?.content === 'string' ? lastUser.content : Array.isArray(lastUser?.content) ? lastUser.content.map(p => p.text || '').join(' ') : '';
@@ -759,11 +784,14 @@
 		const keyName = keyRes?.value?.metadata?.name;
 		const known = modelInfo(body.model) || eff.llm?.virtualModels?.some(v => v.name === body.model);
 		if (!known) return text(`model ${body.model} not found`, 404);
-		if (keyRes && !allowedFor(keyRes, body.model)) return fail(403, `model ${body.model} is not allowed for this API key`, 'Authorization');
+		if (keyRes && !allowedFor(keyRes, body.model)) return fail(403, 'Model is not allowed for this API key', 'Authorization');
+		const ctx = { request: { method: 'POST', path: '/v1/chat/completions', headers: Object.fromEntries(new Headers(init.headers || {})) }, ...callerContext(keyRes), llm: { requestModel: body.model }, llmRequest: body };
+		if (!permitted(eff.llm?.policies?.authorization, ctx)) return fail(403, 'authorization failed', 'Authorization');
 		if (keyName && budgetBlocked(keyName)) return fail(429, 'Budget exceeded', 'RateLimit');
-		const release = takeSlots({ jwt: user ? { sub: user } : {}, llm: { requestModel: body.model } });
+		const release = takeSlots({ jwt: user ? { sub: user } : {}, ...ctx });
 		if (!release) return fail(429, 'concurrency limit exceeded', 'RateLimit');
-		const target = resolveVirtual(body.model);
+		const target = resolveVirtual(body.model, ctx);
+		if (!target.model) { release(); return fail(400, 'no route target matched', 'NotFound'); }
 		const broken = down.has(providerInfo(modelInfo(target.model)?.provider).telemetry);
 		const reply = replyFor(promptText);
 		const entry = callModel({ user, ua, keyName, requested: body.model, target, fail: broken && { status: 503, error: 'upstream error: service unavailable' }, prompt: promptText || '(empty prompt)', answer: reply, coder: false, stream: !!body.stream, t: Date.now() });
@@ -860,8 +888,11 @@
 		}
 		if (sid && !sessions.has(sid)) return text('Session not found', 404);
 		if (msg.id === undefined) return new Response(null, { status: 202 });
+		// A tool that the caller may not use is left out of the list, and calling it fails as if it didn't exist.
+		const rules = effective().mcp?.policies?.mcpAuthorization, caller = callerContext(keyOf(init));
+		const visible = t => permitted(rules, { ...caller, mcp: { methodName: msg.method, tool: { target: t.target, name: t.tool } } });
 		switch (msg.method) {
-			case 'tools/list': return sse({ jsonrpc: '2.0', id: msg.id, result: { tools: mcpTools().map(({ sample, target, tool, ...t }) => t) } });
+			case 'tools/list': return sse({ jsonrpc: '2.0', id: msg.id, result: { tools: mcpTools().filter(visible).map(({ sample, target, tool, ...t }) => t) } });
 			case 'prompts/list': return sse({ jsonrpc: '2.0', id: msg.id, result: { prompts: [] } });
 			case 'resources/list': return sse({ jsonrpc: '2.0', id: msg.id, result: { resources: [] } });
 			case 'ping': return sse({ jsonrpc: '2.0', id: msg.id, result: {} });
@@ -869,8 +900,9 @@
 				const name = msg.params?.name;
 				const found = mcpTools().find(t => t.name === name);
 				if (!found) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: `Unknown tool: ${name}` } });
+				if (!visible(found)) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'unknown resource' } });
 				const rejected = mcpGuardrail(name, msg.params?.arguments);
-				if (rejected) return sse({ jsonrpc: '2.0', id: msg.id, error: { code: -32603, message: rejected } });
+				if (rejected) return sse({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: rejected }], isError: true } });
 				return sse({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: mcpResult(found.sample, msg.params?.arguments) }], isError: false } });
 			}
 		}
@@ -1008,8 +1040,10 @@
 		const mul = bin(unary, ['*', '/', '%'], (op, l, r, e) => op === '*' ? l(e) * r(e) : op === '/' ? l(e) / r(e) : l(e) % r(e));
 		const add = bin(mul, ['+', '-'], (op, l, r, e) => op === '+' ? l(e) + r(e) : l(e) - r(e));
 		const rel = () => { let l = add(); while (toks[i] && ((toks[i].t === 'op' && ['<', '>', '<=', '>=', '==', '!='].includes(toks[i].v)) || (toks[i].t === 'id' && toks[i].v === 'in'))) { const op = toks[i++].v; const r = add(); const ll = l; l = env => { const a = ll(env), b = r(env); switch (op) { case '<': return a < b; case '>': return a > b; case '<=': return a <= b; case '>=': return a >= b; case '==': return JSON.stringify(a) === JSON.stringify(b); case '!=': return JSON.stringify(a) !== JSON.stringify(b); case 'in': return Array.isArray(b) ? b.some(x => JSON.stringify(x) === JSON.stringify(a)) : b != null && Object.prototype.hasOwnProperty.call(b, a); } }; } return l; };
-		const and = bin(rel, ['&&'], (op, l, r, e) => l(e) && r(e));
-		const or = bin(and, ['||'], (op, l, r, e) => l(e) || r(e));
+		// In CEL, one side can settle && and || even when the other side fails.
+		const settle = (stop, l, r, e) => { let failed; for (const f of [l, r]) { try { if (!!f(e) === stop) return stop; } catch (err) { failed = err; } } if (failed) throw failed; return !stop; };
+		const and = bin(rel, ['&&'], (op, l, r, e) => settle(false, l, r, e));
+		const or = bin(and, ['||'], (op, l, r, e) => settle(true, l, r, e));
 		const args = () => { const a = []; eat('('); if (!peek(')')) { do { a.push(toks[i]); a.push(expr()); } while (peek(',') && ++i); } eat(')'); return a; };
 		function primary() {
 			const tk = toks[i++];

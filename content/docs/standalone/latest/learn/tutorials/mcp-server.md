@@ -12,6 +12,8 @@ The UI is the real agentgateway UI, but the gateway behind it is simulated in yo
 
 {{< ui-tutorial "mcp-server" >}}
 
-## Do it on your own gateway
+## Run it on your own machine {#take-home}
 
-To repeat these steps, [install agentgateway]({{< link-hextra path="/documentation/setup/install/" >}}) and [open the UI]({{< link-hextra path="/documentation/setup/ui/" >}}). For the configuration file version, see the [MCP quickstart]({{< link-hextra path="/documentation/quickstart/mcp/" >}}).
+{{< take-home "mcp-server" >}}
+
+For more options, see the [MCP quickstart]({{< link-hextra path="/documentation/quickstart/mcp/" >}}).

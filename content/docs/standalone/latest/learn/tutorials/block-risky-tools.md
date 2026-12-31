@@ -1,6 +1,6 @@
 ---
 title: Block risky tool calls
-weight: 100
+weight: 110
 description: Stop agents from calling MCP tools that delete things, all in your browser.
 toc: false
 test: skip
@@ -12,6 +12,8 @@ The UI is the real agentgateway UI, but the gateway behind it is simulated in yo
 
 {{< ui-tutorial "block-risky-tools" >}}
 
-## Do it on your own gateway
+## Run it on your own machine {#take-home}
 
-To set this up on your own gateway, see [MCP guardrails]({{< link-hextra path="/documentation/mcp/guardrails/" >}}).
+{{< take-home "block-risky-tools" >}}
+
+To learn more, see [MCP guardrails]({{< link-hextra path="/documentation/mcp/guardrails/" >}}).

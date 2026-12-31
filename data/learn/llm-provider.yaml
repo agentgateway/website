@@ -23,3 +23,14 @@ steps:
     title: Find it in the logs
     body: The gateway records every request, including the connection test you ran earlier. Open **Logs** from the menu (on a phone, use the menu button at the top).
 done: You connected a provider, sent a request through the gateway, and found it in the logs.
+# The "Run it on your own machine" section. The config is static/learn/llm-provider.yaml.
+takehome:
+  needs: ["openai"]
+  try: |
+    ```sh
+    curl -s http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -d '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "What does an AI gateway do?"}]}'
+    ```
+
+    Then open the [logs](http://localhost:4000/ui/llm/logs) to find the request.

@@ -1,6 +1,6 @@
 ---
 title: Set concurrency limits
-weight: 70
+weight: 60
 description: Cap how many LLM requests each user can run at once in agentgateway, all in your browser.
 toc: false
 test: skip
@@ -12,6 +12,8 @@ The UI is the real agentgateway UI, but the gateway behind it is simulated in yo
 
 {{< ui-tutorial "concurrency-limits" >}}
 
-## Do it on your own gateway
+## Run it on your own machine {#take-home}
 
-For the configuration file version, see the [1.9 release notes]({{< link-hextra path="/release-notes/release-notes/#v19-traffic-management" >}}). To limit requests or tokens over time instead, see [Rate limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/" >}}).
+{{< take-home "concurrency-limits" >}}
+
+For more about this limit, see the [1.9 release notes]({{< link-hextra path="/release-notes/release-notes/#v19-traffic-management" >}}). To limit requests or tokens over time instead, see [Rate limits]({{< link-hextra path="/documentation/configuration/resiliency/rate-limits/" >}}).

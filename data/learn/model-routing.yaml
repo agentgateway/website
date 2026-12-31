@@ -36,3 +36,14 @@ steps:
     title: See who answered
     body: "The first request failed, so the gateway stopped using OpenAI for a few seconds and sent the next two to Anthropic. Open **Logs** to see it."
 done: "You routed one model name across two providers. In the logs, the 503 went to OpenAI and the requests after it went to Anthropic, with no change in the client."
+# The "Run it on your own machine" section. The config is static/learn/model-routing.yaml.
+takehome:
+  needs: ["openai", "anthropic"]
+  try: |
+    ```sh
+    curl -s http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -d '{"model": "resilient", "messages": [{"role": "user", "content": "What does an AI gateway do?"}]}'
+    ```
+
+    To see the failover, stop agentgateway, set `OPENAI_API_KEY` to a wrong value, start it again, and send the request a few times. The first one fails, and the next ones go to Anthropic. Look in the [logs](http://localhost:4000/ui/llm/logs) to see which model answered.

@@ -1,6 +1,6 @@
 ---
 title: Give each app its own key
-weight: 110
+weight: 30
 description: Create an API key that can use only one model, all in your browser.
 toc: false
 test: skip
@@ -12,6 +12,8 @@ The UI is the real agentgateway UI, but the gateway behind it is simulated in yo
 
 {{< ui-tutorial "api-key-access" >}}
 
-## Do it on your own gateway
+## Run it on your own machine {#take-home}
 
-To set this up on your own gateway, see [Virtual keys for LLMs]({{< link-hextra path="/documentation/configuration/security/authentication/virtual-keys/" >}}).
+{{< take-home "api-key-access" >}}
+
+To learn more, see [Virtual keys for LLMs]({{< link-hextra path="/documentation/configuration/security/authentication/virtual-keys/" >}}).

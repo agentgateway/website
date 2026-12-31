@@ -1,6 +1,6 @@
 ---
 title: Mask sensitive data in prompts
-weight: 80
+weight: 90
 description: Mask email addresses and card numbers before a prompt leaves your network, all in your browser.
 toc: false
 test: skip
@@ -12,6 +12,8 @@ The UI is the real agentgateway UI, but the gateway behind it is simulated in yo
 
 {{< ui-tutorial "mask-sensitive-data" >}}
 
-## Do it on your own gateway
+## Run it on your own machine {#take-home}
 
-To set this up on your own gateway, see [Regex filters]({{< link-hextra path="/documentation/llm/prompt-guards/regex/" >}}).
+{{< take-home "mask-sensitive-data" >}}
+
+To learn more, see [Regex filters]({{< link-hextra path="/documentation/llm/prompt-guards/regex/" >}}).

@@ -7,6 +7,12 @@
 {{- $id := .Get 0 -}}
 {{- $t := index site.Data.learn $id -}}
 {{- if not $t -}}{{- errorf "ui-tutorial: data/learn/%s.yaml not found (%s)" $id .Position -}}{{- end -}}
+{{- $order := slice }}{{ range site.Data.learnpath }}{{ $order = $order | append .tutorials }}{{ end -}}
+{{- $at := 0 }}{{ range $i, $x := $order }}{{ if eq $x $id }}{{ $at = add $i 1 }}{{ end }}{{ end -}}
+{{- if not $at }}{{ errorf "ui-tutorial: %s is not in data/learnpath.yaml" $id }}{{ end -}}
+{{- $next := "" }}{{ if lt $at (len $order) }}{{ $next = site.GetPage (printf "/docs/standalone/latest/learn/tutorials/%s" (index $order $at)) }}{{ end -}}
+{{- $all := site.GetPage "/docs/standalone/latest/learn/tutorials" -}}
+<div class="uit-path not-prose"><a href="{{ $all.RelPermalink }}">Tutorial {{ $at }} of {{ len $order }}</a><span data-uit-was hidden>Completed</span></div>
 <div class="uit not-prose" data-uit="{{ $id }}">
   <div class="uit-coach">
     <div class="uit-bar"><span data-uit-progress style="width:0"></span></div>
@@ -25,7 +31,11 @@
         {{- end }}
         <div data-uit-done hidden>
           <div class="uit-title">Tutorial complete</div>
-          <div class="uit-body">{{ $t.done | markdownify }} Keep exploring, or restart to try it again.</div>
+          <div class="uit-body">{{ $t.done | markdownify }}</div>
+          <div class="uit-next">
+            {{- with $next }}<a class="uit-go" href="{{ .RelPermalink }}">Next: {{ .Title }}</a>{{ else }}<a class="uit-go" href="{{ $all.RelPermalink }}">See all tutorials</a>{{ end }}
+            <a href="#take-home" data-uit-home>Run it on your own machine</a>
+          </div>
         </div>
       </div>
       <div class="uit-acts">
@@ -42,6 +52,10 @@
   </div>
 </div>
 <style>
+.uit-path{display:flex;gap:.75rem;margin-top:1.5rem;font-size:.85rem}.uit-path a{text-decoration:underline;text-underline-offset:3px}.uit-path span{color:#6d28d9}.dark .uit-path span{color:#c4b5fd}
+.uit-path [hidden]{display:none}.uit-path+.uit{margin-top:.5rem}
+.uit-next{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin-top:.7rem;font-size:.88rem;font-weight:500}
+.uit-next a{text-decoration:underline;text-underline-offset:3px}.uit-next .uit-go{text-decoration:none!important;background:#7c3aed;color:#fff!important;padding:.45rem .9rem;border-radius:8px}.uit-next .uit-go:hover{background:#6d28d9}
 .uit{margin:1.5rem 0;scroll-margin-top:200px;border:1px solid rgba(0,0,0,.12);border-radius:14px;overflow:hidden;background:#fff;color:#171717;display:flex;flex-direction:column}
 .dark .uit{border-color:rgba(255,255,255,.12);background:#0b0d12;color:#e5e5e5}
 .uit [hidden]{display:none!important}

@@ -29,3 +29,14 @@ steps:
     title: Find your request
     body: "Click the `claude-opus-5-5` request near the top to see its tokens and its cost at the new rate."
 done: "You found where the money goes, set your own rate, and traced the cost of a single request."
+# The "Run it on your own machine" section. The config is static/learn/cost-control.yaml.
+takehome:
+  needs: ["anthropic"]
+  try: |
+    ```sh
+    curl -s http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -d '{"model": "anthropic/claude-opus-5-5", "messages": [{"role": "user", "content": "Explain token budgets in one paragraph."}]}'
+    ```
+
+    Then open the [logs](http://localhost:4000/ui/llm/logs) and select the request to see its cost at your rate. The rates are examples, so replace them with yours.

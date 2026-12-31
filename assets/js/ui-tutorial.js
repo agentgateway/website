@@ -118,6 +118,89 @@
 	const bearer = d => field(main(d), 'input[placeholder$="earer token"]');
 	const ALLOWED = 'openai/gpt-5.4-mini';
 
+	// The UI's code editors (Monaco) take text like a paste over everything they hold.
+	const editor = (root, n = 0) => root?.querySelectorAll('.monaco-editor[role="code"], .monaco-editor')[n];
+	// Ignores spacing, except between words: `name in` isn't `namein`.
+	const squash = text => text.replace(/\n/g, '').replace(/\s+/g, ' ').trim().replace(/ ?([^\w ]) ?/g, '$1');
+	const codeIs = (el, text) => squash(el?.querySelector('.view-lines')?.textContent || '') === squash(text);
+	async function setCode(el, text) {
+		const input = el?.querySelector('textarea.inputarea, .native-edit-context');
+		if (!input) return;
+		const w = el.ownerDocument.defaultView, mac = /Macintosh/.test(navigator.userAgent), data = new w.DataTransfer();
+		input.focus();
+		input.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'a', code: 'KeyA', keyCode: 65, metaKey: mac, ctrlKey: !mac, bubbles: true, cancelable: true }));
+		await wait(100);
+		data.setData('text/plain', text);
+		input.dispatchEvent(new w.ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+		await wait(300);
+	}
+	const PREMIUM = 'apiKey.team == "finance" || !llm.requestModel.contains("opus")';
+	const READ_ONLY = 'apiKey.role == "employee" || mcp.tool.name in ["pods_list", "pods_log"]';
+	const GROUPS = '!llm.requestModel.contains("opus") || "finance" in jwt.groups';
+	const TEAM_MODELS = ['anthropic/claude-opus-5-5', 'openai/gpt-5.4-mini'];
+	const FINANCE = 'apiKey.team == "finance"';
+	const cards = (d, title) => [...(main(d)?.querySelectorAll('button') || [])].find(b => b.textContent.trim().startsWith(title));
+	const effect = d => field(drawer(d), 'input[aria-label="Rule 1 effect"]');
+	const pickedEffect = d => box(effect(d))?.textContent.trim() || '';
+	// Adds one authorization rule with the given effect ("Allow" is the default) and saves it.
+	const ruleSteps = (kind, id, title, want, expression) => ({
+		open: { find: d => cards(d, title), done: d => !!button(drawer(d), /^Add rule$/) },
+		rule: {
+			drawer: 'open',
+			find: d => (effect(d) ? box(effect(d)) : button(drawer(d), /^Add rule$/)),
+			help: async d => { if (!effect(d)) { button(drawer(d), /^Add rule$/)?.click(); await until(() => effect(d)); } await choose(d, effect(d), want); },
+			done: d => !!effect(d) && pickedEffect(d).startsWith(want) && !!editor(drawer(d))
+		},
+		expression: {
+			drawer: 'open',
+			saved: d => stored(d, kind, (v, key) => key === id && v.rules?.length === 1 && squash(v.rules[0][want.toLowerCase()] || '') === squash(expression)),
+			find: d => (codeIs(editor(drawer(d)), expression) ? button(drawer(d), /^Save policy$/) : editor(drawer(d))),
+			help: async d => { if (!codeIs(editor(drawer(d)), expression)) await setCode(editor(drawer(d)), expression); button(drawer(d), /^Save policy$/)?.click(); }
+		}
+	});
+	const caller = d => field(main(d), 'input[aria-label="Authentication"]');
+	const isCaller = (d, name) => box(caller(d))?.textContent.trim().startsWith(name);
+	const modelBox = d => field(main(d), 'input[aria-label="Model"]');
+	const specificModel = d => field(main(d), 'input[aria-label="Specific model"]');
+	// Sends a playground message as one of the saved API keys.
+	const sendAs = (name, model, specific, prompt, status) => {
+		const ready = d => isCaller(d, name) && box(modelBox(d))?.textContent.trim() === model && (!specific || specificModel(d)?.value === specific);
+		return {
+			start: async (d, s) => { s.before = await answered(d); },
+			find: d => (!isCaller(d, name) ? box(caller(d)) : box(modelBox(d))?.textContent.trim() !== model ? box(modelBox(d)) : !ready(d) ? box(specificModel(d)) : promptBox(d).value ? button(main(d), /^Send$/) : promptBox(d)),
+			help: async d => {
+				await choose(d, caller(d), name); await choose(d, modelBox(d), model);
+				if (specific) { await until(() => specificModel(d)); setValue(specificModel(d), specific); await wait(200); }
+				if (!promptBox(d).value) setValue(promptBox(d), prompt);
+				await wait(600); button(main(d), /^Send$/)?.click();
+			},
+			done: async d => (await logs(d, l => l.httpStatus === status && l.attributes['agw.api_key.name'] === name)).length > 0
+		};
+	};
+	// Connects the MCP playground as one of the saved API keys.
+	const connectAs = name => ({
+		// Once connected, the caller is hidden until Reset.
+		find: d => (!visible(box(caller(d))) ? button(main(d), /^Reset$/) : isCaller(d, name) ? button(main(d), /^Initialize$/) : box(caller(d))),
+		help: async d => {
+			if (!visible(box(caller(d)))) { button(main(d), /^Reset$/)?.click(); await until(() => visible(box(caller(d)))); }
+			await choose(d, caller(d), name); (await until(() => button(main(d), /^Initialize$/)))?.click();
+		},
+		done: d => isCaller(d, name) && !!d.querySelector('main .mcp-tool-form')
+	});
+	// The sample request for the CEL playground. The gateway needs these llm fields.
+	const REQUEST = group => `jwt:
+  sub: dana@acme.example
+${group ? `  groups: [${group}]\n` : ''}llm:
+  streaming: false
+  requestModel: claude-opus-5-5
+  originalModel: claude-opus-5-5
+  provider: anthropic
+  params: {}
+`;
+	const context = d => editor(main(d), 1);
+	const evaluate = d => button(main(d), /^Evaluate$/);
+	const result = d => main(d)?.querySelector('.two-column > :last-child')?.textContent || '';
+
 	// `scenario` is the gateway's starting point (see scripts/live-ui/mock-api.js); without one it has
 	// the homepage demo's sample data. Per step: `find` is the control to highlight, `done` reports
 	// completion, `help` does it for the reader (default: click the control). `still` steps wait
@@ -349,7 +432,7 @@
 						await fill([[podName(d), 'agentgateway-7d9c5f8b-x2k']]); await wait(200);
 						button(main(d), /^Call tool$/)?.click();
 					},
-					done: d => /^pods_delete/.test(box(toolSelect(d))?.textContent.trim()) && !!d.querySelector('main .playground-response-panel')?.textContent.includes('-32603')
+					done: d => /^pods_delete/.test(box(toolSelect(d))?.textContent.trim()) && /isError|human approval/i.test(d.querySelector('main .playground-response-panel')?.textContent || '')
 				}
 			}
 		},
@@ -401,6 +484,78 @@
 				logs: openLogs
 			}
 		},
+		'test-a-policy': {
+			scenario: 'fresh', path: '/cel',
+			steps: {
+				expression: { find: d => editor(main(d)), help: d => setCode(editor(main(d)), GROUPS), done: d => codeIs(editor(main(d)), GROUPS) },
+				request: { find: () => null, help: d => setCode(context(d), REQUEST('marketing')), done: d => codeIs(context(d), REQUEST('marketing')) },
+				refused: { find: evaluate, done: d => /false/.test(result(d)) },
+				allowed: {
+					find: d => (codeIs(context(d), REQUEST('finance')) ? evaluate(d) : context(d)),
+					help: async d => { await setCode(context(d), REQUEST('finance')); evaluate(d)?.click(); },
+					done: d => codeIs(context(d), REQUEST('finance')) && /true/.test(result(d))
+				},
+				missing: {
+					still: true, find: () => null,
+					help: async d => { await setCode(context(d), REQUEST('')); evaluate(d)?.click(); },
+					done: d => /CEL error/.test(main(d)?.textContent)
+				}
+			}
+		},
+		'premium-model-access': {
+			scenario: 'acme', path: '/llm/policies',
+			steps: {
+				...ruleSteps('llm.policy', 'authorization', 'Authorization', 'Require', PREMIUM),
+				playground: goTo('LLM Playground', '/llm/playground', promptBox),
+				refused: sendAs('Marketing writer', 'anthropic/*', 'claude-opus-5-5', 'Write a tagline for our spring sale.', 403),
+				allowed: sendAs('Finance analyst', 'anthropic/*', 'claude-opus-5-5', 'Summarize our Q4 spending risks.', 200),
+				logs: openLogs
+			}
+		},
+		'route-by-team': {
+			scenario: 'acme', path: '/llm/models',
+			steps: {
+				open: { find: d => button(main(d), /^Add virtual model$/), done: d => !!vmName(d) },
+				strategy: {
+					drawer: 'open',
+					find: d => (vmName(d)?.value ? segment(d, 'Conditional') : vmName(d)),
+					help: async d => { if (!vmName(d).value) setValue(vmName(d), 'assistant'); await wait(150); segment(d, 'Conditional')?.click(); },
+					done: d => vmName(d)?.value === 'assistant' && !!editor(drawer(d))
+				},
+				rule: {
+					drawer: 'open', saved: d => stored(d, 'llm.virtualModel', v => squash(v.routing?.conditional?.targets?.[0]?.when || '') === squash(FINANCE)),
+					find: d => (!codeIs(editor(drawer(d)), FINANCE) ? editor(drawer(d)) : box(targets(d).find((el, i) => el.value !== TEAM_MODELS[i])) || button(drawer(d), /^Save virtual model$/)),
+					help: async d => {
+						if (!codeIs(editor(drawer(d)), FINANCE)) await setCode(editor(drawer(d)), FINANCE);
+						for (const [i, model] of TEAM_MODELS.entries()) { setValue(targets(d)[i], model); await wait(200); }
+						button(drawer(d), /^Save virtual model$/)?.click();
+					}
+				},
+				playground: goTo('LLM Playground', '/llm/playground', promptBox),
+				marketing: sendAs('Marketing writer', 'assistant', '', 'Write a tagline for our spring sale.', 200),
+				finance: sendAs('Finance analyst', 'assistant', '', 'Summarize our Q4 spending risks.', 200),
+				logs: openLogs
+			}
+		},
+		'contractor-tools': {
+			scenario: 'acme-tools', path: '/mcp/policies',
+			steps: {
+				...ruleSteps('mcp.policy', 'mcpAuthorization', 'MCP authorization', 'Allow', READ_ONLY),
+				playground: goTo('MCP Playground', '/mcp/playground', d => button(main(d), /^Initialize$/)),
+				contractor: connectAs('Contractor'),
+				tools: { find: d => button(main(d), /^Call tool$/), done: d => !!d.querySelector('main .mcp-result-view') },
+				employee: connectAs('Platform engineer'),
+				remove: {
+					find: d => (!/^pods_delete/.test(box(toolSelect(d))?.textContent.trim()) ? box(toolSelect(d)) : nextField([[podName(d)]], button(main(d), /^Call tool$/))),
+					help: async d => {
+						await choose(d, toolSelect(d), 'pods_delete'); await until(() => podName(d));
+						await fill([[podName(d), 'agentgateway-7d9c5f8b-x2k']]); await wait(200);
+						button(main(d), /^Call tool$/)?.click();
+					},
+					done: d => /^pods_delete/.test(box(toolSelect(d))?.textContent.trim()) && !!d.querySelector('main .mcp-result-view')
+				}
+			}
+		},
 		'concurrency-limits': {
 			scenario: 'openai', path: '/llm/policies',
 			steps: {
@@ -431,6 +586,14 @@
 		const indexOf = id => panels.findIndex(p => p.dataset.uitStep === id);
 		let current = -1, state = {}, timer = 0, scale = 1, shown = null;
 		const doc = () => { try { return frame.contentDocument; } catch { return null; } };
+
+		// Finished tutorials, for the list in layouts/_shortcodes/learn-path.html. Kept in this browser only.
+		const progress = () => { try { return JSON.parse(localStorage.getItem('agw-learn')) || []; } catch { return []; } };
+		const mark = () => { const was = document.querySelector('[data-uit-was]'); if (was) was.hidden = !progress().includes(root.dataset.uit); };
+		function finished() {
+			try { localStorage.setItem('agw-learn', JSON.stringify([...new Set([...progress(), root.dataset.uit])])); } catch {}
+			mark();
+		}
 
 		// The UI needs about 1100px for its desktop layout, so shrink it to fit narrower columns.
 		function fit() {
@@ -476,7 +639,7 @@
 			$('[data-uit-help]').textContent = panels[i]?.dataset.uitAction || 'Do it for me';
 			$('[data-uit-count]').textContent = end ? `${steps.length} of ${steps.length} done` : `Step ${i + 1} of ${steps.length}`;
 			$('[data-uit-progress]').style.width = `${(i / steps.length) * 100}%`;
-			if (end) ring.hidden = true;
+			if (end) { ring.hidden = true; finished(); }
 			// The site's floating buttons would cover the UI's Save buttons.
 			document.documentElement.classList.toggle('uit-running', !end);
 		}
@@ -520,6 +683,9 @@
 		$('[data-uit-start]').addEventListener('click', start);
 		$('[data-uit-restart]').addEventListener('click', start);
 		$('[data-uit-help]').addEventListener('click', () => { const d = doc(), s = steps[current]; if (d && s) s.help ? s.help(d, state) : s.find(d)?.click(); });
+		// On phones the tutorial fills the screen, so close it to show the section below.
+		$('[data-uit-home]').addEventListener('click', () => expand(false));
+		mark();
 		full.addEventListener('click', () => expand(!root.classList.contains('uit-expanded')));
 		addEventListener('keydown', e => { if (e.key === 'Escape') expand(false); });
 		new ResizeObserver(fit).observe(stage);

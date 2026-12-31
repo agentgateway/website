@@ -14,3 +14,8 @@ steps:
     title: Get the Codex settings
     body: "Select `gpt-5.6` as the **Model**, then click **Copy**. Codex uses the same sign-in."
 done: "You have settings for Claude Code and Codex that you can give to every developer. Each person signs in through the browser, so there is no shared API key to leak or rotate."
+# The "Run it on your own machine" section. The config is static/learn/client-setup.yaml.
+takehome:
+  needs: ["openai", "anthropic", "oidc"]
+  try: |
+    Open [Client Setup](http://localhost:4000/ui/access/client-setup), choose your coding agent, and copy its settings.

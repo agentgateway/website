@@ -1,6 +1,6 @@
 ---
 title: Route across models
-weight: 30
+weight: 40
 description: Add a second provider to agentgateway and fail over to it in an outage, all in your browser.
 toc: false
 test: skip
@@ -12,6 +12,8 @@ The UI is the real agentgateway UI, but the gateway behind it is simulated in yo
 
 {{< ui-tutorial "model-routing" >}}
 
-## Do it on your own gateway
+## Run it on your own machine {#take-home}
+
+{{< take-home "model-routing" >}}
 
 To set up failover, weighted, or conditional routing with your own providers, see [Virtual models]({{< link-hextra path="/documentation/llm/virtual-models/" >}}).

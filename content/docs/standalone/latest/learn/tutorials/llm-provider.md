@@ -12,6 +12,8 @@ The UI is the real agentgateway UI, but the gateway behind it is simulated in yo
 
 {{< ui-tutorial "llm-provider" >}}
 
-## Do it on your own gateway
+## Run it on your own machine {#take-home}
 
-To repeat these steps with a real provider, [install agentgateway]({{< link-hextra path="/documentation/setup/install/" >}}), set the `OPENAI_API_KEY` environment variable, and [open the UI]({{< link-hextra path="/documentation/setup/ui/" >}}). For the configuration file version, see the [LLM quickstart]({{< link-hextra path="/documentation/quickstart/llm/" >}}).
+{{< take-home "llm-provider" >}}
+
+For more options, see the [LLM quickstart]({{< link-hextra path="/documentation/quickstart/llm/" >}}).

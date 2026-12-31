@@ -1,0 +1,43 @@
+# Step text for the "Route each team to its own model" tutorial. Each id matches a step in
+# assets/js/ui-tutorial.js, which highlights the control to use and detects completion.
+steps:
+  - id: open
+    title: Create a virtual model
+    body: "Acme wants every app to call one model name, and wants to choose the real model for each team. Click **Add virtual model**."
+  - id: strategy
+    title: Route on a condition
+    body: "Name the model `assistant`, then select **Conditional**."
+  - id: rule
+    title: Send finance to Opus
+    body: "Under **If**, replace the example with `apiKey.team == \"finance\"`, and use `anthropic/claude-opus-5-5`. Under **Otherwise**, use `openai/gpt-5.4-mini`. Then click **Save virtual model**. On a phone, click **Do it for me**."
+  - id: playground
+    title: Open the playground
+    body: "Open **LLM Playground** from the menu."
+  - id: marketing
+    title: Ask as marketing
+    body: "Under **Authentication**, keep **Marketing writer**. Select `assistant` as the **Model**, type a question, and click **Send**."
+  - id: finance
+    title: Ask as finance
+    body: "Change **Authentication** to **Finance analyst** and send another question to `assistant`."
+  - id: logs
+    title: See who answered
+    body: "Both apps asked for the same model. Open **Logs** from the menu to see what each one got."
+done: "Finance got Claude Opus and marketing got GPT-5.4 mini, from the same model name. To move a team to another model, you change the rule and no app has to change."
+# The "Run it on your own machine" section. The config is static/learn/route-by-team.yaml.
+takehome:
+  needs: ["openai", "anthropic"]
+  sampleKeys: true
+  try: |
+    Both requests ask for `assistant`. The `model` field in each answer shows which model replied.
+
+    ```sh
+    curl -s http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer sample-marketing-key" \
+      -d '{"model": "assistant", "messages": [{"role": "user", "content": "Hello"}]}'
+
+    curl -s http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer sample-finance-key" \
+      -d '{"model": "assistant", "messages": [{"role": "user", "content": "Hello"}]}'
+    ```

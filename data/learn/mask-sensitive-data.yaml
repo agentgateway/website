@@ -23,3 +23,14 @@ steps:
     title: See the masked prompt
     body: "The prompt now has placeholders where the data was. Click the request to see the guardrail result."
 done: "The provider never saw the email address or the card number, and neither did your logs. Response guards do the same for what the model sends back."
+# The "Run it on your own machine" section. The config is static/learn/mask-sensitive-data.yaml.
+takehome:
+  needs: ["openai"]
+  try: |
+    ```sh
+    curl -s http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -d '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Repeat this back to me: jane.doe@example.com, 4111 1111 1111 1111"}]}'
+    ```
+
+    The model can only repeat the placeholders, because the gateway replaced the email address and the card number before it sent the prompt.

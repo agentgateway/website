@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  database:
+    url: sqlite://./agentgateway.db
+gateways:
+  default:
+    port: 4000
+ui: {}
+mcp:
+  targets:
+  - name: deepwiki
+    mcp:
+      host: https://mcp.deepwiki.com/mcp

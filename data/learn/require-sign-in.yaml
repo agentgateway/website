@@ -27,3 +27,16 @@ steps:
     title: See the refusal
     body: "Open **Logs** from the menu to see what the gateway did."
 done: "The first request got an answer. The second was refused with a 401 before it reached the provider, so it cost nothing."
+# The "Run it on your own machine" section. The config is static/learn/require-sign-in.yaml.
+takehome:
+  needs: ["openai", "oidc"]
+  try: |
+    Without a sign-in, the gateway answers with a 401.
+
+    ```sh
+    curl -s -w "\n%{http_code}\n" http://localhost:4000/v1/chat/completions \
+      -H "Content-Type: application/json" \
+      -d '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Can anyone use this gateway?"}]}'
+    ```
+
+    To sign in, open the [LLM Playground](http://localhost:4000/ui/llm/playground) and send a question from there.

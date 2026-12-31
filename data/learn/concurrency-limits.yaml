@@ -18,3 +18,20 @@ steps:
     title: Open a refused request
     body: "Two requests got an answer and three got a 429. Click one of the 429 rows."
 done: "You capped each user at two requests at a time. A client that gets a 429 can retry as soon as one of its requests finishes."
+# The "Run it on your own machine" section. The config is static/learn/concurrency-limits.yaml.
+takehome:
+  needs: ["openai"]
+  sampleKeys: true
+  try: |
+    This sends five requests at once with the same key. Two get through, and the others get a 429.
+
+    ```sh
+    for i in 1 2 3 4 5; do
+      curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4000/v1/chat/completions \
+        -H "Content-Type: application/json" \
+        -H "Authorization: Bearer sample-alice-key" \
+        -d '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "Write a short poem."}]}' &
+    done; wait
+    ```
+
+    The tutorial counts per signed-in user with `jwt.sub`. This config counts per API key with `apiKey.name`, so that you can try it without an identity provider.

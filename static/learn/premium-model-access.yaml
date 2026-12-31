@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  database:
+    url: sqlite://./agentgateway.db
+gateways:
+  default:
+    port: 4000
+    apiKey:
+      mode: permissive
+ui: {}
+apiKeys:
+- key: sample-finance-key
+  metadata:
+    name: Finance analyst
+    team: finance
+- key: sample-marketing-key
+  metadata:
+    name: Marketing writer
+    team: marketing
+llm:
+  policies:
+    requireAuthentication: [apiKey]
+    authorization:
+      rules:
+      - require: apiKey.team == "finance" || !llm.requestModel.contains("opus")
+  models:
+  - name: openai/*
+    provider: openAI
+    params:
+      apiKey: "$OPENAI_API_KEY"
+    transformation:
+      model: llmRequest.model.stripPrefix("openai/")
+  - name: anthropic/*
+    provider: anthropic
+    params:
+      apiKey: "$ANTHROPIC_API_KEY"
+    transformation:
+      model: llmRequest.model.stripPrefix("anthropic/")
