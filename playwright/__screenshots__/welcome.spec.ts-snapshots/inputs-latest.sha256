@@ -1,2 +1,3 @@
 # Inputs these baselines were captured from. Written by scripts/run-all.mjs in CI.
+# agentgateway v1.9.0
 c739a91141f76a3a68770ea3325af3ac46c2b26126a6667ce5995376417262f7  tests/welcome.spec.ts
