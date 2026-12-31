@@ -2945,7 +2945,7 @@ _Appears in:_
 
 
 
-Settings for the [Gemini](https://ai.google.dev/gemini-api/docs) LLM provider.
+Settings for the [Gemini](https://aistudio.google.com/docs) LLM provider.
 
 
 
@@ -6085,7 +6085,7 @@ _Appears in:_
 
 
 
-Settings for the [Vertex AI](https://docs.cloud.google.com/gemini-enterprise-agent-platform) LLM provider.
+Settings for the [Vertex AI](https://docs.cloud.google.com/gemini/platform) LLM provider.
 
 
 
