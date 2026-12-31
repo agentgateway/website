@@ -369,15 +369,16 @@ that being a problem:
 
 - Steps: `npm ci` → install Chromium → `npm run update:all` (regenerate every baseline on
   Linux) → `npm run sync-docs` (refresh `assets/img/`) → `peter-evans/create-pull-request`.
-- **Edited specs and fixtures are recaptured in full.** `update:all` passes a bare
-  `--update-snapshots`, which keeps any baseline within `maxDiffPixelRatio`, so a small edit to
-  what a spec types never reached the images. `scripts/run-all.mjs` now runs a mode with
-  `--update-snapshots=all` when its spec or `FIXTURE=` file changed since that spec's
-  baselines. It tracks this with an `inputs-<version>.sha256` record in each
+- **Edited specs, edited fixtures, and new releases are recaptured in full.** `update:all` passes a
+  bare `--update-snapshots`, which keeps any baseline within `maxDiffPixelRatio`, so a small change
+  never reached the images. A mode instead runs with `--update-snapshots=all` when its spec, its
+  `FIXTURE=` file, or the agentgateway release changed since that spec's baselines. The release
+  counts for `latest` only, because the nightly image that `main` uses changes every day.
+  `scripts/capture-inputs.mjs` tracks this with an `inputs-<version>.sha256` record in each
   `<spec>.spec.ts-snapshots/` folder. CI writes the record after a passing mode, and the refresh
   PR commits it, so expect those files in the PR. A spec with no record yet is recaptured in
-  full once, which is how the records start. Launcher configs for the non-fixture modes and
-  `fixtures/test.ts` are not tracked.
+  full once, which is how the records start. The Kubernetes workflow uses the same records.
+  Launcher configs for the non-fixture modes and `fixtures/test.ts` are not tracked.
 - **Failed modes add no images.** A mode can rewrite some baselines before a later test fails.
   In CI, `run-all.mjs` resets a failed mode's baselines for that version to their committed
   state, so `sync-docs` and the refresh PR see only images from modes that passed.
