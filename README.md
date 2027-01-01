@@ -5,7 +5,8 @@
 Required dependencies:
 
 * `node.js` v18.18.2 or later
-* `hugo` extended v0.160.1 or later
+* Hugo Extended v0.160.1 to match CI
+* Python 3.10 or later for the local version selector
 
 To run a local preview:
 
@@ -19,10 +20,10 @@ To run a local preview:
 
    | Command | Builds |
    |---|---|
-   | `make serve` | Only the doc versions listed in `hugo.yaml` under `params.versions`, which is about three times faster. Use this for most local work. |
-   | `make serve VERSION=<linkVersion>` | Only one listed version, such as `VERSION=main` or `VERSION=latest`, for a faster preview. Links into other versions do not resolve locally. |
+   | `make serve` | The doc versions listed under `params.versions` in `hugo.yaml`. Use this for most local work. |
+   | `make serve VERSION=<linkVersion>` | Content for one listed version, such as `VERSION=main` or `VERSION=latest`. First run `make deps` in a Python virtual environment to install PyYAML. Links to skipped pages can break locally. |
    | `make serve NO_SEARCH=1` | Same as `make serve`, without the search index. The search box does nothing, but the build is faster. Combine with `VERSION=`. |
-   | `make serve FULL=1` or `hugo server` | Every version directory in `content/docs/`, including older versions that are still published but not in the version list. |
+   | `make serve FULL=1` or `hugo server` | Both skip the local version filter. The `ignoreFiles` rule in `hugo.yaml` still excludes frozen version directories such as `1.8.x`. |
 
 5. [`http://localhost:1313`](http://localhost:1313)
 
